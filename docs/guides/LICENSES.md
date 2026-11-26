@@ -210,7 +210,7 @@ CI state: the `audit` job in `.github/workflows/ci.yml` runs
 | 4 | Check that `docs/gallery-smoke.png` contains no private paths or unrelated window content before publication. | Owner | OPEN |
 | 5 | Theme pack names and palette attribution (section 6). | Owner / legal | OWNER DECISION |
 | 6 | Pin the cargo-deny version in CI. | Lead | DONE — CI installs the pinned versions named in .github/workflows/ci.yml |
-| 7 | Packaged `.crate` files contain no license text: `LICENSE-MIT` and `LICENSE-APACHE` are at the repository root, outside every crate directory. Copy them into each crate (or add a `check_package.py` rule) before publishing. | Release owner | OPEN, GAP |
+| 7 | Packaged `.crate` files must contain the license text (before ROADMAP 065 `LICENSE-MIT` and `LICENSE-APACHE` existed only at the repository root, outside every crate directory). | Release owner | DONE (ROADMAP 065) — both files are copied into every library crate and `scripts/check_package.py` fails when a copy is missing, differs from the root file, or is absent from the packaged `.crate`. Packaging on a Windows checkout with CRLF conversion ships CRLF copies; publish from an LF checkout. |
 
 ## 變更歷史
 
