@@ -282,8 +282,10 @@ fn shortcut_ctrl_c_does_not_panic() {
     s.text = "select".to_string();
     s.selection = Some((0, 6));
     s.focused = true;
-    // Without a real clipboard, copy should be a no-op that returns true
-    assert!(handle_keyboard_shortcut(&mut s, "c", None));
+    // Without a clipboard nothing is copied, so no change is reported.
+    assert!(!handle_keyboard_shortcut(&mut s, "c", None));
+    assert_eq!(s.text, "select");
+    assert_eq!(s.selection, Some((0, 6)));
 }
 
 #[test]
@@ -304,8 +306,9 @@ fn shortcut_ctrl_v_noop_without_clipboard() {
     s.text = "hello ".to_string();
     s.cursor = 6;
     s.focused = true;
-    // Without clipboard, paste is a no-op that returns true
-    assert!(handle_keyboard_shortcut(&mut s, "v", None));
+    // Without a clipboard nothing is pasted, so no change is reported.
+    assert!(!handle_keyboard_shortcut(&mut s, "v", None));
+    assert_eq!(s.text, "hello ");
 }
 
 #[test]
