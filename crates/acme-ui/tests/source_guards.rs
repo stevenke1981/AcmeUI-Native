@@ -1,9 +1,21 @@
 //! Source-scan guards that do not depend on cargo features: files are read
 //! with `include_str!`, so they compile and run under any feature set.
 
-/// Production portion of a source file (everything before the first test module).
+/// Production portion of a source file: everything before the trailing test
+/// module. Cutting at the module (not at the first `#[cfg(test)]`) keeps code
+/// that follows a test-only helper in scope.
 fn production(source: &str) -> &str {
-    source.split("#[cfg(test)]").next().unwrap()
+    let cut = [
+        "#[cfg(test)]\nmod ",
+        "#[cfg(test)]\r\nmod ",
+        "#[cfg(test)]\n#[path",
+        "#[cfg(test)]\r\n#[path",
+    ]
+    .iter()
+    .filter_map(|marker| source.find(marker))
+    .min()
+    .unwrap_or(source.len());
+    &source[..cut]
 }
 
 /// First contiguous block of `//!` lines, joined with newlines.
@@ -38,7 +50,15 @@ fn muted_labels_use_theme_tokens_not_color_literals() {
     ];
     for (name, source) in files {
         let prod = production(source);
-        for forbidden in ["rgb(", "rgba(", "Color::new("] {
+        for forbidden in [
+            "rgb(",
+            "rgba(",
+            "rgb8(",
+            "rgba8(",
+            "Color::new(",
+            "ThemeColor {",
+            "from_hex",
+        ] {
             assert!(
                 !prod.contains(forbidden),
                 "{name}: production code contains `{forbidden}`; use a ColorToken"

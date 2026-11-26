@@ -50,6 +50,12 @@ use super::*;
 /// "the IME owns editing/navigation keys" guard in the `acme-gallery` search
 /// host, so hosts no longer need their own guard for this function.
 ///
+/// Hosts must still clear the preedit (`cancel_preedit`) when the platform
+/// disables the IME or the field or window loses focus: a composition can end
+/// without a final empty preedit, and a stale one would keep these keys
+/// ignored. A read-only field is never guarded, because it cannot commit a
+/// preedit and must stay navigable.
+///
 /// Returns `true` if the state was modified.
 pub fn handle_key(
     state: &mut TextInputState,
@@ -65,7 +71,9 @@ pub fn handle_key(
     // During composition the IME owns editing/navigation keys; only Escape
     // (cancel the composition) is ours. Editing underneath the preedit would
     // change the committed text the IME is composing against.
-    if !state.preedit.is_empty() && *key != PlatformKey::Escape {
+    // A read-only field can never commit a preedit, so it is not guarded:
+    // navigation must keep working there.
+    if !state.preedit.is_empty() && !state.readonly && *key != PlatformKey::Escape {
         return false;
     }
     match key {
@@ -212,7 +220,7 @@ pub fn handle_keyboard_shortcut(
     key_text: &str,
     clipboard: Option<&Clipboard>,
 ) -> bool {
-    if !state.focused || !state.preedit.is_empty() {
+    if !state.focused || (!state.preedit.is_empty() && !state.readonly) {
         return false;
     }
     match key_text {

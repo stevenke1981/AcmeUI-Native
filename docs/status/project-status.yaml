@@ -16,7 +16,7 @@ areas:
     maturity: S1
     automated: partial
     manual: not_started
-    note: "28 components (25 S2, 3 S1); Slider/DatePicker reclassified to S1 (unwired on_change)"
+    note: "28 components (25 S2, 3 S1); DatePicker S1 (per-day messages are opt-in via on_select_day); Slider on_change is wired, drag/keyboard pending"
   layout:
     maturity: S1
     automated: partial

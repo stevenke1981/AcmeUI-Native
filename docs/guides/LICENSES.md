@@ -185,8 +185,8 @@ values carry comments naming an upstream palette, for example `// nord6`,
 ## 7. How the checks run
 
 From the repository root, with the pinned toolchain (`rust-toolchain.toml`
-pins 1.88.0). `cargo-deny` is installed with `cargo install --locked cargo-deny`
-(CI uses the same command, with pinned tool versions). Use `CARGO_TARGET_DIR=target/p2` to keep
+pins 1.88.0). `cargo-deny` is installed with `cargo install --locked cargo-deny@0.20.2`,
+the version CI pins (newer releases need a newer rustc than 1.88). Use `CARGO_TARGET_DIR=target/p2` to keep
 build output out of the default target directory.
 
 ```sh

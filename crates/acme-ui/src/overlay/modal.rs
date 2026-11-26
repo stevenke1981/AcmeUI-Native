@@ -70,6 +70,10 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
     /// Enable/disable the backdrop. Maps to the dialog's `modal` flag: with a
     /// backdrop the open modal blocks pointer input to the content beneath it.
+    ///
+    /// Limits: no visible scrim is painted and a click outside the panel does
+    /// not dismiss the modal. `backdrop(false)` also stops the accessibility
+    /// tree from marking the dialog as modal.
     pub fn backdrop(mut self, value: bool) -> Self {
         self.backdrop = value;
         self
@@ -77,6 +81,10 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
     /// Open or close the modal. A closed modal paints nothing and registers
     /// no hit regions.
+    ///
+    /// Limit: a closed modal still occupies its layout box and is still
+    /// exported to the accessibility tree. Until that is fixed, add the modal
+    /// to the tree only while it is open.
     pub fn open(mut self, value: bool) -> Self {
         self.open = value;
         self

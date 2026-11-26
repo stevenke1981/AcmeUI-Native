@@ -488,9 +488,11 @@ fn collect(
     }
     if node.style.overflow == Overflow::Scroll {
         let (descendant_right, descendant_bottom) = descendant_extent(node, out, x, y);
-        // Scrollable extent, as in CSS: the in-flow children's far edge (their
-        // locations already include the leading padding) plus the trailing
-        // padding, so the last child keeps its padding at maximum scroll.
+        // Scrollable extent: the direct children's far edge (their locations
+        // already include the leading padding) plus the trailing padding, so
+        // the last child keeps its padding at maximum scroll. Every direct
+        // child counts, including absolutely positioned Stack children, which
+        // CSS would not pad; that difference is accepted and untested.
         // Overflowing Visible descendants are measured as-is, with no extra
         // padding. The viewport size is the floor, so content that fits
         // (padding included) never creates a scroll range.

@@ -68,7 +68,8 @@ Human checklists (both still **NOT YET MANUALLY VALIDATED**):
 ## Component inventory
 
 `acme-ui/src/{foundations,inputs,layout,overlay,desktop,charts,mobile,browser}`
-contains **205** component source modules, counting `*.rs` except `mod.rs` and `*_tests.rs` (as of `354aabe`).
+contains **204** public component modules, counting the `pub mod` declarations in each
+category `mod.rs` (as of `354aabe`; test files and the `mobile_test_support` helper are not components).
 This is a source inventory, not a count of fully interactive or accessible widgets.
 The category breakdown is in both READMEs; component-level maturity has not been
 re-audited in this batch.

@@ -272,6 +272,22 @@ fn paste_into_readonly_reports_no_change() {
 }
 
 #[test]
+fn readonly_field_with_a_preedit_stays_navigable() {
+    let mut s = TextInputState::new();
+    s.focused = true;
+    assert!(handle_text(&mut s, "ab"));
+    s.readonly = true;
+    s.set_preedit(PREEDIT, None);
+    let cursor = s.cursor();
+    // A read-only field can never commit the preedit, so the guard must not
+    // lock navigation and selection until Escape.
+    assert!(press(&mut s, PlatformKey::ArrowLeft));
+    assert_ne!(s.cursor(), cursor);
+    assert!(handle_keyboard_shortcut(&mut s, "a", None));
+    assert_eq!(s.text, "ab");
+}
+
+#[test]
 fn paste_without_clipboard_reports_no_change() {
     let mut s = TextInputState::new();
     s.focused = true;

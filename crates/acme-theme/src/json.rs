@@ -1260,9 +1260,18 @@ mod tests {
 
     #[test]
     fn unicode_escape_accepts_valid_hex_and_surrogate_pairs() {
-        assert_eq!(parsed_string(r#""A""#).unwrap(), "A");
-        assert_eq!(parsed_string(r#""¯""#).unwrap(), "\u{AF}");
-        assert_eq!(parsed_string(r#""¯""#).unwrap(), "\u{AF}");
-        assert_eq!(parsed_string(r#""😀""#).unwrap(), "\u{1F600}");
+        // The inputs below are JSON escape sequences (backslash, `u`, four hex
+        // digits), not the characters themselves.
+        assert_eq!(parsed_string(r#""\u0041""#).unwrap(), "A");
+        assert_eq!(parsed_string(r#""\u00AF""#).unwrap(), "\u{AF}");
+        assert_eq!(parsed_string(r#""\u00af""#).unwrap(), "\u{AF}");
+        assert_eq!(parsed_string(r#""\uD83D\uDE00""#).unwrap(), "\u{1F600}");
+    }
+
+    #[test]
+    fn rejects_lone_surrogate_and_truncated_unicode_escape() {
+        assert!(parsed_string(r#""\uD83D""#).is_err());
+        assert!(parsed_string(r#""\u004""#).is_err());
+        assert!(parsed_string(r#""\u00"#).is_err());
     }
 }

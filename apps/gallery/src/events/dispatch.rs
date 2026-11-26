@@ -67,6 +67,10 @@ pub fn handle_pointer_pressed(
         cursor.0 >= tx && cursor.0 <= tx + tw && cursor.1 >= ty && cursor.1 <= ty + th
     };
     text_input.focused = in_text;
+    if !in_text {
+        // Leaving the field ends any composition; see `drop_stale_preedit`.
+        text_input.cancel_preedit();
+    }
     *ime_caret_window_rect =
         refresh_ime_caret_rect(text_input, text_input_rect, dark, fonts, last_scale_factor);
     *event_seq = event_seq.saturating_add(1);
@@ -160,6 +164,7 @@ pub fn handle_tab_key(
 ) -> bool {
     if text_input.focused {
         text_input.focused = false;
+        text_input.cancel_preedit();
         *ime_caret_window_rect =
             refresh_ime_caret_rect(text_input, text_input_rect, dark, fonts, last_scale_factor);
     }
@@ -271,6 +276,28 @@ pub fn handle_general_key(
 
 // ── IME ──────────────────────────────────────────────────────────────────────
 
+/// Drop a preedit left behind when a composition ends without a final empty
+/// preedit (IME disabled, window focus lost). Returns `true` if one was dropped.
+///
+/// `acme_textinput::handle_key` ignores editing keys while a preedit is
+/// present, so a stale preedit would leave the field unresponsive.
+pub fn drop_stale_preedit(
+    text_input: &mut TextInputState,
+    text_input_rect: [f32; 4],
+    dark: bool,
+    fonts: &mut acme_text::FontSystem,
+    last_scale_factor: f32,
+    ime_caret_window_rect: &mut Option<[f32; 4]>,
+) -> bool {
+    if text_input.preedit.is_empty() {
+        return false;
+    }
+    text_input.cancel_preedit();
+    *ime_caret_window_rect =
+        refresh_ime_caret_rect(text_input, text_input_rect, dark, fonts, last_scale_factor);
+    true
+}
+
 /// Handle `ImePreedit` — set preedit string and cursor, then refresh the caret.
 ///
 /// `cursor` is the platform composition cursor as `(start, end)` byte offsets
@@ -367,6 +394,50 @@ mod tests {
         input.focused = true;
         assert!(send(&mut input, PlatformKey::Other, Some("z"), true, false));
         assert_eq!(input.text, "hello world");
+    }
+
+    #[test]
+    fn stale_preedit_is_dropped_so_editing_keys_work_again() {
+        let mut input = TextInputState::new();
+        let mut fonts = acme_text::FontSystem::new();
+        let mut caret = None;
+        input.focused = true;
+        let rect = [0.0, 0.0, 240.0, 40.0];
+        assert!(acme_textinput::handle_text(&mut input, "ab"));
+        assert!(handle_ime_preedit(
+            "ㄓ", None, &mut input, rect, false, &mut fonts, 1.0, &mut caret,
+        ));
+        let backspace = |input: &mut TextInputState, fonts: &mut acme_text::FontSystem| {
+            let mut caret = None;
+            handle_general_key(
+                input,
+                &PlatformKey::Backspace,
+                true,
+                false,
+                false,
+                None,
+                &None,
+                rect,
+                false,
+                fonts,
+                1.0,
+                &mut caret,
+            )
+        };
+        // While composing, the key guard leaves committed text alone.
+        assert!(!backspace(&mut input, &mut fonts));
+        assert_eq!(input.text, "ab");
+        // The composition ends without a final empty preedit (IME disabled or
+        // window focus lost): the host must drop it or the field stays locked.
+        assert!(drop_stale_preedit(
+            &mut input, rect, false, &mut fonts, 1.0, &mut caret
+        ));
+        assert!(input.preedit.is_empty());
+        assert!(!drop_stale_preedit(
+            &mut input, rect, false, &mut fonts, 1.0, &mut caret
+        ));
+        assert!(backspace(&mut input, &mut fonts));
+        assert_eq!(input.text, "a");
     }
 
     #[test]

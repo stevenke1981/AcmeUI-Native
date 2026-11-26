@@ -22,9 +22,9 @@ mod ime;
 
 pub use activate::{ActivationCtx, handle_message};
 pub use dispatch::{
-    handle_enter_space_key, handle_general_key, handle_ime_commit, handle_ime_preedit,
-    handle_pointer_moved, handle_pointer_pressed, handle_pointer_released, handle_scroll_event,
-    handle_tab_key, handle_tree_arrow_key,
+    drop_stale_preedit, handle_enter_space_key, handle_general_key, handle_ime_commit,
+    handle_ime_preedit, handle_pointer_moved, handle_pointer_pressed, handle_pointer_released,
+    handle_scroll_event, handle_tab_key, handle_tree_arrow_key,
 };
 #[cfg(test)]
 pub use hit::hit_test;
