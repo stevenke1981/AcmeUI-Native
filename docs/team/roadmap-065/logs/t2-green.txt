@@ -1,0 +1,21 @@
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-ae907025aa314c157\crates\acme-textinput)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 8.54s
+     Running tests\ime_key_guard.rs (F:/AcmeUI-Native/target\debug\deps\ime_key_guard-99fbc141c7d66564.exe)
+
+running 12 tests
+test shortcuts_do_not_touch_committed_text_during_preedit ... ok
+test shortcuts_work_again_after_cancel ... ok
+test copy_without_clipboard_reports_no_change ... ok
+test escape_still_cancels_preedit ... ok
+test editing_keys_do_not_touch_committed_text_during_preedit ... ok
+test key_release_during_preedit_is_ignored ... ok
+test editing_keys_work_again_after_commit_or_cancel ... ok
+test select_all_reports_only_a_real_selection_change ... ok
+test cut_without_selection_reports_no_change ... ok
+test paste_into_readonly_reports_no_change ... ok
+test paste_without_clipboard_reports_no_change ... ok
+test copy_without_selection_reports_no_change ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+exit=0

@@ -1,0 +1,81 @@
+    Blocking waiting for file lock on build directory
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-ae907025aa314c157\crates\acme-textinput)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 22.98s
+     Running tests\ime_key_guard.rs (F:/AcmeUI-Native/target\debug\deps\ime_key_guard-99fbc141c7d66564.exe)
+
+running 12 tests
+test paste_into_readonly_reports_no_change ... FAILED
+test copy_without_selection_reports_no_change ... FAILED
+test paste_without_clipboard_reports_no_change ... FAILED
+test cut_without_selection_reports_no_change ... FAILED
+test copy_without_clipboard_reports_no_change ... FAILED
+test select_all_reports_only_a_real_selection_change ... FAILED
+test escape_still_cancels_preedit ... ok
+test key_release_during_preedit_is_ignored ... ok
+test shortcuts_do_not_touch_committed_text_during_preedit ... FAILED
+test editing_keys_do_not_touch_committed_text_during_preedit ... FAILED
+test shortcuts_work_again_after_cancel ... ok
+test editing_keys_work_again_after_commit_or_cancel ... ok
+
+failures:
+
+---- paste_into_readonly_reports_no_change stdout ----
+
+thread 'paste_into_readonly_reports_no_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:270:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "v", None)
+
+---- copy_without_selection_reports_no_change stdout ----
+
+thread 'copy_without_selection_reports_no_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:238:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "c", None)
+
+---- paste_without_clipboard_reports_no_change stdout ----
+
+thread 'paste_without_clipboard_reports_no_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:280:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "v", None)
+
+---- cut_without_selection_reports_no_change stdout ----
+
+thread 'cut_without_selection_reports_no_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:259:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "x", None)
+
+---- copy_without_clipboard_reports_no_change stdout ----
+
+thread 'copy_without_clipboard_reports_no_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:249:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "c", None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- select_all_reports_only_a_real_selection_change stdout ----
+
+thread 'select_all_reports_only_a_real_selection_change' panicked at crates\acme-textinput\tests\ime_key_guard.rs:289:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "a", None)
+
+---- shortcuts_do_not_touch_committed_text_during_preedit stdout ----
+
+thread 'shortcuts_do_not_touch_committed_text_during_preedit' panicked at crates\acme-textinput\tests\ime_key_guard.rs:94:5:
+assertion `left == right` failed: Ctrl+a selection=None: selection changed
+  left: Some((0, 2))
+ right: None
+
+---- editing_keys_do_not_touch_committed_text_during_preedit stdout ----
+
+thread 'editing_keys_do_not_touch_committed_text_during_preedit' panicked at crates\acme-textinput\tests\ime_key_guard.rs:93:5:
+assertion `left == right` failed: ArrowLeft ctrl=false shift=false selection=None: cursor moved
+  left: 0
+ right: 1
+
+
+failures:
+    copy_without_clipboard_reports_no_change
+    copy_without_selection_reports_no_change
+    cut_without_selection_reports_no_change
+    editing_keys_do_not_touch_committed_text_during_preedit
+    paste_into_readonly_reports_no_change
+    paste_without_clipboard_reports_no_change
+    select_all_reports_only_a_real_selection_change
+    shortcuts_do_not_touch_committed_text_during_preedit
+
+test result: FAILED. 4 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-textinput --test ime_key_guard`
+exit=101
