@@ -1,0 +1,26 @@
+== python -m unittest discover -s scripts/tests -p test_*.py -v @ 2026-11-26T19:09:37Z
+test_crate_file_names_strips_prefix (test_check_package.LicenceRuleTests.test_crate_file_names_strips_prefix) ... ok
+test_differing_bytes_fail (test_check_package.LicenceRuleTests.test_differing_bytes_fail) ... ok
+test_file_absent_from_package_list_fails (test_check_package.LicenceRuleTests.test_file_absent_from_package_list_fails) ... ok
+test_identical_and_packaged_passes (test_check_package.LicenceRuleTests.test_identical_and_packaged_passes) ... ok
+test_line_ending_difference_is_drift (test_check_package.LicenceRuleTests.test_line_ending_difference_is_drift) ... ok
+test_missing_file_names_crate_and_file (test_check_package.LicenceRuleTests.test_missing_file_names_crate_and_file) ... ok
+test_build_and_test_commands_are_locked (test_verify_sdk.EvidenceTests.test_build_and_test_commands_are_locked) ... ok
+test_does_not_overwrite_previous_evidence (test_verify_sdk.EvidenceTests.test_does_not_overwrite_previous_evidence) ... ok
+test_dry_run_never_claims_pass (test_verify_sdk.EvidenceTests.test_dry_run_never_claims_pass) ... [NOT_RUN] acme-no-such-executable-7fb42
+ok
+test_failure_stops_later_checks (test_verify_sdk.EvidenceTests.test_failure_stops_later_checks) ... [FAIL] C:\Python315\python.exe -c raise SystemExit(7)
+[NOT_RUN] C:\Python315\python.exe -c print('must not run')
+ok
+test_missing_tool_is_blocked (test_verify_sdk.EvidenceTests.test_missing_tool_is_blocked) ... [BLOCKED] acme-no-such-executable-7fb42
+ok
+test_success_contains_log_hash (test_verify_sdk.EvidenceTests.test_success_contains_log_hash) ... [PASS] C:\Python315\python.exe -c print('evidence')
+ok
+test_timeout_fails (test_verify_sdk.EvidenceTests.test_timeout_fails) ... [FAIL] C:\Python315\python.exe -c import time; time.sleep(10)
+ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.518s
+
+OK
+EXIT=0 @ 2026-11-26T19:09:38Z

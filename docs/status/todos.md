@@ -28,6 +28,32 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 065 — Audit follow-ups (2026-11-27)
+
+Source: re-audit of `optimization-checklist-20261110.md` at `354aabe` plus a fresh
+defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065/REPORT.md).
+
+- [x] `ModalBuilder::open`; an open Modal registers its close region through the public hit bridge; `backdrop` maps to the dialog `modal` flag.
+- [x] `handle_key` ignores every key except Escape during an IME preedit (read-only fields exempt); `handle_keyboard_shortcut` reports real changes; `apps/gallery` drops a stale preedit on IME-disabled, focus loss and blur.
+- [x] Scroll content extent includes trailing padding; theme JSON rejects non-hex `\u` escapes.
+- [x] Four hardcoded label greys use `ColorToken::MutedForeground`; `qr_code` and twelve chart stubs carry `Placeholder:` rustdoc, enforced by `crates/acme-ui/tests/source_guards.rs`.
+- [x] `LICENSE-MIT` and `LICENSE-APACHE` in every library crate, enforced by `scripts/check_package.py`; all `scripts/tests/test_*.py` run in CI.
+- [x] README and status documents no longer mark IME or accessibility as Stable; one module count (204 public modules).
+- [ ] Manual: Windows 注音 with Backspace/arrows during composition and after the IME is switched off mid-composition; screen reader on an open Modal; a real-window Modal through the widget bridges (no app renders one that way) — NOT_RUN.
+- [ ] Modal: paint a scrim, dismiss on outside click; a closed Dialog still occupies layout space and is exported to accessibility as modal.
+- [ ] Overlay hit testing uses fixed default metrics while painting uses the theme (`hit_bridge.rs` `default_layout_context`); detached overlay layout skips text measurement (HYPOTHESIS).
+- [ ] IME preedit cursor crosses the public API as winit byte offsets; `None` is treated as "caret at end" instead of "hidden".
+- [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for value types only; `accesskit_winit` is declared and unused.
+- [ ] Menu/ContextMenu: `MenuItem::submenu` is never read, an open `Menu` is not painted, ContextMenu has no pointer position or dismiss API.
+- [ ] Sidebar typed items expose the `▸`/padding prefix as the accessible name and no selected state.
+- [ ] `watermark.rs` default colour and `contrasting_fg` white/black candidates are still literals (need a token decision); `action_sheet` and `image_gallery` have only a source-scan guard.
+- [ ] `qr_code` label text still reads "QR code: …"; pie/donut ignore `slice.color`; scatter ignores `width`/`height`/`show_grid`; four text-marker charts are not marked as placeholders.
+- [ ] Ctrl+X without a clipboard still deletes the selection (text is lost).
+- [ ] Padded scrolling `Stack`: absolutely positioned children receive trailing padding in the scroll extent (HYPOTHESIS, untested).
+- [ ] wgpu `Renderer::new` accepts only a winit window behind `Any`; `acme_render_wgpu::golden` documents functions that do not exist.
+- [ ] Still open from the 2026-11-10 checklist: A2 (GPU layer opacity), A3 (AccessKit platform adapter, `(0,0)` fallback), A5 (`max_lines`), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.
+- [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
+
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)
 
 - [x] Add themed metallic and glass finishes with an opt-in solid fallback and

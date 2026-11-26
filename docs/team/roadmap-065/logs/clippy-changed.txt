@@ -1,0 +1,34 @@
+== python scripts/check_changed_clippy.py @ 2026-11-26T19:07:47Z
+Running workspace Clippy; changed-file warning gate applies to:
+  apps/acme-gallery/src/modal.rs
+  apps/gallery/src/events/dispatch.rs
+  apps/gallery/src/events/mod.rs
+  apps/gallery/src/main.rs
+  crates/acme-layout/src/lib.rs
+  crates/acme-textinput/src/input.rs
+  crates/acme-textinput/src/tests/keys.rs
+  crates/acme-textinput/tests/ime_key_guard.rs
+  crates/acme-theme/src/json.rs
+  crates/acme-ui/src/browser/image_gallery.rs
+  crates/acme-ui/src/charts/box_plot.rs
+  crates/acme-ui/src/charts/bubble_chart.rs
+  crates/acme-ui/src/charts/candlestick_chart.rs
+  crates/acme-ui/src/charts/funnel_chart.rs
+  crates/acme-ui/src/charts/heatmap.rs
+  crates/acme-ui/src/charts/histogram.rs
+  crates/acme-ui/src/charts/mod.rs
+  crates/acme-ui/src/charts/parallel_coordinates.rs
+  crates/acme-ui/src/charts/radar_chart.rs
+  crates/acme-ui/src/charts/radial_bar.rs
+  crates/acme-ui/src/charts/timeline_chart.rs
+  crates/acme-ui/src/charts/treemap.rs
+  crates/acme-ui/src/charts/waterfall.rs
+  crates/acme-ui/src/foundations/hero.rs
+  crates/acme-ui/src/foundations/qr_code.rs
+  crates/acme-ui/src/layout/section.rs
+  crates/acme-ui/src/mobile/action_sheet.rs
+  crates/acme-ui/src/overlay/modal.rs
+  crates/acme-ui/src/overlay/modal_tests.rs
+  crates/acme-ui/tests/source_guards.rs
+Changed Rust files are Clippy-clean (0 pre-existing workspace diagnostics ignored).
+EXIT=0 @ 2026-11-26T19:08:03Z
