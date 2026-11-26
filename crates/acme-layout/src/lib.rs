@@ -488,13 +488,21 @@ fn collect(
     }
     if node.style.overflow == Overflow::Scroll {
         let (descendant_right, descendant_bottom) = descendant_extent(node, out, x, y);
+        // Scrollable extent, as in CSS: the in-flow children's far edge (their
+        // locations already include the leading padding) plus the trailing
+        // padding, so the last child keeps its padding at maximum scroll.
+        // Overflowing Visible descendants are measured as-is, with no extra
+        // padding. The viewport size is the floor, so content that fits
+        // (padding included) never creates a scroll range.
+        let in_flow_right = max_x + l.padding.right;
+        let in_flow_bottom = max_y + l.padding.bottom;
         out.scroll.insert(
             node.id,
             ScrollMetrics {
                 viewport_width: l.size.width,
                 viewport_height: l.size.height,
-                content_width: max_x.max(descendant_right).max(l.size.width),
-                content_height: max_y.max(descendant_bottom).max(l.size.height),
+                content_width: in_flow_right.max(descendant_right).max(l.size.width),
+                content_height: in_flow_bottom.max(descendant_bottom).max(l.size.height),
             },
         );
     }
@@ -819,6 +827,59 @@ mod tests {
         let m = s.scroll_metrics(NodeId::new(1)).unwrap();
         assert_eq!(m.viewport_height, 40.0);
         assert_eq!(m.content_height, 90.0);
+    }
+
+    fn padded_scroll(id: u64, w: f32, h: f32, pad: f32, children: Vec<LayoutNode>) -> LayoutNode {
+        LayoutNode::container(
+            NodeId::new(id),
+            LayoutStyle {
+                width: Length::px(w),
+                height: Length::px(h),
+                padding: Edges::all(pad),
+                overflow: Overflow::Scroll,
+                ..LayoutStyle::column()
+            },
+            children,
+        )
+    }
+
+    #[test]
+    fn scroll_extent_includes_trailing_padding() {
+        let root = padded_scroll(1, 100.0, 100.0, 10.0, vec![fixed(2, 200.0, 200.0)]);
+        let s = LayoutEngine::new().compute(&root, (100.0, 100.0)).unwrap();
+        let m = s.scroll_metrics(NodeId::new(1)).unwrap();
+        assert_eq!(m.content_height, 220.0);
+        assert_eq!(m.content_width, 220.0);
+    }
+
+    #[test]
+    fn scroll_extent_with_padding_and_fitting_content_has_no_scroll_range() {
+        let root = padded_scroll(1, 100.0, 100.0, 10.0, vec![fixed(2, 80.0, 80.0)]);
+        let s = LayoutEngine::new().compute(&root, (100.0, 100.0)).unwrap();
+        let m = s.scroll_metrics(NodeId::new(1)).unwrap();
+        assert_eq!((m.content_width, m.content_height), (100.0, 100.0));
+    }
+
+    #[test]
+    fn scroll_extent_padding_combines_with_visible_descendant_overflow() {
+        // The Visible wrapper is 30 tall but its child overflows to y = 10 + 250.
+        // Overflowing descendants get no trailing padding; the in-flow wrapper does.
+        let wrapper = LayoutNode::container(
+            NodeId::new(3),
+            LayoutStyle {
+                width: Length::px(50.0),
+                height: Length::px(30.0),
+                ..LayoutStyle::column()
+            },
+            vec![fixed(4, 50.0, 250.0)],
+        );
+        let root = padded_scroll(1, 100.0, 100.0, 10.0, vec![wrapper]);
+        let s = LayoutEngine::new().compute(&root, (100.0, 100.0)).unwrap();
+        let m = s.scroll_metrics(NodeId::new(1)).unwrap();
+        // max(in-flow 10 + 30 + 10 = 50, descendant 10 + 250 = 260, viewport 100)
+        assert_eq!(m.content_height, 260.0);
+        // Horizontal: in-flow 10 + 50 + 10 = 70 < viewport.
+        assert_eq!(m.content_width, 100.0);
     }
 
     #[test]
