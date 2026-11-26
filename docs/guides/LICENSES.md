@@ -186,7 +186,7 @@ values carry comments naming an upstream palette, for example `// nord6`,
 
 From the repository root, with the pinned toolchain (`rust-toolchain.toml`
 pins 1.88.0). `cargo-deny` is installed with `cargo install --locked cargo-deny`
-(CI uses the same command, unpinned). Use `CARGO_TARGET_DIR=target/p2` to keep
+(CI uses the same command, with pinned tool versions). Use `CARGO_TARGET_DIR=target/p2` to keep
 build output out of the default target directory.
 
 ```sh
@@ -209,7 +209,7 @@ CI state: the `audit` job in `.github/workflows/ci.yml` runs
 | 3 | Record the generator and its terms for `docs/assets/acmeui-native-hero.webp`, or replace it. | Owner / rights holder | UNKNOWN |
 | 4 | Check that `docs/gallery-smoke.png` contains no private paths or unrelated window content before publication. | Owner | OPEN |
 | 5 | Theme pack names and palette attribution (section 6). | Owner / legal | OWNER DECISION |
-| 6 | Pin the cargo-deny version in CI (currently unpinned). | Lead | OWNER DECISION |
+| 6 | Pin the cargo-deny version in CI. | Lead | DONE — CI installs the pinned versions named in .github/workflows/ci.yml |
 | 7 | Packaged `.crate` files contain no license text: `LICENSE-MIT` and `LICENSE-APACHE` are at the repository root, outside every crate directory. Copy them into each crate (or add a `check_package.py` rule) before publishing. | Release owner | OPEN, GAP |
 
 ## 變更歷史

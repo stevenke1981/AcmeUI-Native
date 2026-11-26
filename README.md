@@ -24,7 +24,7 @@ It combines:
 - **Semantic design tokens** — light/dark/high-contrast themes
 - **AccessKit accessibility** — retained-ID tree bridge; manual screen-reader acceptance pending
 - **Animation engine** — tween/ease/bounce/yoyo/loop
-- **200 component source modules** — via `acme-ui` (shadcn/ui + Material UI + Ant Design inspired)
+- **205 component source modules** — via `acme-ui` (shadcn/ui + Material UI + Ant Design inspired)
 
 ### Default Template (acme-ui 0.2.0)
 
@@ -59,7 +59,7 @@ App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu →
 
 | Layer | Crate | Role |
 |-------|-------|------|
-| UI Components | `acme-ui` | 200 component source modules (Slider, Switch, DatePicker, Toast, Dock, Masonry, FileUpload, VideoPlayer, Heatmap, MobileCard …) |
+| UI Components | `acme-ui` | 205 component source modules (Slider, Switch, DatePicker, Toast, Dock, Masonry, FileUpload, VideoPlayer, Heatmap, MobileCard …) |
 | Widget Primitives | `acme-widgets` | WidgetNode enum, builder DSL, overlay manager, visual states |
 | Text Editing | `acme-textinput` | Cursor, selection, clipboard, IME preedit/commit, undo/redo |
 | Layout | `acme-layout` | Taffy-based flexbox layout engine |
@@ -277,13 +277,14 @@ data demonstrations. To build the Windows executables, run
 
 | Area | Status |
 |------|--------|
-| Core framework | ✅ **Stable** — tree, layout, render, text, theme, animation, accessibility, widgets |
-| Text input + IME | ✅ **Stable** — Caret geometry and preedit/commit automation; manual 注音 acceptance pending |
+| Core framework | ✅ **Stable** — tree, layout, render, text, theme, animation, widgets |
+| Accessibility (AccessKit tree) | 🧪 **Experimental** — tree and actions are built and tested headlessly; no platform adapter is connected and screen-reader validation is pending |
+| Text input | 🧪 **Automated tests only** — cursor, selection, undo/redo, caret geometry and preedit/commit are covered by automated tests; IME behaviour is not manually validated (see the 注音 row below) |
 | Data components | 🧪 **Experimental** — Tree, Table, DataGrid, VirtualList with live Gallery demos |
-| UI component library | 🧪 **Experimental** — 200 source modules (acme-ui); implementation depth varies |
+| UI component library | 🧪 **Experimental** — 205 source modules (acme-ui); implementation depth varies |
 | GPU device-loss recovery | 🧪 **Wired** — pure-test state machine + `on_gpu_recovered` hook; **manual validation pending** |
 | Traditional Chinese 注音 IME | 🧪 **Architecture done** — **manual validation pending** |
-| Screenshot golden tests | 📋 **Scaffolded** — not yet in CI |
+| Screenshot golden tests | 🧪 **Partial** — CPU-renderer text-free pixel goldens run in CI; Gallery and text screenshots are not in CI |
 | CI benchmarks | 📋 **Not yet** — no performance thresholds |
 
 > **Full status:** [`STATUS.md`](docs/status/STATUS.md) · **Manual checklists:** [`MANUAL_VALIDATION.md`](docs/guides/MANUAL_VALIDATION.md)
@@ -305,7 +306,7 @@ AcmeUI-Native/
 │   ├── acme-animation/     # Tween engine
 │   ├── acme-style/         # Styling abstraction layer
 │   ├── acme-widgets/       # WidgetNode enum + builder DSL
-│   ├── acme-ui/            # 200 component source modules
+│   ├── acme-ui/            # 205 component source modules
 │   ├── acme-accessibility/ # AccessKit bridge
 │   └── acme-devtools/      # Inspector, metrics, debugger
 ├── apps/

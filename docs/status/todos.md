@@ -858,7 +858,8 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] Theme → acme-theme crate
 
 ### Remaining enhancements
-- [ ] Wire VisuallyHidden/LiveRegion into acme-accessibility tree builder
+- [x] Wire LiveRegion politeness into the acme-accessibility tree builder (Label `live` → AccessKit live attribute; screen-reader announcement NOT_RUN)
+- [ ] Give VisuallyHidden an accessibility-tree treatment (today it is only a zero-font-size Label)
 - [x] RadioCards typed selection + arrow-key navigation (ROADMAP 055)
 - [ ] CheckboxCards keyboard navigation (arrow keys)
 - [x] DataList density variants (compact/default/relaxed), both orientations with default compatibility, real layout/retained regressions and Gallery comparisons (ROADMAP 038).
