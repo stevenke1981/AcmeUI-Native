@@ -1,0 +1,130 @@
+# ROADMAP 065 T1 RED evidence
+# Base: 354aabe9eb3fac326579b86992e452bc201479a4, rustc 1.88.0 (6b00bc388 2025-06-23)
+# Command (both parts):
+#   CARGO_TARGET_DIR=F:/AcmeUI-Native/target cargo test --locked -p acme-ui --all-features --lib -- overlay::modal::conversion_tests::modal_
+# Cargo "Blocking waiting for file lock" lines removed; nothing else edited.
+
+## Part 1: runtime reproduction of the defect (exit code 101)
+# modal_tests.rs with every .open(..) call and the `.open` field assert stripped,
+# i.e. using only the ModalBuilder API that exists before the fix.
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-a2c985e1b3cda96d6\crates\acme-ui)
+warning: variable does not need to be mutable
+  --> crates\acme-ui\src\overlay\modal_tests.rs:72:13
+   |
+72 |         let mut builder = modal("preview", "Preview")
+   |             ----^^^^^^^
+   |             |
+   |             help: remove this `mut`
+   |
+   = note: `#[warn(unused_mut)]` on by default
+
+warning: `acme-ui` (lib test) generated 1 warning (run `cargo fix --lib -p acme-ui --tests` to apply 1 suggestion)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 01s
+     Running unittests src\lib.rs (F:/AcmeUI-Native/target\debug\deps\acme_ui-81a09332650d76b5.exe)
+
+running 9 tests
+test overlay::modal::conversion_tests::modal_close_updates_when_on_close_changes ... ok
+test overlay::modal::conversion_tests::modal_plain_layout_includes_content ... ok
+test overlay::modal::conversion_tests::modal_retains_title_identity ... ok
+test overlay::modal::conversion_tests::modal_body_focus_survives_optional_close_header_and_current_close_updates ... ok
+test overlay::modal::conversion_tests::modal_body_focus_stable_across_footer_changes ... ok
+test overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message ... FAILED
+test overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal ... FAILED
+test overlay::modal::conversion_tests::modal_gallery_layout_close_has_finite_positive_non_overlapping_rect ... ok
+test overlay::modal::conversion_tests::modal_closed_registers_nothing ... ok
+
+failures:
+
+---- overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message stdout ----
+
+thread 'overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message' panicked at crates\acme-ui\src\overlay\modal_tests.rs:48:10:
+open modal close button must register a hit region
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal stdout ----
+
+thread 'overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal' panicked at crates\acme-ui\src\overlay\modal_tests.rs:124:9:
+assertion `left == right` failed
+  left: Some(50)
+ right: None
+
+
+failures:
+    overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal
+    overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message
+
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 934 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p acme-ui --lib`
+
+# Reading: through build_hit_layer the modal's close button never registers, and with the
+# default backdrop(true) no scrim blocks the underlay (Some(50)), because the Dialog is
+# always built closed. modal_closed_registers_nothing passes before and after the fix (guard).
+
+## Part 2: final regression tests against the unfixed ModalBuilder (exit code 101)
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-a2c985e1b3cda96d6\crates\acme-ui)
+error[E0599]: no method named `open` found for struct `ModalBuilder` in the current scope
+  --> crates\acme-ui\src\overlay\modal_tests.rs:38:10
+   |
+37 |       let node: WidgetNode<u8> = modal("preview", "Preview")
+   |  ________________________________-
+38 | |         .open(true)
+   | |         -^^^^ method not found in `ModalBuilder<_>`
+   | |_________|
+   |
+   |
+  ::: crates\acme-ui\src\overlay\modal.rs:14:1
+   |
+14 |   pub struct ModalBuilder<M> {
+   |   -------------------------- method `open` not found for this struct
+
+error[E0609]: no field `open` on type `ModalBuilder<u8>`
+  --> crates\acme-ui\src\overlay\modal_tests.rs:71:48
+   |
+71 |     assert!(!modal::<u8>("preview", "Preview").open, "modal is closed by default");
+   |                                                ^^^^ unknown field
+   |
+   = note: available fields are: `id`, `title`, `children`, `footer_actions`, `width` ... and 4 others
+
+error[E0599]: no method named `open` found for struct `ModalBuilder` in the current scope
+  --> crates\acme-ui\src\overlay\modal_tests.rs:77:31
+   |
+77 |             builder = builder.open(false);
+   |                               ^^^^ method not found in `ModalBuilder<u8>`
+   |
+  ::: crates\acme-ui\src\overlay\modal.rs:14:1
+   |
+14 | pub struct ModalBuilder<M> {
+   | -------------------------- method `open` not found for this struct
+
+error[E0599]: no method named `open` found for struct `ModalBuilder` in the current scope
+  --> crates\acme-ui\src\overlay\modal_tests.rs:96:72
+   |
+96 |     let WidgetNode::Dialog(dialog) = modal::<u8>("preview", "Preview").open(true).build() else {
+   |                                                                        ^^^^ method not found in `ModalBuilder<u8>`
+   |
+  ::: crates\acme-ui\src\overlay\modal.rs:14:1
+   |
+14 | pub struct ModalBuilder<M> {
+   | -------------------------- method `open` not found for this struct
+
+error[E0599]: no method named `open` found for struct `ModalBuilder` in the current scope
+   --> crates\acme-ui\src\overlay\modal_tests.rs:103:14
+    |
+102 |           let node: WidgetNode<u8> = modal("preview", "Preview")
+    |  ____________________________________-
+103 | |             .open(true)
+    | |             -^^^^ method not found in `ModalBuilder<_>`
+    | |_____________|
+    |
+    |
+   ::: crates\acme-ui\src\overlay\modal.rs:14:1
+    |
+14  |   pub struct ModalBuilder<M> {
+    |   -------------------------- method `open` not found for this struct
+
+Some errors have detailed explanations: E0599, E0609.
+For more information about an error, try `rustc --explain E0599`.
+error: could not compile `acme-ui` (lib test) due to 5 previous errors

@@ -1,7 +1,138 @@
 use super::*;
-use acme_core::{FocusManager, NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, LayoutNode, WidgetLayoutContext};
+use acme_core::{ClickDetector, FocusManager, Logical, NodeId, Point, Rect, RetainedTree};
+use acme_layout::{LayoutEngine, LayoutNode, LayoutSnapshot, WidgetLayoutContext};
+use acme_widgets::hit_bridge::{HitRegistry, build_hit_layer};
 use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+
+fn bridge_context() -> WidgetLayoutContext {
+    WidgetLayoutContext {
+        body_font_size: 14.0,
+        body_line_height: 21.0,
+        label_font_size: 13.0,
+        control_height: 36.0,
+        scale_factor: 1.0,
+    }
+}
+
+/// Lay out `root` for real and build the public acme-widgets hit layer for it.
+fn bridge(root: &WidgetNode<u8>) -> (LayoutNode, LayoutSnapshot, HitRegistry<u8>) {
+    let layout = root.to_layout_with_context(NodeId::new(1), &bridge_context());
+    let mut fonts = acme_text::FontSystem::new();
+    let snapshot = LayoutEngine::new()
+        .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
+        .unwrap();
+    let registry = build_hit_layer(root, &layout, &snapshot, Rect::new(0.0, 0.0, 800.0, 600.0));
+    (layout, snapshot, registry)
+}
+
+fn center(rect: Rect<Logical>) -> Point<Logical> {
+    Point::new(
+        rect.origin.x.get() + rect.size.width.get() * 0.5,
+        rect.origin.y.get() + rect.size.height.get() * 0.5,
+    )
+}
+
+#[test]
+fn modal_open_registers_close_region_and_emits_message() {
+    let node: WidgetNode<u8> = modal("preview", "Preview")
+        .open(true)
+        .on_close(7)
+        .child(crate::label::<u8>("Body"))
+        .into();
+    let (layout, _, registry) = bridge(&node);
+
+    let close_id = registry
+        .messages
+        .iter()
+        .find_map(|(id, message)| (*message == 7).then_some(*id))
+        .expect("open modal close button must register a hit region");
+    assert_eq!(
+        registry.messages.len(),
+        1,
+        "only the close button is clickable"
+    );
+    // Dialog -> content Column -> header Row -> [title Row, close Button]
+    assert_eq!(close_id, layout.children[0].children[0].children[1].id);
+
+    let entry = registry
+        .layer
+        .to_flat_entries()
+        .into_iter()
+        .find(|entry| entry.id == close_id)
+        .expect("close region present in HitTestLayer");
+    assert!(entry.bounds.size.width.get() > 0.0 && entry.bounds.size.height.get() > 0.0);
+
+    let point = center(entry.bounds);
+    assert_eq!(registry.hit_test(point).map(|hit| hit.id), Some(close_id));
+    let mut detector = ClickDetector::new();
+    let _ = registry.handle_pointer_button(&mut detector, 0, true, point, 0.1);
+    let up = registry.handle_pointer_button(&mut detector, 0, false, point, 0.2);
+    assert_eq!(up.messages, vec![7]);
+}
+
+#[test]
+fn modal_closed_registers_nothing() {
+    assert!(
+        !modal::<u8>("preview", "Preview").open,
+        "modal is closed by default"
+    );
+    for explicit in [false, true] {
+        let mut builder = modal("preview", "Preview")
+            .on_close(7)
+            .child(crate::button("body_action", "Body action").on_click(42_u8));
+        if explicit {
+            builder = builder.open(false);
+        }
+        let node: WidgetNode<u8> = builder.into();
+        let WidgetNode::Dialog(dialog) = &node else {
+            panic!("expected Dialog root")
+        };
+        assert!(!dialog.open);
+
+        let (_, _, registry) = bridge(&node);
+        assert!(registry.messages.is_empty(), "closed modal emits nothing");
+        assert!(
+            registry.layer.to_flat_entries().is_empty(),
+            "closed modal registers no close, body or scrim region"
+        );
+    }
+}
+
+#[test]
+fn modal_backdrop_false_is_not_modal() {
+    let WidgetNode::Dialog(dialog) = modal::<u8>("preview", "Preview").open(true).build() else {
+        panic!("expected Dialog root")
+    };
+    assert!(dialog.modal, "backdrop defaults on, so the dialog is modal");
+
+    for backdrop in [true, false] {
+        let node: WidgetNode<u8> = modal("preview", "Preview")
+            .open(true)
+            .backdrop(backdrop)
+            .on_close(7)
+            .into();
+        let WidgetNode::Dialog(dialog) = &node else {
+            panic!("expected Dialog root")
+        };
+        assert_eq!(dialog.modal, backdrop, "Dialog modal flag follows backdrop");
+
+        // Through the bridge: the modal scrim blocks an underlying control only
+        // when the backdrop is on; the close button stays reachable either way.
+        let root = crate::column::<u8>()
+            .child(crate::button("under", "Under").on_click(50_u8))
+            .child(node)
+            .build();
+        let (layout, snapshot, registry) = bridge(&root);
+        let under = snapshot.get(layout.children[0].id).expect("underlay rect");
+        let point = Point::new(under.x + under.width * 0.5, under.y + under.height * 0.5);
+        let hit = registry
+            .hit_test(point)
+            .and_then(|hit| registry.message_for(hit.id))
+            .copied();
+        assert_eq!(hit, if backdrop { None } else { Some(50) });
+        assert!(registry.messages.values().any(|message| *message == 7));
+    }
+}
 
 fn content(node: &WidgetNode<u8>) -> &WidgetNode<u8> {
     // Dialog's content is the single child (the Column with header/body/footer)
