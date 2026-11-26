@@ -5,6 +5,7 @@
 //! Renders as a large Card with a centered Column.
 
 use crate::WidgetNode;
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// Builder for a hero section.
@@ -76,7 +77,7 @@ impl<M: Clone + 'static> HeroBuilder<M> {
             col = col.child(
                 crate::label_builder(sub)
                     .font_size(subtitle_size)
-                    .color(crate::ThemeColor::rgb(120, 120, 120))
+                    .text_color(ColorToken::MutedForeground)
                     .build(),
             );
         }

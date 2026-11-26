@@ -4,6 +4,7 @@
 //! Renders as a Card with a header (title + optional actions) and a body area.
 
 use crate::WidgetNode;
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// Builder for a page section.
@@ -91,7 +92,7 @@ impl<M: Clone + 'static> SectionBuilder<M> {
             content = content.child(
                 crate::label_builder(desc)
                     .font_size(14.0)
-                    .color(crate::ThemeColor::rgb(120, 120, 120))
+                    .text_color(ColorToken::MutedForeground)
                     .build(),
             );
         }

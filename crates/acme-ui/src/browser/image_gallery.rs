@@ -4,6 +4,7 @@
 //! containers. Each image item shows a label and caption.
 
 use crate::WidgetNode;
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// An image item in the gallery.
@@ -139,7 +140,7 @@ impl<M: Clone + 'static> ImageGalleryBuilder<M> {
                 thumb_col = thumb_col.child(
                     crate::label_builder(cap)
                         .font_size(11.0)
-                        .color(crate::ThemeColor::rgb(120, 120, 120))
+                        .text_color(ColorToken::MutedForeground)
                         .build(),
                 );
             }

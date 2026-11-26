@@ -1,4 +1,14 @@
+//! Placeholder: BoxPlot is not implemented. It renders a plain card containing
+//! a single label with the title and nothing else.
+//!
+//! It takes no data and draws no marks, axes or legend; it only reserves the
+//! public name until a real box plot exists. Do not use it to visualise data.
+
 use crate::WidgetNode;
+
+/// Placeholder: renders a card containing only the `title` label; it is not a box plot.
+///
+/// No data is accepted and nothing is drawn; see the module documentation.
 pub fn box_plot<M: Clone + 'static>(title: impl Into<String>) -> WidgetNode<M> {
     crate::card::<M>().child(crate::label(title)).build()
 }
