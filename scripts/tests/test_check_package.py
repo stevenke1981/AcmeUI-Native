@@ -1,12 +1,14 @@
 import importlib.util
 import io
 from pathlib import Path
+import sys
 import tarfile
 import tempfile
 import unittest
 
 SPEC = importlib.util.spec_from_file_location("check_package", Path(__file__).resolve().parents[1] / "check_package.py")
 CHECK = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = CHECK
 SPEC.loader.exec_module(CHECK)
 
 FILES = ("LICENSE-MIT", "LICENSE-APACHE")
