@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased - Audit follow-ups (ROADMAP 065, 2026-11-27)
+
+- `ModalBuilder::open(bool)` (default `false`, like `ConfirmDialog`). A Modal
+  could not open through the widget paint and hit bridges before; it now opens,
+  and `backdrop` maps to the dialog's `modal` flag (blocks pointer input beneath
+  the panel; no scrim is painted yet).
+- `acme_textinput::handle_key` ignores every key except Escape while an IME
+  preedit is active, so editing keys no longer change committed text under a
+  composition. Hosts must clear the preedit when the IME is disabled or focus
+  is lost. Read-only fields are not guarded. Manual 注音 validation is pending.
+- `acme_textinput::handle_keyboard_shortcut` returns `true` only when the state
+  or the clipboard changed (copy without a selection or clipboard, and paste
+  into a read-only field or without clipboard text, now return `false`).
+- A scroll container's content extent includes its trailing padding, so
+  `ScrollMetrics::content_width`/`content_height` grow by the right/bottom
+  padding when the content overflows. Content that fits is unchanged.
+- Theme JSON rejects `\u` escapes that are not four hex digits (for example
+  `\u+041`).
+- `qr_code` and twelve chart stubs are documented as `Placeholder:`; the QR
+  pattern is decorative and cannot be scanned.
+- Every library crate ships `LICENSE-MIT` and `LICENSE-APACHE`.
+
 ## Unreleased - ScrollView sizing in constrained columns
 
 - A `ScrollView` with an explicit pixel height keeps its preferred height by

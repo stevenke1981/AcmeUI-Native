@@ -1,5 +1,5 @@
-# project-status.yaml — Single source of truth for AcmeUI-Native
-# Last updated: 2026-07-21
+# project-status.yaml — area summary for AcmeUI-Native (see docs/status/STATUS.md and todos.md for current detail)
+# Last updated: 2026-11-26 (partial: only the entries corrected in ROADMAP 065; other notes date from 2026-07-21 and are not re-audited)
 
 project:
   name: AcmeUI-Native
@@ -16,7 +16,7 @@ areas:
     maturity: S1
     automated: partial
     manual: not_started
-    note: "28 components (25 S2, 3 S1); Slider/DatePicker reclassified to S1 (unwired on_change), segmented_control.rs missing on_select"
+    note: "28 components (25 S2, 3 S1); DatePicker S1 (per-day messages are opt-in via on_select_day); Slider on_change is wired, drag/keyboard pending"
   layout:
     maturity: S1
     automated: partial
@@ -31,7 +31,7 @@ areas:
     maturity: S1
     automated: minimal
     manual: not_started
-    note: "13 components (6 S2, 7 S1); sidenav.rs (269 lines, 10 tests) missing on_select"
+    note: "13 components (6 S2, 7 S1); sidenav.rs has on_select and keyboard navigation (ROADMAP 061)"
   charts:
     maturity: S0
     automated: minimal
@@ -108,7 +108,7 @@ p0_status:
   - id: P0-004
     title: Slider
     status: partial
-    note: "Value normalization + fill computation done; on_change field exists but not consumed in build(); pointer drag, keyboard, disabled, a11y pending"
+    note: "Value normalization + fill computation done; on_change is wired to the track row; pointer drag, keyboard, disabled, a11y pending"
   - id: P0-005
     title: DatePicker
     status: partial

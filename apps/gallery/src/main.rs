@@ -61,10 +61,10 @@ use acme_widgets::{WidgetNode, column, row, scroll_view};
 #[cfg(test)]
 use crate::events::hit_test;
 use crate::events::{
-    ActivationCtx, compute_ime_caret_rect, handle_enter_space_key, handle_general_key,
-    handle_ime_commit, handle_ime_preedit, handle_pointer_moved, handle_pointer_pressed,
-    handle_pointer_released, handle_scroll_event, handle_tab_key, handle_tree_arrow_key,
-    same_hit_list,
+    ActivationCtx, compute_ime_caret_rect, drop_stale_preedit, handle_enter_space_key,
+    handle_general_key, handle_ime_commit, handle_ime_preedit, handle_pointer_moved,
+    handle_pointer_pressed, handle_pointer_released, handle_scroll_event, handle_tab_key,
+    handle_tree_arrow_key, same_hit_list,
 };
 use crate::focus::{FocusTarget, resolve_focus};
 use crate::render::{
@@ -505,6 +505,19 @@ impl Application for Gallery {
                 self.scroll = 0.0;
                 tracing::debug!("AccessibilityScrollIntoView(id={node_id}): scroll reset to 0");
                 true
+            }
+            // A composition can end without a final empty preedit (IME switched
+            // off, window deactivated). The text-input key guard ignores editing
+            // keys while a preedit is present, so a stale one must not survive.
+            PlatformEvent::ImeDisabled(_) | PlatformEvent::FocusChanged { gained: false, .. } => {
+                drop_stale_preedit(
+                    &mut self.text_input,
+                    self.text_input_rect,
+                    self.dark,
+                    &mut self.fonts,
+                    self.last_scale_factor,
+                    &mut self.ime_caret_window_rect,
+                )
             }
             PlatformEvent::Resized { .. } => true,
             _ => false,

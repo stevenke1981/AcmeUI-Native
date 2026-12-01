@@ -16,7 +16,11 @@ Checks, in order:
    `--config patch.crates-io.<dep>.path=...`. This verifies manifest
    normalisation and file inclusion. It does NOT build the packaged crate
    against the registry; `--no-verify` skips that step.
-3. Per `.crate`: file count and uncompressed size from the archive, plus a
+3. Licence files: every library directory must contain LICENSE-MIT and
+   LICENSE-APACHE, byte-identical to the repository root copies, and both must
+   appear in the packaged `.crate` file list (`cargo package` only packs files
+   inside the crate directory, so root-only licences would not be shipped).
+4. Per `.crate`: file count and uncompressed size from the archive, plus a
    hard limit of 10 MiB on the compressed `.crate` file.
 
 Exit codes: 0 = all checks PASS, 1 = at least one FAIL, 2 = environment error
@@ -40,6 +44,7 @@ from pathlib import Path
 MAX_CRATE_BYTES = 10 * 1024 * 1024
 LIBRARY_AREA = "crates"
 APP_AREA = "apps"
+LICENSE_FILES = ("LICENSE-MIT", "LICENSE-APACHE")
 
 
 @dataclass
@@ -154,6 +159,29 @@ def crate_contents(path: Path) -> tuple[int, int]:
     return len(files), sum(m.size for m in files)
 
 
+def crate_file_names(path: Path) -> set[str]:
+    """Archive member paths with the leading `<name>-<version>/` directory removed."""
+    with tarfile.open(path, "r:gz") as archive:
+        return {m.name.split("/", 1)[-1] for m in archive.getmembers() if m.isfile()}
+
+
+def license_problems(name: str, crate_dir: Path, root: Path, packaged: set[str] | None) -> list[str]:
+    """Licence rule for one library. `packaged` is the packaged file list, or None to skip that check."""
+    problems: list[str] = []
+    for file_name in LICENSE_FILES:
+        local = crate_dir / file_name
+        reference = root / file_name
+        if not local.is_file():
+            problems.append(f"{name}: {file_name} is missing from the crate directory {crate_dir.as_posix()}")
+        elif not reference.is_file():
+            problems.append(f"{name}: root {file_name} is missing, cannot compare")
+        elif local.read_bytes() != reference.read_bytes():
+            problems.append(f"{name}: {file_name} differs from the root copy (re-copy it from the repository root)")
+        if packaged is not None and file_name not in packaged:
+            problems.append(f"{name}: {file_name} is absent from the packaged .crate file list")
+    return problems
+
+
 def package_one(name: str, members: dict[str, Package], target_dir: Path, allow_dirty: bool, root: Path) -> Result:
     pkg = members[name]
     crate_file = target_dir / "package" / f"{name}-{pkg.version}.crate"
@@ -165,8 +193,12 @@ def package_one(name: str, members: dict[str, Package], target_dir: Path, allow_
         return Result(name, "FAIL", detail=f"cargo succeeded but {crate_file} is missing")
     files, uncompressed = crate_contents(crate_file)
     size = crate_file.stat().st_size
-    status = "PASS" if size <= MAX_CRATE_BYTES else "FAIL"
-    detail = "" if status == "PASS" else f".crate is {size} bytes, limit {MAX_CRATE_BYTES}"
+    problems: list[str] = []
+    if size > MAX_CRATE_BYTES:
+        problems.append(f".crate is {size} bytes, limit {MAX_CRATE_BYTES}")
+    problems += license_problems(name, pkg.directory, root, crate_file_names(crate_file))
+    status = "PASS" if not problems else "FAIL"
+    detail = "\n".join(problems)
     return Result(name, status, files, uncompressed, size, detail)
 
 

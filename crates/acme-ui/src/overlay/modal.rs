@@ -19,6 +19,7 @@ pub struct ModalBuilder<M> {
     pub width: f32,
     pub closable: bool,
     pub backdrop: bool,
+    pub open: bool,
     pub on_close: Option<M>,
     _phantom: std::marker::PhantomData<M>,
 }
@@ -36,6 +37,7 @@ pub fn modal<M: Clone + 'static>(
         width: 480.0,
         closable: true,
         backdrop: true,
+        open: false,
         on_close: None,
         _phantom: std::marker::PhantomData,
     }
@@ -66,9 +68,25 @@ impl<M: Clone + 'static> ModalBuilder<M> {
         self
     }
 
-    /// Show/hide the semi-transparent backdrop.
+    /// Enable/disable the backdrop. Maps to the dialog's `modal` flag: with a
+    /// backdrop the open modal blocks pointer input to the content beneath it.
+    ///
+    /// Limits: no visible scrim is painted and a click outside the panel does
+    /// not dismiss the modal. `backdrop(false)` also stops the accessibility
+    /// tree from marking the dialog as modal.
     pub fn backdrop(mut self, value: bool) -> Self {
         self.backdrop = value;
+        self
+    }
+
+    /// Open or close the modal. A closed modal paints nothing and registers
+    /// no hit regions.
+    ///
+    /// Limit: a closed modal still occupies its layout box and is still
+    /// exported to the accessibility tree. Until that is fixed, add the modal
+    /// to the tree only while it is open.
+    pub fn open(mut self, value: bool) -> Self {
+        self.open = value;
         self
     }
 
@@ -127,6 +145,8 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
         crate::dialog::<M>(self.id.clone(), content)
             .title(self.title)
+            .open(self.open)
+            .modal(self.backdrop)
             .width(self.width)
             .build()
     }
@@ -193,6 +213,7 @@ mod tests {
         assert!((m.width - 480.0).abs() < f32::EPSILON);
         assert!(m.closable);
         assert!(m.backdrop);
+        assert!(!m.open);
         assert!(m.children.is_empty());
     }
 

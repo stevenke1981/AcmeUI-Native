@@ -1,0 +1,181 @@
+//! Source-scan guards that do not depend on cargo features: files are read
+//! with `include_str!`, so they compile and run under any feature set.
+
+/// Production portion of a source file: everything before the trailing test
+/// module. Cutting at the module (not at the first `#[cfg(test)]`) keeps code
+/// that follows a test-only helper in scope.
+fn production(source: &str) -> &str {
+    let cut = [
+        "#[cfg(test)]\nmod ",
+        "#[cfg(test)]\r\nmod ",
+        "#[cfg(test)]\n#[path",
+        "#[cfg(test)]\r\n#[path",
+    ]
+    .iter()
+    .filter_map(|marker| source.find(marker))
+    .min()
+    .unwrap_or(source.len());
+    &source[..cut]
+}
+
+/// First contiguous block of `//!` lines, joined with newlines.
+fn module_doc(source: &str) -> String {
+    source
+        .lines()
+        .take_while(|l| l.trim_start().starts_with("//!"))
+        .map(|l| l.trim_start().trim_start_matches("//!").trim())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn muted_labels_use_theme_tokens_not_color_literals() {
+    let files = [
+        (
+            "browser/image_gallery.rs",
+            include_str!("../src/browser/image_gallery.rs"),
+        ),
+        (
+            "foundations/hero.rs",
+            include_str!("../src/foundations/hero.rs"),
+        ),
+        (
+            "layout/section.rs",
+            include_str!("../src/layout/section.rs"),
+        ),
+        (
+            "mobile/action_sheet.rs",
+            include_str!("../src/mobile/action_sheet.rs"),
+        ),
+    ];
+    for (name, source) in files {
+        let prod = production(source);
+        for forbidden in [
+            "rgb(",
+            "rgba(",
+            "rgb8(",
+            "rgba8(",
+            "Color::new(",
+            "ThemeColor {",
+            "from_hex",
+        ] {
+            assert!(
+                !prod.contains(forbidden),
+                "{name}: production code contains `{forbidden}`; use a ColorToken"
+            );
+        }
+    }
+}
+
+/// Every placeholder component must say so in its module doc. Adding a new
+/// stub without the marker is a visible decision: add it to this list too.
+#[test]
+fn placeholder_components_declare_placeholder_in_module_doc() {
+    let files = [
+        (
+            "foundations/qr_code.rs",
+            include_str!("../src/foundations/qr_code.rs"),
+        ),
+        (
+            "charts/box_plot.rs",
+            include_str!("../src/charts/box_plot.rs"),
+        ),
+        (
+            "charts/bubble_chart.rs",
+            include_str!("../src/charts/bubble_chart.rs"),
+        ),
+        (
+            "charts/candlestick_chart.rs",
+            include_str!("../src/charts/candlestick_chart.rs"),
+        ),
+        (
+            "charts/funnel_chart.rs",
+            include_str!("../src/charts/funnel_chart.rs"),
+        ),
+        (
+            "charts/heatmap.rs",
+            include_str!("../src/charts/heatmap.rs"),
+        ),
+        (
+            "charts/histogram.rs",
+            include_str!("../src/charts/histogram.rs"),
+        ),
+        (
+            "charts/parallel_coordinates.rs",
+            include_str!("../src/charts/parallel_coordinates.rs"),
+        ),
+        (
+            "charts/radar_chart.rs",
+            include_str!("../src/charts/radar_chart.rs"),
+        ),
+        (
+            "charts/radial_bar.rs",
+            include_str!("../src/charts/radial_bar.rs"),
+        ),
+        (
+            "charts/timeline_chart.rs",
+            include_str!("../src/charts/timeline_chart.rs"),
+        ),
+        (
+            "charts/treemap.rs",
+            include_str!("../src/charts/treemap.rs"),
+        ),
+        (
+            "charts/waterfall.rs",
+            include_str!("../src/charts/waterfall.rs"),
+        ),
+    ];
+    for (name, source) in files {
+        let doc = module_doc(source);
+        assert!(
+            doc.starts_with("Placeholder:"),
+            "{name}: module doc must start with `Placeholder:`, got {doc:?}"
+        );
+    }
+}
+
+#[cfg(feature = "foundations")]
+#[test]
+fn hero_subtitle_uses_muted_foreground_token() {
+    use acme_ui::style::ColorToken;
+    use acme_ui::{WidgetNode, foundations::hero};
+
+    let node: WidgetNode<()> = hero("h", "Title").subtitle("Sub").build();
+    let WidgetNode::Card(card) = &node else {
+        panic!("expected Card")
+    };
+    let WidgetNode::Column(col) = &card.children[0] else {
+        panic!("expected Column")
+    };
+    assert_eq!(col.children.len(), 2);
+    let WidgetNode::Label(sub) = &col.children[1] else {
+        panic!("expected subtitle Label")
+    };
+    assert_eq!(sub.style.text_color, Some(ColorToken::MutedForeground));
+    assert_eq!(sub.color, None, "no literal colour override");
+}
+
+#[cfg(feature = "layout")]
+#[test]
+fn section_description_uses_muted_foreground_token() {
+    use acme_ui::style::ColorToken;
+    use acme_ui::{WidgetNode, layout::section};
+
+    fn walk(node: &WidgetNode<()>, found: &mut bool) {
+        match node {
+            WidgetNode::Label(l) if l.text == "Desc" => {
+                assert_eq!(l.style.text_color, Some(ColorToken::MutedForeground));
+                assert_eq!(l.color, None);
+                *found = true;
+            }
+            WidgetNode::Card(c) => c.children.iter().for_each(|n| walk(n, found)),
+            WidgetNode::Column(c) => c.children.iter().for_each(|n| walk(n, found)),
+            WidgetNode::Row(c) => c.children.iter().for_each(|n| walk(n, found)),
+            _ => {}
+        }
+    }
+    let node: WidgetNode<()> = section("s", "Title").description("Desc").build();
+    let mut found = false;
+    walk(&node, &mut found);
+    assert!(found, "description label not found");
+}

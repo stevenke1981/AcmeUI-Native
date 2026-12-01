@@ -178,7 +178,7 @@ A status changes only when a dated sign-off exists in `docs/guides/MANUAL_VALIDA
 ## 8. Risks and open items
 
 - **(owner) Name collision:** `acme-core` is already taken on crates.io by an unrelated project (checked 2026-11-07; the other 13 names were free). `cargo publish -p acme-core` will fail, and the whole chain depends on it. Rename the crate (for example `acmeui-core`) or move all crates to a common unused prefix before the first publish. `check_package.py` cannot detect this, because it patches crates.io to local paths.
-- **(owner) License text in packages:** the `.crate` files contain no `LICENSE-*` file (see `LICENSES.md` open item 7).
+- **(owner) License text in packages:** resolved in ROADMAP 065 — every library crate carries `LICENSE-MIT` and `LICENSE-APACHE`, enforced by `scripts/check_package.py` (see `LICENSES.md` item 7).
 - The git dependency form (`SDK_GUIDE.md` section 1.2) passed locally with a `file://` URL. The GitHub URL form is not verified.
 - `RenderBatch.clip` (M11) and the `route_action` note (M13) are recorded in the CHANGELOG ROADMAP 007 entry.
 - `AGENTS.md` says "Never use byte offsets for text cursors". The public `TextInputState::move_cursor_to_offset(byte_offset: usize)` still uses byte offsets. The owner decides whether to change the API before `0.3.0`.

@@ -6,6 +6,7 @@ impl Gallery {
     pub(super) fn modal_examples(&self) -> WidgetNode<GalleryMessage> {
         let content: WidgetNode<GalleryMessage> = if self.modal_visible {
             modal("gallery_modal", "Modal Demo")
+                .open(self.modal_visible)
                 .width(480.0)
                 .closable(true)
                 .on_close(GalleryMessage::ModalClose)

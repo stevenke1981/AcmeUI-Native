@@ -5,6 +5,7 @@
 //! and optional icon. A cancel button is optionally rendered at the bottom.
 
 use crate::WidgetNode;
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// A single action in the action sheet.
@@ -102,7 +103,7 @@ impl<M: Clone + 'static> ActionSheetBuilder<M> {
             col = col.child(
                 crate::label_builder(t)
                     .font_size(14.0)
-                    .color(crate::ThemeColor::rgb(140, 140, 140))
+                    .text_color(ColorToken::MutedForeground)
                     .build(),
             );
         }

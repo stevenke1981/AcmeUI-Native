@@ -1,0 +1,31 @@
+# ROADMAP 065 T1 GREEN evidence
+# Base: 354aabe9eb3fac326579b86992e452bc201479a4 plus the T1 working-tree fix, rustc 1.88.0 (6b00bc388 2025-06-23)
+# Command:
+#   CARGO_TARGET_DIR=F:/AcmeUI-Native/target cargo test --locked -p acme-ui --all-features --lib -- overlay::modal::
+# Exit code: 0
+# Cargo "Blocking waiting for file lock" lines removed; nothing else edited.
+
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-a2c985e1b3cda96d6\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-a2c985e1b3cda96d6\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-a2c985e1b3cda96d6\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 21s
+     Running unittests src\lib.rs (F:/AcmeUI-Native/target\debug\deps\acme_ui-81a09332650d76b5.exe)
+
+running 15 tests
+test overlay::modal::tests::modal_has_non_zero_layout_rect ... ok
+test overlay::modal::conversion_tests::converted_modal_close_respects_current_message_and_optional_control ... ok
+test overlay::modal::conversion_tests::modal_body_focus_survives_optional_close_header_and_current_close_updates ... ok
+test overlay::modal::tests::modal_on_close_default_none ... ok
+test overlay::modal::tests::modal_width_configurable ... ok
+test overlay::modal::tests::modal_builder_defaults ... ok
+test overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message ... ok
+test overlay::modal::conversion_tests::modal_plain_layout_includes_content ... ok
+test overlay::modal::conversion_tests::modal_body_focus_stable_across_footer_changes ... ok
+test overlay::modal::conversion_tests::modal_retains_title_identity ... ok
+test overlay::modal::conversion_tests::modal_close_updates_when_on_close_changes ... ok
+test overlay::modal::tests::modal_with_content_and_actions ... ok
+test overlay::modal::conversion_tests::modal_gallery_layout_close_has_finite_positive_non_overlapping_rect ... ok
+test overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal ... ok
+test overlay::modal::conversion_tests::modal_closed_registers_nothing ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 928 filtered out; finished in 0.53s

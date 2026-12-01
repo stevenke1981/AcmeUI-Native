@@ -1,12 +1,21 @@
-//! Chart components — **structural placeholders** using existing primitives.
+//! Chart components. Implementation maturity differs per chart; all are
+//! non-interactive (v1).
 //!
-//! Each chart is non-interactive (v1) and composes Row, Column, Label,
-//! and Card widgets into readable data visualizations.
+//! **Painted** (draw real marks from data through [`WidgetNode::Canvas`]):
+//! `bar_chart`, `gauge`, `line_chart`, `sparkline`.
 //!
-//! > **Note:** These are layout-level placeholders, not true rendered charts.
-//! > They display data as text markers and labels. A future version should
-//! > integrate a vector rendering pipeline (e.g., custom wgpu passes or vello)
-//! > for actual chart drawing with axes, curves, and fills.
+//! **Text-marker** (data-driven, but composed from Row/Column/Label/Card
+//! widgets using text markers and block characters rather than painted
+//! marks): `area_chart`, `donut_chart`, `pie_chart`, `scatter_chart`.
+//!
+//! **Placeholder stubs** (take only a title and render a card with that
+//! title; no data, no marks): `box_plot`, `bubble_chart`, `candlestick_chart`,
+//! `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`,
+//! `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`.
+//! Each stub's module documentation begins with `Placeholder:`, which is
+//! enforced by `tests/source_guards.rs`.
+//!
+//! [`WidgetNode::Canvas`]: crate::WidgetNode::Canvas
 
 pub mod area_chart;
 pub mod bar_chart;

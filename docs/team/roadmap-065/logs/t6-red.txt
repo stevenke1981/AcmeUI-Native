@@ -1,0 +1,76 @@
+static manifest checks: PASS
+
+crate                   files   uncompressed       .crate  status
+-----------------------------------------------------------------
+acme-accessibility         13      300.9 KiB     67.0 KiB  FAIL
+    acme-accessibility: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-accessibility
+    acme-accessibility: LICENSE-MIT is absent from the packaged .crate file list
+    acme-accessibility: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-accessibility
+    acme-accessibility: LICENSE-APACHE is absent from the packaged .crate file list
+acme-animation              5       15.9 KiB      3.8 KiB  FAIL
+    acme-animation: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-animation
+    acme-animation: LICENSE-MIT is absent from the packaged .crate file list
+    acme-animation: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-animation
+    acme-animation: LICENSE-APACHE is absent from the packaged .crate file list
+acme-core                  14      162.8 KiB     33.2 KiB  FAIL
+    acme-core: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-core
+    acme-core: LICENSE-MIT is absent from the packaged .crate file list
+    acme-core: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-core
+    acme-core: LICENSE-APACHE is absent from the packaged .crate file list
+acme-devtools               5       97.7 KiB     25.1 KiB  FAIL
+    acme-devtools: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-devtools
+    acme-devtools: LICENSE-MIT is absent from the packaged .crate file list
+    acme-devtools: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-devtools
+    acme-devtools: LICENSE-APACHE is absent from the packaged .crate file list
+acme-layout                 5       49.1 KiB     12.4 KiB  FAIL
+    acme-layout: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-layout
+    acme-layout: LICENSE-MIT is absent from the packaged .crate file list
+    acme-layout: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-layout
+    acme-layout: LICENSE-APACHE is absent from the packaged .crate file list
+acme-platform              11      228.8 KiB     53.9 KiB  FAIL
+    acme-platform: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-platform
+    acme-platform: LICENSE-MIT is absent from the packaged .crate file list
+    acme-platform: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-platform
+    acme-platform: LICENSE-APACHE is absent from the packaged .crate file list
+acme-render-cpu            22      225.1 KiB     36.3 KiB  FAIL
+    acme-render-cpu: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-render-cpu
+    acme-render-cpu: LICENSE-MIT is absent from the packaged .crate file list
+    acme-render-cpu: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-render-cpu
+    acme-render-cpu: LICENSE-APACHE is absent from the packaged .crate file list
+acme-render-wgpu           27      242.2 KiB     57.2 KiB  FAIL
+    acme-render-wgpu: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-render-wgpu
+    acme-render-wgpu: LICENSE-MIT is absent from the packaged .crate file list
+    acme-render-wgpu: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-render-wgpu
+    acme-render-wgpu: LICENSE-APACHE is absent from the packaged .crate file list
+acme-style                 10       63.7 KiB     13.8 KiB  FAIL
+    acme-style: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-style
+    acme-style: LICENSE-MIT is absent from the packaged .crate file list
+    acme-style: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-style
+    acme-style: LICENSE-APACHE is absent from the packaged .crate file list
+acme-text                   9      124.9 KiB     30.2 KiB  FAIL
+    acme-text: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-text
+    acme-text: LICENSE-MIT is absent from the packaged .crate file list
+    acme-text: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-text
+    acme-text: LICENSE-APACHE is absent from the packaged .crate file list
+acme-textinput             21      258.6 KiB     57.9 KiB  FAIL
+    acme-textinput: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-textinput
+    acme-textinput: LICENSE-MIT is absent from the packaged .crate file list
+    acme-textinput: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-textinput
+    acme-textinput: LICENSE-APACHE is absent from the packaged .crate file list
+acme-theme                 19      205.6 KiB     38.3 KiB  FAIL
+    acme-theme: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-theme
+    acme-theme: LICENSE-MIT is absent from the packaged .crate file list
+    acme-theme: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-theme
+    acme-theme: LICENSE-APACHE is absent from the packaged .crate file list
+acme-ui                   258     1268.6 KiB    233.5 KiB  FAIL
+    acme-ui: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-ui
+    acme-ui: LICENSE-MIT is absent from the packaged .crate file list
+    acme-ui: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-ui
+    acme-ui: LICENSE-APACHE is absent from the packaged .crate file list
+acme-widgets               37      407.6 KiB     76.9 KiB  FAIL
+    acme-widgets: LICENSE-MIT is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-widgets
+    acme-widgets: LICENSE-MIT is absent from the packaged .crate file list
+    acme-widgets: LICENSE-APACHE is missing from the crate directory F:/AcmeUI-Native/.claude/worktrees/agent-a0899473091dd1644/crates/acme-widgets
+    acme-widgets: LICENSE-APACHE is absent from the packaged .crate file list
+
+OVERALL: FAIL (14 libraries, apps excluded: acme-benchmark, acme-gallery, acme-playground, acme-ui-gallery)

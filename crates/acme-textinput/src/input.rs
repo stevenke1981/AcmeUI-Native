@@ -26,15 +26,35 @@ use super::*;
 /// | `Tab`                   | (handled by focus manager — no-op here) |
 /// | `Enter`                 | (submitted — no-op here)      |
 ///
-/// When `ctrl` is `true` and the state is focused, the following text-based
-/// shortcuts are available (via `key_text`):
+/// Clipboard and history shortcuts (Ctrl+A/C/V/X/Z/Y) are not handled here;
+/// route them through [`handle_keyboard_shortcut`].
 ///
-/// | Shortcut | Action                    |
-/// |----------|---------------------------|
-/// | Ctrl+A   | `select_all()`            |
-/// | Ctrl+C   | Copy selection to clipboard |
-/// | Ctrl+V   | Paste from clipboard      |
-/// | Ctrl+X   | Cut selection to clipboard |
+/// # During IME composition
+///
+/// While `state.preedit` is non-empty the IME owns the keyboard. Every key
+/// except `Escape` returns `false` and leaves the committed text, cursor,
+/// selection, undo/redo history, focus and scroll offset untouched, with any
+/// combination of `ctrl` and `shift`:
+///
+/// | Key while composing                                   | Result |
+/// |-------------------------------------------------------|--------|
+/// | `ArrowLeft`, `ArrowRight`, `ArrowUp`, `ArrowDown`     | ignored (`false`) |
+/// | `Home`, `End`, `PageUp`, `PageDown`                   | ignored (`false`) |
+/// | `Backspace`, `Delete`, `Insert`                       | ignored (`false`) |
+/// | `Enter`, `Tab`, `Space`, `Function(_)`, `Other`       | ignored (`false`) |
+/// | `Escape`                                              | cancels the preedit, keeps focus (`true`) |
+///
+/// The composition ends through [`TextInputState::commit_preedit`],
+/// [`TextInputState::cancel_preedit`] or [`handle_text`] (IME commit); after
+/// that the keys above edit and navigate again. This matches the
+/// "the IME owns editing/navigation keys" guard in the `acme-gallery` search
+/// host, so hosts no longer need their own guard for this function.
+///
+/// Hosts must still clear the preedit (`cancel_preedit`) when the platform
+/// disables the IME or the field or window loses focus: a composition can end
+/// without a final empty preedit, and a stale one would keep these keys
+/// ignored. A read-only field is never guarded, because it cannot commit a
+/// preedit and must stay navigable.
 ///
 /// Returns `true` if the state was modified.
 pub fn handle_key(
@@ -46,6 +66,14 @@ pub fn handle_key(
     shift: bool,
 ) -> bool {
     if !pressed {
+        return false;
+    }
+    // During composition the IME owns editing/navigation keys; only Escape
+    // (cancel the composition) is ours. Editing underneath the preedit would
+    // change the committed text the IME is composing against.
+    // A read-only field can never commit a preedit, so it is not guarded:
+    // navigation must keep working there.
+    if !state.preedit.is_empty() && !state.readonly && *key != PlatformKey::Escape {
         return false;
     }
     match key {
@@ -172,34 +200,48 @@ pub fn handle_key(
 /// `Some("x")`, `Some("z")` (undo), or `Some("y")` (redo).
 /// Callers should invoke this only on key press, and map Ctrl+Shift+Z to `"y"`.
 ///
+/// | Shortcut | Action                          | Returns `true` only when             |
+/// |----------|---------------------------------|--------------------------------------|
+/// | `"a"`    | `select_all()`                  | the selection changed                |
+/// | `"c"`    | Copy selection to clipboard     | a selection was written to a clipboard |
+/// | `"x"`    | Cut selection (to clipboard if any) | the selection was removed        |
+/// | `"v"`    | Paste clipboard text            | text was inserted                    |
+/// | `"z"`    | `undo()`                        | a transaction was reverted           |
+/// | `"y"`    | `redo()`                        | a transaction was re-applied         |
+///
+/// Unfocused states, unknown `key_text`, and every shortcut while an IME
+/// composition is active (`state.preedit` non-empty) return `false` and change
+/// nothing, matching [`handle_key`]: the IME owns the keyboard until the
+/// composition is committed or cancelled.
+///
 /// Returns `true` if the state or clipboard was modified.
 pub fn handle_keyboard_shortcut(
     state: &mut TextInputState,
     key_text: &str,
     clipboard: Option<&Clipboard>,
 ) -> bool {
-    if !state.focused {
+    if !state.focused || (!state.preedit.is_empty() && !state.readonly) {
         return false;
     }
     match key_text {
         "z" => state.undo(),
         "y" => state.redo(),
         "a" => {
+            let before = state.selection;
             state.select_all();
-            true
+            state.selection != before
         }
         "c" => {
             if let Some((start, end)) = state.selection
                 && start < state.text.len()
                 && end <= state.text.len()
                 && start < end
+                && let Some(clip) = clipboard
             {
-                let copied = state.text[start..end].to_string();
-                if let Some(clip) = clipboard {
-                    let _ = clip.set_text(&copied);
-                }
+                clip.set_text(&state.text[start..end]).is_ok()
+            } else {
+                false
             }
-            true
         }
         "x" => {
             if state.readonly {
@@ -223,16 +265,22 @@ pub fn handle_keyboard_shortcut(
                 state.selection = None;
 
                 state.push_undo_with_state(old_text, old_cursor, old_selection);
+                true
+            } else {
+                false
             }
-            true
         }
         "v" => {
+            if state.readonly {
+                return false;
+            }
             if let Some(clip) = clipboard
                 && let Ok(text) = clip.get_text()
             {
-                handle_text(state, &text);
+                handle_text(state, &text)
+            } else {
+                false
             }
-            true
         }
         _ => false,
     }

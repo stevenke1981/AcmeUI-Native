@@ -185,8 +185,8 @@ values carry comments naming an upstream palette, for example `// nord6`,
 ## 7. How the checks run
 
 From the repository root, with the pinned toolchain (`rust-toolchain.toml`
-pins 1.88.0). `cargo-deny` is installed with `cargo install --locked cargo-deny`
-(CI uses the same command, unpinned). Use `CARGO_TARGET_DIR=target/p2` to keep
+pins 1.88.0). `cargo-deny` is installed with `cargo install --locked cargo-deny@0.20.2`,
+the version CI pins (newer releases need a newer rustc than 1.88). Use `CARGO_TARGET_DIR=target/p2` to keep
 build output out of the default target directory.
 
 ```sh
@@ -209,8 +209,8 @@ CI state: the `audit` job in `.github/workflows/ci.yml` runs
 | 3 | Record the generator and its terms for `docs/assets/acmeui-native-hero.webp`, or replace it. | Owner / rights holder | UNKNOWN |
 | 4 | Check that `docs/gallery-smoke.png` contains no private paths or unrelated window content before publication. | Owner | OPEN |
 | 5 | Theme pack names and palette attribution (section 6). | Owner / legal | OWNER DECISION |
-| 6 | Pin the cargo-deny version in CI (currently unpinned). | Lead | OWNER DECISION |
-| 7 | Packaged `.crate` files contain no license text: `LICENSE-MIT` and `LICENSE-APACHE` are at the repository root, outside every crate directory. Copy them into each crate (or add a `check_package.py` rule) before publishing. | Release owner | OPEN, GAP |
+| 6 | Pin the cargo-deny version in CI. | Lead | DONE — CI installs the pinned versions named in .github/workflows/ci.yml |
+| 7 | Packaged `.crate` files must contain the license text (before ROADMAP 065 `LICENSE-MIT` and `LICENSE-APACHE` existed only at the repository root, outside every crate directory). | Release owner | DONE (ROADMAP 065) — both files are copied into every library crate and `scripts/check_package.py` fails when a copy is missing, differs from the root file, or is absent from the packaged `.crate`. Packaging on a Windows checkout with CRLF conversion ships CRLF copies; publish from an LF checkout. |
 
 ## 變更歷史
 

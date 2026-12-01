@@ -1,0 +1,101 @@
+    Blocking waiting for file lock on build directory
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-acf2e272b2a28f720\crates\acme-layout)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 27s
+     Running unittests src\lib.rs (F:/AcmeUI-Native/target\debug\deps\acme_layout-a7f502aa4b65db47.exe)
+
+running 17 tests
+test tests::flex_alignment_values_map_to_taffy ... ok
+test tests::duplicate_ids_fail_closed ... ok
+test tests::text_alignment_is_mapped_to_snapshot_without_changing_geometry ... ok
+test tests::stack_overlaps_children ... ok
+test tests::scroll_extent_padding_combines_with_visible_descendant_overflow ... ok
+test tests::row_places_children_horizontally ... ok
+test tests::row_and_column_snapshots ... ok
+test tests::scroll_extent_with_padding_and_fitting_content_has_no_scroll_range ... ok
+test tests::scroll_extent_includes_trailing_padding ... ok
+test tests::scroll_reports_overflow ... ok
+test tests::wrap_setting_changes_the_second_child_line ... ok
+test tests::scroll_counts_nested_overflow_only_when_visible ... ok
+test tests::larger_font_has_larger_intrinsic_height ... ok
+test tests::label_has_non_zero_intrinsic_height ... ok
+test tests::changing_the_configured_family_updates_intrinsic_width ... ok
+test tests::constrained_text_wraps_to_more_lines ... ok
+test tests::intrinsic_text_fits_in_pixel_rounded_layout_with_either_family_setting ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+
+   Doc-tests acme_layout
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+    Blocking waiting for file lock on build directory
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\.claude\worktrees\agent-acf2e272b2a28f720\crates\acme-theme)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.95s
+     Running unittests src\lib.rs (F:/AcmeUI-Native/target\debug\deps\acme_theme-d129c26b4be2f36c.exe)
+
+running 54 tests
+test json::tests::error_implements_std_error_and_display ... ok
+test json::tests::omitted_selection_foreground_follows_overridden_accent_colors ... ok
+test json::tests::partial_shadow_and_typography_and_spacing_overrides_work ... ok
+test packs::apple::tests::apple_ring_is_system_blue_and_primary_is_darkened_for_aa ... ok
+test packs::classic::tests::classic_is_square_and_shadowless ... ok
+test json::tests::rejects_non_finite_numbers_and_invalid_colors ... ok
+test json::tests::rejects_wrong_field_types_and_invalid_mode ... ok
+test packs::tests::high_contrast_aliases_resolve_identically ... ok
+test json::tests::round_trip_high_contrast_light_and_dark_preserves_exact_fields ... ok
+test json::tests::partial_accent_overrides_keep_selected_text_readable ... ok
+test json::tests::partial_json_defaults_from_mode_and_applies_overrides ... ok
+test json::tests::rejects_signed_or_spaced_unicode_escape ... ok
+test packs::high_contrast::tests::high_contrast_pack_name_and_variants_validate ... ok
+test packs::tests::all_registered_themes_resolve_and_validate ... ok
+test json::tests::explicit_selection_foreground_is_preserved_and_validated ... ok
+test json::tests::omitted_disabled_foreground_stays_readable_on_custom_backgrounds ... ok
+test json::tests::rejects_malformed_json_syntax ... ok
+test json::tests::rejects_non_ascii_unicode_escape_without_panicking ... ok
+test packs::classic::tests::classic_light_slots_are_pinned ... ok
+test packs::high_contrast::tests::high_contrast_pack_meets_wcag_aa_everywhere_and_aaa_on_primary_surfaces ... ok
+test json::tests::unicode_escape_accepts_valid_hex_and_surrogate_pairs ... ok
+test json::tests::round_trip_all_registered_theme_packs_preserves_exact_fields ... ok
+test json::tests::round_trip_builtin_dark_preserves_exact_fields ... ok
+test json::tests::round_trip_builtin_light_preserves_exact_fields ... ok
+test tests::contrast_ratio_black_white_is_21 ... ok
+test tests::contrast_ratio_identical_is_1 ... ok
+test tests::accent_vs_background_non_text_guard ... ok
+test tests::border_color_focused_returns_ring ... ok
+test tests::color_lerp_and_darken_produce_valid_color ... ok
+test tests::contrast_level_classification ... ok
+test packs::tests::light_and_dark_variants_differ ... ok
+test packs::tests::unknown_theme_returns_none ... ok
+test tests::builtin_themes_main_text_meets_wcag_aa ... ok
+test tests::builtins_are_complete_and_valid ... ok
+test tests::roadmap_062_primary_states_keep_text_aa ... ok
+test tests::roadmap_062_state_fills_give_feedback ... ok
+test tests::gruvbox_accent_meets_non_text_contrast ... ok
+test tests::control_heights_are_monotonic ... ok
+test tests::gruvbox_dark_teals_are_unified ... ok
+test tests::light_dark_have_distinct_palettes ... ok
+test tests::rejects_invalid_custom_values ... ok
+test tests::relative_luminance_extremes ... ok
+test tests::roadmap_060_pack_retune_reaches_aa ... ok
+test tests::roadmap_062_danger_fills_have_aa_ink ... ok
+test tests::roadmap_062_every_pack_meets_aa_gate ... ok
+test tests::roadmap_062_pack_retune_reaches_aa ... ok
+test tests::selected_item_colors_meet_aa_in_every_pack_and_mode ... ok
+test tests::selected_item_colors_resolve_the_selection_foreground_token ... ok
+test tests::wcag_report_covers_key_pairs ... ok
+test tests::wcag_report_includes_selected_item_pair ... ok
+test tests::validate_rejects_selection_contrast_below_aa_for_normal_text ... ok
+test tests::spacing_get_returns_expected_values ... ok
+test tests::solarized_muted_text_keeps_a_hierarchy ... ok
+test tests::state_foreground_tokens_have_aa_contrast_in_every_pack_and_mode ... ok
+
+test result: ok. 54 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+   Doc-tests acme_theme
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

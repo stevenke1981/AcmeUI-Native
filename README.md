@@ -20,11 +20,11 @@ It combines:
 - **Flexbox layout** — via Taffy
 - **GPU-accelerated rendering** — batched quads, rounded rects, borders, clips, textures
 - **CJK + emoji text** — cosmic-text shaping with glyph atlas
-- **Traditional Chinese IME** — preedit/commit, caret geometry, candidate window support
+- **Traditional Chinese IME** — preedit/commit, caret geometry and candidate-window placement are implemented and covered by automated tests; **manual 注音 validation is still pending**
 - **Semantic design tokens** — light/dark/high-contrast themes
 - **AccessKit accessibility** — retained-ID tree bridge; manual screen-reader acceptance pending
 - **Animation engine** — tween/ease/bounce/yoyo/loop
-- **200 component source modules** — via `acme-ui` (shadcn/ui + Material UI + Ant Design inspired)
+- **204 component source modules** — via `acme-ui` (shadcn/ui + Material UI + Ant Design inspired)
 
 ### Default Template (acme-ui 0.2.0)
 
@@ -59,7 +59,7 @@ App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu →
 
 | Layer | Crate | Role |
 |-------|-------|------|
-| UI Components | `acme-ui` | 200 component source modules (Slider, Switch, DatePicker, Toast, Dock, Masonry, FileUpload, VideoPlayer, Heatmap, MobileCard …) |
+| UI Components | `acme-ui` | 204 component source modules (Slider, Switch, DatePicker, Toast, Dock, Masonry, FileUpload, VideoPlayer, Heatmap, MobileCard …) |
 | Widget Primitives | `acme-widgets` | WidgetNode enum, builder DSL, overlay manager, visual states |
 | Text Editing | `acme-textinput` | Cursor, selection, clipboard, IME preedit/commit, undo/redo |
 | Layout | `acme-layout` | Taffy-based flexbox layout engine |
@@ -133,7 +133,7 @@ required; see [CPU Renderer plan](docs/plans/P1-cpu-renderer.md).
 cargo run -p acme-gallery
 ```
 
-The Gallery demonstrates: rectangles, rounded borders, clipped scrolling, cosmic-text rendering (English, Traditional Chinese, emoji), light/dark theme toggle, IME input, and interactive Tree/Table/DataGrid/VirtualList demos.
+The Gallery demonstrates: rectangles, rounded borders, clipped scrolling, cosmic-text rendering (English, Traditional Chinese, emoji), light/dark theme toggle, IME input (not yet manually validated), and interactive Tree/Table/DataGrid/VirtualList demos.
 
 ### Run the V2 Showcase
 
@@ -277,13 +277,14 @@ data demonstrations. To build the Windows executables, run
 
 | Area | Status |
 |------|--------|
-| Core framework | ✅ **Stable** — tree, layout, render, text, theme, animation, accessibility, widgets |
-| Text input + IME | ✅ **Stable** — Caret geometry and preedit/commit automation; manual 注音 acceptance pending |
+| Core framework | ✅ **Stable** — tree, layout, render, text, theme, animation, widgets |
+| Accessibility (AccessKit tree) | 🧪 **Experimental** — tree and actions are built and tested headlessly; no platform adapter is connected and screen-reader validation is pending |
+| Text input | 🧪 **Automated tests only** — cursor, selection, undo/redo, caret geometry and preedit/commit are covered by automated tests; IME behaviour is not manually validated (see the 注音 row below) |
 | Data components | 🧪 **Experimental** — Tree, Table, DataGrid, VirtualList with live Gallery demos |
-| UI component library | 🧪 **Experimental** — 200 source modules (acme-ui); implementation depth varies |
+| UI component library | 🧪 **Experimental** — 204 source modules (acme-ui); implementation depth varies |
 | GPU device-loss recovery | 🧪 **Wired** — pure-test state machine + `on_gpu_recovered` hook; **manual validation pending** |
 | Traditional Chinese 注音 IME | 🧪 **Architecture done** — **manual validation pending** |
-| Screenshot golden tests | 📋 **Scaffolded** — not yet in CI |
+| Screenshot golden tests | 🧪 **Partial** — CPU-renderer text-free pixel goldens run in CI; Gallery and text screenshots are not in CI |
 | CI benchmarks | 📋 **Not yet** — no performance thresholds |
 
 > **Full status:** [`STATUS.md`](docs/status/STATUS.md) · **Manual checklists:** [`MANUAL_VALIDATION.md`](docs/guides/MANUAL_VALIDATION.md)
@@ -305,7 +306,7 @@ AcmeUI-Native/
 │   ├── acme-animation/     # Tween engine
 │   ├── acme-style/         # Styling abstraction layer
 │   ├── acme-widgets/       # WidgetNode enum + builder DSL
-│   ├── acme-ui/            # 200 component source modules
+│   ├── acme-ui/            # 204 component source modules
 │   ├── acme-accessibility/ # AccessKit bridge
 │   └── acme-devtools/      # Inspector, metrics, debugger
 ├── apps/
@@ -403,15 +404,15 @@ The `apps/gallery` (primary demo) has been fully converted from a 2593-line mono
 
 | Module | Source modules | Feature Gate | Default |
 |--------|----------------|--------------|---------|
-| `foundations/` | 53 | `foundations` | ✅ |
+| `foundations/` | 54 | `foundations` | ✅ |
 | `inputs/` | 38 | `inputs` | ✅ |
 | `layout/` | 24 | `layout` | ✅ |
 | `overlay/` | 15 | `overlay` | ✅ |
 | `desktop/` | 13 | `desktop` | — |
 | `charts/` | 20 | `charts` | — |
-| `mobile/` | 21 | `mobile` | — |
+| `mobile/` | 24 | `mobile` | — |
 | `browser/` | 16 | `browser` | — |
-| **Total** | **200** | 8 feature families | 4 default |
+| **Total** | **204** | 8 feature families | 4 default |
 
 Counted as public component-module declarations in the eight category `mod.rs`
 files, excluding test/support modules; not distinct interactive widgets. This includes experimental implementations and placeholders; the count

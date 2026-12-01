@@ -5,7 +5,8 @@
       "instructions": ".agents/roles/lead.md",
       "default_paths": [
         ".agents/",
-        "docs/agent-team/"
+        "docs/agent-team/",
+        "crates/acme-platform/"
       ]
     },
     "architecture": {
@@ -21,7 +22,8 @@
         "crates/acme-core/",
         "crates/acme-layout/",
         "crates/acme-text/",
-        "crates/acme-textinput/"
+        "crates/acme-textinput/",
+        "crates/acme-animation/"
       ]
     },
     "rendering": {
@@ -38,7 +40,9 @@
         "crates/acme-widgets/",
         "crates/acme-theme/",
         "crates/acme-style/",
-        "apps/acme-gallery/"
+        "apps/acme-gallery/",
+        "apps/gallery/",
+        "apps/playground/"
       ]
     },
     "accessibility": {
@@ -54,7 +58,10 @@
         "scripts/",
         ".github/workflows/",
         "docs/reports/",
-        "docs/status/"
+        "docs/status/",
+        "crates/acme-devtools/",
+        "apps/benchmark/",
+        "examples/sdk-consumer/"
       ]
     }
   },
@@ -65,7 +72,8 @@
     "crates/acme-core/src/scene.rs": "architecture",
     "crates/acme-platform/src/lib.rs": "lead",
     "crates/acme-platform/src/cpu_window.rs": "rendering",
-    "apps/gallery/src/main.rs": "lead"
+    "apps/gallery/src/main.rs": "lead",
+    "apps/acme-gallery/src/main.rs": "lead"
   },
   "policy": "An exact-file task lease overrides a default scope. Shared files require serialized integration; role names are not GitHub user accounts."
 }

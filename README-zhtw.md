@@ -20,11 +20,11 @@ AcmeUI Native 是一套 **Rust 原生桌面 UI 框架**，透過 **wgpu**（Dire
 - **Flexbox 排版** — 透過 Taffy 引擎
 - **GPU 加速渲染** — 批次矩形、圓角、邊框、裁剪、紋理
 - **中日韓 + 表情符號文字** — cosmic-text 塑形 + 字形圖集
-- **繁體中文 IME** — 預編輯/提交、游標幾何、候選視窗支援
+- **繁體中文 IME** — 預編輯/提交、游標幾何與候選視窗定位已實作並有自動化測試；**注音仍待人工驗證**
 - **語意化設計 Token** — 淺色/深色/高對比主題
 - **AccessKit 無障礙** — 保留式 ID 樹狀橋接，螢幕閱讀器仍待人工驗證
 - **動畫引擎** — 補間/緩動/彈跳/迴圈
-- **200 個元件原始碼模組** — 經由 `acme-ui`（受 shadcn/ui + Material UI + Ant Design 啟發）
+- **204 個元件原始碼模組** — 經由 `acme-ui`（受 shadcn/ui + Material UI + Ant Design 啟發）
 
 ### 架構
 
@@ -34,7 +34,7 @@ App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu →
 
 | 圖層 | Crate | 角色 |
 |------|-------|------|
-| UI 元件 | `acme-ui` | 200 個元件原始碼模組（Slider、Switch、DatePicker、Toast、Dock、Masonry、FileUpload、VideoPlayer、Heatmap、MobileCard…） |
+| UI 元件 | `acme-ui` | 204 個元件原始碼模組（Slider、Switch、DatePicker、Toast、Dock、Masonry、FileUpload、VideoPlayer、Heatmap、MobileCard…） |
 | Widget 基礎 | `acme-widgets` | WidgetNode 列舉、Builder DSL、Overlay 管理、視覺狀態 |
 | 文字編輯 | `acme-textinput` | 游標、選取、剪貼簿、IME 預編輯/提交、復原/重做 |
 | 排版 | `acme-layout` | 基於 Taffy 的 Flexbox 排版引擎 |
@@ -105,7 +105,7 @@ CPU 純測試：`cargo test -p acme-render-cpu`。
 cargo run -p acme-gallery
 ```
 
-Gallery 展示：矩形、圓角邊框、裁剪滾動內容、cosmic-text 渲染（英文、繁體中文、表情符號）、淺色/深色主題切換、IME 輸入，以及互動式 Tree/Table/DataGrid/VirtualList 展示。
+Gallery 展示：矩形、圓角邊框、裁剪滾動內容、cosmic-text 渲染（英文、繁體中文、表情符號）、淺色/深色主題切換、IME 輸入（尚未經人工驗證），以及互動式 Tree/Table/DataGrid/VirtualList 展示。
 
 ### 執行 V2 展示
 
@@ -222,13 +222,14 @@ assert!(theme.validate().is_ok());
 
 | 領域 | 狀態 |
 |------|------|
-| 核心框架 | ✅ **穩定** — 樹、排版、渲染、文字、主題、動畫、無障礙、Widget |
-| 文字輸入 + IME | ✅ **穩定** — 游標幾何與預編輯／提交自動化，注音仍待人工驗證 |
+| 核心框架 | ✅ **穩定** — 樹、排版、渲染、文字、主題、動畫、Widget |
+| 無障礙（AccessKit 樹） | 🧪 **實驗性** — 樹與動作已建置並通過無視窗測試；尚未接上平台 adapter，螢幕閱讀器驗證待辦 |
+| 文字輸入 | 🧪 **僅自動化測試** — 游標、選取、復原／重做、游標幾何與預編輯／提交有自動化測試；IME 行為尚未經人工驗證（見下方注音列） |
 | 資料元件 | 🧪 **實驗性** — Tree、Table、DataGrid、VirtualList 附 Gallery 即時展示 |
-| UI 元件庫 | 🧪 **實驗性** — 200 個原始碼模組（acme-ui），實作深度不一 |
+| UI 元件庫 | 🧪 **實驗性** — 204 個原始碼模組（acme-ui），實作深度不一 |
 | GPU 裝置遺失復原 | 🧪 **已接線** — 純測試狀態機 + `on_gpu_recovered` 鉤子；**手動驗證待完成** |
 | 繁體中文注音 IME | 🧪 **架構完成** — **手動驗證待完成** |
-| 螢幕截圖黃金測試 | 📋 **已搭建骨架** — 尚未納入 CI |
+| 螢幕截圖黃金測試 | 🧪 **部分完成** — CPU 渲染器的無文字像素黃金測試已在 CI 執行；Gallery 與文字截圖尚未納入 CI |
 | CI 基準測試 | 📋 **尚未** — 無效能門檻 |
 
 > **完整狀態：**[`STATUS.md`](status/STATUS.md) · **手動檢查清單：**[`MANUAL_VALIDATION.md`](guides/MANUAL_VALIDATION.md)
@@ -250,7 +251,7 @@ AcmeUI-Native/
 │   ├── acme-animation/     # 補間引擎
 │   ├── acme-style/         # 樣式抽象層
 │   ├── acme-widgets/       # WidgetNode 列舉 + Builder DSL
-│   ├── acme-ui/            # 200 個元件原始碼模組
+│   ├── acme-ui/            # 204 個元件原始碼模組
 │   ├── acme-accessibility/ # AccessKit 橋接
 │   └── acme-devtools/      # 檢查器、指標、除錯器
 ├── apps/
@@ -335,15 +336,15 @@ AcmeUI-Native/
 
 | 模組 | 原始碼模組數 | 功能閘門 | 預設啟用 |
 |------|--------|----------|---------|
-| `foundations/` | 53 | `foundations` | ✅ |
+| `foundations/` | 54 | `foundations` | ✅ |
 | `inputs/` | 38 | `inputs` | ✅ |
 | `layout/` | 24 | `layout` | ✅ |
 | `overlay/` | 15 | `overlay` | ✅ |
 | `desktop/` | 13 | `desktop` | — |
 | `charts/` | 20 | `charts` | — |
-| `mobile/` | 21 | `mobile` | — |
+| `mobile/` | 24 | `mobile` | — |
 | `browser/` | 16 | `browser` | — |
-| **總計** | **200** | 8 個功能分類 | 4 個預設 |
+| **總計** | **204** | 8 個功能分類 | 4 個預設 |
 
 以八個分類 `mod.rs` 的公開元件模組宣告計算，不含測試／輔助模組；這不是可互動元件的數量。
 其中包含實驗性實作與佔位內容，數量不代表無障礙支援、Gallery 展示涵蓋率、

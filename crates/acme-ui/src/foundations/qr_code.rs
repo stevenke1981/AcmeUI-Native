@@ -1,5 +1,10 @@
-//! QRCode — QR code display placeholder.
-//! Aligns with Ant Design QRCode component.
+//! Placeholder: this is NOT a QR code. It paints a decorative 21x21 module
+//! pattern (QR-style finder squares plus pseudo-random modules seeded from a
+//! hash of the value). The output is not a valid QR code, encodes nothing and
+//! cannot be scanned; do not use it where scanning is expected.
+//!
+//! The API shape aligns with the Ant Design QRCode component so a real
+//! encoder can replace the painting later.
 
 use crate::WidgetNode;
 use acme_core::{Rect, WidgetKey};
@@ -62,7 +67,10 @@ fn qr_matrix(payload: &str) -> [[bool; QR_MODULES]; QR_MODULES] {
     grid
 }
 
-/// Builder for a QR code display.
+/// Placeholder: builder for a decorative QR-style pattern, not a real QR code.
+///
+/// The output is not a valid QR code and cannot be scanned; do not use it
+/// where scanning is expected.
 pub struct QRCodeBuilder<M> {
     pub id: WidgetKey,
     pub value: String,
@@ -70,7 +78,11 @@ pub struct QRCodeBuilder<M> {
     _phantom: std::marker::PhantomData<M>,
 }
 
-/// Create a QR code builder.
+/// Placeholder: creates a decorative QR-style pattern seeded from `value`.
+///
+/// The result is a decorative pattern only: it is not a valid QR code, does
+/// not encode `value` and cannot be scanned. Do not use it where scanning is
+/// expected.
 pub fn qr_code<M: Clone + 'static>(value: impl Into<String>) -> QRCodeBuilder<M> {
     QRCodeBuilder {
         id: WidgetKey::from("qr_code"),
