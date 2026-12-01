@@ -148,6 +148,19 @@ fn clipped_quad_coverage(
   return clamp(base - removed, 0.0, base);
 }
 
+override surface_is_srgb: bool = false;
+
+fn srgb_to_linear(rgb: vec3<f32>) -> vec3<f32> {
+  let clamped = clamp(rgb, vec3(0.0), vec3(1.0));
+  let low = clamped / 12.92;
+  let high = pow((clamped + vec3(0.055)) / 1.055, vec3(2.4));
+  return select(high, low, clamped <= vec3(0.04045));
+}
+
+fn maybe_linearize(rgb: vec3<f32>) -> vec3<f32> {
+  return select(rgb, srgb_to_linear(rgb), surface_is_srgb);
+}
+
 @fragment fn fs_main(input: Out) -> @location(0) vec4<f32> {
   let center = input.position.xy;
   let radius = input.radius_border.x;
@@ -174,7 +187,7 @@ fn clipped_quad_coverage(
       input.border_color.rgb * stroke_a
       + input.color.rgb * fill_a * (1.0 - stroke_a)
     ) / out_a;
-    return vec4(out_rgb, out_a);
+    return vec4(maybe_linearize(out_rgb), out_a);
   }
-  return vec4(input.color.rgb, input.color.a * coverage);
+  return vec4(maybe_linearize(input.color.rgb), input.color.a * coverage);
 }

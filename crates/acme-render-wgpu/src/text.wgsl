@@ -48,11 +48,35 @@ fn clip_coverage(clip: vec4<f32>, center: vec2<f32>) -> f32 {
   return overlap(clip.x, clip.z, center.x) * overlap(clip.y, clip.w, center.y);
 }
 
+override surface_is_srgb: bool = false;
+
+fn srgb_to_linear(rgb: vec3<f32>) -> vec3<f32> {
+  let clamped = clamp(rgb, vec3(0.0), vec3(1.0));
+  let low = clamped / 12.92;
+  let high = pow((clamped + vec3(0.055)) / 1.055, vec3(2.4));
+  return select(high, low, clamped <= vec3(0.04045));
+}
+
+fn maybe_linearize(rgb: vec3<f32>) -> vec3<f32> {
+  return select(rgb, srgb_to_linear(rgb), surface_is_srgb);
+}
+
 @fragment fn fs_main(input: Out) -> @location(0) vec4<f32> {
   let sample = textureSample(atlas, atlas_sampler, input.uv);
   let mask = clip_coverage(input.clip_bounds, input.position.xy);
-  if input.color_glyph > 0.5 {
-    return vec4(sample.rgb * input.color.rgb, sample.a * input.color.a * mask);
+  if input.color_glyph > 1.5 {
+    let eff_a = sample.a * input.color.a * mask;
+    if surface_is_srgb {
+      if sample.a <= 0.0 || eff_a <= 0.0 {
+        return vec4(0.0);
+      }
+      let straight_srgb = clamp(sample.rgb / sample.a, vec3(0.0), vec3(1.0));
+      return vec4(srgb_to_linear(straight_srgb) * eff_a, eff_a);
+    }
+    return vec4(sample.rgb * (input.color.a * mask), eff_a);
   }
-  return vec4(input.color.rgb, input.color.a * sample.r * mask);
+  if input.color_glyph > 0.5 {
+    return vec4(maybe_linearize(sample.rgb * input.color.rgb), sample.a * input.color.a * mask);
+  }
+  return vec4(maybe_linearize(input.color.rgb), input.color.a * sample.r * mask);
 }

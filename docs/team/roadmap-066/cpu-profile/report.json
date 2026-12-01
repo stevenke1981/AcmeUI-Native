@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "acme-render-cpu",
+        "--",
+        "--check"
+      ],
+      "cwd": "F:\\AcmeUI-Native",
+      "started_at": "2026-12-01T11:45:11.061739+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "F:\\AcmeUI-Native\\docs\\team\\roadmap-066\\cpu-profile\\01.log",
+      "finished_at": "2026-12-01T11:45:11.301713+00:00",
+      "duration_seconds": 0.24,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "acme-render-cpu"
+      ],
+      "cwd": "F:\\AcmeUI-Native",
+      "started_at": "2026-12-01T11:45:11.302274+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "F:\\AcmeUI-Native\\docs\\team\\roadmap-066\\cpu-profile\\02.log",
+      "finished_at": "2026-12-01T11:45:12.525819+00:00",
+      "duration_seconds": 1.224,
+      "log_sha256": "430a75f857f0858a12df61a6b85f4069f145082a020b2d61743c0f520e3ac6da"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "acme-render-cpu",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "F:\\AcmeUI-Native",
+      "started_at": "2026-12-01T11:45:12.532332+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "F:\\AcmeUI-Native\\docs\\team\\roadmap-066\\cpu-profile\\03.log",
+      "finished_at": "2026-12-01T11:45:13.843720+00:00",
+      "duration_seconds": 1.311,
+      "log_sha256": "9166712112f09a5d4eb7509f796e77eed7195a49e59e39885853e7c9141d9e66"
+    }
+  ],
+  "started_at": "2026-12-01T11:45:10.782826+00:00",
+  "source_sha": "08df210bfc0b164999c1798a56b2169ef082bbc6",
+  "git_status": "M crates/acme-layout/src/lib.rs\n M crates/acme-render-wgpu/src/batch.rs\n M crates/acme-render-wgpu/src/draws.rs\n M crates/acme-render-wgpu/src/golden.rs\n M crates/acme-render-wgpu/src/pipelines.rs\n M crates/acme-render-wgpu/src/quad.wgsl\n M crates/acme-render-wgpu/src/renderer/frame.rs\n M crates/acme-render-wgpu/src/renderer/init.rs\n M crates/acme-render-wgpu/src/renderer/mod.rs\n M crates/acme-render-wgpu/src/renderer/recovery.rs\n M crates/acme-render-wgpu/src/renderer/state.rs\n M crates/acme-render-wgpu/src/surface.rs\n M crates/acme-render-wgpu/src/tests.rs\n M crates/acme-render-wgpu/src/text.wgsl\n M crates/acme-ui/src/overlay/modal.rs\n M crates/acme-widgets/src/hit_bridge.rs\n M crates/acme-widgets/src/painter_bridge.rs\n M crates/acme-widgets/src/prelude.rs\n?? docs/status/optimization-checklist-20261110.md\n?? docs/team/optimization-audit-20261110/\n?? docs/team/roadmap-012/evidence/a-after-doc.json\n?? docs/team/roadmap-012/evidence/a-after-test-fixed.json\n?? docs/team/roadmap-012/evidence/a-after-test.json\n?? docs/team/roadmap-012/evidence/a-api-after.txt\n?? docs/team/roadmap-012/evidence/a-api-before.txt\n?? docs/team/roadmap-012/evidence/a-api-diff.txt\n?? docs/team/roadmap-012/evidence/a-before-doc.json\n?? docs/team/roadmap-012/evidence/a-before-test.json\n?? docs/team/roadmap-012/evidence/a-check-ui.json\n?? docs/team/roadmap-012/evidence/a-check-wgpu.json\n?? docs/team/roadmap-012/evidence/a-clean-doc.json\n?? docs/team/roadmap-012/evidence/a-clippy-fixed.json\n?? docs/team/roadmap-012/evidence/a-clippy.json\n?? docs/team/roadmap-012/evidence/a-doc-after.txt\n?? docs/team/roadmap-012/evidence/a-doc-before-sha256.txt\n?? docs/team/roadmap-012/evidence/a-doc-before.txt\n?? docs/team/roadmap-012/evidence/a-doc-diff.txt\n?? docs/team/roadmap-012/evidence/a-file-lines.json\n?? docs/team/roadmap-012/evidence/a-final-check-ui.json\n?? docs/team/roadmap-012/evidence/a-final-check-wgpu.json\n?? docs/team/roadmap-012/evidence/a-final-clippy.json\n?? docs/team/roadmap-012/evidence/a-final-doc.json\n?? docs/team/roadmap-012/evidence/a-final-fmt.json\n?? docs/team/roadmap-012/evidence/a-final-test.json\n?? docs/team/roadmap-012/evidence/a-fmt.json\n?? docs/team/roadmap-012/evidence/a-move-check.txt\n?? docs/team/roadmap-012/evidence/b-clippy.json\n?? docs/team/roadmap-012/evidence/b-final-check-ui.json\n?? docs/team/roadmap-012/evidence/b-final-clippy.json\n?? docs/team/roadmap-012/evidence/b-final-cpu-profile.json\n?? docs/team/roadmap-012/evidence/b-final-fmt.json\n?? docs/team/roadmap-012/evidence/b-final-test.json\n?? docs/team/roadmap-012/evidence/b-final-wgpu-clippy.json\n?? docs/team/roadmap-012/evidence/b-final-wgpu-test.json\n?? docs/team/roadmap-012/evidence/b-fmt.json\n?? docs/team/roadmap-012/evidence/b-green-fixed.json\n?? docs/team/roadmap-012/evidence/b-green.json\n?? docs/team/roadmap-012/evidence/b-red-starvation.json\n?? docs/team/roadmap-012/evidence/b-red.json\n?? docs/team/roadmap-012/evidence/b-review-red.json\n?? docs/team/roadmap-012/evidence/cpu-final/\n?? docs/team/roadmap-012/evidence/cpu-fix/\n?? docs/team/roadmap-012/evidence/cpu-profile.json\n?? docs/team/roadmap-012/evidence/cpu-profile/\n?? docs/team/roadmap-012/evidence/final-check-ui.json\n?? docs/team/roadmap-012/evidence/final-wgpu-clippy.json\n?? docs/team/roadmap-012/evidence/final-wgpu-fmt.json\n?? docs/team/roadmap-012/evidence/final-wgpu-test.json\n?? docs/team/roadmap-012/evidence/fix-a2-before.json\n?? docs/team/roadmap-012/evidence/fix-a2-green.json\n?? docs/team/roadmap-012/evidence/fix-api-rule.txt\n?? docs/team/roadmap-012/evidence/fix-b-red.json\n?? docs/team/roadmap-012/evidence/fix-cpu-profile.json\n?? docs/team/roadmap-012/evidence/fix-doc.json\n?? docs/team/roadmap-012/evidence/fix-rustdoc-redirects.txt\n?? docs/team/roadmap-012/evidence/fix-source-manifest.json\n?? docs/team/roadmap-012/evidence/fix-text-clippy.json\n?? docs/team/roadmap-012/evidence/fix-text-fmt.json\n?? docs/team/roadmap-012/evidence/fix-text-test.json\n?? docs/team/roadmap-012/evidence/fix-wgpu-clippy.json\n?? docs/team/roadmap-012/evidence/fix-wgpu-fmt.json\n?? docs/team/roadmap-012/evidence/fix-wgpu-test.json\n?? docs/team/roadmap-012/evidence/p2-environment.json\n?? docs/team/roadmap-012/evidence/p2-source-manifest.json\n?? docs/team/roadmap-066/",
+  "os": "Windows-11-10.0.22631-SP0",
+  "python": "3.15.2 (tags/v3.15.2:5e58eaa, Oct 25 2026, 17:27:03) [MSC v.1951 64 bit (AMD64)]",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-gnu\nrelease: 1.88.0\nLLVM version: 20.1.5",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "profile": "cpu",
+  "manual_validation": "NOT_RUN",
+  "independent_review": "NOT_RUN",
+  "finished_at": "2026-12-01T11:45:13.849447+00:00"
+}

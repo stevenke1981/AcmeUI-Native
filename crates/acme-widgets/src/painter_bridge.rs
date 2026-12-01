@@ -1,7 +1,7 @@
 //! Immediate-mode painting bridge between [`WidgetNode`], [`LayoutSnapshot`],
 //! [`Theme`], and [`acme_core::painter::Painter`].
 
-use crate::overlay::{Dialog, Popover, PopoverPlacement};
+use crate::overlay::{Dialog, Menu, Popover, PopoverPlacement};
 use crate::{Canvas, CardVariant, WidgetNode};
 use acme_core::{Color, Logical, NodeId, Painter, Rect, RectStyle};
 use acme_layout::{
@@ -15,6 +15,11 @@ const DIALOG_CONTENT_PADDING: f32 = 16.0;
 const POPOVER_GAP: f32 = 4.0;
 const POPOVER_MAX_WIDTH: f32 = 320.0;
 const POPOVER_MAX_HEIGHT: f32 = 480.0;
+const MENU_DEFAULT_WIDTH: f32 = 200.0;
+const MENU_PADDING: f32 = 4.0;
+const MENU_ITEM_GAP: f32 = 2.0;
+const MENU_SEPARATOR_HEIGHT: f32 = 9.0;
+const MENU_MIN_ITEM_HEIGHT: f32 = 24.0;
 
 #[inline]
 fn safe_coord(v: f32) -> f32 {
@@ -206,6 +211,85 @@ pub(crate) fn resolve_popover_overlay<M>(
     Some((Rect::new(ox, oy, w, h), content_layout, shifted))
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct MenuItemLayout {
+    pub index: usize,
+    pub rect: Rect<Logical>,
+    pub separator: bool,
+    pub disabled: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct MenuGeometry {
+    pub container_rect: Rect<Logical>,
+    pub items: Vec<MenuItemLayout>,
+}
+
+pub(crate) fn resolve_menu_geometry<M>(
+    m: &Menu<M>,
+    layout: &LayoutNode,
+    snapshot: &LayoutSnapshot,
+    context: &WidgetLayoutContext,
+) -> Option<MenuGeometry> {
+    if !m.open {
+        return None;
+    }
+    let raw_rect = node_logical_rect(snapshot, layout.id)?;
+    let origin_x = raw_rect.origin.x.get();
+    let origin_y = raw_rect.origin.y.get();
+    let box_w = if raw_rect.size.width.get() > 0.0 {
+        raw_rect.size.width.get()
+    } else {
+        MENU_DEFAULT_WIDTH
+    };
+    let item_height = safe_extent(context.control_height).max(MENU_MIN_ITEM_HEIGHT);
+    let inner_w = (box_w - MENU_PADDING * 2.0).max(1.0);
+    let item_x = origin_x + MENU_PADDING;
+    let mut cursor_y = origin_y + MENU_PADDING;
+    let mut items = Vec::with_capacity(m.items.len());
+    for (index, item) in m.items.iter().enumerate() {
+        if index > 0 {
+            cursor_y += MENU_ITEM_GAP;
+        }
+        let item_h = if item.separator {
+            MENU_SEPARATOR_HEIGHT
+        } else {
+            item_height
+        };
+        let rect = Rect::new(item_x, cursor_y, inner_w, item_h);
+        items.push(MenuItemLayout {
+            index,
+            rect,
+            separator: item.separator,
+            disabled: item.disabled,
+        });
+        cursor_y += item_h;
+    }
+    let box_h = if m.items.is_empty() {
+        raw_rect.size.height.get()
+    } else {
+        (cursor_y - origin_y) + MENU_PADDING
+    };
+    Some(MenuGeometry {
+        container_rect: Rect::new(origin_x, origin_y, box_w, box_h),
+        items,
+    })
+}
+
+fn dialog_scrim_color(theme: &Theme) -> Color {
+    let base = theme.shadows.xl.color;
+    let min_alpha = match theme.mode {
+        acme_theme::ThemeMode::Light => 0.36,
+        acme_theme::ThemeMode::Dark => 0.56,
+    };
+    let alpha = if base.alpha.is_finite() {
+        base.alpha.clamp(min_alpha, 0.75)
+    } else {
+        min_alpha
+    };
+    theme_color(base.with_alpha(alpha))
+}
+
 pub(crate) fn resolved_cell_snapshot(
     table_rect: Option<Rect<Logical>>,
     row_rect: Option<Rect<Logical>>,
@@ -313,6 +397,7 @@ pub fn paint_widget_tree_canvases<M>(
         snapshot,
         theme,
         painter,
+        None,
         &empty_scroll,
         false,
         &mut next_synthetic,
@@ -321,7 +406,9 @@ pub fn paint_widget_tree_canvases<M>(
 
 /// Paint a widget tree into `painter` using `layout`, `snapshot`, and semantic [`Theme`] tokens,
 /// emitting primitives for [`Canvas`], [`Card`], [`Button`], [`TextInput`], [`Separator`],
-/// and open [`Dialog`] panels while clipping [`ScrollView`] viewports.
+/// open [`Menu`] panels, and open [`Dialog`] panels (with themed backdrop scrims for modal
+/// dialogs using the root node's snapshot rect as fallback viewport) while clipping
+/// [`ScrollView`] viewports.
 pub fn paint_widget_tree_overlays_or_primitives<M>(
     widget: &WidgetNode<M>,
     layout: &LayoutNode,
@@ -331,13 +418,62 @@ pub fn paint_widget_tree_overlays_or_primitives<M>(
 ) {
     let empty_scroll = HashMap::new();
     let mut next_synthetic = OVERLAY_SYNTHETIC_BASE;
+    let viewport = node_logical_rect(snapshot, layout.id);
     paint_tree_inner(
         widget,
         layout,
         snapshot,
         theme,
         painter,
+        viewport,
         &empty_scroll,
+        true,
+        &mut next_synthetic,
+    );
+}
+
+/// Variant of [`paint_widget_tree_overlays_or_primitives`] that uses an explicit
+/// `viewport` rectangle for full-viewport overlays such as modal [`Dialog`] scrims.
+pub fn paint_widget_tree_with_viewport<M>(
+    widget: &WidgetNode<M>,
+    layout: &LayoutNode,
+    snapshot: &LayoutSnapshot,
+    theme: &Theme,
+    viewport: Rect<Logical>,
+    painter: &mut Painter<'_>,
+) {
+    let empty_scroll = HashMap::new();
+    paint_widget_tree_with_viewport_and_scroll(
+        widget,
+        layout,
+        snapshot,
+        theme,
+        viewport,
+        &empty_scroll,
+        painter,
+    );
+}
+
+/// Variant of [`paint_widget_tree_overlays_or_primitives`] that combines an explicit
+/// `viewport` rectangle for modal [`Dialog`] scrims with per-`ScrollView` `scroll_offsets`.
+pub fn paint_widget_tree_with_viewport_and_scroll<M>(
+    widget: &WidgetNode<M>,
+    layout: &LayoutNode,
+    snapshot: &LayoutSnapshot,
+    theme: &Theme,
+    viewport: Rect<Logical>,
+    scroll_offsets: &HashMap<NodeId, (f32, f32)>,
+    painter: &mut Painter<'_>,
+) {
+    let mut next_synthetic = OVERLAY_SYNTHETIC_BASE;
+    paint_tree_inner(
+        widget,
+        layout,
+        snapshot,
+        theme,
+        painter,
+        Some(viewport),
+        scroll_offsets,
         true,
         &mut next_synthetic,
     );
@@ -354,12 +490,14 @@ pub fn paint_widget_tree_with_scroll<M>(
     painter: &mut Painter<'_>,
 ) {
     let mut next_synthetic = OVERLAY_SYNTHETIC_BASE;
+    let viewport = node_logical_rect(snapshot, layout.id);
     paint_tree_inner(
         widget,
         layout,
         snapshot,
         theme,
         painter,
+        viewport,
         scroll_offsets,
         true,
         &mut next_synthetic,
@@ -390,6 +528,7 @@ fn paint_tree_inner<M>(
     snapshot: &LayoutSnapshot,
     theme: &Theme,
     painter: &mut Painter<'_>,
+    viewport: Option<Rect<Logical>>,
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
     draw_primitives: bool,
     next_synthetic: &mut u64,
@@ -402,6 +541,7 @@ fn paint_tree_inner<M>(
                 snapshot,
                 theme,
                 painter,
+                viewport,
                 scroll_offsets,
                 draw_primitives,
                 next_synthetic,
@@ -415,6 +555,7 @@ fn paint_tree_inner<M>(
                     snapshot,
                     theme,
                     painter,
+                    viewport,
                     scroll_offsets,
                     draw_primitives,
                     next_synthetic,
@@ -433,6 +574,7 @@ fn paint_tree_inner<M>(
                         &overlay_snapshot,
                         theme,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
@@ -462,6 +604,7 @@ fn paint_tree_inner<M>(
                                 snapshot,
                                 theme,
                                 p,
+                                viewport,
                                 scroll_offsets,
                                 draw_primitives,
                                 next_synthetic,
@@ -477,6 +620,7 @@ fn paint_tree_inner<M>(
                         snapshot,
                         theme,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
@@ -519,6 +663,7 @@ fn paint_tree_inner<M>(
                     snapshot,
                     theme,
                     painter,
+                    viewport,
                     scroll_offsets,
                     draw_primitives,
                     next_synthetic,
@@ -572,6 +717,13 @@ fn paint_tree_inner<M>(
         }
         WidgetNode::Dialog(d) => {
             if d.open {
+                if draw_primitives
+                    && d.modal
+                    && let Some(vp) = viewport
+                    && has_area(vp)
+                {
+                    painter.fill_rect(vp, dialog_scrim_color(theme));
+                }
                 let ctx = theme_layout_context(theme);
                 let (panel_rect, detached) =
                     resolve_dialog_geometry(d, layout, snapshot, &ctx, next_synthetic);
@@ -590,6 +742,7 @@ fn paint_tree_inner<M>(
                         &content_snapshot,
                         theme,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
@@ -601,10 +754,52 @@ fn paint_tree_inner<M>(
                         snapshot,
                         theme,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
                     );
+                }
+            }
+        }
+        WidgetNode::Menu(m) => {
+            if draw_primitives && m.open {
+                let ctx = theme_layout_context(theme);
+                if let Some(geom) = resolve_menu_geometry(m, layout, snapshot, &ctx)
+                    && has_area(geom.container_rect)
+                {
+                    painter.rect(
+                        geom.container_rect,
+                        RectStyle::solid(theme_color(theme.colors.surface_overlay))
+                            .radius(theme.radii.md)
+                            .border(1.0, theme_color(theme.colors.border)),
+                    );
+                    for item_layout in &geom.items {
+                        if !has_area(item_layout.rect) {
+                            continue;
+                        }
+                        if item_layout.separator {
+                            let line_y = item_layout.rect.origin.y.get()
+                                + (item_layout.rect.size.height.get() - 1.0).max(0.0) * 0.5;
+                            let divider = Rect::new(
+                                item_layout.rect.origin.x.get(),
+                                line_y,
+                                item_layout.rect.size.width.get(),
+                                1.0,
+                            );
+                            painter.fill_rect(divider, theme_color(theme.colors.border));
+                        } else {
+                            let fill = if item_layout.disabled {
+                                theme.colors.disabled_bg
+                            } else {
+                                theme.colors.surface_overlay
+                            };
+                            painter.rect(
+                                item_layout.rect,
+                                RectStyle::solid(theme_color(fill)).radius(theme.radii.sm),
+                            );
+                        }
+                    }
                 }
             }
         }
@@ -631,6 +826,7 @@ fn paint_tree_inner<M>(
                         theme,
                         &ctx,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
@@ -661,6 +857,7 @@ fn paint_tree_inner<M>(
                         theme,
                         &ctx,
                         painter,
+                        viewport,
                         scroll_offsets,
                         draw_primitives,
                         next_synthetic,
@@ -683,13 +880,14 @@ fn paint_tree_inner<M>(
                     snapshot,
                     theme,
                     painter,
+                    viewport,
                     scroll_offsets,
                     draw_primitives,
                     next_synthetic,
                 );
             }
         }
-        WidgetNode::Label(_) | WidgetNode::Menu(_) | WidgetNode::Tree(_) => {}
+        WidgetNode::Label(_) | WidgetNode::Tree(_) => {}
     }
 }
 
@@ -706,6 +904,7 @@ fn paint_table_grid_cell<M>(
     theme: &Theme,
     ctx: &WidgetLayoutContext,
     painter: &mut Painter<'_>,
+    viewport: Option<Rect<Logical>>,
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
     draw_primitives: bool,
     next_synthetic: &mut u64,
@@ -737,6 +936,7 @@ fn paint_table_grid_cell<M>(
                 &sub_snapshot,
                 theme,
                 painter,
+                viewport,
                 scroll_offsets,
                 draw_primitives,
                 next_synthetic,
@@ -750,6 +950,7 @@ fn paint_table_grid_cell<M>(
             snap,
             theme,
             painter,
+            viewport,
             scroll_offsets,
             draw_primitives,
             next_synthetic,
@@ -1187,6 +1388,315 @@ mod tests {
         assert!(
             colors.contains(&theme_color(theme.colors.danger)),
             "datagrid compound cell must render"
+        );
+    }
+
+    #[test]
+    fn open_modal_dialog_paints_scrim_before_panel_and_non_modal_or_closed_do_not() {
+        use crate::{dialog, label};
+
+        let theme = Theme::light();
+        let make_tree = |open: bool, modal: bool| {
+            column::<()>()
+                .size(400.0, 300.0)
+                .child(
+                    dialog("dlg", label("Body"))
+                        .open(open)
+                        .modal(modal)
+                        .width(240.0)
+                        .build(),
+                )
+                .build()
+        };
+
+        let render_quads = |root: &WidgetNode<()>| {
+            let layout = root.to_layout(NodeId::new(1));
+            let snapshot = LayoutEngine::new()
+                .compute(&layout, (400.0, 300.0))
+                .unwrap();
+            let mut painter = Painter::new();
+            paint_widget_tree_overlays_or_primitives(
+                root,
+                &layout,
+                &snapshot,
+                &theme,
+                &mut painter,
+            );
+            let scene = painter.finish_checked().expect("valid scene");
+            scene
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    DrawCommand::Quad(q) => Some(*q),
+                    _ => None,
+                })
+                .collect::<Vec<_>>()
+        };
+
+        // Open + modal: full-viewport scrim BEFORE dialog panel.
+        let modal_quads = render_quads(&make_tree(true, true));
+        assert!(
+            modal_quads.len() >= 2,
+            "open modal dialog must paint scrim + panel, got {modal_quads:?}"
+        );
+        assert_eq!(modal_quads[0].rect, Rect::new(0.0, 0.0, 400.0, 300.0));
+        assert!(
+            modal_quads[0].color.a > 0.0 && modal_quads[0].color.a < 1.0,
+            "scrim should be translucent: {:?}",
+            modal_quads[0].color
+        );
+        assert_ne!(
+            modal_quads[0].color,
+            theme_color(theme.colors.surface_overlay)
+        );
+        assert_eq!(
+            modal_quads[1].color,
+            theme_color(theme.colors.surface_overlay)
+        );
+        assert_eq!(modal_quads[1].rect.size.width.get(), 240.0);
+
+        // Open + non-modal: panel only, no scrim.
+        let non_modal_quads = render_quads(&make_tree(true, false));
+        assert_eq!(non_modal_quads.len(), 1);
+        assert_eq!(
+            non_modal_quads[0].color,
+            theme_color(theme.colors.surface_overlay)
+        );
+        assert_eq!(non_modal_quads[0].rect.size.width.get(), 240.0);
+
+        // Closed + modal: paints nothing.
+        let closed_quads = render_quads(&make_tree(false, true));
+        assert!(closed_quads.is_empty(), "closed dialog must paint nothing");
+    }
+
+    #[test]
+    fn open_menu_paints_container_items_separator_and_disabled_styling() {
+        use crate::{menu, menu_item};
+
+        for theme in [Theme::light(), Theme::dark()] {
+            let open_menu = menu::<()>("file")
+                .open(true)
+                .item(menu_item("new", "New").on_click(()))
+                .separator()
+                .item(menu_item("save", "Save").disabled(true).on_click(()))
+                .build();
+            let layout =
+                open_menu.to_layout_with_context(NodeId::new(1), &theme_layout_context(&theme));
+            let snapshot = LayoutEngine::new()
+                .compute(&layout, (400.0, 400.0))
+                .unwrap();
+            let mut painter = Painter::new();
+            paint_widget_tree_overlays_or_primitives(
+                &open_menu,
+                &layout,
+                &snapshot,
+                &theme,
+                &mut painter,
+            );
+            let scene = painter.finish_checked().expect("valid scene");
+            let quads: Vec<_> = scene
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    DrawCommand::Quad(q) => Some(*q),
+                    _ => None,
+                })
+                .collect();
+
+            // Expect container + enabled item + 1px separator + disabled item = 4 quads.
+            assert_eq!(
+                quads.len(),
+                4,
+                "expected container + 3 item quads, got {quads:?}"
+            );
+            assert_eq!(quads[0].color, theme_color(theme.colors.surface_overlay));
+            assert_eq!(quads[0].border_color, theme_color(theme.colors.border));
+            assert_eq!(quads[0].radius, theme.radii.md);
+
+            // Enabled item
+            assert_eq!(quads[1].color, theme_color(theme.colors.surface_overlay));
+            // Separator line
+            assert_eq!(quads[2].color, theme_color(theme.colors.border));
+            assert_eq!(quads[2].rect.size.height.get(), 1.0);
+            // Disabled item uses disabled_bg and differs from enabled item
+            assert_eq!(quads[3].color, theme_color(theme.colors.disabled_bg));
+            assert_ne!(quads[3].color, quads[1].color);
+
+            // Closed menu paints nothing.
+            let closed_menu = menu::<()>("file")
+                .open(false)
+                .item(menu_item("new", "New").on_click(()))
+                .build();
+            let closed_layout =
+                closed_menu.to_layout_with_context(NodeId::new(1), &theme_layout_context(&theme));
+            let closed_snapshot = LayoutEngine::new()
+                .compute(&closed_layout, (400.0, 400.0))
+                .unwrap();
+            let mut closed_painter = Painter::new();
+            paint_widget_tree_overlays_or_primitives(
+                &closed_menu,
+                &closed_layout,
+                &closed_snapshot,
+                &theme,
+                &mut closed_painter,
+            );
+            assert!(
+                closed_painter.finish().commands().is_empty(),
+                "closed menu must paint nothing"
+            );
+        }
+    }
+
+    #[test]
+    fn paint_widget_tree_with_viewport_uses_explicit_scrim_bounds_and_canvases_skips_overlay_chrome()
+     {
+        use crate::{dialog, label, menu, menu_item};
+
+        let root_dialog = dialog::<()>("dlg", label("Confirm"))
+            .open(true)
+            .modal(true)
+            .width(240.0)
+            .build();
+        let layout = root_dialog.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 200.0))
+            .unwrap();
+        let explicit_vp = Rect::new(0.0, 0.0, 800.0, 600.0);
+
+        for theme in [Theme::light(), Theme::dark()] {
+            let mut vp_painter = Painter::new();
+            paint_widget_tree_with_viewport(
+                &root_dialog,
+                &layout,
+                &snapshot,
+                &theme,
+                explicit_vp,
+                &mut vp_painter,
+            );
+            let vp_quads: Vec<_> = vp_painter
+                .finish_checked()
+                .expect("valid scene")
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    DrawCommand::Quad(q) => Some(*q),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(vp_quads.len(), 2);
+            assert_eq!(vp_quads[0].rect, explicit_vp);
+            assert!(vp_quads[0].color.a > 0.0 && vp_quads[0].color.a < 1.0);
+            assert_eq!(vp_quads[1].rect.size.width.get(), 240.0);
+            assert_eq!(vp_quads[1].color, theme_color(theme.colors.surface_overlay));
+        }
+
+        // `paint_widget_tree_canvases` must skip modal scrim, dialog panel, and open menu chrome.
+        let theme = Theme::light();
+        let combo = column::<()>()
+            .size(400.0, 300.0)
+            .child(root_dialog)
+            .child(
+                menu::<()>("m")
+                    .open(true)
+                    .item(menu_item("a", "Alpha"))
+                    .build(),
+            )
+            .build();
+        let combo_layout = combo.to_layout(NodeId::new(1));
+        let combo_snap = LayoutEngine::new()
+            .compute(&combo_layout, (400.0, 300.0))
+            .unwrap();
+        let mut canvas_painter = Painter::new();
+        paint_widget_tree_canvases(
+            &combo,
+            &combo_layout,
+            &combo_snap,
+            &theme,
+            &mut canvas_painter,
+        );
+        assert!(
+            canvas_painter.finish().commands().is_empty(),
+            "canvases-only pass must not paint scrim or menu chrome"
+        );
+    }
+
+    #[test]
+    fn resolve_menu_geometry_respects_open_state_and_context_item_height() {
+        use crate::{menu, menu_item};
+
+        let m = menu::<()>("file")
+            .open(true)
+            .item(menu_item("new", "New"))
+            .separator()
+            .item(menu_item("save", "Save").disabled(true));
+        let node = WidgetNode::Menu(m.clone());
+        let ctx = WidgetLayoutContext {
+            control_height: 44.0,
+            ..default_layout_context()
+        };
+        let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 300.0))
+            .unwrap();
+
+        let geom = resolve_menu_geometry(&m, &layout, &snapshot, &ctx).expect("open menu geometry");
+        assert_eq!(geom.container_rect.size.width.get(), 200.0);
+        assert_eq!(geom.items.len(), 3);
+        assert_eq!(geom.items[0].rect.size.height.get(), 44.0);
+        assert!(geom.items[1].separator);
+        assert_eq!(geom.items[1].rect.size.height.get(), MENU_SEPARATOR_HEIGHT);
+        assert!(geom.items[2].disabled);
+        assert_eq!(geom.items[2].rect.size.height.get(), 44.0);
+
+        let closed = m.open(false);
+        assert!(resolve_menu_geometry(&closed, &layout, &snapshot, &ctx).is_none());
+    }
+
+    #[test]
+    fn paint_widget_tree_with_viewport_and_scroll_combines_explicit_scrim_and_scroll_offset() {
+        use crate::{button, dialog, scroll_view};
+
+        let sv = scroll_view::<()>("scroll")
+            .viewport_height(60.0)
+            .child(
+                column::<()>()
+                    .size(120.0, 80.0)
+                    .child(button("item", "Item"))
+                    .build(),
+            )
+            .build();
+        let dlg = dialog::<()>("dlg", sv).open(true).modal(true).build();
+        let root = column::<()>().size(200.0, 200.0).child(dlg).build();
+        let layout = root.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (200.0, 200.0))
+            .unwrap();
+        let scroll_id = layout.children[0].children[0].id;
+        let scroll_offsets = HashMap::from([(scroll_id, (0.0, 25.0))]);
+        let explicit_vp = Rect::new(0.0, 0.0, 640.0, 480.0);
+        let theme = Theme::light();
+
+        let mut painter = Painter::new();
+        paint_widget_tree_with_viewport_and_scroll(
+            &root,
+            &layout,
+            &snapshot,
+            &theme,
+            explicit_vp,
+            &scroll_offsets,
+            &mut painter,
+        );
+        let scene = painter.finish_checked().expect("valid scene");
+        let commands = scene.commands();
+        let has_scrim = commands
+            .iter()
+            .any(|cmd| matches!(cmd, DrawCommand::Quad(q) if q.rect == explicit_vp));
+        assert!(has_scrim, "explicit viewport scrim must be painted");
+        assert!(
+            commands
+                .iter()
+                .any(|cmd| matches!(cmd, DrawCommand::PushClip(_))),
+            "scroll view clip must be emitted when scroll_offsets are supplied"
         );
     }
 }

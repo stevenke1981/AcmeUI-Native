@@ -6,10 +6,16 @@
 //!
 //! ## Usage
 //!
-//! ```ignore
-//! let config = GoldenConfig::new("button_primary", 200, 60);
-//! let frame = render_widget_to_frame(&widget, &config);
-//! assert_golden(&frame, &config);
+//! ```
+//! use acme_render_wgpu::golden::{GoldenConfig, max_pixel_diff, pixels_match};
+//!
+//! let config = GoldenConfig::new("button_primary", 200.0, 60.0).tolerance(2);
+//! assert_eq!(config.golden_path(), "tests/golden/button_primary.png");
+//!
+//! let expected = vec![255, 0, 0, 255];
+//! let actual = vec![254, 0, 0, 255];
+//! assert_eq!(max_pixel_diff(&expected, &actual), 1);
+//! assert!(pixels_match(&expected, &actual, config.tolerance));
 //! ```
 
 /// Configuration for a golden screenshot test.

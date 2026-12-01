@@ -25,6 +25,13 @@ pub struct TextMeasureSpec {
     pub font_size: f32,
     pub line_height: f32,
     pub wrap: TextWrapMode,
+    /// Optional line-count cap used when computing intrinsic text height in
+    /// [`LayoutEngine::compute_with_text`]:
+    /// - `None`: unlimited lines (full shaped height, floored by `line_height`).
+    /// - `Some(0)`: unstyled measured height clamps to `0.0`.
+    /// - `Some(n)` (`n >= 1`): measured height clamps to at most `n` lines
+    ///   while keeping measured width (`shaped.width.ceil()`) and explicit
+    ///   layout `height` overrides intact.
     pub max_lines: Option<usize>,
 }
 
@@ -48,6 +55,48 @@ fn map_wrap(mode: TextWrapMode) -> TextWrap {
         TextWrapMode::None => TextWrap::None,
         TextWrapMode::Word => TextWrap::Word,
         TextWrapMode::Character => TextWrap::Glyph,
+    }
+}
+
+/// Resolve the effective positive logical line height matching `acme-text`'s
+/// `FontSystem::shape` fallback rules (`font_size` -> `16.0`, `line_height` -> `font_size * 1.25`).
+fn effective_line_height(spec: &TextMeasureSpec) -> f32 {
+    let font_size = if spec.font_size.is_finite() && spec.font_size > 0.0 {
+        spec.font_size
+    } else {
+        16.0
+    };
+    if spec.line_height.is_finite() && spec.line_height > 0.0 {
+        spec.line_height
+    } else {
+        font_size * 1.25
+    }
+}
+
+/// Compute the unstyled intrinsic height of `shaped` honoring `spec.max_lines`.
+fn measured_text_height(shaped: &acme_text::TextLayout, spec: &TextMeasureSpec) -> f32 {
+    match spec.max_lines {
+        None => shaped.height.max(spec.line_height).ceil(),
+        Some(0) => 0.0,
+        Some(max_lines) => {
+            let line_h = effective_line_height(spec);
+            let max_height = (max_lines as f64 * line_h as f64) as f32;
+            let floor_line_h = if spec.line_height.is_finite() {
+                spec.line_height
+            } else {
+                0.0
+            };
+            let clamped = if shaped.line_count > max_lines {
+                // Use f64 intermediates so exact multiples (e.g. 7 lines * 21.0 * 3/7)
+                // do not round up by 1px on `.ceil()`.
+                let proportional =
+                    ((shaped.height as f64) * (max_lines as f64 / shaped.line_count as f64)) as f32;
+                proportional.max(floor_line_h).min(max_height)
+            } else {
+                shaped.height.max(floor_line_h).min(max_height)
+            };
+            clamped.ceil()
+        }
     }
 }
 
@@ -399,7 +448,7 @@ impl LayoutEngine {
                     width: known.width.unwrap_or(shaped.width.ceil()),
                     height: known
                         .height
-                        .unwrap_or(shaped.height.max(spec.line_height).ceil()),
+                        .unwrap_or_else(|| measured_text_height(&shaped, spec)),
                 }
             },
         )
@@ -1159,5 +1208,539 @@ mod tests {
             narrow.height,
             wide.height,
         );
+    }
+
+    fn measure_leaf_layout(
+        text: &str,
+        font_size: f32,
+        line_height: f32,
+        wrap: TextWrapMode,
+        max_lines: Option<usize>,
+        container_width: f32,
+        scale_factor: f32,
+    ) -> LayoutRect {
+        let mut fonts = FontSystem::new();
+        let mut engine = LayoutEngine::new();
+        let leaf = LayoutNode::text_leaf(
+            NodeId::new(2),
+            LayoutStyle::default(),
+            TextMeasureSpec {
+                text: text.into(),
+                font_size,
+                line_height,
+                wrap,
+                max_lines,
+            },
+        );
+        let root = LayoutNode::container(
+            NodeId::new(1),
+            LayoutStyle {
+                width: Length::px(container_width),
+                align_items: AlignItems::Start,
+                ..LayoutStyle::column()
+            },
+            vec![leaf],
+        );
+        let snapshot = engine
+            .compute_with_text(&root, (container_width, 1000.0), &mut fonts, scale_factor)
+            .unwrap();
+        *snapshot.get(NodeId::new(2)).unwrap()
+    }
+
+    fn shape_for_test(
+        text: &str,
+        font_size: f32,
+        line_height: f32,
+        wrap: TextWrapMode,
+        max_width: Option<f32>,
+    ) -> acme_text::TextLayout {
+        let mut fonts = FontSystem::new();
+        fonts.shape(
+            text,
+            &TextStyle {
+                font_size,
+                line_height,
+                ..TextStyle::default()
+            },
+            TextConstraints {
+                max_width: match wrap {
+                    TextWrapMode::None => None,
+                    _ => max_width,
+                },
+                wrap: map_wrap(wrap),
+            },
+            1.0,
+        )
+    }
+
+    #[test]
+    fn max_lines_none_and_zero_and_n_on_explicit_newlines() {
+        let text = "line one\nline two\nline three\nline four";
+        let font_size = 16.0;
+        let line_height = 20.0;
+        let shaped = shape_for_test(text, font_size, line_height, TextWrapMode::None, None);
+        assert_eq!(shaped.line_count, 4);
+
+        let unlimited = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::None,
+            None,
+            400.0,
+            1.0,
+        );
+        assert_eq!(unlimited.height, shaped.height.ceil());
+        assert_eq!(unlimited.height, 80.0);
+        assert_eq!(unlimited.width, shaped.width.ceil());
+
+        let zero = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::None,
+            Some(0),
+            400.0,
+            1.0,
+        );
+        assert_eq!(zero.height, 0.0);
+        assert_eq!(zero.width, shaped.width.ceil());
+
+        let one = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::None,
+            Some(1),
+            400.0,
+            1.0,
+        );
+        assert_eq!(one.height, 20.0);
+        assert_eq!(one.width, shaped.width.ceil());
+
+        let two = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::None,
+            Some(2),
+            400.0,
+            1.0,
+        );
+        assert_eq!(two.height, 40.0);
+        assert_eq!(two.width, shaped.width.ceil());
+
+        let higher_cap = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::None,
+            Some(10),
+            400.0,
+            1.0,
+        );
+        assert_eq!(higher_cap.height, 80.0);
+    }
+
+    #[test]
+    fn max_lines_clamps_narrow_width_wrapped_text() {
+        let text = "AcmeUI native components wrap consistently across narrow containers";
+        let font_size = 16.0;
+        let line_height = 22.0;
+        let narrow_w = 90.0;
+        let shaped = shape_for_test(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            Some(narrow_w),
+        );
+        assert!(
+            shaped.line_count >= 4,
+            "precondition: expected >= 4 wrapped lines, got {}",
+            shaped.line_count
+        );
+
+        let unlimited = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            None,
+            narrow_w,
+            1.0,
+        );
+        assert_eq!(unlimited.height, shaped.height.ceil());
+
+        let zero = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            Some(0),
+            narrow_w,
+            1.0,
+        );
+        assert_eq!(zero.height, 0.0);
+
+        let one = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            Some(1),
+            narrow_w,
+            1.0,
+        );
+        assert_eq!(one.height, line_height);
+
+        let two = measure_leaf_layout(
+            text,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            Some(2),
+            narrow_w,
+            1.0,
+        );
+        assert_eq!(two.height, line_height * 2.0);
+    }
+
+    #[test]
+    fn max_lines_clamps_cjk_wrapping_and_emoji() {
+        let cjk = "繁體中文長段落測試窄寬自動換行與最大行數限制功能驗證";
+        let font_size = 16.0;
+        let line_height = 24.0;
+        let narrow_w = 60.0;
+        let cjk_shaped = shape_for_test(
+            cjk,
+            font_size,
+            line_height,
+            TextWrapMode::Character,
+            Some(narrow_w),
+        );
+        assert!(
+            cjk_shaped.line_count >= 4,
+            "precondition: CJK should wrap to >= 4 lines, got {}",
+            cjk_shaped.line_count
+        );
+
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                None,
+                narrow_w,
+                1.0,
+            )
+            .height,
+            cjk_shaped.height.ceil()
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(0),
+                narrow_w,
+                1.0,
+            )
+            .height,
+            0.0
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(1),
+                narrow_w,
+                1.0,
+            )
+            .height,
+            line_height
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(2),
+                narrow_w,
+                1.0,
+            )
+            .height,
+            line_height * 2.0
+        );
+        // Logical height under max_lines must remain scale-independent.
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(2),
+                narrow_w,
+                2.0,
+            )
+            .height,
+            line_height * 2.0
+        );
+
+        // Emoji both via narrow wrapping and explicit newlines.
+        let emoji_wrapped = "😀🎉🚀✨🌟🔥💡🧩🎯📌🚀✨";
+        let emoji_shaped = shape_for_test(
+            emoji_wrapped,
+            font_size,
+            line_height,
+            TextWrapMode::Character,
+            Some(48.0),
+        );
+        assert!(
+            emoji_shaped.line_count >= 3,
+            "precondition: emoji should wrap to >= 3 lines, got {}",
+            emoji_shaped.line_count
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                emoji_wrapped,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(0),
+                48.0,
+                1.0,
+            )
+            .height,
+            0.0
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                emoji_wrapped,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(1),
+                48.0,
+                1.0,
+            )
+            .height,
+            line_height
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                emoji_wrapped,
+                font_size,
+                line_height,
+                TextWrapMode::Character,
+                Some(2),
+                48.0,
+                1.0,
+            )
+            .height,
+            line_height * 2.0
+        );
+
+        let emoji_lines = "😀\n🎉\n🚀\n✨";
+        assert_eq!(
+            measure_leaf_layout(
+                emoji_lines,
+                font_size,
+                line_height,
+                TextWrapMode::None,
+                Some(2),
+                200.0,
+                1.0,
+            )
+            .height,
+            line_height * 2.0
+        );
+
+        // Word-wrap mode also wraps CJK cleanly and honors max_lines.
+        let cjk_word_shaped = shape_for_test(
+            cjk,
+            font_size,
+            line_height,
+            TextWrapMode::Word,
+            Some(narrow_w),
+        );
+        assert!(cjk_word_shaped.line_count >= 4);
+        assert_eq!(
+            measure_leaf_layout(
+                cjk,
+                font_size,
+                line_height,
+                TextWrapMode::Word,
+                Some(2),
+                narrow_w,
+                1.0,
+            )
+            .height,
+            line_height * 2.0
+        );
+    }
+
+    #[test]
+    fn max_lines_handles_empty_text_fractional_and_fallback_line_heights() {
+        // Empty text: Some(0) clamps to 0.0, while Some(1)/Some(3)/None reserve one line.
+        assert_eq!(
+            measure_leaf_layout("", 16.0, 20.0, TextWrapMode::None, Some(0), 200.0, 1.0).height,
+            0.0
+        );
+        for cap in [None, Some(1), Some(3)] {
+            assert_eq!(
+                measure_leaf_layout("", 16.0, 20.0, TextWrapMode::None, cap, 200.0, 1.0).height,
+                20.0,
+                "cap={cap:?}"
+            );
+        }
+
+        // Exact integer multiples like 7 lines * 21.0 clamped to 3 lines must stay 63.0 (no ceil drift).
+        let seven_lines = "1\n2\n3\n4\n5\n6\n7";
+        assert_eq!(
+            measure_leaf_layout(
+                seven_lines,
+                16.0,
+                21.0,
+                TextWrapMode::None,
+                Some(3),
+                200.0,
+                1.0,
+            )
+            .height,
+            63.0
+        );
+
+        // Fractional line height matches 3 lines shaped directly.
+        assert_eq!(
+            measure_leaf_layout(
+                seven_lines,
+                16.0,
+                20.3,
+                TextWrapMode::None,
+                Some(3),
+                200.0,
+                1.0,
+            )
+            .height,
+            61.0
+        );
+
+        // Zero spec.line_height falls back in acme-text to font_size * 1.25 (= 20.0).
+        assert_eq!(
+            measure_leaf_layout(
+                seven_lines,
+                16.0,
+                0.0,
+                TextWrapMode::None,
+                Some(2),
+                200.0,
+                1.0,
+            )
+            .height,
+            40.0
+        );
+        assert_eq!(
+            measure_leaf_layout(
+                seven_lines,
+                16.0,
+                0.0,
+                TextWrapMode::None,
+                Some(0),
+                200.0,
+                1.0,
+            )
+            .height,
+            0.0
+        );
+    }
+
+    #[test]
+    fn max_lines_respects_explicit_style_height_and_stretch_known_height() {
+        let mut fonts = FontSystem::new();
+        let mut engine = LayoutEngine::new();
+        let text = "one\ntwo\nthree\nfour";
+
+        for (max_lines, unstretched_h) in [(Some(0), 0.0), (Some(1), 20.0), (Some(2), 40.0)] {
+            // Explicit style.height overrides measured height.
+            let fixed_leaf = LayoutNode::text_leaf(
+                NodeId::new(1),
+                LayoutStyle {
+                    height: Length::px(72.0),
+                    ..Default::default()
+                },
+                TextMeasureSpec {
+                    text: text.into(),
+                    font_size: 16.0,
+                    line_height: 20.0,
+                    wrap: TextWrapMode::None,
+                    max_lines,
+                },
+            );
+            let snapshot = engine
+                .compute_with_text(&fixed_leaf, (300.0, 300.0), &mut fonts, 1.0)
+                .unwrap();
+            assert_eq!(snapshot.get(NodeId::new(1)).unwrap().height, 72.0);
+
+            // Parent Row with AlignItems::Stretch supplies known.height = 90.0.
+            let stretched_row = LayoutNode::container(
+                NodeId::new(1),
+                LayoutStyle {
+                    width: Length::px(300.0),
+                    height: Length::px(90.0),
+                    align_items: AlignItems::Stretch,
+                    ..LayoutStyle::row()
+                },
+                vec![LayoutNode::text_leaf(
+                    NodeId::new(2),
+                    LayoutStyle::default(),
+                    TextMeasureSpec {
+                        text: text.into(),
+                        font_size: 16.0,
+                        line_height: 20.0,
+                        wrap: TextWrapMode::None,
+                        max_lines,
+                    },
+                )],
+            );
+            let stretched_snap = engine
+                .compute_with_text(&stretched_row, (300.0, 300.0), &mut fonts, 1.0)
+                .unwrap();
+            assert_eq!(stretched_snap.get(NodeId::new(2)).unwrap().height, 90.0);
+
+            // Parent Row with AlignItems::Start does not stretch; measured max_lines height wins.
+            let start_row = LayoutNode::container(
+                NodeId::new(1),
+                LayoutStyle {
+                    width: Length::px(300.0),
+                    height: Length::px(90.0),
+                    align_items: AlignItems::Start,
+                    ..LayoutStyle::row()
+                },
+                vec![LayoutNode::text_leaf(
+                    NodeId::new(2),
+                    LayoutStyle::default(),
+                    TextMeasureSpec {
+                        text: text.into(),
+                        font_size: 16.0,
+                        line_height: 20.0,
+                        wrap: TextWrapMode::None,
+                        max_lines,
+                    },
+                )],
+            );
+            let start_snap = engine
+                .compute_with_text(&start_row, (300.0, 300.0), &mut fonts, 1.0)
+                .unwrap();
+            assert_eq!(
+                start_snap.get(NodeId::new(2)).unwrap().height,
+                unstretched_h
+            );
+        }
     }
 }

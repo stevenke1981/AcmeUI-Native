@@ -4,7 +4,8 @@
 use crate::WidgetNode;
 use crate::painter_bridge::{
     OVERLAY_SYNTHETIC_BASE, default_layout_context, layout_detached_subtree, node_logical_rect,
-    resolve_dialog_geometry, resolve_popover_overlay, resolved_cell_snapshot,
+    resolve_dialog_geometry, resolve_menu_geometry, resolve_popover_overlay,
+    resolved_cell_snapshot,
 };
 use crate::retained_binding::RetainedBinding;
 use acme_core::{
@@ -106,15 +107,57 @@ pub fn build_hit_layer_with_scroll<M: Clone>(
     viewport: Rect<Logical>,
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
 ) -> HitRegistry<M> {
+    build_hit_layer_with_context_and_scroll(
+        widget,
+        layout,
+        &default_layout_context(),
+        snapshot,
+        viewport,
+        scroll_offsets,
+    )
+}
+
+/// Build a [`HitRegistry`] using an explicit [`WidgetLayoutContext`] for
+/// detached overlay and compound-cell geometry resolution.
+pub fn build_hit_layer_with_context<M: Clone>(
+    widget: &WidgetNode<M>,
+    layout: &LayoutNode,
+    context: &WidgetLayoutContext,
+    snapshot: &LayoutSnapshot,
+    viewport: Rect<Logical>,
+) -> HitRegistry<M> {
+    let empty_scroll = HashMap::new();
+    build_hit_layer_with_context_and_scroll(
+        widget,
+        layout,
+        context,
+        snapshot,
+        viewport,
+        &empty_scroll,
+    )
+}
+
+/// Build a [`HitRegistry`] combining an explicit [`WidgetLayoutContext`] with
+/// per-`ScrollView` `scroll_offsets`.
+pub fn build_hit_layer_with_context_and_scroll<M: Clone>(
+    widget: &WidgetNode<M>,
+    layout: &LayoutNode,
+    context: &WidgetLayoutContext,
+    snapshot: &LayoutSnapshot,
+    viewport: Rect<Logical>,
+    scroll_offsets: &HashMap<NodeId, (f32, f32)>,
+) -> HitRegistry<M> {
     let mut layer = HitTestLayer::new();
     let mut messages = HashMap::new();
     let mut next_synthetic = OVERLAY_SYNTHETIC_BASE;
     collect_hit_regions(
         widget,
         layout,
+        context,
         snapshot,
         viewport,
         scroll_offsets,
+        HitZLayer::Base.z_value(),
         &mut layer,
         &mut messages,
         &mut next_synthetic,
@@ -142,7 +185,7 @@ pub fn build_hit_layer_with_binding<M: Clone>(
     viewport: Rect<Logical>,
 ) -> HitRegistry<M> {
     let layout = widget.to_layout_with_binding(binding, context);
-    build_hit_layer(widget, &layout, snapshot, viewport)
+    build_hit_layer_with_context(widget, &layout, context, snapshot, viewport)
 }
 
 /// Extract application messages for primary-button [`PointerOutcome::Clicked`] events.
@@ -205,13 +248,23 @@ fn has_area(rect: Rect<Logical>) -> bool {
     rect.size.width.get() > 0.0 && rect.size.height.get() > 0.0
 }
 
+fn next_overlay_z(active_z: i32, floor: HitZLayer) -> i32 {
+    if active_z >= floor.z_value() {
+        active_z.saturating_add(1)
+    } else {
+        floor.z_value()
+    }
+}
+
 #[allow(clippy::too_many_arguments)]
 fn collect_hit_regions<M: Clone>(
     widget: &WidgetNode<M>,
     layout: &LayoutNode,
+    context: &WidgetLayoutContext,
     snapshot: &LayoutSnapshot,
     viewport: Rect<Logical>,
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
+    active_z: i32,
     layer: &mut HitTestLayer,
     messages: &mut HashMap<NodeId, M>,
     next_synthetic: &mut u64,
@@ -221,9 +274,11 @@ fn collect_hit_regions<M: Clone>(
             collect_hit_regions(
                 &t.child,
                 layout,
+                context,
                 snapshot,
                 viewport,
                 scroll_offsets,
+                active_z,
                 layer,
                 messages,
                 next_synthetic,
@@ -234,9 +289,11 @@ fn collect_hit_regions<M: Clone>(
                 collect_hit_regions(
                     anchor,
                     layout,
+                    context,
                     snapshot,
                     viewport,
                     scroll_offsets,
+                    active_z,
                     layer,
                     messages,
                     next_synthetic,
@@ -245,13 +302,13 @@ fn collect_hit_regions<M: Clone>(
             if p.open
                 && let Some(content) = p.children.get(1)
             {
-                let ctx = default_layout_context();
                 if let Some((overlay_rect, content_layout, overlay_snapshot)) =
-                    resolve_popover_overlay(p, layout, snapshot, &ctx, next_synthetic)
+                    resolve_popover_overlay(p, layout, snapshot, context, next_synthetic)
                 {
                     let overlay_box_id = NodeId::new(*next_synthetic);
                     *next_synthetic = (*next_synthetic).saturating_add(1);
-                    layer.with_z_layer(HitZLayer::Overlay, |layer| {
+                    let overlay_z = next_overlay_z(active_z, HitZLayer::Overlay);
+                    layer.with_z_index(overlay_z, |layer| {
                         if has_area(overlay_rect) {
                             layer.push_region(
                                 HitRegionSpec::rect(overlay_box_id, overlay_rect)
@@ -262,9 +319,11 @@ fn collect_hit_regions<M: Clone>(
                         collect_hit_regions(
                             content,
                             &content_layout,
+                            context,
                             &overlay_snapshot,
                             viewport,
                             scroll_offsets,
+                            overlay_z,
                             layer,
                             messages,
                             next_synthetic,
@@ -361,9 +420,11 @@ fn collect_hit_regions<M: Clone>(
                     collect_hit_regions(
                         child,
                         child_layout,
+                        context,
                         snapshot,
                         viewport,
                         scroll_offsets,
+                        active_z,
                         layer,
                         messages,
                         next_synthetic,
@@ -383,9 +444,11 @@ fn collect_hit_regions<M: Clone>(
                             collect_hit_regions(
                                 child,
                                 child_layout,
+                                context,
                                 snapshot,
                                 viewport,
                                 scroll_offsets,
+                                active_z,
                                 layer,
                                 messages,
                                 next_synthetic,
@@ -397,9 +460,11 @@ fn collect_hit_regions<M: Clone>(
                         collect_hit_regions(
                             child,
                             child_layout,
+                            context,
                             snapshot,
                             viewport,
                             scroll_offsets,
+                            active_z,
                             layer,
                             messages,
                             next_synthetic,
@@ -410,13 +475,19 @@ fn collect_hit_regions<M: Clone>(
         }
         WidgetNode::Dialog(d) => {
             if d.open {
+                let scrim_z = next_overlay_z(active_z, HitZLayer::Modal);
                 if d.modal && has_area(viewport) {
-                    layer.push_scrim(layout.id, viewport, HitZLayer::Modal, false);
+                    layer.with_z_index(scrim_z, |layer| {
+                        layer.push_region(
+                            HitRegionSpec::rect(layout.id, viewport)
+                                .enabled(false)
+                                .behavior(HitBehavior::Opaque),
+                        );
+                    });
                 }
-                let ctx = default_layout_context();
                 let (dialog_rect, detached) =
-                    resolve_dialog_geometry(d, layout, snapshot, &ctx, next_synthetic);
-                let modal_content_z = HitZLayer::Modal.z_value() + 1;
+                    resolve_dialog_geometry(d, layout, snapshot, context, next_synthetic);
+                let modal_content_z = scrim_z.saturating_add(1);
                 layer.with_z_index(modal_content_z, |layer| {
                     if has_area(dialog_rect) {
                         layer.push_region(
@@ -429,9 +500,11 @@ fn collect_hit_regions<M: Clone>(
                         collect_hit_regions(
                             &d.content,
                             &content_layout,
+                            context,
                             &content_snapshot,
                             viewport,
                             scroll_offsets,
+                            modal_content_z,
                             layer,
                             messages,
                             next_synthetic,
@@ -440,9 +513,11 @@ fn collect_hit_regions<M: Clone>(
                         collect_hit_regions(
                             &d.content,
                             content_layout,
+                            context,
                             snapshot,
                             viewport,
                             scroll_offsets,
+                            modal_content_z,
                             layer,
                             messages,
                             next_synthetic,
@@ -452,16 +527,40 @@ fn collect_hit_regions<M: Clone>(
             }
         }
         WidgetNode::Menu(m) => {
-            if m.open
-                && let Some(rect) = node_logical_rect(snapshot, layout.id)
-                && has_area(rect)
+            if let Some(geom) = resolve_menu_geometry(m, layout, snapshot, context)
+                && has_area(geom.container_rect)
             {
-                layer.with_z_layer(HitZLayer::Overlay, |layer| {
-                    layer.push_region(
-                        HitRegionSpec::rect(layout.id, rect)
-                            .enabled(false)
-                            .behavior(HitBehavior::Opaque),
-                    );
+                let menu_z = next_overlay_z(active_z, HitZLayer::Overlay);
+                layer.with_z_index(menu_z, |layer| {
+                    layer.with_node(layout.id, |layer| {
+                        layer.push_region(
+                            HitRegionSpec::rect(layout.id, geom.container_rect)
+                                .enabled(false)
+                                .behavior(HitBehavior::Opaque),
+                        );
+                        for (item, item_layout) in m.items.iter().zip(&geom.items) {
+                            if item.separator || !has_area(item_layout.rect) {
+                                continue;
+                            }
+                            let item_id = NodeId::new(*next_synthetic);
+                            *next_synthetic = (*next_synthetic).saturating_add(1);
+                            let cursor = if item.disabled {
+                                CursorHint::NotAllowed
+                            } else {
+                                CursorHint::Pointer
+                            };
+                            layer.push_region(
+                                HitRegionSpec::rect(item_id, item_layout.rect)
+                                    .enabled(!item.disabled)
+                                    .behavior(HitBehavior::Opaque)
+                                    .cursor(cursor)
+                                    .tag(item_layout.index as u64),
+                            );
+                            if let Some(msg) = item.activate() {
+                                messages.insert(item_id, msg.clone());
+                            }
+                        }
+                    });
                 });
             }
         }
@@ -476,9 +575,11 @@ fn collect_hit_regions<M: Clone>(
                     collect_hit_regions(
                         child,
                         child_layout,
+                        context,
                         snapshot,
                         viewport,
                         scroll_offsets,
+                        active_z,
                         layer,
                         messages,
                         next_synthetic,
@@ -490,7 +591,6 @@ fn collect_hit_regions<M: Clone>(
             layer.with_node(layout.id, |layer| {
                 let table_rect = node_logical_rect(snapshot, layout.id);
                 let col_widths: Vec<f32> = t.columns.iter().map(|c| c.width).collect();
-                let ctx = default_layout_context();
                 let skip_headers = layout.children.len().saturating_sub(t.rows.len());
                 for (row, row_layout) in
                     t.rows.iter().zip(layout.children.iter().skip(skip_headers))
@@ -511,7 +611,8 @@ fn collect_hit_regions<M: Clone>(
                             snapshot,
                             viewport,
                             scroll_offsets,
-                            &ctx,
+                            active_z,
+                            context,
                             layer,
                             messages,
                             next_synthetic,
@@ -524,7 +625,6 @@ fn collect_hit_regions<M: Clone>(
             layer.with_node(layout.id, |layer| {
                 let table_rect = node_logical_rect(snapshot, layout.id);
                 let col_widths: Vec<f32> = g.columns.iter().map(|c| c.width).collect();
-                let ctx = default_layout_context();
                 let skip_headers = layout.children.len().saturating_sub(g.rows.len());
                 for (row, row_layout) in
                     g.rows.iter().zip(layout.children.iter().skip(skip_headers))
@@ -545,7 +645,8 @@ fn collect_hit_regions<M: Clone>(
                             snapshot,
                             viewport,
                             scroll_offsets,
-                            &ctx,
+                            active_z,
+                            context,
                             layer,
                             messages,
                             next_synthetic,
@@ -570,6 +671,7 @@ fn collect_table_grid_cell<M: Clone>(
     snapshot: &LayoutSnapshot,
     viewport: Rect<Logical>,
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
+    active_z: i32,
     ctx: &WidgetLayoutContext,
     layer: &mut HitTestLayer,
     messages: &mut HashMap<NodeId, M>,
@@ -599,9 +701,11 @@ fn collect_table_grid_cell<M: Clone>(
             collect_hit_regions(
                 cell,
                 &sub_layout,
+                ctx,
                 &sub_snapshot,
                 viewport,
                 scroll_offsets,
+                active_z,
                 layer,
                 messages,
                 next_synthetic,
@@ -612,9 +716,11 @@ fn collect_table_grid_cell<M: Clone>(
         collect_hit_regions(
             cell,
             cell_layout,
+            ctx,
             snap,
             viewport,
             scroll_offsets,
+            active_z,
             layer,
             messages,
             next_synthetic,
@@ -1072,5 +1178,497 @@ mod tests {
             let up = registry.handle_pointer_button(&mut detector, 0, false, center, 0.2);
             assert_eq!(up.messages, vec![expected]);
         }
+    }
+
+    #[test]
+    fn build_hit_layer_with_binding_uses_custom_context_for_detached_overlays() {
+        use crate::{popover, retained_binding::bind_retained, view_bridge::widget_to_views};
+        use acme_core::RetainedTree;
+
+        let custom_ctx = WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 24.0,
+            label_font_size: 14.0,
+            control_height: 72.0,
+            scale_factor: 1.0,
+        };
+        let roots = [popover::<Msg>("pop", label("Anchor"))
+            .open(true)
+            .content(
+                column::<Msg>()
+                    .child(text_input::<Msg>("ti").on_change(Msg::InputFocus))
+                    .child(button::<Msg>("ok", "Confirm").on_click(Msg::First))
+                    .build(),
+            )
+            .build()];
+
+        let mut tree = RetainedTree::new();
+        tree.reconcile_roots(&widget_to_views(&roots)).unwrap();
+        let binding = bind_retained(&roots, &tree);
+        let layout = roots[0].to_layout_with_binding(&binding, &custom_ctx);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 400.0))
+            .unwrap();
+        let registry = build_hit_layer_with_binding(
+            &roots[0],
+            &binding,
+            &custom_ctx,
+            &snapshot,
+            viewport_rect(400.0, 400.0),
+        );
+
+        let anchor_rect = node_logical_rect(&snapshot, layout.id).unwrap();
+        let popover_top = anchor_rect.origin.y.get() + anchor_rect.size.height.get() + 4.0;
+        // With control_height = 72.0, TextInput occupies [popover_top, popover_top + 72.0)
+        // and the Confirm button starts at popover_top + 72.0 (not 34.0 from default_layout_context).
+        let ok_id = registry
+            .messages
+            .iter()
+            .find_map(|(id, msg)| (*msg == Msg::First).then_some(*id))
+            .expect("popover Confirm button registered");
+        let ok_entry = registry
+            .layer
+            .to_flat_entries()
+            .into_iter()
+            .find(|e| e.id == ok_id)
+            .expect("Confirm region present");
+        assert!(
+            ok_entry.bounds.origin.y.get() >= popover_top + 70.0,
+            "Confirm button should reflect custom control_height=72.0, got {:?}",
+            ok_entry.bounds
+        );
+
+        let ok_center = Point::new(
+            ok_entry.bounds.origin.x.get() + ok_entry.bounds.size.width.get() * 0.5,
+            ok_entry.bounds.origin.y.get() + ok_entry.bounds.size.height.get() * 0.5,
+        );
+        let mut detector = ClickDetector::new();
+        let _ = registry.handle_pointer_button(&mut detector, 0, true, ok_center, 0.1);
+        let up = registry.handle_pointer_button(&mut detector, 0, false, ok_center, 0.2);
+        assert_eq!(up.messages, vec![Msg::First]);
+    }
+
+    #[test]
+    fn open_menu_registers_per_item_hit_regions_and_blocks_disabled_or_separator() {
+        use crate::{menu, menu_item};
+
+        let open_root = stack::<Msg>()
+            .size(300.0, 300.0)
+            .child(button::<Msg>("under", "Under").on_click(Msg::Back))
+            .child(
+                menu::<Msg>("file")
+                    .open(true)
+                    .item(menu_item("new", "New").on_click(Msg::First))
+                    .separator()
+                    .item(menu_item("cut", "Cut").disabled(true).on_click(Msg::Second))
+                    .item(menu_item("paste", "Paste").on_click(Msg::Front))
+                    .build(),
+            )
+            .build();
+
+        let ctx = test_ctx();
+        let layout = open_root.to_layout_with_context(NodeId::new(1), &ctx);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 300.0))
+            .unwrap();
+        let registry = build_hit_layer_with_context(
+            &open_root,
+            &layout,
+            &ctx,
+            &snapshot,
+            viewport_rect(300.0, 300.0),
+        );
+
+        // Only enabled actionable items register messages.
+        assert!(
+            registry.messages.values().any(|m| *m == Msg::First),
+            "enabled menu item 0 must register message"
+        );
+        assert!(
+            registry.messages.values().any(|m| *m == Msg::Front),
+            "enabled menu item 3 must register message"
+        );
+        assert!(
+            !registry.messages.values().any(|m| *m == Msg::Second),
+            "disabled menu item must not register message"
+        );
+
+        let click_item = |msg: Msg| {
+            let id = registry
+                .messages
+                .iter()
+                .find_map(|(id, m)| (*m == msg).then_some(*id))
+                .unwrap();
+            let entry = registry
+                .layer
+                .to_flat_entries()
+                .into_iter()
+                .find(|e| e.id == id)
+                .unwrap();
+            let pt = Point::new(
+                entry.bounds.origin.x.get() + entry.bounds.size.width.get() * 0.5,
+                entry.bounds.origin.y.get() + entry.bounds.size.height.get() * 0.5,
+            );
+            assert_eq!(
+                registry.hit_test(pt).map(|h| (h.id, h.z_layer, h.cursor)),
+                Some((id, HitZLayer::Overlay.z_value(), CursorHint::Pointer))
+            );
+            let mut detector = ClickDetector::new();
+            let _ = registry.handle_pointer_button(&mut detector, 0, true, pt, 0.1);
+            let up = registry.handle_pointer_button(&mut detector, 0, false, pt, 0.2);
+            assert_eq!(up.messages, vec![msg]);
+        };
+
+        click_item(Msg::First);
+        click_item(Msg::Front);
+
+        // Verify 1:1 geometry alignment with `resolve_menu_geometry`, plus separator & disabled blocking.
+        let menu_widget = match &open_root {
+            WidgetNode::Stack(s) => match &s.children[1] {
+                WidgetNode::Menu(m) => m,
+                _ => panic!("expected Menu"),
+            },
+            _ => panic!("expected Stack"),
+        };
+        let menu_layout = &layout.children[1];
+        let geom = resolve_menu_geometry(menu_widget, menu_layout, &snapshot, &ctx)
+            .expect("open menu geometry");
+        let center_of = |r: Rect<Logical>| {
+            Point::new(
+                r.origin.x.get() + r.size.width.get() * 0.5,
+                r.origin.y.get() + r.size.height.get() * 0.5,
+            )
+        };
+
+        // Separator (index 1): blocks underlying button and emits no hit or message.
+        let sep_pt = center_of(geom.items[1].rect);
+        assert!(registry.hit_test(sep_pt).is_none());
+
+        // Disabled item (index 2): blocks underlying button, has exact bounds & NotAllowed cursor.
+        let disabled_pt = center_of(geom.items[2].rect);
+        assert!(registry.hit_test(disabled_pt).is_none());
+        let disabled_hits = registry.layer.hit_test_all(disabled_pt);
+        assert_eq!(disabled_hits.len(), 1);
+        assert!(!disabled_hits[0].enabled);
+        assert_eq!(disabled_hits[0].cursor, CursorHint::NotAllowed);
+        assert_eq!(disabled_hits[0].tag, 2);
+        assert_eq!(disabled_hits[0].bounds, geom.items[2].rect);
+        let mut detector = ClickDetector::new();
+        let _ = registry.handle_pointer_button(&mut detector, 0, true, disabled_pt, 0.1);
+        let disabled_up = registry.handle_pointer_button(&mut detector, 0, false, disabled_pt, 0.2);
+        assert!(disabled_up.messages.is_empty());
+
+        // Menu container padding gap blocks underlying button.
+        let pad_pt = Point::new(
+            geom.container_rect.origin.x.get() + 1.0,
+            geom.container_rect.origin.y.get() + 1.0,
+        );
+        assert!(registry.hit_test(pad_pt).is_none());
+
+        // Enabled item rects match `resolve_menu_geometry` and carry item index tags.
+        let hit0 = registry.hit_test(center_of(geom.items[0].rect)).unwrap();
+        assert_eq!(hit0.bounds, geom.items[0].rect);
+        assert_eq!(hit0.tag, 0);
+        let hit3 = registry.hit_test(center_of(geom.items[3].rect)).unwrap();
+        assert_eq!(hit3.bounds, geom.items[3].rect);
+        assert_eq!(hit3.tag, 3);
+
+        // Closed menu registers no item messages and lets underlying button work.
+        let closed_root = stack::<Msg>()
+            .size(300.0, 300.0)
+            .child(button::<Msg>("under", "Under").on_click(Msg::Back))
+            .child(
+                menu::<Msg>("file")
+                    .open(false)
+                    .item(menu_item("new", "New").on_click(Msg::First))
+                    .build(),
+            )
+            .build();
+        let closed_layout = closed_root.to_layout_with_context(NodeId::new(1), &ctx);
+        let closed_snap = LayoutEngine::new()
+            .compute(&closed_layout, (300.0, 300.0))
+            .unwrap();
+        let closed_reg = build_hit_layer(
+            &closed_root,
+            &closed_layout,
+            &closed_snap,
+            viewport_rect(300.0, 300.0),
+        );
+        assert!(
+            !closed_reg.messages.values().any(|m| *m == Msg::First),
+            "closed menu must register no item messages"
+        );
+        let under_hit = closed_reg
+            .hit_test(Point::new(5.0, 5.0))
+            .expect("underlying button clickable when menu closed");
+        assert_eq!(closed_reg.message_for(under_hit.id), Some(&Msg::Back));
+    }
+
+    #[test]
+    fn build_hit_layer_with_context_aligns_detached_dialog_and_menu_rects() {
+        use crate::{menu, menu_item};
+        use acme_layout::LayoutRect;
+
+        let custom_ctx = WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 24.0,
+            label_font_size: 14.0,
+            control_height: 64.0,
+            scale_factor: 1.0,
+        };
+
+        // Detached dialog (leaf layout node with no pre-laid-out child nodes).
+        let dlg = dialog::<Msg>(
+            "detached_dlg",
+            column::<Msg>()
+                .child(text_input::<Msg>("ti"))
+                .child(button::<Msg>("confirm", "Confirm").on_click(Msg::Second))
+                .build(),
+        )
+        .open(true)
+        .modal(true)
+        .width(260.0)
+        .build();
+        let dlg_leaf = LayoutNode::leaf(NodeId::new(1), acme_layout::LayoutStyle::default());
+        let mut dlg_snap = LayoutSnapshot::default();
+        dlg_snap.insert(
+            dlg_leaf.id,
+            LayoutRect {
+                x: 20.0,
+                y: 10.0,
+                width: 260.0,
+                height: 200.0,
+            },
+        );
+        let dlg_reg = build_hit_layer_with_context(
+            &dlg,
+            &dlg_leaf,
+            &custom_ctx,
+            &dlg_snap,
+            viewport_rect(400.0, 400.0),
+        );
+        let confirm_id = dlg_reg
+            .messages
+            .iter()
+            .find_map(|(id, m)| (*m == Msg::Second).then_some(*id))
+            .expect("detached dialog Confirm button registered");
+        let confirm_entry = dlg_reg
+            .layer
+            .to_flat_entries()
+            .into_iter()
+            .find(|e| e.id == confirm_id)
+            .unwrap();
+        // Dialog y=10 + padding 16 + TextInput custom control_height 64 = y >= 90.0.
+        assert!(
+            confirm_entry.bounds.origin.y.get() >= 90.0,
+            "detached dialog child hit rect must use custom context control_height=64.0, got {:?}",
+            confirm_entry.bounds
+        );
+
+        // Open menu with custom context uses the exact same `resolve_menu_geometry`.
+        let m = menu::<Msg>("ctx_menu")
+            .open(true)
+            .item(menu_item("one", "One").on_click(Msg::First))
+            .item(menu_item("two", "Two").on_click(Msg::Second))
+            .build();
+        let m_layout = m.to_layout_with_context(NodeId::new(1), &custom_ctx);
+        let m_snap = LayoutEngine::new()
+            .compute(&m_layout, (300.0, 300.0))
+            .unwrap();
+        let m_reg = build_hit_layer_with_context(
+            &m,
+            &m_layout,
+            &custom_ctx,
+            &m_snap,
+            viewport_rect(300.0, 300.0),
+        );
+        let WidgetNode::Menu(menu_inner) = &m else {
+            unreachable!();
+        };
+        let geom = resolve_menu_geometry(menu_inner, &m_layout, &m_snap, &custom_ctx).unwrap();
+        assert_eq!(geom.items[1].rect.size.height.get(), 64.0);
+        let hit2 = m_reg
+            .hit_test(Point::new(
+                geom.items[1].rect.origin.x.get() + 10.0,
+                geom.items[1].rect.origin.y.get() + 32.0,
+            ))
+            .expect("second item hit at custom height");
+        assert_eq!(m_reg.message_for(hit2.id), Some(&Msg::Second));
+        assert_eq!(hit2.bounds, geom.items[1].rect);
+    }
+
+    #[test]
+    fn open_menu_and_popover_inside_dialog_receive_hits_above_dialog_blocking_layer() {
+        use crate::{menu, menu_item, popover};
+
+        let ctx = test_ctx();
+        let root = dialog::<Msg>(
+            "modal_with_menu_and_popover",
+            column::<Msg>()
+                .child(
+                    menu::<Msg>("dlg_menu")
+                        .open(true)
+                        .item(menu_item("save", "Save").on_click(Msg::First))
+                        .separator()
+                        .item(
+                            menu_item("del", "Delete")
+                                .disabled(true)
+                                .on_click(Msg::Back),
+                        )
+                        .build(),
+                )
+                .child(
+                    popover::<Msg>("dlg_popover", label("Anchor"))
+                        .open(true)
+                        .content(button::<Msg>("pop_btn", "Inside Popover").on_click(Msg::Second))
+                        .build(),
+                )
+                .build(),
+        )
+        .open(true)
+        .modal(true)
+        .width(260.0)
+        .build();
+
+        let layout = root.to_layout_with_context(NodeId::new(1), &ctx);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 400.0))
+            .unwrap();
+        let registry = build_hit_layer_with_context(
+            &root,
+            &layout,
+            &ctx,
+            &snapshot,
+            viewport_rect(400.0, 400.0),
+        );
+
+        let menu_item_entry = {
+            let id = registry
+                .messages
+                .iter()
+                .find_map(|(id, m)| (*m == Msg::First).then_some(*id))
+                .expect("menu item inside dialog registered");
+            registry
+                .layer
+                .to_flat_entries()
+                .into_iter()
+                .find(|e| e.id == id)
+                .unwrap()
+        };
+        let menu_pt = Point::new(
+            menu_item_entry.bounds.origin.x.get() + 8.0,
+            menu_item_entry.bounds.origin.y.get() + 8.0,
+        );
+        let menu_hit = registry
+            .hit_test(menu_pt)
+            .expect("menu item inside dialog must be reachable");
+        assert_eq!(menu_hit.id, menu_item_entry.id);
+        assert!(
+            menu_hit.z_layer > HitZLayer::Modal.z_value() + 1,
+            "menu inside dialog must sit above dialog Z ({}), got {}",
+            HitZLayer::Modal.z_value() + 1,
+            menu_hit.z_layer
+        );
+
+        let pop_entry = {
+            let id = registry
+                .messages
+                .iter()
+                .find_map(|(id, m)| (*m == Msg::Second).then_some(*id))
+                .expect("popover button inside dialog registered");
+            registry
+                .layer
+                .to_flat_entries()
+                .into_iter()
+                .find(|e| e.id == id)
+                .unwrap()
+        };
+        let pop_pt = Point::new(
+            pop_entry.bounds.origin.x.get() + 8.0,
+            pop_entry.bounds.origin.y.get() + 8.0,
+        );
+        let pop_hit = registry
+            .hit_test(pop_pt)
+            .expect("popover inside dialog must be reachable");
+        assert_eq!(pop_hit.id, pop_entry.id);
+        assert!(
+            pop_hit.z_layer > HitZLayer::Modal.z_value() + 1,
+            "popover inside dialog must sit above dialog Z ({}), got {}",
+            HitZLayer::Modal.z_value() + 1,
+            pop_hit.z_layer
+        );
+    }
+
+    #[test]
+    fn build_hit_layer_with_context_and_scroll_combines_custom_height_and_scroll_offset() {
+        use crate::{menu, menu_item};
+
+        let ctx = WidgetLayoutContext {
+            control_height: 50.0,
+            ..test_ctx()
+        };
+        let sv = scroll_view::<Msg>("sv")
+            .viewport_height(100.0)
+            .child(
+                menu::<Msg>("scrolled_menu")
+                    .open(true)
+                    .item(menu_item("a", "A").on_click(Msg::First))
+                    .item(menu_item("b", "B").on_click(Msg::Second))
+                    .item(menu_item("c", "C").on_click(Msg::Front))
+                    .build(),
+            )
+            .build();
+        let root = column::<Msg>().size(220.0, 100.0).child(sv).build();
+        let layout = root.to_layout_with_context(NodeId::new(1), &ctx);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (220.0, 100.0))
+            .unwrap();
+        let scroll_id = layout.children[0].id;
+        let scroll_offsets = HashMap::from([(scroll_id, (0.0, 60.0))]);
+        let registry = build_hit_layer_with_context_and_scroll(
+            &root,
+            &layout,
+            &ctx,
+            &snapshot,
+            viewport_rect(220.0, 100.0),
+            &scroll_offsets,
+        );
+
+        // Unscrolled (`108..158`) falls outside `100px` ScrollView; `scroll_y = 60` moves it to `48..98`.
+        let unscrolled_registry = build_hit_layer_with_context(
+            &root,
+            &layout,
+            &ctx,
+            &snapshot,
+            viewport_rect(220.0, 100.0),
+        );
+        let third_id = registry
+            .messages
+            .iter()
+            .find_map(|(id, m)| (*m == Msg::Front).then_some(*id))
+            .expect("third menu item registered");
+        let third_entry = registry
+            .layer
+            .to_flat_entries()
+            .into_iter()
+            .find(|e| e.id == third_id)
+            .unwrap();
+        assert_eq!(third_entry.bounds.size.height.get(), 50.0);
+        let hit_pt = Point::new(
+            third_entry.bounds.origin.x.get() + 10.0,
+            third_entry.bounds.origin.y.get() + 10.0,
+        );
+        // Before scrolling, `hit_pt` lands on item B (`Msg::Second`); scrolling shifts item C into `hit_pt`.
+        let unscrolled_hit = unscrolled_registry
+            .hit_test(hit_pt)
+            .expect("unscrolled point lands inside item B");
+        assert_eq!(
+            unscrolled_registry.message_for(unscrolled_hit.id),
+            Some(&Msg::Second)
+        );
+        let hit = registry
+            .hit_test(hit_pt)
+            .expect("scrolled custom-height third menu item is clickable inside viewport");
+        assert_eq!(registry.message_for(hit.id), Some(&Msg::Front));
     }
 }
