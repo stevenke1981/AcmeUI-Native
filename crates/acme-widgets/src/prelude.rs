@@ -10,7 +10,8 @@ pub use crate::foundations::{
 };
 pub use crate::hit_bridge::{
     DispatchedPointerEvents, HitRegistry, build_hit_layer, build_hit_layer_from_root_id,
-    build_hit_layer_with_binding, build_hit_layer_with_scroll, dispatch_pointer_button,
+    build_hit_layer_with_binding, build_hit_layer_with_context,
+    build_hit_layer_with_context_and_scroll, build_hit_layer_with_scroll, dispatch_pointer_button,
     dispatch_pointer_move, dispatch_pointer_outcomes,
 };
 pub use crate::inputs::{
@@ -24,7 +25,8 @@ pub use crate::overlay_manager::{OverlayLayer, OverlayManager};
 pub use crate::painter_bridge::{
     layout_rect_to_logical, node_logical_rect, paint_canvas_with_theme, paint_widget_tree_canvases,
     paint_widget_tree_from_root_id, paint_widget_tree_overlays_or_primitives,
-    paint_widget_tree_with_scroll, theme_color,
+    paint_widget_tree_with_scroll, paint_widget_tree_with_viewport,
+    paint_widget_tree_with_viewport_and_scroll, theme_color,
 };
 pub use crate::visual_state::VisualState;
 pub use acme_core::WidgetKey;

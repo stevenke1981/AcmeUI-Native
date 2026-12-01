@@ -96,6 +96,32 @@ fn clip_as_rect(clip_stack: &ClipStack) -> Option<[f32; 4]> {
     ])
 }
 
+/// Maximum nested composited GPU layer depth (matches CPU renderer cap).
+pub(crate) const MAX_GPU_LAYERS: usize = 16;
+
+/// Ordered GPU render operation emitted by [`try_compile_ops`].
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) enum RenderOp {
+    Draw(RenderBatch),
+    BeginLayer { opacity: f32 },
+    EndLayer,
+}
+
+/// Error returned when compiling a [`Scene`] into GPU render operations.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum CompileError {
+    Scene(SceneError),
+    LayerLimitExceeded { depth: usize, max: usize },
+}
+
+fn normalize_opacity(opacity: f32) -> f32 {
+    if opacity.is_finite() {
+        opacity.clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
+
 /// Compile a structurally valid scene in painter's order.
 ///
 /// Invalid clip/layer stacks produce no batches and emit a warning. Call
@@ -112,8 +138,33 @@ pub fn compile_scene(scene: &Scene) -> Vec<RenderBatch> {
 
 /// Validate before any renderer resource updates and return the reusable batches.
 pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, SceneError> {
-    scene.validate()?;
-    let mut batches: Vec<RenderBatch> = Vec::new();
+    match compile_ops_with_limit(scene, None) {
+        Ok(ops) => Ok(ops
+            .into_iter()
+            .filter_map(|op| match op {
+                RenderOp::Draw(batch) => Some(batch),
+                RenderOp::BeginLayer { .. } | RenderOp::EndLayer => None,
+            })
+            .collect()),
+        Err(CompileError::Scene(error)) => Err(error),
+        Err(CompileError::LayerLimitExceeded { .. }) => {
+            unreachable!("unbounded compile should not exceed layer limit")
+        }
+    }
+}
+
+/// Compile a [`Scene`] into ordered [`RenderOp`]s (including `BeginLayer`/`EndLayer`),
+/// enforcing [`MAX_GPU_LAYERS`] nesting depth.
+pub(crate) fn try_compile_ops(scene: &Scene) -> Result<Vec<RenderOp>, CompileError> {
+    compile_ops_with_limit(scene, Some(MAX_GPU_LAYERS))
+}
+
+fn compile_ops_with_limit(
+    scene: &Scene,
+    max_layers: Option<usize>,
+) -> Result<Vec<RenderOp>, CompileError> {
+    scene.validate().map_err(CompileError::Scene)?;
+    let mut ops: Vec<RenderOp> = Vec::new();
     let mut clip_stack = ClipStack::new();
     let mut layer_depth: u32 = 0;
 
@@ -131,17 +182,34 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
                     .expect("scene preflight validated clip balance");
                 i += 1;
             }
-            DrawCommand::BeginLayer(_) => {
+            DrawCommand::BeginLayer(params) => {
                 layer_depth += 1;
+                if let Some(max) = max_layers
+                    && layer_depth as usize > max
+                {
+                    return Err(CompileError::LayerLimitExceeded {
+                        depth: layer_depth as usize,
+                        max,
+                    });
+                }
+                ops.push(RenderOp::BeginLayer {
+                    opacity: normalize_opacity(params.opacity),
+                });
                 i += 1;
             }
             DrawCommand::EndLayer => {
                 layer_depth -= 1;
+                ops.push(RenderOp::EndLayer);
                 i += 1;
             }
             DrawCommand::Quad(_) => {
                 let clip = clip_as_rect(&clip_stack);
-                batches.push(RenderBatch::new(BatchPipeline::Quad, clip, layer_depth, i));
+                ops.push(RenderOp::Draw(RenderBatch::new(
+                    BatchPipeline::Quad,
+                    clip,
+                    layer_depth,
+                    i,
+                )));
                 // Walk forward merging adjacent Quads with same clip.
                 i += 1;
                 while i < scene.commands().len() {
@@ -150,8 +218,7 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
                         DrawCommand::Quad(_) => {
                             let next_clip = clip_as_rect(&clip_stack);
                             if next_clip == clip {
-                                // Extend current batch.
-                                if let Some(last) = batches.last_mut() {
+                                if let Some(RenderOp::Draw(last)) = ops.last_mut() {
                                     last.command_end = i + 1;
                                 }
                                 i += 1;
@@ -162,19 +229,22 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
                         DrawCommand::PushClip(_)
                         | DrawCommand::PopClip
                         | DrawCommand::BeginLayer(_)
-                        | DrawCommand::EndLayer => {
+                        | DrawCommand::EndLayer
+                        | DrawCommand::Text(_)
+                        | DrawCommand::Image(_) => {
                             break;
                         }
-                        DrawCommand::Text(_) => {
-                            break;
-                        }
-                        DrawCommand::Image(_) => break,
                     }
                 }
             }
             DrawCommand::Image(_) => {
                 let clip = clip_as_rect(&clip_stack);
-                batches.push(RenderBatch::new(BatchPipeline::Image, clip, layer_depth, i));
+                ops.push(RenderOp::Draw(RenderBatch::new(
+                    BatchPipeline::Image,
+                    clip,
+                    layer_depth,
+                    i,
+                )));
                 i += 1;
             }
             DrawCommand::Text(prim) => {
@@ -183,26 +253,27 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
                 let has_rgba = prim.glyphs.iter().any(|g| g.format == GlyphFormat::Rgba8);
 
                 let clip = clip_as_rect(&clip_stack);
+                let group_start = ops.len();
 
                 if has_alpha {
-                    batches.push(RenderBatch::new(
+                    ops.push(RenderOp::Draw(RenderBatch::new(
                         BatchPipeline::TextAlpha,
                         clip,
                         layer_depth,
                         i,
-                    ));
+                    )));
                 }
                 if has_rgba {
-                    batches.push(RenderBatch::new(
+                    ops.push(RenderOp::Draw(RenderBatch::new(
                         BatchPipeline::TextRgba,
                         clip,
                         layer_depth,
                         i,
-                    ));
+                    )));
                 }
                 i += 1;
 
-                // Merge adjacent Text commands with the same clip.
+                // Merge adjacent Text commands with the same clip and compatible formats.
                 while i < scene.commands().len() {
                     let next = &scene.commands()[i];
                     match next {
@@ -213,22 +284,32 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
                                     t2.glyphs.iter().any(|g| g.format == GlyphFormat::Alpha8);
                                 let t2_rgba =
                                     t2.glyphs.iter().any(|g| g.format == GlyphFormat::Rgba8);
-                                // Extend existing format batches.
+                                if (t2_alpha && !has_alpha) || (t2_rgba && !has_rgba) {
+                                    break;
+                                }
                                 if t2_alpha
                                     && has_alpha
-                                    && let Some(last) = batches
-                                        .iter_mut()
-                                        .rev()
-                                        .find(|b| b.pipeline == BatchPipeline::TextAlpha)
+                                    && let Some(RenderOp::Draw(last)) =
+                                        ops[group_start..].iter_mut().find(|op| {
+                                            matches!(
+                                                op,
+                                                RenderOp::Draw(b)
+                                                    if b.pipeline == BatchPipeline::TextAlpha
+                                            )
+                                        })
                                 {
                                     last.command_end = i + 1;
                                 }
                                 if t2_rgba
                                     && has_rgba
-                                    && let Some(last) = batches
-                                        .iter_mut()
-                                        .rev()
-                                        .find(|b| b.pipeline == BatchPipeline::TextRgba)
+                                    && let Some(RenderOp::Draw(last)) =
+                                        ops[group_start..].iter_mut().find(|op| {
+                                            matches!(
+                                                op,
+                                                RenderOp::Draw(b)
+                                                    if b.pipeline == BatchPipeline::TextRgba
+                                            )
+                                        })
                                 {
                                     last.command_end = i + 1;
                                 }
@@ -251,7 +332,7 @@ pub(crate) fn try_compile_scene(scene: &Scene) -> Result<Vec<RenderBatch>, Scene
         }
     }
 
-    Ok(batches)
+    Ok(ops)
 }
 
 /// Convert a legacy [`Frame`] into a [`Scene`], preserving the current

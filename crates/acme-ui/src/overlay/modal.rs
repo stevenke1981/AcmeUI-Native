@@ -69,11 +69,16 @@ impl<M: Clone + 'static> ModalBuilder<M> {
     }
 
     /// Enable/disable the backdrop. Maps to the dialog's `modal` flag: with a
-    /// backdrop the open modal blocks pointer input to the content beneath it.
+    /// backdrop, an open modal paints a themed full-viewport backdrop scrim
+    /// behind the dialog panel in `acme_widgets::painter_bridge` (using the
+    /// explicit viewport in `paint_widget_tree_with_viewport` or falling back to
+    /// the root node's snapshot rect) and blocks pointer input to the content
+    /// beneath it.
     ///
-    /// Limits: no visible scrim is painted and a click outside the panel does
-    /// not dismiss the modal. `backdrop(false)` also stops the accessibility
-    /// tree from marking the dialog as modal.
+    /// Limits: clicking the scrim blocks underlying input without dismissing the
+    /// modal, and custom app renderers outside `painter_bridge` control their
+    /// own scrims. `backdrop(false)` omits both the visual and hit-blocking
+    /// scrim and stops the accessibility tree from marking the dialog as modal.
     pub fn backdrop(mut self, value: bool) -> Self {
         self.backdrop = value;
         self

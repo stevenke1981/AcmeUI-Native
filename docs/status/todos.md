@@ -28,6 +28,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 066 — x86 Intel/AMD wgpu hardening, GPU layer opacity & overlay rendering (2026-12-01)
+
+Source: [brief](../team/roadmap-066/BRIEF.md), [report](../team/roadmap-066/REPORT.md).
+
+- [x] `acme-render-wgpu`: x86 instance/adapter fallback (`PRIMARY | GL`, `HighPerformance -> LowPower -> None -> force_fallback_adapter`), iGPU limits (`downlevel_webgl2_defaults` + `max_non_sampler_bindings <= 4096`), capability-validated swapchains + WGSL `override surface_is_srgb`, consecutive 3-validation-error device-loss escalation, true GPU `BeginLayer`/`EndLayer` group opacity (A2), and valid `golden.rs` doctest; verified with unit tests and offscreen NVIDIA Vulkan + DX12 WARP `--ignored` pixel parity tests.
+- [x] `acme-layout`: honor `TextMeasureSpec::max_lines` (`None`, `Some(0)`, `Some(n)`) across wrapping, explicit newlines, CJK, and emoji (A5).
+- [x] `acme-widgets` / `acme-ui`: propagate `WidgetLayoutContext` through overlay hit testing (`build_hit_layer_with_context`, `build_hit_layer_with_context_and_scroll`), preserve Z-stacking for open `Menu`/`Popover` inside `Dialog`, paint themed modal backdrop scrim (`paint_widget_tree_with_viewport[_and_scroll]`), paint open `Menu` container/items/separators/disabled chrome from `Theme` tokens + per-item hit testing sharing `resolve_menu_geometry`, and update `ModalBuilder::backdrop` docs.
+- [ ] Physical Intel/AMD GPU & Linux Mesa hardware validation; manual 注音 IME, screen reader, and real-window Gallery Modal/Menu capture — `NOT_RUN`.
+- [ ] `Menu` text labels and external geometry exposure (`acme-widgets` has no `acme-text` dep and `MenuItem` items paint chrome only while `resolve_menu_geometry` stays `pub(crate)`).
+
 ## ROADMAP 065 — Audit follow-ups (2026-11-27)
 
 Source: re-audit of `optimization-checklist-20261110.md` at `354aabe` plus a fresh
@@ -40,18 +50,18 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] `LICENSE-MIT` and `LICENSE-APACHE` in every library crate, enforced by `scripts/check_package.py`; all `scripts/tests/test_*.py` run in CI.
 - [x] README and status documents no longer mark IME or accessibility as Stable; one module count (204 public modules).
 - [ ] Manual: Windows 注音 with Backspace/arrows during composition and after the IME is switched off mid-composition; screen reader on an open Modal; a real-window Modal through the widget bridges (no app renders one that way) — NOT_RUN.
-- [ ] Modal: paint a scrim, dismiss on outside click; a closed Dialog still occupies layout space and is exported to accessibility as modal.
-- [ ] Overlay hit testing uses fixed default metrics while painting uses the theme (`hit_bridge.rs` `default_layout_context`); detached overlay layout skips text measurement (HYPOTHESIS).
+- [ ] Modal scrim painted (`ROADMAP 066`); remaining Modal follow-ups: dismiss on outside click; a closed Dialog still occupies layout space and is exported to accessibility as modal.
+- [x] Overlay hit testing aligned to custom `WidgetLayoutContext` (`ROADMAP 066`); note detached overlay layout text measurement (`HYPOTHESIS`) remains unverified.
 - [ ] IME preedit cursor crosses the public API as winit byte offsets; `None` is treated as "caret at end" instead of "hidden".
 - [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for value types only; `accesskit_winit` is declared and unused.
-- [ ] Menu/ContextMenu: `MenuItem::submenu` is never read, an open `Menu` is not painted, ContextMenu has no pointer position or dismiss API.
+- [ ] Open `Menu` chrome painted and per-item hit tested (`ROADMAP 066`); remaining Menu/ContextMenu follow-ups: `MenuItem::submenu` is never read, ContextMenu has no pointer position or dismiss API.
 - [ ] Sidebar typed items expose the `▸`/padding prefix as the accessible name and no selected state.
 - [ ] `watermark.rs` default colour and `contrasting_fg` white/black candidates are still literals (need a token decision); `action_sheet` and `image_gallery` have only a source-scan guard.
 - [ ] `qr_code` label text still reads "QR code: …"; pie/donut ignore `slice.color`; scatter ignores `width`/`height`/`show_grid`; four text-marker charts are not marked as placeholders.
 - [ ] Ctrl+X without a clipboard still deletes the selection (text is lost).
 - [ ] Padded scrolling `Stack`: absolutely positioned children receive trailing padding in the scroll extent (HYPOTHESIS, untested).
-- [ ] wgpu `Renderer::new` accepts only a winit window behind `Any`; `acme_render_wgpu::golden` documents functions that do not exist.
-- [ ] Still open from the 2026-11-10 checklist: A2 (GPU layer opacity), A3 (AccessKit platform adapter, `(0,0)` fallback), A5 (`max_lines`), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.
+- [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)

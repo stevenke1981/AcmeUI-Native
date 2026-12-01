@@ -30,10 +30,19 @@ pub(crate) struct ImageBatchDesc {
     pub(crate) count: u32,
 }
 
+/// Compositing draw for closing an offscreen layer onto its parent target.
+pub(crate) struct LayerCompositeDesc {
+    pub(crate) layer_index: usize,
+    pub(crate) opacity: f32,
+    pub(crate) start: u32,
+}
+
 pub(crate) enum DrawBatchDesc {
     Quad(QuadBatchDesc),
     Glyph(GlyphBatchDesc),
     Image(ImageBatchDesc),
+    BeginLayer,
+    EndLayer(LayerCompositeDesc),
 }
 
 pub(crate) fn scissor(rect: [f32; 4], scale: f32, width: u32, height: u32) -> Option<[u32; 4]> {
