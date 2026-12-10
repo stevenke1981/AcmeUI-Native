@@ -1,0 +1,29 @@
+cargo test -p acme-ui --all-features menu_keyboard
+2026-12-10T14:00:12.237656+00:00
+exit=0 elapsed=17.5s suites=3 passed=3 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 16.79s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 3 tests
+test overlay::menu_keyboard_tests::menu_keyboard_default_matches_legacy_widget_trees ... ok
+test overlay::menu_keyboard_tests::menu_keyboard_passive_parent_keeps_its_name_and_empty_submenu_can_close ... ok
+test overlay::menu_keyboard_tests::menu_keyboard_navigation_and_activation_follow_the_visible_panel ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 957 filtered out; finished in 0.00s
+
+     Running tests\minimal_features.rs (target\debug\deps\minimal_features-3bc3066f32f50ee5.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\source_guards.rs (target\debug\deps\source_guards-2746282e4f3146fa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+

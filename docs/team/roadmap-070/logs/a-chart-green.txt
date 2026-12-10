@@ -1,0 +1,16 @@
+python docs/team/roadmap-070/headless.py charts
+2026-12-10T13:54:30.508889+00:00
+exit=0 elapsed=7.1s suites=1 passed=1 failed=0 ignored=0
+
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 5.49s
+
+running 1 test
+test decorative_chart_marks_leave_exact_legend_names ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

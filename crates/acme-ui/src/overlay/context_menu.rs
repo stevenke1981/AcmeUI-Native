@@ -7,6 +7,7 @@
 //! a 3-pixel gap between items, a minimum width of 150 logical pixels, and the
 //! theme's muted foreground for disabled labels.
 
+use super::{MenuFocus, MenuIntent, menu_keyboard::MenuLevel};
 use acme_core::WidgetKey;
 use acme_widgets::*;
 
@@ -29,6 +30,23 @@ pub fn context_menu<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ContextMenu
 }
 
 impl<M: Clone + 'static> ContextMenuBuilder<M> {
+    /// Apply host focus and submenu state with an opt-in theme ring. A focused
+    /// passive label uses a zero-padding keyboard-owner frame.
+    pub fn keyboard_focus(self, focus: MenuFocus) -> ContextMenuOverlayBuilder<M> {
+        ContextMenuOverlayBuilder::from(self).keyboard_focus(focus)
+    }
+
+    /// Navigate the main panel. Next/Previous wrap, starting at the first/last
+    /// enabled item for a missing key. Apply the result with [`Self::keyboard_focus`].
+    pub fn navigate(&self, current: Option<&WidgetKey>, intent: MenuIntent) -> MenuFocus {
+        MenuLevel::new(self.open, &self.items, None).navigate(current, intent)
+    }
+
+    /// Return the enabled focused item's message, if any, while this menu is open.
+    pub fn activate(&self, current: Option<&WidgetKey>) -> Option<M> {
+        MenuLevel::new(self.open, &self.items, None).activate(current)
+    }
+
     /// Place the dropdown at an offset in logical pixels from the anchor origin.
     /// This also enables floating styling while open: 6 px padding, 3 px item
     /// gap, 150 px minimum width (all logical), and muted disabled labels.
@@ -89,7 +107,7 @@ pub struct ContextMenuOverlayBuilder<M> {
     menu: ContextMenuBuilder<M>,
     position: Option<(f32, f32)>,
     dismiss: Option<M>,
-    submenu: Option<WidgetKey>,
+    focus: MenuFocus,
 }
 
 impl<M> From<ContextMenuBuilder<M>> for ContextMenuOverlayBuilder<M> {
@@ -98,12 +116,40 @@ impl<M> From<ContextMenuBuilder<M>> for ContextMenuOverlayBuilder<M> {
             menu,
             position: None,
             dismiss: None,
-            submenu: None,
+            focus: MenuFocus::default(),
         }
     }
 }
 
 impl<M: Clone + 'static> ContextMenuOverlayBuilder<M> {
+    /// Navigate the active panel. Opening a parent selects its first enabled
+    /// child. Closing a child restores the parent. The host dismisses the root.
+    pub fn navigate(&self, current: Option<&WidgetKey>, intent: MenuIntent) -> MenuFocus {
+        MenuLevel::new(
+            self.menu.open,
+            &self.menu.items,
+            self.focus.submenu.as_ref(),
+        )
+        .navigate(current, intent)
+    }
+
+    /// Return the enabled focused item's message in the current panel.
+    pub fn activate(&self, current: Option<&WidgetKey>) -> Option<M> {
+        MenuLevel::new(
+            self.menu.open,
+            &self.menu.items,
+            self.focus.submenu.as_ref(),
+        )
+        .activate(current)
+    }
+
+    /// Apply host focus and submenu state. Only an enabled focused row in the
+    /// active panel receives a two-pixel theme ring.
+    pub fn keyboard_focus(mut self, focus: MenuFocus) -> Self {
+        self.focus = focus;
+        self
+    }
+
     /// Set the pointer offset relative to the anchor in logical pixels.
     /// This also enables floating styling while open: 6 px padding, 3 px item
     /// gap, 150 px minimum width (all logical), and muted disabled labels.
@@ -121,7 +167,10 @@ impl<M: Clone + 'static> ContextMenuOverlayBuilder<M> {
     /// Select the right-hand panel, with the same semantics as
     /// [`ContextMenuBuilder::open_submenu`].
     pub fn open_submenu(mut self, key: impl Into<WidgetKey>) -> Self {
-        self.submenu = Some(key.into());
+        self.focus = MenuFocus {
+            submenu: Some(key.into()),
+            item: None,
+        };
         self
     }
     /// Set the anchor.
@@ -193,7 +242,7 @@ impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
         let mut dropdown = super::menu_panel::MenuStyle::Context {
             floating: options.position.is_some() || options.dismiss.is_some(),
         }
-        .panel(&menu_id, &b.items, options.submenu.as_ref());
+        .panel(&menu_id, &b.items, &options.focus);
 
         if let Some((x, y)) = options.position {
             let margin = anchor_margin(&anchor);

@@ -28,6 +28,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 070 — Menu keyboard navigation and decorative labels (2026-12-10)
+
+Source: [brief](../team/roadmap-070/BRIEF.md), [report](../team/roadmap-070/REPORT.md).
+
+- [x] `Label::decorative` keeps presentation-only labels out of AccessKit and computed names. Labels retain their layout, paint and hit behavior. Pie and Donut keep their readable legends, and the Charts Gallery PNG matches the ROADMAP 068 baseline byte for byte. External struct literals need `decorative: false`. [Migration M17](../guides/MIGRATION.md#m17-decorative-labels-breaking-for-struct-literals-roadmap-070)
+- [x] ContextMenu and DropdownMenu support host-owned keyboard focus, wrapping, typed activation and one submenu level. Overlay Gallery F6/F7 demonstrate both menus with theme rings, guarded activation and child-first dismissal.
+- [x] Workspace `2349 passed / 0 failed / 14 ignored`, UI all-features `967/0/2`, Gallery packages `208/0/0` and `47/0/1`, locked SDK consumer `24/0/0`, targeted/workspace Clippy, fmt and CPU profile `3/3` passed.
+- [ ] Claude Opus 5.5 accepted Task B. Task A's P1 fix awaits re-review. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+
 ## ROADMAP 069 — IME preedit cursor, dependency hygiene, Stack extent and theme ink (2026-12-10)
 
 Source: [brief](../team/roadmap-069/BRIEF.md), [report](../team/roadmap-069/REPORT.md).

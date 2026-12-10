@@ -1,0 +1,30 @@
+cargo test -p acme-ui-gallery menu_keyboard_host
+2026-12-10T13:59:13.672398+00:00
+exit=101 elapsed=24.4s suites=1 passed=0 failed=1 ignored=0
+
+
+failures:
+
+---- context_menu_tests::menu_keyboard_host_routes_nested_keys_and_guards_activation stdout ----
+
+thread 'context_menu_tests::menu_keyboard_host_routes_nested_keys_and_guards_activation' panicked at apps\acme-gallery\src\context_menu_tests.rs:63:9:
+assertion failed: g.event(PlatformEvent::PointerButton {
+        window: WindowId(1),
+        pressed,
+        x,
+        y,
+        button: 0,
+        pointer: 0,
+        shift: false,
+        ctrl: false,
+        alt: false,
+    })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    context_menu_tests::menu_keyboard_host_routes_nested_keys_and_guards_activation
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

@@ -1,0 +1,10 @@
+cargo clippy -p acme-widgets -p acme-accessibility -p acme-ui -p acme-ui-gallery -p acme-gallery --all-targets --all-features -- -D warnings
+2026-12-10T14:04:30.198212+00:00
+exit=0 elapsed=20.1s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Checking acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 19.94s

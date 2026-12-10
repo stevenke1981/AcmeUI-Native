@@ -73,6 +73,9 @@ pub struct Label {
     pub color: Option<ThemeColor>,
     /// Optional accessibility live region politeness.
     pub live: Option<LivePoliteness>,
+    /// Exclude this label from the accessibility tree and from computed names.
+    /// Defaults to `false`. Layout and painting use the same text either way.
+    pub decorative: bool,
     /// Accumulated GPUI‑inspired style (font-size, font-weight, text-color, etc.).
     pub style: Style,
 }
@@ -86,6 +89,7 @@ impl PartialEq for Label {
             && self.max_lines == other.max_lines
             && self.color == other.color
             && self.live == other.live
+            && self.decorative == other.decorative
             && self.style == other.style
     }
 }
@@ -101,6 +105,7 @@ pub fn label<M>(text: impl Into<String>) -> WidgetNode<M> {
         cached: None,
         color: None,
         live: None,
+        decorative: false,
         style: Style::new(),
     })
 }
@@ -116,6 +121,7 @@ pub fn label_with_size<M>(text: impl Into<String>, font_size: f32) -> WidgetNode
         cached: None,
         color: None,
         live: None,
+        decorative: false,
         style: Style::new(),
     })
 }
@@ -140,6 +146,7 @@ pub fn label_builder<M>(text: impl Into<String>) -> LabelBuilder<M> {
             cached: None,
             color: None,
             live: None,
+            decorative: false,
             style: Style::new(),
         },
         _phantom: std::marker::PhantomData,
@@ -187,6 +194,13 @@ impl<M> LabelBuilder<M> {
     /// Set the accessibility live region politeness for this label.
     pub fn live(mut self, politeness: LivePoliteness) -> Self {
         self.label.live = Some(politeness);
+        self
+    }
+
+    /// Mark this label as presentation-only. Its text is omitted from the
+    /// accessibility tree and from its parent's computed name.
+    pub fn decorative(mut self) -> Self {
+        self.label.decorative = true;
         self
     }
 

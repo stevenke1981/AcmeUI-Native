@@ -1,5 +1,80 @@
 use super::*;
 
+fn menu_key(
+    g: &mut Gallery,
+    key: acme_platform::PlatformKey,
+    repeat: bool,
+    modifiers: [bool; 3],
+) -> bool {
+    let [ctrl, alt, meta] = modifiers;
+    g.event(PlatformEvent::Key {
+        window: WindowId(1),
+        key,
+        pressed: true,
+        shift: false,
+        ctrl,
+        alt,
+        meta,
+        repeat,
+        text: None,
+        character: None,
+    })
+}
+
+#[test]
+fn menu_keyboard_host_routes_nested_keys_and_guards_activation() {
+    use acme_platform::PlatformKey::*;
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click(&mut g, GalleryMessage::ContextMenuShow);
+    let plain = [false; 3];
+    for key in [End, ArrowRight, Escape] {
+        menu_key(&mut g, key, false, plain);
+    }
+    assert!(
+        g.context_menu_open,
+        "first Escape must leave the child panel only"
+    );
+    menu_key(&mut g, ArrowRight, false, plain);
+    for modifiers in [
+        [true, false, false],
+        [false, true, false],
+        [false, false, true],
+    ] {
+        menu_key(&mut g, Enter, false, modifiers);
+    }
+    menu_key(&mut g, Space, true, plain);
+    g.event(PlatformEvent::ImePreedit {
+        window: WindowId(1),
+        text: "注音".into(),
+        cursor: acme_core::PreeditCursor::Hidden,
+    });
+    menu_key(&mut g, Escape, false, plain);
+    menu_key(&mut g, Enter, false, plain);
+    g.event(PlatformEvent::ImeDisabled(WindowId(1)));
+    assert!(g.context_menu_open);
+    assert_eq!(g.context_menu_copies, 0);
+    menu_key(&mut g, Space, false, plain);
+    assert_eq!(g.context_menu_copies, 1);
+    assert!(!g.context_menu_open);
+    frame(&mut g);
+    assert!(menu_key(&mut g, Function(7), false, plain));
+    for key in [End, Home, ArrowDown, Enter] {
+        menu_key(&mut g, key, false, plain);
+    }
+    assert_eq!(g.dropdown_status, "Export Scene");
+    assert!(!g.dropdown_open);
+    assert!(menu_key(&mut g, Function(7), false, plain));
+    for key in [End, ArrowRight, ArrowLeft, ArrowRight, Space] {
+        menu_key(&mut g, key, false, plain);
+    }
+    assert_eq!(g.dropdown_status, "Duplicate");
+    assert!(menu_key(&mut g, Function(6), false, plain));
+    menu_key(&mut g, ArrowLeft, false, plain);
+    assert!(!g.context_menu_open);
+}
+
 fn frame(g: &mut Gallery) {
     g.frame(FrameContext {
         window: WindowId(1),
@@ -7,6 +82,59 @@ fn frame(g: &mut Gallery) {
         logical_height: 1400.0,
         scale_factor: 1.0,
     });
+}
+
+#[test]
+fn menu_keyboard_child_ring_matches_visible_click_target_in_both_skins() {
+    use acme_platform::PlatformKey::*;
+    for (shortcut, message) in [
+        (6, GalleryMessage::ContextMenuCopyPath),
+        (7, GalleryMessage::DropdownSelect(3)),
+    ] {
+        for dark in [false, true] {
+            let mut g = Gallery::new();
+            g.dark = dark;
+            g.selected_category = 4;
+            let context = || FrameContext {
+                window: WindowId(1),
+                logical_width: 920.,
+                logical_height: 540.,
+                scale_factor: 1.,
+            };
+            g.frame(context());
+            for key in [Function(shortcut), End, ArrowRight] {
+                assert!(menu_key(&mut g, key, false, [false; 3]));
+            }
+            let scene = g.frame(context());
+            let [x, y, w, h] = g
+                .button_info
+                .iter()
+                .find(|h| h.message == message)
+                .unwrap()
+                .rect;
+            let y = y - g.scroll;
+            assert!(
+                w >= 120. && y >= TOOLBAR_HEIGHT && y + h <= 540.,
+                "clipped child {x} {y} {w} {h}"
+            );
+            let ring = theme_color(g.current_theme().colors.ring);
+            let rect = Rect::new(x, y, w, h);
+            assert!(
+                scene
+                    .commands()
+                    .iter()
+                    .any(|c| matches!(c, DrawCommand::Quad(q)
+                if q.rect == rect && q.border_width == 2. && q.border_color == ring))
+            );
+            click(&mut g, message);
+            assert!(!g.context_menu_open && !g.dropdown_open);
+            if shortcut == 6 {
+                assert_eq!(g.context_menu_copies, 1);
+            } else {
+                assert_eq!(g.dropdown_status, "Duplicate");
+            }
+        }
+    }
 }
 
 fn click(g: &mut Gallery, message: GalleryMessage) {

@@ -1,0 +1,30 @@
+cargo test -p acme-ui-gallery
+2026-12-10T14:00:52.730162+00:00
+exit=101 elapsed=42.2s suites=1 passed=205 failed=2 ignored=0
+
+
+failures:
+
+---- retained_tests::every_category_has_complete_binding_and_unique_retained_layout_ids stdout ----
+
+thread 'retained_tests::every_category_has_complete_binding_and_unique_retained_layout_ids' panicked at apps\acme-gallery\src\retained_tests.rs:53:5:
+assertion `left == right` failed
+  left: Some(NodeId(899))
+ right: Some(NodeId(900))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- retained_tests::real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry stdout ----
+
+thread 'retained_tests::real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry' panicked at apps\acme-gallery\src\retained_tests.rs:53:5:
+assertion `left == right` failed
+  left: Some(NodeId(1224))
+ right: Some(NodeId(1225))
+
+
+failures:
+    retained_tests::every_category_has_complete_binding_and_unique_retained_layout_ids
+    retained_tests::real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry
+
+test result: FAILED. 205 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.85s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

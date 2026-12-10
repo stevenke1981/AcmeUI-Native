@@ -1,0 +1,30 @@
+cargo test -p acme-accessibility
+2026-12-10T14:00:52.636008+00:00
+exit=0 elapsed=39.7s suites=2 passed=135 failed=0 ignored=0
+
+test tests::text_input_without_label_is_named_by_its_placeholder ... ok
+test tests::toggle_button_state_is_exposed_without_changing_button_actions ... ok
+test tests::tooltip_node_reads_its_child_rectangle_as_layout_does ... ok
+test tests::validation_message_marks_input_invalid_and_is_its_description ... ok
+test tests::validation_message_reaches_the_retained_binding_path ... ok
+test tests::widget_keeps_accessibility_id_when_keyed_sibling_is_inserted_before_it ... ok
+test tests::widgets_missing_from_binding_take_synthetic_ids ... ok
+test tests_container_actions::decorative_labels_skip_export_and_names_but_keep_layout_slots ... ok
+test tests_container_actions::typed_activation_rejects_partial_foreign_missing_synthetic_and_nonactivation_targets ... ok
+test tests_requests::access_id_round_trips_including_virtual_ids ... ok
+test tests_requests::handle_request_composes_mapping_and_routing ... ok
+test tests_container_actions::typed_activation_uses_current_handlers_and_ids_after_reorder_removal_and_passivation ... ok
+test tests_requests::requests_map_to_actions_with_the_exact_target ... ok
+test tests_requests::set_value_needs_a_string_and_unsupported_actions_are_none ... ok
+test tests_container_actions::active_containers_have_named_button_semantics_and_independent_child_actions ... ok
+test tests_requests::ordinary_button_click_still_presses_the_centre ... ok
+test tests_requests::tree_item_press_is_at_the_trailing_edge_not_the_centre_or_leading_content ... ok
+
+test result: ok. 135 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests acme_accessibility
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

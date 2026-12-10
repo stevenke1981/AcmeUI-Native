@@ -126,7 +126,10 @@ fn tree_items_have_no_bounds_without_a_tree_rect() {
 
 #[test]
 fn tree_item_name_falls_back_to_first_label_inside_its_content() {
-    let folder = row::<Msg>().child(label::<Msg>("Folder")).build();
+    let folder = row::<Msg>()
+        .child(acme_widgets::label_builder("■").decorative().build())
+        .child(label::<Msg>("Folder"))
+        .build();
     let blank = row::<Msg>().child(button::<Msg>("noop", "")).build();
     let root = tree::<Msg>("t")
         .child(TreeNode::new("f", folder))

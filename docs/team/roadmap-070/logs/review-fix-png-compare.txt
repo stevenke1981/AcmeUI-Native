@@ -1,0 +1,7 @@
+python -c "from pathlib import Path; from hashlib import sha256; names=('context-light.png','context-child-dark.png','dropdown-child-light.png'); results=[(n,(Path('target/roadmap-070')/n).read_bytes()==(Path('docs/team/roadmap-070/evidence')/n).read_bytes(),sha256((Path('target/roadmap-070')/n).read_bytes()).hexdigest()) for n in names]; print(*results,sep=chr(10)); assert all(match for n,match,digest in results)"
+2026-12-10T14:15:48.869874+00:00
+exit=0 elapsed=0.1s suites=0 passed=0 failed=0 ignored=0
+
+('context-light.png', True, '99249e096f164dcf021c8a819398d2f576b909733e1166b6456e8855ccc5ef38')
+('context-child-dark.png', True, '3f2b3ba9f7f73328cc2b1e6aaa7da7572f94bec313cb6b5d92dd6e4e043b88fa')
+('dropdown-child-light.png', True, '564143c4b1d3cafe246d475f208395f85e9cc9e7a9bd8ebb5a86b63a3f78e85f')

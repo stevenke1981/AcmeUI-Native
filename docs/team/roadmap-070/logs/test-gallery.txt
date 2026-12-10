@@ -1,0 +1,30 @@
+cargo test -p acme-gallery
+2026-12-10T14:00:52.693185+00:00
+exit=0 elapsed=67.8s suites=1 passed=47 failed=0 ignored=1
+
+test shell_contrast_tests::gallery_longest_selected_category_label_fits_inside_button ... ok
+test stage3_tests::painter_canvas_and_hit_layer_integrate_under_scroll_clip ... ok
+test focus_tests::sidebar_focus_stays_on_its_button_when_the_category_changes ... ok
+test shell_contrast_tests::gallery_selected_category_text_contrast_meets_aa ... ok
+test container_actions_tests::container_focus_ring_and_following_button_use_the_actual_hit_indices ... ok
+test hover_press_tests::hover_after_a_page_switch_is_the_region_under_the_pointer ... ok
+test shell_contrast_tests::gallery_selected_category_has_marker_and_stable_hit_rects ... ok
+test hover_press_tests::release_after_a_page_switch_does_not_activate_the_new_page ... ok
+test shell_contrast_tests::gallery_shell_category_labels_left_aligned_after_marker ... ok
+test focus_tests::tab_and_shift_tab_wrap_around_a_page ... ok
+test shell_contrast_tests::gallery_unaligned_buttons_paint_identically ... ok
+test dpi_tests::ime_caret_stays_inside_the_field_when_text_overflows ... ok
+test retained_ids_tests::frame_uses_retained_ids_for_layout_and_accessibility ... ok
+test dpi_tests::ime_caret_bottom_edge_stays_inside_the_text_input_at_every_scale ... ok
+test dpi_tests::ime_caret_left_and_top_edges_stay_inside_the_focused_text_input_at_every_scale ... ok
+test focus_tests::enter_after_switching_to_a_smaller_page_does_not_panic ... ok
+test retained_ids_tests::bound_layout_has_the_same_shape_as_sequential_layout_on_every_page ... ok
+test retained_ids_tests::accessibility_bounds_match_the_bound_layout_rects ... ok
+test container_actions_tests::all_container_and_child_rings_follow_theme_scale_and_scroll_clip ... ok
+test retained_ids_tests::all_gallery_frames_pass_shared_scene_preflight ... ok
+test dpi_tests::logical_layout_is_scale_invariant_on_every_page ... ok
+test dpi_tests::every_page_lays_out_finite_rects_at_every_scale ... ok
+test focus_tests::reported_accessibility_focus_is_always_a_tree_node ... ok
+
+test result: ok. 47 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.51s
+

@@ -56,7 +56,8 @@ impl Gallery {
     ) {
         self.preview_hits = None;
         let modal = self.modal_visible && self.modal_dismissible;
-        if self.selected_category != 4 || (!self.context_menu_open && !modal) {
+        if self.selected_category != 4 || (!self.context_menu_open && !self.dropdown_open && !modal)
+        {
             return;
         }
         let viewport = Rect::new(0., 0., frame.logical_width, frame.logical_height);
@@ -102,43 +103,24 @@ impl Gallery {
                 &mut self.fonts,
                 &mut self.atlas,
             );
-        } else if let Some((panel, panel_layout)) =
-            find_preview_node(widget, layout, "gallery_context_menu")
-        {
-            if let Some((WidgetNode::Popover(sub), anchor)) =
-                find_preview_node(panel, panel_layout, "gallery_context_menu_more_submenu")
-                && let Some((child_layout, child_snapshot)) =
-                    sub.overlay_layout(anchor, snapshot, context)
-            {
-                let child = &sub.children[1];
-                let mut index = self.button_info.len();
-                collect_hit_regions_with_nodes(
-                    child,
-                    &child_layout,
-                    &child_snapshot,
-                    true,
-                    &mut self.button_info,
-                    Some(&mut self.hit_nodes),
-                );
-                let clip = self.viewport_clip;
-                painter.with_clip(Rect::new(clip[0], clip[1], clip[2], clip[3]), |painter| {
-                    render_content_painter(
-                        painter,
-                        child,
-                        &child_layout,
-                        &child_snapshot,
-                        theme,
-                        frame.scale_factor,
-                        self.scroll,
-                        clip,
-                        &mut index,
-                        self.hovered,
-                        self.pressed,
-                        &mut self.fonts,
-                        &mut self.atlas,
-                    );
-                });
-            }
+        } else if let Some((panel, panel_layout)) = find_preview_node(
+            widget,
+            layout,
+            if self.dropdown_open {
+                "overlay_dropdown"
+            } else {
+                "gallery_context_menu"
+            },
+        ) {
+            self.paint_menu_popups(
+                panel,
+                panel_layout,
+                snapshot,
+                context,
+                frame.scale_factor,
+                theme,
+                painter,
+            );
             let scroll = scroll_view("preview_scroll").child(panel.clone()).build();
             let root = LayoutNode::container(
                 scroll_id,
@@ -156,7 +138,98 @@ impl Gallery {
         }
     }
 
+    // Popovers lower only their anchor into the page. Paint detached panels in
+    // stacking order and append their hit slots using the same resolved layout.
+    #[allow(clippy::too_many_arguments)]
+    fn paint_menu_popups(
+        &mut self,
+        widget: &WidgetNode<GalleryMessage>,
+        layout: &LayoutNode,
+        snapshot: &acme_layout::LayoutSnapshot,
+        context: &WidgetLayoutContext,
+        scale: f32,
+        theme: &Theme,
+        painter: &mut Painter<'_>,
+    ) {
+        if let WidgetNode::Popover(popup) = widget {
+            if let Some((child_layout, child_snapshot)) =
+                popup.overlay_layout(layout, snapshot, context)
+            {
+                let child = &popup.children[1];
+                let mut index = self.button_info.len();
+                collect_hit_regions_with_nodes(
+                    child,
+                    &child_layout,
+                    &child_snapshot,
+                    true,
+                    &mut self.button_info,
+                    Some(&mut self.hit_nodes),
+                );
+                let clip = self.viewport_clip;
+                painter.with_clip(Rect::new(clip[0], clip[1], clip[2], clip[3]), |painter| {
+                    render_content_painter(
+                        painter,
+                        child,
+                        &child_layout,
+                        &child_snapshot,
+                        theme,
+                        scale,
+                        self.scroll,
+                        clip,
+                        &mut index,
+                        self.hovered,
+                        self.pressed,
+                        &mut self.fonts,
+                        &mut self.atlas,
+                    );
+                });
+                self.paint_menu_popups(
+                    child,
+                    &child_layout,
+                    &child_snapshot,
+                    context,
+                    scale,
+                    theme,
+                    painter,
+                );
+            }
+        } else {
+            for (child, child_layout) in widget.children().iter().zip(&layout.children) {
+                self.paint_menu_popups(
+                    child,
+                    child_layout,
+                    snapshot,
+                    context,
+                    scale,
+                    theme,
+                    painter,
+                );
+            }
+        }
+    }
+
     pub(super) fn overlay_preview_event(&mut self, event: &PlatformEvent) -> Option<bool> {
+        if let Some(changed) = self.menu_key_event(event) {
+            return Some(changed);
+        }
+        // A dropdown owns its popup and anchor. Let a click elsewhere dismiss it
+        // and continue to the normal Gallery control under the pointer.
+        if self.dropdown_open
+            && let PlatformEvent::PointerButton {
+                pressed: true,
+                button: 0,
+                x,
+                y,
+                ..
+            } = *event
+            && self
+                .preview_hits
+                .as_ref()
+                .is_some_and(|hits| hits.hit_test(Point::new(x, y)).is_none())
+        {
+            self.close_menus();
+            return None;
+        }
         match *event {
             PlatformEvent::PointerButton {
                 button: 1,
@@ -184,19 +257,11 @@ impl Gallery {
                     return Some(false);
                 }
                 if pressed {
-                    self.reset_hover_press();
-                    self.context_submenu_open = false;
+                    self.close_menus();
                     self.context_menu_position = offset;
                     self.context_menu_open = true;
                 }
                 Some(true)
-            }
-            PlatformEvent::Key {
-                key: acme_platform::PlatformKey::Escape,
-                pressed: true,
-                ..
-            } if self.context_menu_open => {
-                Some(self.dispatch_message(GalleryMessage::ContextMenuDismiss))
             }
             PlatformEvent::PointerMoved { x, y, .. } if self.preview_hits.is_some() => {
                 self.cursor = (x, y);

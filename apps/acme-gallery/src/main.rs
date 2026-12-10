@@ -33,14 +33,14 @@ use acme_ui::mobile::{
     mobile_search, mobile_segmented, mobile_sheet_handle, mobile_stepper, mobile_tab_bar,
     mobile_toggle,
 };
-use acme_ui::overlay::{DrawerPlacement, drawer, dropdown_menu};
+use acme_ui::overlay::{DrawerPlacement, MenuFocus, drawer};
 use acme_widgets::painter_bridge::{paint_canvas_with_theme, theme_color};
 use acme_widgets::retained_binding::{RetainedBinding, bind_retained};
 use acme_widgets::style::{Styled, TextAlign};
 use acme_widgets::view_bridge::widget_to_views;
 use acme_widgets::{
     ButtonSize, ButtonState, ButtonVariant, CardVariant, WidgetNode, button, canvas, card, column,
-    label, label_with_size, menu_item, row, scroll_view, separator,
+    label, label_with_size, row, scroll_view, separator,
 };
 
 #[path = "mobile_search.rs"]
@@ -242,6 +242,7 @@ enum GalleryMessage {
     ComboboxSelect(u8),
     SliderMarkSelect(u8),
     DropdownToggle,
+    DropdownMore,
     DropdownSelect(u8),
     DrawerToggle,
     DrawerClose,
@@ -350,7 +351,8 @@ struct Gallery {
     modal_dismissible: bool,
     modal_closes: usize,
     context_menu_open: bool,
-    context_submenu_open: bool,
+    menu_focus: MenuFocus,
+    menu_preedit: bool,
     context_menu_position: (f32, f32),
     preview_hits: Option<acme_widgets::hit_bridge::HitRegistry<GalleryMessage>>,
     context_menu_cuts: usize,
@@ -450,7 +452,8 @@ impl Gallery {
             modal_dismissible: false,
             modal_closes: 0,
             context_menu_open: false,
-            context_submenu_open: false,
+            menu_focus: MenuFocus::default(),
+            menu_preedit: false,
             context_menu_position: (0.0, 0.0),
             preview_hits: None,
             context_menu_cuts: 0,
@@ -1073,9 +1076,30 @@ impl Gallery {
             .child(self.page_section("SpeedDial — typed actions", self.speed_dial_examples()))
             .child(self.page_section("Modal — backdrop dismissal", self.modal_examples()))
             .child(self.page_section(
-                "Context menu — pointer placement",
+                "Context menu — F6 · keyboard / right-click",
                 self.context_menu_examples(),
             ))
+            .child(
+                self.page_section(
+                    "DropdownMenu — F7 · keyboard",
+                    column()
+                        .key("overlay_dropdown_section")
+                        .height(220.)
+                        .gap(8.0)
+                        .child(
+                            row()
+                                .gap(12.0)
+                                .child(self.dropdown_example())
+                                .child(label(format!(
+                                    "Dropdown: {} ({})",
+                                    self.dropdown_status,
+                                    if self.dropdown_open { "open" } else { "closed" }
+                                )))
+                                .build(),
+                        )
+                        .build(),
+                ),
+            )
             .child(
                 self.page_section(
                     "Watermark",
@@ -1110,48 +1134,6 @@ impl Gallery {
                         .gap(6.0)
                         .child(label("Dropdown menu with items."))
                         .child(label("menu(key).item(menu_item(id, label)).build()"))
-                        .build(),
-                ),
-            )
-            .child(
-                self.page_section(
-                    "DropdownMenu — popup menu",
-                    column()
-                        .key("overlay_dropdown_section")
-                        .gap(8.0)
-                        .child(
-                            row()
-                                .gap(12.0)
-                                .child(
-                                    dropdown_menu::<GalleryMessage>("overlay_dropdown")
-                                        .trigger_label(if self.dropdown_open {
-                                            "Actions ▴"
-                                        } else {
-                                            "Actions ▾"
-                                        })
-                                        .open(self.dropdown_open)
-                                        .on_toggle(GalleryMessage::DropdownToggle)
-                                        .item(
-                                            menu_item("new", "New Item")
-                                                .on_click(GalleryMessage::DropdownSelect(0)),
-                                        )
-                                        .item(
-                                            menu_item("export", "Export Scene")
-                                                .on_click(GalleryMessage::DropdownSelect(1)),
-                                        )
-                                        .separator()
-                                        .item(
-                                            menu_item("archive", "Archive")
-                                                .on_click(GalleryMessage::DropdownSelect(2)),
-                                        ),
-                                )
-                                .child(label(format!(
-                                    "Dropdown: {} ({})",
-                                    self.dropdown_status,
-                                    if self.dropdown_open { "open" } else { "closed" }
-                                )))
-                                .build(),
-                        )
                         .build(),
                 ),
             )
@@ -1987,6 +1969,8 @@ impl Gallery {
                     self.scroll = 0.0;
                     self.spinner.visible = false;
                     self.list_focus = None;
+                    self.close_menus();
+                    self.menu_preedit = false;
                     self.radio_cards.active = false;
                     self.segments.active = false;
                     self.checkbox_cards.active = false;
@@ -2119,55 +2103,37 @@ impl Gallery {
                 self.hovered = None;
                 true
             }
-            GalleryMessage::ContextMenuCut => {
-                if !self.context_menu_open {
-                    return false;
+            GalleryMessage::ContextMenuMore if self.context_menu_open => self.toggle_more(),
+            GalleryMessage::ContextMenuCopyPath if self.menu_focus.submenu.is_none() => false,
+            GalleryMessage::ContextMenuCut
+            | GalleryMessage::ContextMenuCopy
+            | GalleryMessage::ContextMenuCopyPath
+                if self.context_menu_open =>
+            {
+                if message == GalleryMessage::ContextMenuCut {
+                    self.context_menu_cuts = self.context_menu_cuts.saturating_add(1);
+                } else {
+                    self.context_menu_copies = self.context_menu_copies.saturating_add(1);
                 }
-                self.context_menu_open = false;
-                self.context_submenu_open = false;
-                self.context_menu_cuts = self.context_menu_cuts.saturating_add(1);
-                self.preview_hits = None;
-                self.pressed = None;
-                self.hovered = None;
+                self.close_menus();
                 true
             }
-            GalleryMessage::ContextMenuMore => {
-                if !self.context_menu_open {
-                    return false;
-                }
-                self.reset_hover_press();
-                self.context_submenu_open = !self.context_submenu_open;
-                true
-            }
-            GalleryMessage::ContextMenuCopyPath if !self.context_submenu_open => false,
-            GalleryMessage::ContextMenuCopy | GalleryMessage::ContextMenuCopyPath => {
-                if !self.context_menu_open {
-                    return false;
-                }
-                self.context_menu_open = false;
-                self.context_submenu_open = false;
-                self.context_menu_copies = self.context_menu_copies.saturating_add(1);
-                self.preview_hits = None;
-                self.pressed = None;
-                self.hovered = None;
-                true
-            }
-            GalleryMessage::ContextMenuShow => {
-                if self.context_menu_open {
-                    return false;
-                }
+            GalleryMessage::ContextMenuShow if !self.context_menu_open => {
+                self.close_menus();
                 self.context_menu_open = true;
                 self.context_menu_position = (0., 0.);
-                self.pressed = None;
-                self.hovered = None;
                 true
             }
-            GalleryMessage::ContextMenuDismiss => {
-                self.reset_hover_press();
-                self.preview_hits = None;
-                self.context_submenu_open = false;
-                std::mem::take(&mut self.context_menu_open)
+            GalleryMessage::ContextMenuDismiss if self.context_menu_open => {
+                self.close_menus();
+                true
             }
+            GalleryMessage::ContextMenuMore
+            | GalleryMessage::ContextMenuCopyPath
+            | GalleryMessage::ContextMenuCut
+            | GalleryMessage::ContextMenuCopy
+            | GalleryMessage::ContextMenuShow
+            | GalleryMessage::ContextMenuDismiss => false,
             GalleryMessage::AboutClose => {
                 if !self.about_visible {
                     return false;
@@ -2413,18 +2379,22 @@ impl Gallery {
                 true
             }
             GalleryMessage::DropdownToggle => {
-                self.dropdown_open = !self.dropdown_open;
-                self.reset_hover_press();
+                let open = !self.dropdown_open;
+                self.close_menus();
+                self.dropdown_open = open;
                 true
             }
+            GalleryMessage::DropdownMore => self.dropdown_open && self.toggle_more(),
+            GalleryMessage::DropdownSelect(_) if !self.dropdown_open => false,
+            GalleryMessage::DropdownSelect(3) if self.menu_focus.submenu.is_none() => false,
             GalleryMessage::DropdownSelect(index) => {
                 self.dropdown_status = match index {
                     0 => "New Item",
                     1 => "Export Scene",
-                    _ => "Archive",
+                    2 => "Archive",
+                    _ => "Duplicate",
                 };
-                self.dropdown_open = false;
-                self.reset_hover_press();
+                self.close_menus();
                 true
             }
             GalleryMessage::DrawerToggle => {

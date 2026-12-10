@@ -419,3 +419,24 @@ fn m16_preedit_cursor_uses_graphemes_and_can_be_hidden() {
     field.set_preedit("é👩‍💻注", PreeditCursor::Hidden);
     assert_eq!(field.preedit_cursor, PreeditCursor::Hidden);
 }
+
+#[test]
+fn m17_label_literal_and_decorative_builder_produce_label_leaves() {
+    use acme_widgets::{Label, label_builder};
+
+    let caption = Label {
+        text: "Tea".into(),
+        font_size: None,
+        line_height: None,
+        wrap: Default::default(),
+        max_lines: None,
+        cached: None,
+        color: None,
+        live: None,
+        decorative: false,
+        style: Default::default(),
+    };
+    assert_eq!(WidgetNode::Label(caption), label::<()>("Tea"));
+    let swatch = label_builder::<()>("■").decorative().build();
+    assert!(matches!(swatch, WidgetNode::Label(l) if l.decorative));
+}

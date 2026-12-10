@@ -1,0 +1,11 @@
+python docs/team/roadmap-070/headless.py preview
+2026-12-10T14:09:45.490397+00:00
+exit=0 elapsed=7.6s suites=0 passed=0 failed=0 ignored=0
+
+    Finished `dev` profile [unoptimized] target(s) in 0.25s
+context-light focus rect=[230.0, 1188.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=29108 us p95=29461 us
+context-child-dark focus rect=[378.0, 1194.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-child-dark 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=29342 us p95=31014 us
+dropdown-child-light focus rect=[388.0, 1519.0, 152.0, 36.0] scroll=1234 max_scroll=2107
+dropdown-child-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=28222 us p95=29548 us

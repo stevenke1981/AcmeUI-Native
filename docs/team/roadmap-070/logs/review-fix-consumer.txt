@@ -1,0 +1,30 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml --target-dir target
+2026-12-10T14:13:47.009504+00:00
+exit=0 elapsed=107.2s suites=4 passed=24 failed=0 ignored=0
+
+test m08_scroll_caret_into_view_snippet_and_readonly_undo ... ok
+test m05_retained_binding_snippet_uses_the_retained_root_id ... ok
+test m03_glyph_atlas_begin_frame_snippet_drops_nothing_in_a_roomy_atlas ... ok
+test m03_with_config_snippet_opts_into_multiple_pages ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\painter_hit_canvas_theme.rs (target\debug\deps\painter_hit_canvas_theme-74e1836af0ee5633.exe)
+
+running 4 tests
+test external_hit_layer_and_click_detector_enforce_scroll_clip_and_drag_cancel ... ok
+test external_painter_with_clip_and_offset_emits_valid_scene ... ok
+test external_canvas_widget_paints_via_bridge_and_dispatches_clicks ... ok
+test external_theme_json_round_trip_and_high_contrast_pack ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\submenu_accessibility.rs (target\debug\deps\submenu_accessibility-560e9eb5ebfb913e.exe)
+
+running 3 tests
+test literal_arrow_in_an_item_name_belongs_to_the_author ... ok
+test nested_items_export_the_same_names_and_roles_as_top_level_items ... ok
+test submenu_parent_names_and_popup_state_follow_the_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

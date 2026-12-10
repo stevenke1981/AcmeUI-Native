@@ -4,6 +4,53 @@ use acme_core::{NodeId, RetainedTree, ViewNode};
 use acme_layout::{LayoutEngine, LayoutKind};
 use acme_widgets::{WidgetNode, button, column, label, row};
 
+#[test]
+fn decorative_label_is_a_single_label_leaf() {
+    let builder = acme_widgets::label_builder::<()>("■").font_size(19.);
+    let plain = builder.clone().build();
+    let mark = builder.decorative().build();
+    assert!(
+        matches!(&mark, WidgetNode::Label(l) if l.decorative),
+        "expected a decorative Label leaf"
+    );
+    for ordinary in [
+        &plain,
+        &label("■"),
+        &acme_widgets::label_with_size("■", 19.),
+    ] {
+        assert!(matches!(ordinary, WidgetNode::Label(l) if !l.decorative));
+    }
+    assert_ne!(plain, mark);
+    assert_eq!(
+        mark.to_layout(NodeId::new(1)),
+        plain.to_layout(NodeId::new(1))
+    );
+    assert_eq!(
+        acme_widgets::view_bridge::widget_to_views(std::slice::from_ref(&mark)),
+        acme_widgets::view_bridge::widget_to_views(std::slice::from_ref(&plain))
+    );
+    for leaf in [plain, mark] {
+        let parent = row()
+            .width(80.)
+            .height(30.)
+            .on_click(())
+            .child(leaf)
+            .build();
+        let layout = parent.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new().compute(&layout, (80., 30.)).unwrap();
+        let hits = acme_widgets::hit_bridge::build_hit_layer(
+            &parent,
+            &layout,
+            &snapshot,
+            acme_core::Rect::new(0., 0., 80., 30.),
+        );
+        assert_eq!(
+            hits.hit_test(acme_core::Point::new(4., 4.)).unwrap().id,
+            layout.id
+        );
+    }
+}
+
 /// Build a simple widget tree, convert to layout, and compute.
 #[test]
 fn widget_to_layout_pipeline() {

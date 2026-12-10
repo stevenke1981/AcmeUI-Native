@@ -1,0 +1,30 @@
+cargo test -p acme-widgets
+2026-12-10T14:00:52.607061+00:00
+exit=0 elapsed=5.5s suites=4 passed=224 failed=0 ignored=0
+
+
+     Running tests\layout_binding.rs (target\debug\deps\layout_binding-a79b3a51add7e5f9.exe)
+
+running 13 tests
+test tooltip_at_root_layout_is_the_child_node ... ok
+test popover_layout_node_carries_anchor_retained_id ... ok
+test sequential_ids_shift_on_insertion_where_bound_ids_do_not ... ok
+test tooltip_layout_node_carries_child_retained_id ... ok
+test keyed_reorder_keeps_each_layout_id ... ok
+test layout_only_widgets_take_their_retained_ids ... ok
+test keyed_removal_keeps_surviving_layout_ids ... ok
+test keyed_insertion_before_existing_keys_keeps_their_layout_ids ... ok
+test dialog_content_and_following_sibling_keep_layout_id_alignment_and_lengths ... ok
+test unbound_layout_uses_only_synthetic_unique_ids ... ok
+test bound_layout_matches_sequential_layout_when_nothing_is_bound ... ok
+test bound_layout_matches_sequential_layout_ignoring_ids ... ok
+test bound_layout_ids_are_unique_and_non_synthetic_ids_are_retained_ids ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_widgets
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

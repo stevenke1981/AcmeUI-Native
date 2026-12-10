@@ -96,7 +96,12 @@ impl<M: Clone + 'static> From<BreadcrumbBuilder<M>> for crate::WidgetNode<M> {
 
             // Add separator between items (not after last)
             if i < total - 1 {
-                row = row.child(crate::label::<M>(&b.separator));
+                let separator = crate::label_builder(&b.separator);
+                row = row.child(if b.separator == "/" {
+                    separator.decorative().build()
+                } else {
+                    separator.build()
+                });
             }
         }
 

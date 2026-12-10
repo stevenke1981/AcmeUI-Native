@@ -2,6 +2,7 @@
 //!
 //! Built on the Popover and Menu primitives from acme-widgets.
 
+use super::{MenuFocus, MenuIntent, menu_keyboard::MenuLevel};
 use crate::{MenuItem, WidgetNode};
 use acme_core::WidgetKey;
 
@@ -26,6 +27,22 @@ pub fn dropdown_menu<M: Clone + 'static>(id: impl Into<WidgetKey>) -> DropdownMe
 }
 
 impl<M: Clone> DropdownMenuBuilder<M> {
+    /// Apply host focus and submenu state with an opt-in theme ring.
+    pub fn keyboard_focus(self, focus: MenuFocus) -> DropdownSubmenuBuilder<M> {
+        DropdownSubmenuBuilder { menu: self, focus }
+    }
+
+    /// Navigate the main panel. Next/Previous wrap, starting at the first/last
+    /// enabled item for a missing key. Apply the result with [`Self::keyboard_focus`].
+    pub fn navigate(&self, current: Option<&WidgetKey>, intent: MenuIntent) -> MenuFocus {
+        MenuLevel::new(self.open, &self.items, None).navigate(current, intent)
+    }
+
+    /// Return the enabled focused item's message, if any, while this menu is open.
+    pub fn activate(&self, current: Option<&WidgetKey>) -> Option<M> {
+        MenuLevel::new(self.open, &self.items, None).activate(current)
+    }
+
     /// Set the trigger button label.
     pub fn trigger_label(mut self, value: impl Into<String>) -> Self {
         self.trigger_label = value.into();
@@ -68,7 +85,10 @@ impl<M: Clone> DropdownMenuBuilder<M> {
     pub fn open_submenu(self, key: impl Into<WidgetKey>) -> DropdownSubmenuBuilder<M> {
         DropdownSubmenuBuilder {
             menu: self,
-            key: key.into(),
+            focus: MenuFocus {
+                submenu: Some(key.into()),
+                item: None,
+            },
         }
     }
 
@@ -78,10 +98,10 @@ impl<M: Clone> DropdownMenuBuilder<M> {
     /// the anchor and an `Outlined` `Card` containing the menu items as content.
     /// When closed or empty: renders just the trigger button.
     pub fn build(self) -> WidgetNode<M> {
-        self.build_with_submenu(None)
+        self.build_with_submenu(&MenuFocus::default())
     }
 
-    fn build_with_submenu(self, submenu: Option<&WidgetKey>) -> WidgetNode<M> {
+    fn build_with_submenu(self, focus: &MenuFocus) -> WidgetNode<M> {
         let id = self.id;
         let trigger_btn = crate::button(
             format!("{}_trigger", id.as_str()).as_str(),
@@ -97,7 +117,7 @@ impl<M: Clone> DropdownMenuBuilder<M> {
         }
 
         let content = super::menu_panel::MenuStyle::Dropdown
-            .panel(id.as_str(), &self.items, submenu)
+            .panel(id.as_str(), &self.items, focus)
             .build();
 
         crate::popover::<M>(id.as_str(), trigger)
@@ -117,10 +137,38 @@ impl<M: Clone + 'static> From<DropdownMenuBuilder<M>> for WidgetNode<M> {
 /// public fields for callers that construct it directly.
 pub struct DropdownSubmenuBuilder<M> {
     menu: DropdownMenuBuilder<M>,
-    key: WidgetKey,
+    focus: MenuFocus,
 }
 
 impl<M: Clone> DropdownSubmenuBuilder<M> {
+    /// Navigate the active panel. Opening a parent selects its first enabled
+    /// child. Closing a child restores the parent. The host dismisses the root.
+    pub fn navigate(&self, current: Option<&WidgetKey>, intent: MenuIntent) -> MenuFocus {
+        MenuLevel::new(
+            self.menu.open,
+            &self.menu.items,
+            self.focus.submenu.as_ref(),
+        )
+        .navigate(current, intent)
+    }
+
+    /// Return the enabled focused item's message in the current panel.
+    pub fn activate(&self, current: Option<&WidgetKey>) -> Option<M> {
+        MenuLevel::new(
+            self.menu.open,
+            &self.menu.items,
+            self.focus.submenu.as_ref(),
+        )
+        .activate(current)
+    }
+
+    /// Apply host focus and submenu state. Only an enabled focused row in the
+    /// active panel receives a two-pixel theme ring.
+    pub fn keyboard_focus(mut self, focus: MenuFocus) -> Self {
+        self.focus = focus;
+        self
+    }
+
     /// Set the trigger label.
     pub fn trigger_label(mut self, label: impl Into<String>) -> Self {
         self.menu = self.menu.trigger_label(label);
@@ -148,12 +196,15 @@ impl<M: Clone> DropdownSubmenuBuilder<M> {
     }
     /// Select a different top-level parent.
     pub fn open_submenu(mut self, key: impl Into<WidgetKey>) -> Self {
-        self.key = key.into();
+        self.focus = MenuFocus {
+            submenu: Some(key.into()),
+            item: None,
+        };
         self
     }
     /// Build both panels when the menu is open and the parent is eligible.
     pub fn build(self) -> WidgetNode<M> {
-        self.menu.build_with_submenu(Some(&self.key))
+        self.menu.build_with_submenu(&self.focus)
     }
 }
 

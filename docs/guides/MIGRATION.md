@@ -48,6 +48,7 @@ Verification status labels:
 | M14 | Multi-page glyph atlas: new fields `GlyphDraw::atlas_page`, `acme_text::AtlasUpload::page`, `PreparedGlyph::atlas_page`; new `GlyphAtlasConfig`, `GlyphAtlas::with_config`/`Default`; page edge capped at 2048. | `acme-core`, `acme-text`, renderers | Breaking for struct literals, behaviour | Add the page fields; prefer `GlyphAtlas::default()`. |
 | M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acme-accessibility`, `acme-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
 | M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acme-core`, `acme-platform`, `acme-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
+| M17 | New `Label::decorative` field (ROADMAP 070). | `acme-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
 
 ## 3. Details
 
@@ -475,7 +476,8 @@ Work through these steps in order.
 8. If you use text input, check Escape and read-only undo behaviour (M8).
 9. If you read `Node.dirty`, check invalidation after child changes (M9).
 10. If you build `GlyphDraw`, `AtlasUpload` or `PreparedGlyph` values, add the page fields (M14).
-11. Run your tests with `--locked`.
+11. Add `decorative: false` to existing `Label` struct literals (M17).
+12. Run your tests with `--locked`.
 
 ## 5. Not verified and limits
 
@@ -528,3 +530,22 @@ A collapsed range draws the caret at that boundary. To request a visible
 caret at the end of this example, pass `Range { start: 3, end: 3 }`. A hidden
 cursor shows only the composition and its underline. Candidate windows
 continue to anchor at the committed insertion point, adjusted for scrolling.
+
+### M17. Decorative labels (breaking for struct literals, ROADMAP 070)
+
+Existing `acme_widgets::Label { ... }` literals need a `decorative` field.
+Set it to `false` to keep the label's accessible text. The `label`,
+`label_with_size` and `label_builder` constructors supply this default.
+
+For a purely visual glyph, set the field to `true` or call `decorative()` on the builder.
+
+```rust
+use acme_widgets::{WidgetNode, label_builder};
+
+let swatch = label_builder::<()>("■").decorative().build();
+assert!(matches!(swatch, WidgetNode::Label(l) if l.decorative));
+```
+
+The label still paints and occupies its usual layout slot. AccessKit omits
+the label and skips its text when computing a parent's name. The external
+SDK consumer compiles and tests both a migrated struct literal and this builder.

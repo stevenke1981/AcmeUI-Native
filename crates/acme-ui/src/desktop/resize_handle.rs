@@ -58,7 +58,7 @@ impl<M: Clone + 'static> From<ResizeHandleBuilder<M>> for WidgetNode<M> {
                     .child(
                         card::<M>()
                             .variant(CardVariant::Muted)
-                            .child(label::<M>("║"))
+                            .child(label_builder("║").decorative().build())
                             .build(),
                     )
                     .build()
@@ -71,7 +71,7 @@ impl<M: Clone + 'static> From<ResizeHandleBuilder<M>> for WidgetNode<M> {
                     .child(
                         card::<M>()
                             .variant(CardVariant::Muted)
-                            .child(label::<M>("═"))
+                            .child(label_builder("═").decorative().build())
                             .build(),
                     )
                     .build()
