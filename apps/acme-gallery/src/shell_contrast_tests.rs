@@ -144,6 +144,109 @@ fn gallery_selected_category_text_contrast_meets_aa_all_packs() {
 }
 
 #[test]
+fn design_system_full_sizing_box_paints_primary_foreground_in_every_theme() {
+    let mut gallery = Gallery::new();
+    gallery.selected_category = 0;
+    for pack in packs() {
+        gallery.theme_pack.clone_from(&pack);
+        for dark in [false, true] {
+            gallery.dark = dark;
+            render(&mut gallery);
+            let desc = gallery.description();
+            let (layout, snapshot) = gallery.last_frame_layout.as_ref().unwrap();
+            let (_, child) = overlay_preview::find_preview_node(&desc, layout, "full_sizing_child")
+                .expect("Design System full sizing box");
+            let r = *snapshot.get(child.id).unwrap();
+            gallery.scroll = (r.y - 180.).clamp(0., gallery.max_scroll);
+            let scene = render(&mut gallery);
+            let (bg, fg) = box_and_label(&scene, r, gallery.scroll);
+            let colors = gallery.current_theme().colors;
+            assert_eq!(bg, colors.primary, "{pack} dark={dark} fill");
+            assert_eq!(fg, colors.primary_foreground, "{pack} dark={dark} ink");
+            assert!(contrast_ratio(bg, fg) >= AA);
+        }
+    }
+}
+
+// A demo box or badge paints its own label immediately after its fill.
+// Other labels in the same section may follow before the next quad.
+fn box_and_label(
+    scene: &acme_core::Scene,
+    r: acme_layout::LayoutRect,
+    scroll: f32,
+) -> (ThemeColor, ThemeColor) {
+    let rect = Rect::new(r.x, r.y - scroll, r.width, r.height);
+    scene
+        .commands()
+        .windows(2)
+        .find_map(|pair| match pair {
+            [DrawCommand::Quad(q), DrawCommand::Text(t)]
+                if q.rect == rect
+                    && (r.x..r.x + r.width).contains(&t.origin.x.get())
+                    && (r.y - scroll..r.y - scroll + r.height).contains(&t.origin.y.get())
+                    && !t.glyphs.is_empty() =>
+            {
+                Some((tc(q.color), tc(t.color)))
+            }
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("missing fill and glyphs at {rect:?}"))
+}
+
+#[test]
+fn overlay_status_preview_paints_the_selected_theme() {
+    use acme_ui::{Tone, resolve_tone};
+
+    let mut gallery = Gallery::new();
+    gallery.selected_category = 4;
+    for pack in packs() {
+        gallery.theme_pack.clone_from(&pack);
+        for dark in [false, true] {
+            gallery.dark = dark;
+            render(&mut gallery);
+            let desc = gallery.description();
+            let (layout, snapshot) = gallery.last_frame_layout.as_ref().unwrap();
+            let (_, preview) =
+                overlay_preview::find_preview_node(&desc, layout, "overlay_status_colors")
+                    .expect("Overlay status badges and swatches");
+            let rects = |row: &LayoutNode| {
+                row.children
+                    .iter()
+                    .map(|child| *snapshot.get(child.id).unwrap())
+                    .collect::<Vec<_>>()
+            };
+            let badges = rects(&preview.children[0]);
+            let swatches = rects(&preview.children[1]);
+            assert_eq!((badges.len(), swatches.len()), (4, 2));
+            gallery.scroll = (badges[0].y - 180.).clamp(0., gallery.max_scroll);
+            let scene = render(&mut gallery);
+            let theme = gallery.current_theme();
+            for (rect, tone) in
+                badges
+                    .into_iter()
+                    .zip([Tone::Success, Tone::Warning, Tone::Danger, Tone::Info])
+            {
+                let (bg, fg) = box_and_label(&scene, rect, gallery.scroll);
+                let colors = resolve_tone(&theme, tone, false);
+                assert_eq!((Some(bg), Some(fg)), (colors.soft_bg, colors.soft_fg));
+                assert!(contrast_ratio(bg, fg) >= AA, "{pack}/{dark}/{tone:?}");
+            }
+            for (r, ink) in swatches
+                .into_iter()
+                .zip([theme.colors.primary, theme.colors.info])
+            {
+                assert!(scene.commands().windows(2).any(|pair| matches!(pair,
+                    [DrawCommand::Quad(q), DrawCommand::Text(t)] if q.color == theme_color(ink)
+                        && (r.x..r.x+r.width).contains(&q.rect.origin.x.get())
+                        && (r.y-gallery.scroll..r.y-gallery.scroll+r.height).contains(&q.rect.origin.y.get())
+                        && !t.glyphs.is_empty()
+                )), "{pack}/{dark} swatch {ink:?}");
+            }
+        }
+    }
+}
+
+#[test]
 fn gallery_unselected_and_hovered_category_text_meets_aa_all_packs() {
     let mut failures = Vec::new();
     for pack in packs() {

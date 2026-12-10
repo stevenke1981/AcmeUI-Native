@@ -35,7 +35,7 @@ impl ThemePack for Windows11Pack {
             success: ThemeColor::rgb(15, 123, 15),
             warning: ThemeColor::rgb(157, 93, 0),
             danger: ThemeColor::rgb(196, 43, 28),
-            info: ThemeColor::rgb(0, 103, 192),
+            info: ThemeColor::rgb(0, 103, 166),
 
             success_soft: ThemeColor::rgb(223, 246, 221),
             warning_soft: ThemeColor::rgb(255, 244, 206),
@@ -46,9 +46,9 @@ impl ThemePack for Windows11Pack {
             surface_overlay: ThemeColor::rgb(255, 255, 255),
             surface_tooltip: ThemeColor::rgb(44, 44, 44),
 
-            primary_hover: ThemeColor::rgb(25, 117, 199),
+            primary_hover: ThemeColor::rgb(0, 93, 174),
             primary_pressed: ThemeColor::rgb(0, 84, 153),
-            danger_hover: ThemeColor::rgb(180, 39, 25),
+            danger_hover: ThemeColor::rgb(178, 39, 25),
             danger_pressed: ThemeColor::rgb(160, 35, 22),
             ghost_hover: ThemeColor::rgb(238, 238, 238),
             ghost_pressed: ThemeColor::rgb(222, 222, 222),
@@ -94,7 +94,7 @@ impl ThemePack for Windows11Pack {
             success: ThemeColor::rgb(108, 203, 95),
             warning: ThemeColor::rgb(252, 225, 0),
             danger: ThemeColor::rgb(255, 153, 164),
-            info: ThemeColor::rgb(76, 194, 255),
+            info: ThemeColor::rgb(76, 220, 255),
 
             success_soft: ThemeColor::rgb(13, 40, 24),
             warning_soft: ThemeColor::rgb(45, 31, 4),
@@ -105,10 +105,10 @@ impl ThemePack for Windows11Pack {
             surface_overlay: ThemeColor::rgb(61, 61, 61),
             surface_tooltip: ThemeColor::rgb(61, 61, 61),
 
-            primary_hover: ThemeColor::rgb(102, 205, 255),
-            primary_pressed: ThemeColor::rgb(0, 120, 212), // Windows blue #0078D4, AA black text (062 review)
+            primary_hover: ThemeColor::rgb(115, 207, 255),
+            primary_pressed: ThemeColor::rgb(131, 213, 255),
             danger_hover: ThemeColor::rgb(255, 179, 187),
-            danger_pressed: ThemeColor::rgb(196, 43, 28),
+            danger_pressed: ThemeColor::rgb(255, 188, 195),
             ghost_hover: ThemeColor::rgb(53, 53, 53),
             ghost_pressed: ThemeColor::rgb(61, 61, 61),
 

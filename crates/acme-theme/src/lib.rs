@@ -667,7 +667,7 @@ impl Theme {
             success: ThemeColor::rgb(22, 163, 74), // #16A34A
             warning: ThemeColor::rgb(217, 119, 6), // #D97706
             danger: ThemeColor::rgb(220, 38, 38),  // #DC2626
-            info: ThemeColor::rgb(37, 99, 235),    // #2563EB
+            info: ThemeColor::rgb(11, 99, 235),
 
             // Status soft
             success_soft: ThemeColor::rgb(240, 253, 244), // #F0FDF4
@@ -774,11 +774,11 @@ impl Theme {
 
             // Interactive states
             primary_hover: ThemeColor::rgb(115, 161, 242), // #73A1F2
-            primary_pressed: ThemeColor::rgb(74, 122, 231), // #4072E6 lightened, AA dark text (062 review)
-            danger_hover: ThemeColor::rgb(252, 129, 129),   // #FC8181
-            danger_pressed: ThemeColor::rgb(235, 80, 80),   // #EB5050
-            ghost_hover: ThemeColor::rgb(28, 33, 40),       // #1C2128
-            ghost_pressed: ThemeColor::rgb(45, 51, 59),     // #2D333B
+            primary_pressed: ThemeColor::rgb(126, 166, 242),
+            danger_hover: ThemeColor::rgb(249, 134, 134),
+            danger_pressed: ThemeColor::rgb(249, 143, 143),
+            ghost_hover: ThemeColor::rgb(28, 33, 40), // #1C2128
+            ghost_pressed: ThemeColor::rgb(45, 51, 59), // #2D333B
 
             // Disabled
             disabled_bg: ThemeColor::rgb(28, 33, 40), // #1C2128
@@ -1416,12 +1416,24 @@ mod tests {
                 .find(|(l, _)| l == label)
                 .unwrap_or_else(|| panic!("{label} resolves"))
                 .1;
-            let mut current = theme.colors;
+            // 071 supersedes three pressed fills and one info swatch. Replay
+            // their 062 values only for the historical ratios. The live
+            // palette must still clear the original safety margins below.
+            let expected_live = match (*label, *token) {
+                ("default/dark", "primary_pressed") => (126, 166, 242),
+                ("material/Dark", "primary_pressed") => (226, 213, 255),
+                ("windows11/Dark", "primary_pressed") => (131, 213, 255),
+                ("gruvbox/Dark", "info") => (81, 156, 185),
+                _ => *after,
+            };
+            let mut at_062 = theme.colors;
+            let slot = color_token_mut(&mut at_062, token);
             assert_eq!(
-                *color_token_mut(&mut current, token),
-                ThemeColor::rgb(after.0, after.1, after.2),
-                "{label} {token} after value"
+                *slot,
+                ThemeColor::rgb(expected_live.0, expected_live.1, expected_live.2),
+                "{label} {token} live value"
             );
+            *slot = ThemeColor::rgb(after.0, after.1, after.2);
             let mut old = theme.colors;
             revert_roadmap_062(&mut old, label);
             assert_eq!(
@@ -1429,7 +1441,7 @@ mod tests {
                 ThemeColor::rgb(before.0, before.1, before.2)
             );
             let (old_ratio, min) = gate_pair_ratio(&old, pair);
-            let (new_ratio, _) = gate_pair_ratio(&theme.colors, pair);
+            let (new_ratio, _) = gate_pair_ratio(&at_062, pair);
             assert!(
                 (old_ratio - ratio_before).abs() < 0.01,
                 "{label} {pair} before {old_ratio:.2} != {ratio_before}"
@@ -1441,8 +1453,8 @@ mod tests {
             // 0.1 margin for 4.5 / 3 rules; ~1.5% for the 1.15 / 1.1 steps.
             let margin = if min >= 3.0 { 0.095 } else { 0.01 };
             assert!(
-                new_ratio >= min + margin,
-                "{label} {pair} after {new_ratio:.3} lacks the margin over {min}"
+                gate_pair_ratio(&theme.colors, pair).0 >= min + margin,
+                "{label} {pair} live palette lacks the margin over {min}"
             );
         }
     }
@@ -1644,9 +1656,7 @@ mod tests {
         );
     }
 
-    /// Pack/modes checked strictly by the state-feedback rule
-    /// ([`roadmap_062_state_fills_give_feedback`]): packs retuned by ROADMAP
-    /// 062 plus packs added after it. Untouched packs are listed instead.
+    // Historical 062 audit scope, used only to verify the archived change record.
     const ROADMAP_062_RETUNED: [&str; 17] = [
         "classic/Light",
         "classic/Dark",
@@ -1665,24 +1675,6 @@ mod tests {
         "gruvbox/Dark",
         "one-dark/Light",
         "one-dark/Dark",
-    ];
-
-    /// Untouched pack families that fail the state-feedback rule. 062 does
-    /// not retune them for this rule (review P1-3 scope). The test checks
-    /// that this list is exact, so it cannot go stale.
-    const STATE_FEEDBACK_UNTOUCHED_EXCEPTIONS: &[(&str, &str)] = &[
-        ("default/dark", "primary"),
-        ("default/dark", "danger"),
-        ("high-contrast/Dark", "primary"),
-        ("high-contrast/Dark", "danger"),
-        ("material/Dark", "primary"),
-        ("material/Dark", "danger"),
-        ("windows10/Dark", "primary"),
-        ("windows10/Dark", "danger"),
-        ("windows11/Light", "primary"),
-        ("windows11/Light", "danger"),
-        ("windows11/Dark", "primary"),
-        ("windows11/Dark", "danger"),
     ];
 
     /// Ink a danger button paints on `fill`: the first of
@@ -1796,33 +1788,19 @@ mod tests {
         assert!(failures.is_empty(), "{}", failures.join("\n"));
     }
 
-    /// Review P1-3: primary and danger hover and pressed give visible,
-    /// ordered feedback in the 062-retuned packs. Untouched-pack failures
-    /// are listed exactly in [`STATE_FEEDBACK_UNTOUCHED_EXCEPTIONS`].
+    /// Primary and danger feedback is visible, ordered and moves away from
+    /// the rest ink in every built-in and registered theme.
     #[test]
     fn roadmap_062_state_fills_give_feedback() {
         let mut failures = Vec::new();
-        let mut untouched_failing = Vec::new();
         for (label, theme) in all_pack_themes() {
             for family in ["primary", "danger"] {
-                let Some(why) = state_feedback_failure(&theme.colors, family) else {
-                    continue;
-                };
-                if ROADMAP_062_RETUNED.contains(&label.as_str()) {
+                if let Some(why) = state_feedback_failure(&theme.colors, family) {
                     failures.push(format!("{label} {family}: {why}"));
-                } else {
-                    untouched_failing.push((label.clone(), family));
                 }
             }
         }
         assert!(failures.is_empty(), "{}", failures.join("\n"));
-        let mut expected: Vec<(String, &str)> = STATE_FEEDBACK_UNTOUCHED_EXCEPTIONS
-            .iter()
-            .map(|(l, f)| (l.to_string(), *f))
-            .collect();
-        expected.sort();
-        untouched_failing.sort();
-        assert_eq!(untouched_failing, expected, "untouched exception list");
     }
 
     /// Review P2: Solarized muted text stays AA but reads as secondary to
@@ -1848,15 +1826,13 @@ mod tests {
         }
     }
 
-    /// Review P2: gruvbox dark uses one teal for primary, ring and info, and
-    /// hover is a visible step from it.
+    /// The Gruvbox focus ring keeps its primary teal and visible hover step.
     #[test]
-    fn gruvbox_dark_teals_are_unified() {
+    fn gruvbox_dark_focus_ring_keeps_the_primary_teal() {
         let c = packs::theme_by_name("gruvbox", ThemeMode::Dark)
             .expect("gruvbox")
             .colors;
         assert_eq!(c.ring, c.primary, "ring = primary");
-        assert_eq!(c.info, c.primary, "info = primary");
         for (pair, bg) in [("surface", c.surface), ("background", c.background)] {
             let r = contrast_ratio(c.primary, bg);
             assert!(r >= 3.0, "gruvbox/Dark primary/{pair} {r:.2} < 3");

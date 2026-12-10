@@ -1,0 +1,51 @@
+cargo test --locked -p acme-ui-gallery design_system_full_sizing_box
+2026-12-10T14:48:14.493858+00:00
+exit=101 elapsed=38.8s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling tracing-core v0.1.36
+   Compiling wgpu-types v29.0.4
+   Compiling windows-sys v0.61.2
+   Compiling naga v29.0.4
+   Compiling gpu-allocator v0.28.0
+   Compiling cosmic-text v0.14.2
+   Compiling arboard v3.6.1
+   Compiling tracing v0.1.44
+   Compiling winit v0.30.13
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling softbuffer v0.4.8
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling wgpu-naga-bridge v29.0.4
+   Compiling wgpu-hal v29.0.4
+   Compiling wgpu-core-deps-windows-linux-android v29.0.4
+   Compiling wgpu-core v29.0.4
+   Compiling wgpu v29.0.4
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 38.49s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-8ca93e4023ca74e0.exe)
+
+running 1 test
+test shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme ... FAILED
+
+failures:
+
+---- shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme stdout ----
+
+thread 'shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme' panicked at apps\acme-gallery\src\shell_contrast_tests.rs:165:13:
+assertion `left == right` failed: default dark=false ink
+  left: ThemeColor { red: 0.05882353, green: 0.078431375, blue: 0.09803922, alpha: 1.0 }
+ right: ThemeColor { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

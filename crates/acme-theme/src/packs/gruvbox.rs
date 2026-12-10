@@ -35,7 +35,7 @@ impl ThemePack for GruvboxPack {
             success: ThemeColor::rgb(121, 116, 14), // faded green #79740E, 3:1 graphic (062)
             warning: ThemeColor::rgb(161, 114, 25), // yellow darkened to #A17219 for 3:1 graphic (062)
             danger: ThemeColor::rgb(204, 36, 29),   // red
-            info: ThemeColor::rgb(69, 133, 136),    // blue
+            info: ThemeColor::rgb(69, 134, 138),
 
             success_soft: ThemeColor::rgb(235, 238, 200),
             warning_soft: ThemeColor::rgb(245, 232, 195),
@@ -90,7 +90,7 @@ impl ThemePack for GruvboxPack {
             success: ThemeColor::rgb(152, 151, 26), // green
             warning: ThemeColor::rgb(215, 153, 33), // yellow
             danger: ThemeColor::rgb(251, 88, 69), // bright red lightened to #FB5845, AA dark ink (062 review)
-            info: ThemeColor::rgb(81, 156, 159),  // = primary #519C9F, 3:1 graphic (062 review)
+            info: ThemeColor::rgb(81, 156, 185),
 
             success_soft: ThemeColor::rgb(45, 50, 25),
             warning_soft: ThemeColor::rgb(55, 45, 20),

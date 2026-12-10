@@ -127,9 +127,40 @@ fn contrasting_fg(theme: &acme_theme::Theme, bg: acme_theme::ThemeColor) -> acme
     }
 }
 
-/// Resolve tone to color pair from theme
+// Keep the status hue if readable. Otherwise find the first of 64 sRGB steps
+// toward a readable theme ink, testing the same 8-bit colour the CPU paints.
+fn soft_status_ink(theme: &acme_theme::Theme, status: ThemeColor, fill: ThemeColor) -> ThemeColor {
+    if theme.contrast(status, fill) >= 4.5 {
+        return status;
+    }
+    let target = contrasting_fg(theme, fill);
+    let mut best = target;
+    let (mut low, mut high) = (0, 64);
+    while high - low > 1 {
+        let mid = (low + high) / 2;
+        let mixed = status.lerp(target, mid as f32 / 64.);
+        let byte = |v: f32| (v * 255.).round() as u8;
+        let ink = ThemeColor::rgb(byte(mixed.red), byte(mixed.green), byte(mixed.blue));
+        if theme.contrast(ink, fill) >= 4.5 {
+            high = mid;
+            best = ink;
+        } else {
+            low = mid;
+        }
+    }
+    best
+}
+
+/// Resolve solid and soft colours. Soft status text keeps the status colour
+/// when readable and otherwise moves toward a contrasting ink on the soft fill.
 pub fn resolve_tone(theme: &acme_theme::Theme, tone: Tone, _solid: bool) -> ToneColors {
     let c = &theme.colors;
+    let status = |bg, soft_bg| ToneColors {
+        bg,
+        fg: contrasting_fg(theme, bg),
+        soft_bg: Some(soft_bg),
+        soft_fg: Some(soft_status_ink(theme, bg, soft_bg)),
+    };
     match tone {
         Tone::Neutral => ToneColors {
             bg: c.secondary,
@@ -143,30 +174,10 @@ pub fn resolve_tone(theme: &acme_theme::Theme, tone: Tone, _solid: bool) -> Tone
             soft_bg: Some(c.accent),
             soft_fg: Some(c.accent_foreground),
         },
-        Tone::Success => ToneColors {
-            bg: c.success,
-            fg: contrasting_fg(theme, c.success),
-            soft_bg: Some(c.success_soft),
-            soft_fg: Some(c.success),
-        },
-        Tone::Warning => ToneColors {
-            bg: c.warning,
-            fg: contrasting_fg(theme, c.warning),
-            soft_bg: Some(c.warning_soft),
-            soft_fg: Some(c.warning),
-        },
-        Tone::Danger => ToneColors {
-            bg: c.danger,
-            fg: contrasting_fg(theme, c.danger),
-            soft_bg: Some(c.danger_soft),
-            soft_fg: Some(c.danger),
-        },
-        Tone::Info => ToneColors {
-            bg: c.info,
-            fg: contrasting_fg(theme, c.info),
-            soft_bg: Some(c.info_soft),
-            soft_fg: Some(c.info),
-        },
+        Tone::Success => status(c.success, c.success_soft),
+        Tone::Warning => status(c.warning, c.warning_soft),
+        Tone::Danger => status(c.danger, c.danger_soft),
+        Tone::Info => status(c.info, c.info_soft),
     }
 }
 
@@ -204,6 +215,35 @@ mod tests {
     use super::*;
     use acme_theme::packs::ThemePack;
     use acme_theme::packs::high_contrast::HighContrastPack;
+
+    #[test]
+    fn soft_badge_status_ink_meets_aa_in_every_theme() {
+        use acme_theme::{Theme, ThemeMode, packs};
+
+        let mut failures = Vec::new();
+        for pack in std::iter::once(&"default").chain(packs::available_themes()) {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = match (*pack, mode) {
+                    ("default", ThemeMode::Light) => Theme::light(),
+                    ("default", ThemeMode::Dark) => Theme::dark(),
+                    _ => packs::theme_by_name(pack, mode).unwrap(),
+                };
+                for tone in [Tone::Success, Tone::Warning, Tone::Danger, Tone::Info] {
+                    let colors = resolve_tone(&theme, tone, false);
+                    let fill = colors.soft_bg.unwrap();
+                    let ink = colors.soft_fg.unwrap();
+                    let ratio = theme.contrast(ink, fill);
+                    if theme.contrast(colors.bg, fill) >= 4.5 {
+                        assert_eq!(ink, colors.bg, "{pack}/{mode:?} {tone:?} readable ink");
+                    }
+                    if ratio < 4.5 {
+                        failures.push(format!("{pack}/{mode:?} {tone:?}: {ratio:.3}"));
+                    }
+                }
+            }
+        }
+        assert!(failures.is_empty(), "{}", failures.join("\n"));
+    }
 
     #[test]
     fn status_ink_prefers_readable_theme_tokens_across_packs() {

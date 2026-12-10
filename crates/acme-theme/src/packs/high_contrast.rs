@@ -35,7 +35,7 @@ impl ThemePack for HighContrastPack {
             success: ThemeColor::rgb(0, 102, 0),
             warning: ThemeColor::rgb(122, 61, 0),
             danger: ThemeColor::rgb(168, 0, 0),
-            info: ThemeColor::rgb(0, 51, 153),
+            info: ThemeColor::rgb(0, 65, 131),
 
             success_soft: ThemeColor::rgb(225, 247, 225),
             warning_soft: ThemeColor::rgb(255, 243, 214),
@@ -88,7 +88,7 @@ impl ThemePack for HighContrastPack {
             success: ThemeColor::rgb(61, 255, 117),
             warning: ThemeColor::rgb(255, 235, 0),
             danger: ThemeColor::rgb(255, 102, 117),
-            info: ThemeColor::rgb(26, 235, 255),
+            info: ThemeColor::rgb(26, 209, 255),
 
             success_soft: ThemeColor::rgb(0, 48, 18),
             warning_soft: ThemeColor::rgb(48, 38, 0),
@@ -99,10 +99,10 @@ impl ThemePack for HighContrastPack {
             surface_overlay: ThemeColor::rgb(24, 24, 24),
             surface_tooltip: ThemeColor::rgb(36, 36, 36),
 
-            primary_hover: ThemeColor::rgb(102, 242, 255),
-            primary_pressed: ThemeColor::rgb(0, 204, 224),
+            primary_hover: ThemeColor::rgb(139, 245, 255),
+            primary_pressed: ThemeColor::rgb(171, 248, 255),
             danger_hover: ThemeColor::rgb(255, 138, 150),
-            danger_pressed: ThemeColor::rgb(235, 66, 84),
+            danger_pressed: ThemeColor::rgb(255, 147, 158),
             ghost_hover: ThemeColor::rgb(36, 36, 36),
             ghost_pressed: ThemeColor::rgb(56, 56, 56),
 

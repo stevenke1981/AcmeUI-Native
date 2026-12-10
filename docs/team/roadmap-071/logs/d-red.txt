@@ -1,0 +1,28 @@
+cargo test --locked -p acme-ui-gallery design_system_full_sizing_box
+2026-12-10T14:49:52.797390+00:00
+exit=101 elapsed=3.5s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.17s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-8ca93e4023ca74e0.exe)
+
+running 1 test
+test shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme ... FAILED
+
+failures:
+
+---- shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme stdout ----
+
+thread 'shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme' panicked at apps\acme-gallery\src\shell_contrast_tests.rs:165:13:
+assertion `left == right` failed: default dark=false ink
+  left: ThemeColor { red: 0.05882353, green: 0.078431375, blue: 0.09803922, alpha: 1.0 }
+ right: ThemeColor { red: 1.0, green: 1.0, blue: 1.0, alpha: 1.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 208 filtered out; finished in 0.18s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

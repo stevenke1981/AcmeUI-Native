@@ -1,0 +1,13 @@
+cargo test --locked -p acme-ui-gallery overlay_status_preview
+2026-12-10T14:50:37.536639+00:00
+exit=0 elapsed=6.3s suites=1 passed=1 failed=0 ignored=0
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.41s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-8ca93e4023ca74e0.exe)
+
+running 1 test
+test shell_contrast_tests::overlay_status_preview_paints_the_selected_theme ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 209 filtered out; finished in 1.76s
+

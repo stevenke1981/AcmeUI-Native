@@ -1,0 +1,17 @@
+cargo test --locked -p acme-theme roadmap_062
+2026-12-10T14:46:36.616928+00:00
+exit=0 elapsed=0.9s suites=1 passed=5 failed=0 ignored=0
+
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.74s
+     Running unittests src\lib.rs (target\debug\deps\acme_theme-d129c26b4be2f36c.exe)
+
+running 5 tests
+test tests::roadmap_062_primary_states_keep_text_aa ... ok
+test tests::roadmap_062_danger_fills_have_aa_ink ... ok
+test tests::roadmap_062_state_fills_give_feedback ... ok
+test tests::roadmap_062_every_pack_meets_aa_gate ... ok
+test tests::roadmap_062_pack_retune_reaches_aa ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 50 filtered out; finished in 0.00s
+

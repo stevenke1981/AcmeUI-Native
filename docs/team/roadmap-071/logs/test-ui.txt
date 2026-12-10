@@ -1,0 +1,18 @@
+cargo test --locked -p acme-ui --all-features
+2026-12-10T14:51:26.116927+00:00
+exit=0 elapsed=9.0s suites=4 passed=969 failed=0 ignored=2
+
+test placeholder_components_declare_placeholder_in_module_doc ... ok
+test muted_labels_use_theme_tokens_not_color_literals ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_ui
+
+running 3 tests
+test crates\acme-ui\src\desktop\sidenav.rs - desktop::sidenav (line 8) ... ignored
+test crates\acme-ui\src\layout\form.rs - layout::form (line 6) ... ignored
+test crates\acme-ui\src\foundations\surface_finish.rs - foundations::surface_finish::SurfaceFinish::swatch (line 30) ... ok
+
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

@@ -35,7 +35,7 @@ impl ThemePack for MaterialPack {
             success: ThemeColor::rgb(56, 119, 55),
             warning: ThemeColor::rgb(125, 83, 6),
             danger: ThemeColor::rgb(179, 38, 30), // M3 error #B3261E
-            info: ThemeColor::rgb(103, 80, 164),
+            info: ThemeColor::rgb(77, 83, 164),
 
             success_soft: ThemeColor::rgb(220, 239, 215),
             warning_soft: ThemeColor::rgb(255, 242, 216),
@@ -94,7 +94,7 @@ impl ThemePack for MaterialPack {
             success: ThemeColor::rgb(138, 222, 132),
             warning: ThemeColor::rgb(255, 180, 105),
             danger: ThemeColor::rgb(242, 184, 181), // M3 error (dark)
-            info: ThemeColor::rgb(208, 188, 255),
+            info: ThemeColor::rgb(182, 190, 255),
 
             success_soft: ThemeColor::rgb(13, 40, 24),
             warning_soft: ThemeColor::rgb(45, 31, 4),
@@ -105,10 +105,10 @@ impl ThemePack for MaterialPack {
             surface_overlay: ThemeColor::rgb(59, 57, 62),
             surface_tooltip: ThemeColor::rgb(73, 69, 79),
 
-            primary_hover: ThemeColor::rgb(218, 203, 255),
-            primary_pressed: ThemeColor::rgb(160, 145, 201), // primary40 lightened, AA on-primary text (062 review)
-            danger_hover: ThemeColor::rgb(247, 200, 197),
-            danger_pressed: ThemeColor::rgb(179, 38, 30),
+            primary_hover: ThemeColor::rgb(220, 206, 255),
+            primary_pressed: ThemeColor::rgb(226, 213, 255),
+            danger_hover: ThemeColor::rgb(245, 203, 200),
+            danger_pressed: ThemeColor::rgb(247, 211, 209),
             ghost_hover: ThemeColor::rgb(74, 66, 92),
             ghost_pressed: ThemeColor::rgb(89, 80, 107),
 

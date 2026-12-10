@@ -1,0 +1,18 @@
+cargo test --offline --manifest-path target/roadmap-071-consumer/Cargo.toml --target-dir target
+2026-12-10T14:52:42.703056+00:00
+exit=0 elapsed=68.8s suites=4 passed=24 failed=0 ignored=0
+
+test external_canvas_widget_paints_via_bridge_and_dispatches_clicks ... ok
+test external_theme_json_round_trip_and_high_contrast_pack ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\submenu_accessibility.rs (target\debug\deps\submenu_accessibility-787308c9d11bca6e.exe)
+
+running 3 tests
+test literal_arrow_in_an_item_name_belongs_to_the_author ... ok
+test nested_items_export_the_same_names_and_roles_as_top_level_items ... ok
+test submenu_parent_names_and_popup_state_follow_the_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

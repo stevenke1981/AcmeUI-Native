@@ -1,0 +1,26 @@
+cargo test --locked -p acme-ui-gallery overlay_status_preview
+2026-12-10T14:50:23.115063+00:00
+exit=101 elapsed=4.4s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.17s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-8ca93e4023ca74e0.exe)
+
+running 1 test
+test shell_contrast_tests::overlay_status_preview_paints_the_selected_theme ... FAILED
+
+failures:
+
+---- shell_contrast_tests::overlay_status_preview_paints_the_selected_theme stdout ----
+
+thread 'shell_contrast_tests::overlay_status_preview_paints_the_selected_theme' panicked at apps\acme-gallery\src\shell_contrast_tests.rs:198:18:
+Overlay status badges and swatches
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    shell_contrast_tests::overlay_status_preview_paints_the_selected_theme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 209 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

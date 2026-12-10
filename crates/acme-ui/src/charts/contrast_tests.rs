@@ -145,12 +145,13 @@ fn bar_chart_palette_is_distinct_including_wrap() {
         if !same(m[5], m[0]) {
             fails.push(format!("{name}: palette does not wrap with period 5"));
         }
-        // Hard: every visually adjacent pair (incl. wrap 4 -> 0), and the
-        // fifth slot against every other slot.
+        assert!(same(m[0], theme.colors.primary) && same(m[2], theme.colors.info));
+        // Also require separate primary and info swatches, even though their
+        // bars are nonadjacent. Use the same distance as all other series.
         for i in 0..5 {
             for j in (i + 1)..5 {
                 let adjacent = j == i + 1 || (i == 0 && j == 4);
-                if !(adjacent || j == 4) {
+                if !(adjacent || j == 4 || (i == 0 && j == 2)) {
                     continue;
                 }
                 let d = rgb_distance(m[i], m[j]);
@@ -163,7 +164,7 @@ fn bar_chart_palette_is_distinct_including_wrap() {
             }
         }
         // Informational: non-adjacent pairs that are theme-level collisions.
-        for (i, j) in [(0usize, 2usize), (0, 3), (1, 3), (1, 4)] {
+        for (i, j) in [(0usize, 3usize), (1, 3), (1, 4)] {
             let d = rgb_distance(m[i], m[j]);
             if d < MIN_PALETTE_DISTANCE {
                 eprintln!("CLOSE-PAIR {name}: slots {i}/{j} distance {d:.3}");

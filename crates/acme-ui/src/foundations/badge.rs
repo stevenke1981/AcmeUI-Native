@@ -95,6 +95,12 @@ impl<M: Clone + 'static> BadgeBuilder<M> {
     /// - Pill-shaped border radius
     /// - Padding proportional to the badge size
     pub fn build(self) -> WidgetNode<M> {
+        self.build_with_theme(&acme_theme::Theme::light())
+    }
+
+    /// Build with the host's current palette, caption size and pill radius.
+    /// Rebuild on theme changes. [`build()`](Self::build) uses the default light theme.
+    pub fn build_with_theme(self, theme: &acme_theme::Theme) -> WidgetNode<M> {
         let padding = match self.size {
             crate::ControlSize::Xs => 2.0,
             crate::ControlSize::Sm => 3.0,
@@ -103,11 +109,7 @@ impl<M: Clone + 'static> BadgeBuilder<M> {
             crate::ControlSize::Xl => 8.0,
         };
 
-        // Resolve tone colors using a reference theme for value resolution.
-        // Colors are resolved as ThemeColor values (RGBA floats) from the
-        // design system's V2 token palette.
-        let theme = acme_theme::Theme::light();
-        let resolved = crate::resolve_tone(&theme, self.tone, true);
+        let resolved = crate::resolve_tone(theme, self.tone, self.outlined);
 
         let (bg, fg) = if self.outlined {
             // Solid variant: use the solid bg/fg pair
@@ -164,6 +166,42 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
+
+    #[test]
+    fn soft_badge_uses_the_active_fill_and_readable_ink() {
+        use acme_theme::{Theme, ThemeMode, packs};
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                let c = theme.colors;
+                for (tone, fill) in [
+                    (Tone::Success, c.success_soft),
+                    (Tone::Warning, c.warning_soft),
+                    (Tone::Danger, c.danger_soft),
+                    (Tone::Info, c.info_soft),
+                ] {
+                    let WidgetNode::Card(card) = badge::<TestMsg>("Status")
+                        .tone(tone)
+                        .build_with_theme(&theme)
+                    else {
+                        panic!("expected a badge card")
+                    };
+                    let [WidgetNode::Label(label)] = card.children.as_slice() else {
+                        panic!("expected one status label")
+                    };
+                    assert_eq!(card.background_color, Some(fill));
+                    assert!(
+                        theme.contrast(label.color.unwrap(), fill) >= 4.5,
+                        "{pack}/{mode:?}/{tone:?}"
+                    );
+                }
+            }
+        }
+        assert_eq!(
+            badge::<TestMsg>("Status").build(),
+            badge("Status").build_with_theme(&Theme::light())
+        );
+    }
 
     #[test]
     fn badge_has_non_zero_layout_rect() {

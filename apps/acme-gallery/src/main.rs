@@ -1175,6 +1175,33 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section("Status badges and colors", self.status_color_examples()))
+            .build()
+    }
+
+    fn status_color_examples(&self) -> WidgetNode<GalleryMessage> {
+        use acme_ui::{Tone, foundations::badge};
+
+        let theme = self.current_theme();
+        let mut badges = row().gap(8.);
+        for (label, tone) in [
+            ("Success", Tone::Success),
+            ("Warning", Tone::Warning),
+            ("Danger", Tone::Danger),
+            ("Info", Tone::Info),
+        ] {
+            badges = badges.child(badge(label).tone(tone).large().build_with_theme(&theme));
+        }
+        column()
+            .key("overlay_status_colors")
+            .gap(12.)
+            .child(badges)
+            .child(
+                row()
+                    .gap(12.)
+                    .child(self.swatch("primary", "Primary"))
+                    .child(self.swatch("info", "Info")),
+            )
             .build()
     }
 
@@ -1829,10 +1856,6 @@ impl Gallery {
     }
 
     fn full_sizing_example(&self) -> WidgetNode<GalleryMessage> {
-        let mut text = label("w_full + h_full");
-        if let WidgetNode::Label(label) = &mut text {
-            label.style.text_color = Some(acme_widgets::style::ColorToken::PrimaryForeground);
-        }
         row()
             .key("full_sizing_parent")
             .w(Length::px(240.0))
@@ -1849,7 +1872,11 @@ impl Gallery {
                     .bg_primary()
                     .rounded_lg()
                     .p(8.0)
-                    .child(text)
+                    .child(
+                        acme_widgets::label_builder("w_full + h_full")
+                            .text_color(acme_widgets::style::ColorToken::PrimaryForeground)
+                            .build(),
+                    )
                     .build(),
             )
             .build()

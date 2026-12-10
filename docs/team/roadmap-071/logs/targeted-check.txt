@@ -1,0 +1,18 @@
+cargo check --locked -p acme-theme -p acme-ui -p acme-ui-gallery --all-targets --all-features
+2026-12-10T14:55:00.818998+00:00
+exit=0 elapsed=8.2s suites=0 passed=0 failed=0 ignored=0
+
+    Checking fontdb v0.16.2
+    Checking acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+    Checking acme-render-cpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-cpu)
+    Checking cosmic-text v0.14.2
+    Checking acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+    Checking acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+    Checking acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+    Checking acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+    Checking acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Checking acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+    Checking acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Checking acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+    Checking acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 8.09s

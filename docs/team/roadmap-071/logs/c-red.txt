@@ -1,0 +1,39 @@
+cargo test --locked -p acme-ui --all-features bar_chart_palette_is_distinct
+2026-12-10T14:46:55.610918+00:00
+exit=101 elapsed=5.3s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 5.21s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-81a09332650d76b5.exe)
+
+running 1 test
+test charts::contrast_tests::bar_chart_palette_is_distinct_including_wrap ... FAILED
+
+failures:
+
+---- charts::contrast_tests::bar_chart_palette_is_distinct_including_wrap stdout ----
+
+thread 'charts::contrast_tests::bar_chart_palette_is_distinct_including_wrap' panicked at crates\acme-ui\src\charts\contrast_tests.rs:174:5:
+default-light: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+windows10/Light: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+windows10/Dark: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+windows11/Light: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+windows11/Dark: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+material/Light: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+material/Dark: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+gruvbox/Light: palette slots 0/2 distance 0.094 (contrast 1.24:1)
+gruvbox/Dark: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+high-contrast/Light: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+high-contrast/Dark: palette slots 0/2 distance 0.000 (contrast 1.00:1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    charts::contrast_tests::bar_chart_palette_is_distinct_including_wrap
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 961 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

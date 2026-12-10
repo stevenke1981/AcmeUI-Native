@@ -28,6 +28,17 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 071 — WCAG theme-pack follow-ups (2026-12-10)
+
+Source: [brief](../team/roadmap-071/BRIEF.md), [report](../team/roadmap-071/REPORT.md), [token changes](../team/roadmap-071/token-changes.md).
+
+- [x] Soft badges: status text on every `*_soft` fill reaches 4.5:1 with the painted ink (104/104 pairs; lowest Gruvbox light Warning 4.5056:1). `BadgeBuilder::build_with_theme` is additive; `build()` is unchanged.
+- [x] Hover/pressed step rule holds in every pack-mode with no exclusion list (18 state tokens retuned; minimum step 1.1553:1, lowest state text 5.2553:1).
+- [x] `primary` and `info` are distinct in all 26 palettes (11 info tokens moved; minimum distance 0.10196, info graphic contrast ≥ 3.0433:1).
+- [x] Design System "w_full + h_full" demo paints `PrimaryForeground`, guarded by a headless test across 26 palettes.
+- [x] Workspace `2353 passed / 0 failed / 14 ignored`, UI all-features `969/0/2`, Galleries `210/0/0` and `47/0/1`, SDK consumer `24/0/0`, Clippy, fmt and CPU profile `3/3` passed.
+- [ ] Independent visual review of the four CPU previews, real-window and screen reader passes — `NOT_RUN`.
+
 ## ROADMAP 070 — Menu keyboard navigation and decorative labels (2026-12-10)
 
 Source: [brief](../team/roadmap-070/BRIEF.md), [report](../team/roadmap-070/REPORT.md).
@@ -35,7 +46,8 @@ Source: [brief](../team/roadmap-070/BRIEF.md), [report](../team/roadmap-070/REPO
 - [x] `Label::decorative` keeps presentation-only labels out of AccessKit and computed names. Labels retain their layout, paint and hit behavior. Pie and Donut keep their readable legends, and the Charts Gallery PNG matches the ROADMAP 068 baseline byte for byte. External struct literals need `decorative: false`. [Migration M17](../guides/MIGRATION.md#m17-decorative-labels-breaking-for-struct-literals-roadmap-070)
 - [x] ContextMenu and DropdownMenu support host-owned keyboard focus, wrapping, typed activation and one submenu level. Overlay Gallery F6/F7 demonstrate both menus with theme rings, guarded activation and child-first dismissal.
 - [x] Workspace `2349 passed / 0 failed / 14 ignored`, UI all-features `967/0/2`, Gallery packages `208/0/0` and `47/0/1`, locked SDK consumer `24/0/0`, targeted/workspace Clippy, fmt and CPU profile `3/3` passed.
-- [ ] Claude Opus 5.5 accepted Task B. Task A's P1 fix awaits re-review. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+- [x] Claude Opus 5.5 accepted Task B and re-reviewed Task A's data-field redesign; merged in PR #94.
+- [ ] Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
 
 ## ROADMAP 069 — IME preedit cursor, dependency hygiene, Stack extent and theme ink (2026-12-10)
 
@@ -122,7 +134,8 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 ## ROADMAP 062 — WCAG AA gate across all theme packs (2026-11-17)
 
 - [x] Every-pack gate (7 AA rows; ring/primary/status ≥ 3:1; text on hover/pressed/ghost fills ≥ 4.5; danger ink); minimal brand-preserving retune (104 values, recorded); `Button::resolve_style` paints text for the actual fill; chart marks and palette; [report](../team/roadmap-062/REPORT.md).
-- [ ] Follow-ups: soft-badge text below 4.5 in several light packs; hover/pressed step in 6 untouched pack-modes; primary == info in 9 pack-modes; Design System demo box text token. Other packs in the real window and screen reader — NOT_RUN.
+- [x] Follow-ups (soft badges, hover/pressed steps, primary vs info, Design System demo text token) closed in `ROADMAP 071`.
+- [ ] Other packs in the real window and screen reader — NOT_RUN.
 
 ## ROADMAP 061 — Sidenav typed activation and keyboard navigation (2026-11-17)
 
