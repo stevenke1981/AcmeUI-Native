@@ -43,6 +43,7 @@ fn context_menu_item_dispatches_once_and_host_can_restore_it() {
     let mut g = Gallery::new();
     g.selected_category = 4; // Overlay category
     frame(&mut g);
+    click(&mut g, GalleryMessage::ContextMenuShow);
     assert!(g.context_menu_open);
     assert_eq!(g.context_menu_cuts, 0);
     assert_eq!(g.context_menu_copies, 0);
@@ -78,6 +79,72 @@ fn context_menu_item_dispatches_once_and_host_can_restore_it() {
 }
 
 #[test]
+fn right_click_opens_at_pointer_and_outside_or_escape_closes() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    let r = g
+        .button_info
+        .iter()
+        .find(|r| r.message == GalleryMessage::ContextMenuShow)
+        .unwrap()
+        .rect;
+    g.scroll = (r[1] - 180.0).clamp(0.0, g.max_scroll);
+    frame(&mut g);
+    let x = r[0] + 23.;
+    let y = r[1] - g.scroll + 12.;
+    let send = |g: &mut Gallery, button, x, y| {
+        for pressed in [true, false] {
+            g.event(PlatformEvent::PointerButton {
+                window: WindowId(1),
+                button,
+                pressed,
+                x,
+                y,
+                pointer: 0,
+                shift: false,
+                ctrl: false,
+                alt: false,
+            });
+        }
+        frame(g);
+    };
+    for escape in [false, true] {
+        send(&mut g, 1, x, y);
+        assert!(g.context_menu_open);
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let description = g.description();
+        let (_, panel) = crate::overlay_preview::find_preview_node(
+            &description,
+            layout,
+            "gallery_context_menu_dropdown",
+        )
+        .unwrap();
+        let rect = snapshot.get(panel.id).unwrap();
+        assert_eq!((rect.x, rect.y - g.scroll), (x, y));
+        if escape {
+            g.event(PlatformEvent::Key {
+                window: WindowId(1),
+                key: acme_platform::PlatformKey::Escape,
+                pressed: true,
+                shift: false,
+                ctrl: false,
+                alt: false,
+                meta: false,
+                repeat: false,
+                text: None,
+                character: None,
+            });
+            frame(&mut g);
+        } else {
+            send(&mut g, 0, 5., 5.);
+        }
+        assert!(!g.context_menu_open);
+        assert_eq!((g.context_menu_cuts, g.context_menu_copies), (0, 0));
+    }
+}
+
+#[test]
 fn context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
     let mut g = Gallery::new();
     for dark in [false, true] {
@@ -102,11 +169,12 @@ fn context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
                 let mut hits = Vec::new();
                 collect_hit_regions(&widget, &layout, &snapshot, true, &mut hits);
                 if open {
-                    assert_eq!(hits.len(), 2);
+                    assert_eq!(hits.len(), 3);
+                    let hits = &hits[1..]; // anchor is covered while the menu is open
                     let messages: Vec<_> = hits.iter().map(|h| h.message).collect();
                     assert!(messages.contains(&GalleryMessage::ContextMenuCut));
                     assert!(messages.contains(&GalleryMessage::ContextMenuCopy));
-                    for hit in &hits {
+                    for hit in hits {
                         assert!(
                             hit.rect[2] > 0.0 && hit.rect[3] > 0.0,
                             "hit rect must be positive: {:?}",

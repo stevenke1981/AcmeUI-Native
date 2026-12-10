@@ -33,6 +33,83 @@ fn center(rect: Rect<Logical>) -> Point<Logical> {
 }
 
 #[test]
+fn backdrop_handler_preserves_the_entire_dialog_subtree() {
+    let dialog = || {
+        modal("preview", "Confirm")
+            .open(true)
+            .on_close(1u8)
+            .child(crate::label("Review changes"))
+            .action(crate::button("accept", "Accept").on_click(2))
+    };
+    let plain = dialog().build();
+    assert!(matches!(plain, WidgetNode::Dialog(_)));
+    assert_eq!(
+        dialog().on_backdrop_click(3).build(),
+        acme_widgets::dismissible_backdrop("preview_backdrop", plain, 3)
+    );
+}
+
+#[test]
+fn modal_backdrop_click_is_opt_in_and_excludes_dialog_interior() {
+    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    let ctx = bridge_context();
+    for (open, backdrop, handler) in [
+        (true, true, true),
+        (true, true, false),
+        (true, false, true),
+        (false, true, true),
+    ] {
+        let mut m = modal("preview", "Confirm")
+            .width(240.)
+            .open(open)
+            .backdrop(backdrop)
+            .child(crate::button("accept", "Accept").on_click(3u8));
+        if handler {
+            m = m.on_backdrop_click(2);
+        }
+        let root = crate::stack()
+            .size(800., 600.)
+            .child(crate::button("under", "Under").full_width(true).on_click(1))
+            .child(m.build())
+            .build();
+        let (layout, snapshot, _) = bridge(&root);
+        let hits = build_hit_layer_with_context(
+            &root,
+            &layout,
+            &ctx,
+            &snapshot,
+            Rect::new(0., 0., 800., 600.),
+        );
+        let click = |point| {
+            let mut detector = ClickDetector::new();
+            hits.handle_pointer_button(&mut detector, 0, true, point, 0.);
+            hits.handle_pointer_button(&mut detector, 0, false, point, 0.1)
+                .messages
+        };
+        let outside = click(Point::new(790., 590.));
+        assert_eq!(
+            outside,
+            if open && backdrop && handler {
+                vec![2]
+            } else {
+                vec![]
+            }
+        );
+        if open {
+            assert!(click(Point::new(2., 2.)).is_empty());
+            let (&id, _) = hits.messages.iter().find(|(_, m)| **m == 3).unwrap();
+            let r = snapshot.get(id).unwrap();
+            assert_eq!(
+                click(Point::new(r.x + r.width / 2., r.y + r.height / 2.)),
+                [3]
+            );
+        } else {
+            assert!(!hits.messages.values().any(|m| *m == 2 || *m == 3));
+        }
+    }
+}
+
+#[test]
 fn modal_open_registers_close_region_and_emits_message() {
     let node: WidgetNode<u8> = modal("preview", "Preview")
         .open(true)

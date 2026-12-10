@@ -63,6 +63,7 @@ mod fab;
 mod fullscreen;
 mod modal;
 mod notification;
+mod overlay_preview;
 mod page_header;
 mod tour;
 use tour::TourDemo;
@@ -196,9 +197,11 @@ enum GalleryMessage {
     FullscreenShow,
     ModalClose,
     ModalShow,
+    ModalToggleBackdrop,
     ContextMenuCut,
     ContextMenuCopy,
     ContextMenuShow,
+    ContextMenuDismiss,
     AnchorNavigate(usize),
     CollapsibleToggle,
     CollapsibleDisable,
@@ -342,8 +345,11 @@ struct Gallery {
     fullscreen_visible: bool,
     fullscreen_closes: usize,
     modal_visible: bool,
+    modal_dismissible: bool,
     modal_closes: usize,
     context_menu_open: bool,
+    context_menu_position: (f32, f32),
+    preview_hits: Option<acme_widgets::hit_bridge::HitRegistry<GalleryMessage>>,
     context_menu_cuts: usize,
     context_menu_copies: usize,
     anchor_selected: usize,
@@ -438,8 +444,11 @@ impl Gallery {
             fullscreen_visible: true,
             fullscreen_closes: 0,
             modal_visible: true,
+            modal_dismissible: false,
             modal_closes: 0,
-            context_menu_open: true,
+            context_menu_open: false,
+            context_menu_position: (0.0, 0.0),
+            preview_hits: None,
             context_menu_cuts: 0,
             context_menu_copies: 0,
             anchor_selected: 0,
@@ -1058,9 +1067,9 @@ impl Gallery {
             ))
             .child(self.page_section("Fullscreen — Close message", self.fullscreen_examples()))
             .child(self.page_section("SpeedDial — typed actions", self.speed_dial_examples()))
-            .child(self.page_section("Modal — typed Close conversion", self.modal_examples()))
+            .child(self.page_section("Modal — backdrop dismissal", self.modal_examples()))
             .child(self.page_section(
-                "Context menu — typed item messages",
+                "Context menu — pointer placement",
                 self.context_menu_examples(),
             ))
             .child(self.page_section("About card — Close message", self.about_dialog_examples()))
@@ -1948,7 +1957,11 @@ impl Gallery {
         let Some(hr) = self.button_info.get(index) else {
             return false;
         };
-        match hr.message {
+        self.dispatch_message(hr.message)
+    }
+
+    fn dispatch_message(&mut self, message: GalleryMessage) -> bool {
+        match message {
             GalleryMessage::ToggleTheme => {
                 self.dark = !self.dark;
                 save_theme_pref(&self.theme_pack, self.dark);
@@ -1997,11 +2010,11 @@ impl Gallery {
                 if !self.snackbar.visible {
                     return false;
                 }
-                if hr.message == GalleryMessage::SnackbarAction && !self.snackbar.with_action {
+                if message == GalleryMessage::SnackbarAction && !self.snackbar.with_action {
                     return false;
                 }
                 self.snackbar
-                    .close(if hr.message == GalleryMessage::SnackbarAction {
+                    .close(if message == GalleryMessage::SnackbarAction {
                         "undone"
                     } else {
                         "dismissed"
@@ -2082,9 +2095,15 @@ impl Gallery {
                     return false;
                 }
                 self.modal_visible = false;
+                self.preview_hits = None;
                 self.modal_closes = self.modal_closes.saturating_add(1);
                 self.pressed = None;
                 self.hovered = None;
+                true
+            }
+            GalleryMessage::ModalToggleBackdrop => {
+                self.modal_dismissible = !self.modal_dismissible;
+                self.reset_hover_press();
                 true
             }
             GalleryMessage::ModalShow => {
@@ -2102,6 +2121,7 @@ impl Gallery {
                 }
                 self.context_menu_open = false;
                 self.context_menu_cuts = self.context_menu_cuts.saturating_add(1);
+                self.preview_hits = None;
                 self.pressed = None;
                 self.hovered = None;
                 true
@@ -2112,6 +2132,7 @@ impl Gallery {
                 }
                 self.context_menu_open = false;
                 self.context_menu_copies = self.context_menu_copies.saturating_add(1);
+                self.preview_hits = None;
                 self.pressed = None;
                 self.hovered = None;
                 true
@@ -2121,9 +2142,15 @@ impl Gallery {
                     return false;
                 }
                 self.context_menu_open = true;
+                self.context_menu_position = (0., 0.);
                 self.pressed = None;
                 self.hovered = None;
                 true
+            }
+            GalleryMessage::ContextMenuDismiss => {
+                self.reset_hover_press();
+                self.preview_hits = None;
+                std::mem::take(&mut self.context_menu_open)
             }
             GalleryMessage::AboutClose => {
                 if !self.about_visible {
@@ -2477,6 +2504,12 @@ impl Application for Gallery {
             if let Some(changed) = self.inputs_keyboard_event(&event) {
                 return changed;
             }
+        }
+        if self.selected_category == 4
+            && !overlay_pointer
+            && let Some(changed) = self.overlay_preview_event(&event)
+        {
+            return changed;
         }
         if self.selected_category == 3 && !overlay_pointer {
             if let Some(changed) = self.layout_page_event(&event) {
@@ -2874,6 +2907,16 @@ impl Application for Gallery {
             }
         }
 
+        self.sync_overlay_preview(
+            &description,
+            &root,
+            &snapshot,
+            &layout_context,
+            ids.scroll_view,
+            &context,
+            &theme,
+            &mut painter,
+        );
         let mut scene = painter.finish_checked().expect("valid gallery scene");
         self.search.paint(
             &mut scene,

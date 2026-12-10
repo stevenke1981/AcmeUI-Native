@@ -29,6 +29,78 @@ fn layout_context() -> WidgetLayoutContext {
     }
 }
 
+#[test]
+fn positioned_context_menu_dispatches_only_the_topmost_action() {
+    use acme_core::{ClickDetector, Point, Rect};
+    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    let context = layout_context();
+    let mut tree = RetainedTree::new();
+    let mut previous = None;
+    for (x, y) in [(27.0, 19.0), (44.0, 31.0)] {
+        use acme_widgets::style::Styled;
+        let anchor = crate::button("anchor", "Open")
+            .ml(15.)
+            .mt(9.)
+            .on_click(99u8);
+        let builder = || {
+            context_menu("ctx")
+                .anchor(anchor.clone())
+                .position(x, y)
+                .on_dismiss(2)
+                .item(menu_item("copy", "Copy").on_click(1))
+                .separator()
+        };
+        assert_eq!(WidgetNode::from(builder().open(false)), anchor);
+        let roots = [crate::column()
+            .size(400.0, 300.0)
+            .padding(12.0)
+            .child(builder().open(true))
+            .build()];
+        tree.reconcile_roots(&widget_to_views(&roots)).unwrap();
+        let binding = bind_retained(&roots, &tree);
+        let layout = roots[0].to_layout_with_binding(&binding, &context);
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 300.0))
+            .unwrap();
+        fn keyed<'a>(w: &'a WidgetNode<u8>, key: &str) -> Option<&'a WidgetNode<u8>> {
+            if w.key().is_some_and(|k| k.as_str() == key) {
+                return Some(w);
+            }
+            w.children().iter().find_map(|c| keyed(c, key))
+        }
+        let ids = ["anchor", "ctx_dropdown", "ctx_copy"]
+            .map(|key| binding.id_for(keyed(&roots[0], key).unwrap()).unwrap());
+        if let Some(before) = previous {
+            assert_eq!(ids, before);
+        }
+        previous = Some(ids);
+        let [a, panel, item] = ids.map(|id| snapshot.get(id).unwrap());
+        assert_eq!((panel.x - a.x, panel.y - a.y), (x, y));
+        let hits = build_hit_layer_with_context(
+            &roots[0],
+            &layout,
+            &context,
+            &snapshot,
+            Rect::new(0., 0., 400., 300.),
+        );
+        for (px, py, expected) in [
+            (390., 290., vec![2]),
+            (a.x + 1., a.y + 1., vec![2]),
+            (item.x + 1., item.y + 1., vec![1]),
+            (panel.x + 1., panel.y + panel.height - 0.5, vec![]),
+        ] {
+            let point = Point::new(px, py);
+            let mut detector = ClickDetector::default();
+            hits.handle_pointer_button(&mut detector, 0, true, point, 0.);
+            assert_eq!(
+                hits.handle_pointer_button(&mut detector, 0, false, point, 0.1)
+                    .messages,
+                expected
+            );
+        }
+    }
+}
+
 fn assert_alignment(widget: &WidgetNode<u8>, layout: &LayoutNode) {
     assert_eq!(
         widget.children().len(),
@@ -54,6 +126,24 @@ fn sample_open_menu(cut: u8, copy: Option<u8>) -> WidgetNode<u8> {
         .item(menu_item("", "Empty key").on_click(8_u8))
         .open(true)
         .into()
+}
+
+#[test]
+fn plain_open_context_menu_preserves_the_original_widget_tree() {
+    let dropdown = card()
+        .key("preview_dropdown")
+        .variant(CardVariant::Outlined)
+        .child(button("preview_cut", "Cut").on_click(1u8))
+        .child(label("Copy"))
+        .child(label("Lock"))
+        .child(separator())
+        .child(button("preview_item_4", "Empty key").on_click(8));
+    let expected = stack()
+        .key("preview")
+        .child(button("anchor_action", "Anchor").on_click(99))
+        .child(dropdown.build())
+        .build();
+    assert_eq!(sample_open_menu(1, None), expected);
 }
 
 #[test]

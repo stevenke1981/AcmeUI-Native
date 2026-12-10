@@ -262,6 +262,7 @@ impl<M: Clone + 'static> From<SidebarBuilder<M>> for WidgetNode<M> {
                     typed_label(item, b.state),
                 )
                 .variant(variant)
+                .with_navigation_item(&item.label, item.active)
                 .full_width(true)
                 .disabled(item.disabled);
                 // Expanded labels read as a list; collapsed glyphs stay centred.
@@ -529,6 +530,16 @@ mod tests {
                 let spam = button_at(&node, "side:item:spam");
                 assert!(spam.disabled);
                 assert!(spam.activate().is_none());
+                for (value, name) in [
+                    ("Inbox", "Inbox"),
+                    ("drafts", "Drafts"),
+                    ("spam", "Spam"),
+                    ("archive", "Archive"),
+                ] {
+                    let item = button_at(&node, &format!("side:item:{value}"));
+                    assert_eq!(item.navigation_label(), Some(name));
+                    assert_eq!(item.accessibility_selected(), Some(current == Some(value)));
+                }
             }
         }
         let only_off = typed(

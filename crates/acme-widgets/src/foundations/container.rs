@@ -41,6 +41,14 @@ impl<M> Default for Container<M> {
 }
 
 impl<M> Container<M> {
+    /// Message for activating this container itself. An outside-click scope
+    /// belongs to the surrounding viewport and has no in-panel activation.
+    pub fn activation_message(&self) -> Option<&M> {
+        self.message
+            .as_ref()
+            .filter(|_| !crate::overlay::is_backdrop(self))
+    }
+
     pub fn new() -> Self {
         Self::default()
     }

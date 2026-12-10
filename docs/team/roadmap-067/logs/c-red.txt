@@ -1,0 +1,18 @@
+cargo test --locked -p acme-ui --all-features modal_backdrop_click
+2026-12-10T11:39:59.907797+00:00
+exit=101 elapsed=1.8s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+error[E0599]: no method named `on_backdrop_click` found for struct `ModalBuilder` in the current scope
+  --> crates\acme-ui\src\overlay\modal_tests.rs:42:27
+   |
+42 |         if handler {m = m.on_backdrop_click(2);}
+   |                           ^^^^^^^^^^^^^^^^^ method not found in `ModalBuilder<u8>`
+   |
+  ::: crates\acme-ui\src\overlay\modal.rs:14:1
+   |
+14 | pub struct ModalBuilder<M> {
+   | -------------------------- method `on_backdrop_click` not found for this struct
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `acme-ui` (lib test) due to 1 previous error

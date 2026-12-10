@@ -21,7 +21,7 @@ pub struct ModalBuilder<M> {
     pub backdrop: bool,
     pub open: bool,
     pub on_close: Option<M>,
-    _phantom: std::marker::PhantomData<M>,
+    on_backdrop_click: Option<M>,
 }
 
 /// Create a modal dialog builder.
@@ -39,7 +39,7 @@ pub fn modal<M: Clone + 'static>(
         backdrop: true,
         open: false,
         on_close: None,
-        _phantom: std::marker::PhantomData,
+        on_backdrop_click: None,
     }
 }
 
@@ -75,8 +75,8 @@ impl<M: Clone + 'static> ModalBuilder<M> {
     /// the root node's snapshot rect) and blocks pointer input to the content
     /// beneath it.
     ///
-    /// Limits: clicking the scrim blocks underlying input without dismissing the
-    /// modal, and custom app renderers outside `painter_bridge` control their
+    /// By default the scrim absorbs clicks. Use [`Self::on_backdrop_click`] to
+    /// request dismissal. Custom app renderers outside `painter_bridge` control their
     /// own scrims. `backdrop(false)` omits both the visual and hit-blocking
     /// scrim and stops the accessibility tree from marking the dialog as modal.
     pub fn backdrop(mut self, value: bool) -> Self {
@@ -101,6 +101,13 @@ impl<M: Clone + 'static> ModalBuilder<M> {
         self
     }
 
+    /// Dispatch `msg` for a primary click on the scrim outside an open modal.
+    /// Requires [`Self::backdrop`]. The host controls the open state.
+    pub fn on_backdrop_click(mut self, msg: M) -> Self {
+        self.on_backdrop_click = Some(msg);
+        self
+    }
+
     /// Build the modal widget.
     pub fn build(self) -> WidgetNode<M> {
         let mut body = crate::column::<M>().gap(16.0);
@@ -113,7 +120,6 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
         // Close control: instance-keyed Button when closable + on_close, passive Label otherwise
         let mut header = crate::row::<M>().child(title_row.build());
-
         if self.closable {
             let close_key = format!("{}_close", self.id.as_str());
             let close = if let Some(message) = self.on_close {
@@ -148,12 +154,24 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
         let content = body.build();
 
-        crate::dialog::<M>(self.id.clone(), content)
+        let dialog = crate::dialog::<M>(self.id.clone(), content)
             .title(self.title)
             .open(self.open)
             .modal(self.backdrop)
             .width(self.width)
-            .build()
+            .build();
+        if self.open
+            && self.backdrop
+            && let Some(msg) = self.on_backdrop_click
+        {
+            acme_widgets::dismissible_backdrop(
+                format!("{}_backdrop", self.id.as_str()),
+                dialog,
+                msg,
+            )
+        } else {
+            dialog
+        }
     }
 }
 

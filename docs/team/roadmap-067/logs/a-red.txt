@@ -1,0 +1,52 @@
+cargo test --locked -p acme-textinput cut_without_clipboard_preserves_selection_and_history
+2026-12-10T11:28:05.492602+00:00
+exit=101 elapsed=84.5s suites=1 passed=0 failed=1 ignored=0 measured=0 filtered=111
+
+   Compiling windows-future v0.3.2
+   Compiling windows-collections v0.3.2
+   Compiling windows-numerics v0.3.1
+   Compiling bytemuck v1.25.2
+   Compiling font-types v0.12.1
+   Compiling rustybuzz v0.14.1
+   Compiling wgpu-types v29.0.4
+   Compiling windows v0.62.2
+   Compiling tracing v0.1.44
+   Compiling softbuffer v0.4.8
+   Compiling read-fonts v0.41.0
+   Compiling image v0.25.10
+   Compiling arboard v3.6.1
+   Compiling half v2.7.1
+   Compiling skrifa v0.44.0
+   Compiling swash v0.2.10
+   Compiling gpu-allocator v0.28.0
+   Compiling wgpu-naga-bridge v29.0.4
+   Compiling cosmic-text v0.14.2
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling wgpu-core-deps-windows-linux-android v29.0.4
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1m 23s
+     Running unittests src\lib.rs (target\debug\deps\acme_textinput-6c727d54ec7e793c.exe)
+
+running 1 test
+test tests::keys::cut_without_clipboard_preserves_selection_and_history ... FAILED
+
+failures:
+
+---- tests::keys::cut_without_clipboard_preserves_selection_and_history stdout ----
+
+thread 'tests::keys::cut_without_clipboard_preserves_selection_and_history' panicked at crates\acme-textinput\src\tests\keys.rs:298:5:
+assertion failed: !handle_keyboard_shortcut(&mut s, "x", None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::keys::cut_without_clipboard_preserves_selection_and_history
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 111 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-textinput --lib`

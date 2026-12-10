@@ -1,0 +1,33 @@
+cargo test --locked -p acme-ui --all-features positioned_context_menu
+2026-12-10T11:44:59.289863+00:00
+exit=101 elapsed=37.9s suites=1 passed=0 failed=1 ignored=0 measured=0 filtered=944
+
+   Compiling acme-core v0.2.0 (F:\AcmeUI-Native\crates\acme-core)
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 37.74s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-81a09332650d76b5.exe)
+
+running 1 test
+test overlay::context_menu::context_menu_tests::positioned_context_menu_dispatches_only_the_topmost_action ... FAILED
+
+failures:
+
+---- overlay::context_menu::context_menu_tests::positioned_context_menu_dispatches_only_the_topmost_action stdout ----
+
+thread 'overlay::context_menu::context_menu_tests::positioned_context_menu_dispatches_only_the_topmost_action' panicked at crates\acme-ui\src\overlay\context_menu_tests.rs:61:9:
+assertion `left == right` failed
+  left: (12.0, 10.0)
+ right: (27.0, 19.0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    overlay::context_menu::context_menu_tests::positioned_context_menu_dispatches_only_the_topmost_action
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 944 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

@@ -1,0 +1,34 @@
+cargo test --locked -p acme-ui-gallery right_click_opens
+2026-12-10T11:38:32.891378+00:00
+exit=101 elapsed=16.8s suites=1 passed=0 failed=1 ignored=0 measured=0 filtered=200
+
+   Compiling acme-render-cpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-cpu)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.55s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-fd6ef7608e1ada32.exe)
+
+running 1 test
+test context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes ... FAILED
+
+failures:
+
+---- context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes stdout ----
+
+thread 'context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes' panicked at apps\acme-gallery\src\context_menu_tests.rs:86:89:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 200 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

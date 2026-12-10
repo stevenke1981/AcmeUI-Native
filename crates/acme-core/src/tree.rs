@@ -12,16 +12,47 @@ impl NodeId {
     }
 }
 /// Stable widget identifier — cheap to clone via `Arc<str>`.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct WidgetKey(Arc<str>);
+#[derive(Clone, PartialEq, Eq, Hash)]
+pub struct WidgetKey(KeyName);
+
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum KeyName {
+    Plain(Arc<str>),
+    Scoped(Arc<(Arc<str>, std::any::TypeId)>),
+}
+
+impl std::fmt::Debug for WidgetKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("WidgetKey").field(&self.as_str()).finish()
+    }
+}
 impl WidgetKey {
     /// Create a key from any string-like type.
     pub fn new(value: impl AsRef<str>) -> Self {
-        Self(Arc::from(value.as_ref()))
+        Self(KeyName::Plain(Arc::from(value.as_ref())))
+    }
+    /// Namespace a generated part key so an application key with the same text
+    /// cannot be mistaken for that part.
+    pub fn scoped<T: 'static>(self) -> Self {
+        let name = match self.0 {
+            KeyName::Plain(name) => name,
+            KeyName::Scoped(part) => part.0.clone(),
+        };
+        Self(KeyName::Scoped(Arc::new((
+            name,
+            std::any::TypeId::of::<T>(),
+        ))))
+    }
+    /// Whether this key belongs to the given part namespace.
+    pub fn is_scoped_to<T: 'static>(&self) -> bool {
+        matches!(&self.0, KeyName::Scoped(part) if part.1 == std::any::TypeId::of::<T>())
     }
     /// Borrow the key as a string slice.
     pub fn as_str(&self) -> &str {
-        &self.0
+        match &self.0 {
+            KeyName::Plain(name) => name,
+            KeyName::Scoped(part) => &part.0,
+        }
     }
 }
 impl From<&str> for WidgetKey {

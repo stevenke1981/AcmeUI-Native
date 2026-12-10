@@ -32,7 +32,9 @@ fn find_message<M: Clone>(
 ) -> Option<M> {
     if binding.id_for(node) == Some(target) {
         return match node {
-            WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => c.message.clone(),
+            WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => {
+                c.activation_message().cloned()
+            }
             WidgetNode::Button(button) => button.activate().cloned(),
             _ => None,
         };
@@ -66,7 +68,7 @@ pub(crate) fn append_passive_labels<M>(
             }
         }
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c)
-            if c.message.is_none() =>
+            if c.activation_message().is_none() =>
         {
             for child in &c.children {
                 append_passive_labels(child, label_override, out);

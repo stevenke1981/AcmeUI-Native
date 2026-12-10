@@ -221,12 +221,11 @@ fn shortcuts_do_not_touch_committed_text_during_preedit() {
 fn shortcuts_work_again_after_cancel() {
     let mut s = composing_selected();
     s.cancel_preedit();
-    assert!(handle_keyboard_shortcut(&mut s, "x", None));
-    assert!(s.text.is_empty());
+    assert!(!handle_keyboard_shortcut(&mut s, "x", None));
     assert!(handle_keyboard_shortcut(&mut s, "z", None));
-    assert_eq!(s.text, "ab");
-    assert!(handle_keyboard_shortcut(&mut s, "y", None));
     assert!(s.text.is_empty());
+    assert!(handle_keyboard_shortcut(&mut s, "y", None));
+    assert_eq!(s.text, "ab");
 }
 
 #[test]

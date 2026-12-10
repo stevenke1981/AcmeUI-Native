@@ -71,6 +71,7 @@ pub struct Button<M> {
     pub trailing_icon: Option<String>,
     message: Option<M>,
     accessibility_toggled: Option<bool>,
+    navigation_item: Option<(String, bool)>,
     selected: Option<bool>,
     /// Accumulated GPUI‑inspired style (background, border, rounding, etc.).
     pub style: Style,
@@ -90,6 +91,7 @@ pub fn button<M>(key: impl Into<WidgetKey>, label: impl Into<String>) -> Button<
         trailing_icon: None,
         message: None,
         accessibility_toggled: None,
+        navigation_item: None,
         selected: None,
         style: Style::new(),
     }
@@ -140,6 +142,20 @@ impl<M> Button<M> {
         self.accessibility_toggled
     }
 
+    /// Describe a navigation button independently of its painted decoration.
+    /// Its current state does not change its button role or visual style.
+    pub fn with_navigation_item(mut self, label: impl Into<String>, current: bool) -> Self {
+        self.navigation_item = Some((label.into(), current));
+        self
+    }
+
+    /// Undecorated navigation label, when this button represents a destination.
+    pub fn navigation_label(&self) -> Option<&str> {
+        self.navigation_item
+            .as_ref()
+            .map(|(label, _)| label.as_str())
+    }
+
     /// Set the visual selection state of a navigation or page choice.
     /// The accessibility bridge exposes a tab with this selected state. An
     /// explicit `with_accessibility_toggled()` keeps the toggle-button role.
@@ -150,7 +166,10 @@ impl<M> Button<M> {
 
     /// Explicit selection state for accessibility. An ordinary button has no selection state.
     pub fn accessibility_selected(&self) -> Option<bool> {
-        self.selected
+        self.navigation_item
+            .as_ref()
+            .map(|(_, current)| *current)
+            .or(self.selected)
     }
 
     /// Whether the button uses the theme's selected colors.

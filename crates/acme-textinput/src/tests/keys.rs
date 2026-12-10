@@ -289,15 +289,60 @@ fn shortcut_ctrl_c_does_not_panic() {
 }
 
 #[test]
-fn shortcut_ctrl_x_cuts_selection() {
+fn cut_without_clipboard_preserves_selection_and_history() {
     let mut s = TextInputState::new();
-    s.text = "cut me".to_string();
-    s.cursor = 6;
-    s.selection = Some((0, 6));
     s.focused = true;
-    assert!(handle_keyboard_shortcut(&mut s, "x", None));
+    handle_text(&mut s, "剪下");
+    s.select_all();
+    let before = (s.cursor(), s.selection());
+    assert!(!handle_keyboard_shortcut(&mut s, "x", None));
+    assert_eq!(s.text, "剪下");
+    assert_eq!((s.cursor(), s.selection()), before);
+    assert!(s.undo());
     assert!(s.text.is_empty());
-    assert_eq!(s.cursor, 0);
+    assert!(!s.undo());
+}
+
+#[test]
+fn cut_write_failure_preserves_both_history_stacks() {
+    let mut s = TextInputState::new();
+    handle_text(&mut s, "剪下");
+    handle_text(&mut s, "!");
+    assert!(s.undo());
+    s.select_all();
+    let before = (s.cursor(), s.selection());
+    assert!(!crate::input::cut_selection_with(&mut s, |selection| {
+        assert_eq!(selection, "剪下");
+        false
+    }));
+    assert_eq!(s.text, "剪下");
+    assert_eq!((s.cursor(), s.selection()), before);
+    assert!(s.redo());
+    assert_eq!(s.text, "剪下!");
+    assert!(s.undo() && s.undo());
+    assert_eq!(s.text, "");
+    assert!(!s.undo());
+}
+
+#[test]
+fn cut_success_copies_exact_selection_and_records_one_transaction() {
+    let mut s = TextInputState::new();
+    handle_text(&mut s, "a👩‍💻");
+    s.extend_selection_left();
+    let before = (s.cursor(), s.selection());
+    let mut written = String::new();
+    assert!(crate::input::cut_selection_with(&mut s, |selection| {
+        written.push_str(selection);
+        true
+    }));
+    assert_eq!(written, "👩‍💻");
+    assert_eq!(s.text, "a");
+    assert!(!s.has_selection());
+    assert!(s.undo());
+    assert_eq!(s.text, "a👩‍💻");
+    assert_eq!((s.cursor(), s.selection()), before);
+    assert!(s.redo());
+    assert_eq!(s.text, "a");
 }
 
 #[test]

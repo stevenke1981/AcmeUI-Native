@@ -28,6 +28,17 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 067 — Overlay dismissal, pointer placement, Sidebar semantics and safe Cut (2026-12-10)
+
+Source: [brief](../team/roadmap-067/BRIEF.md), [report](../team/roadmap-067/REPORT.md).
+
+- [x] Ctrl+X preserves the text, caret, selection and history when no clipboard is available or a write fails. Successful Cut copies the selection and remains one undo transaction.
+- [x] ContextMenu accepts anchor-relative pointer coordinates and an outside-click message. The Overlay Gallery demonstrates secondary-click placement, primary item activation and Escape dismissal.
+- [x] Modal accepts an opt-in backdrop-click message. Its panel blocks dismissal, and the Gallery toggle exercises the themed scrim.
+- [x] Typed Sidebar navigation exports full accessible names and selected state in both collapse modes, preserving the painted labels.
+- [x] Addressed both Claude Opus 5.5 lead findings. The backdrop handler preserves the Modal subtree, and the ContextMenu rustdoc describes the opt-in styling. Regression tests pin both trees. Workspace `2321 passed / 0 failed / 14 ignored`; `acme-ui --all-features` `954/0/2`.
+- [ ] Lead re-review of the fixes pending. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+
 ## ROADMAP 066 — x86 Intel/AMD wgpu hardening, GPU layer opacity & overlay rendering (2026-12-01)
 
 Source: [brief](../team/roadmap-066/BRIEF.md), [report](../team/roadmap-066/REPORT.md).
@@ -50,15 +61,15 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] `LICENSE-MIT` and `LICENSE-APACHE` in every library crate, enforced by `scripts/check_package.py`; all `scripts/tests/test_*.py` run in CI.
 - [x] README and status documents no longer mark IME or accessibility as Stable; one module count (204 public modules).
 - [ ] Manual: Windows 注音 with Backspace/arrows during composition and after the IME is switched off mid-composition; screen reader on an open Modal; a real-window Modal through the widget bridges (no app renders one that way) — NOT_RUN.
-- [ ] Modal scrim painted (`ROADMAP 066`); remaining Modal follow-ups: dismiss on outside click; a closed Dialog still occupies layout space and is exported to accessibility as modal.
+- [ ] Modal scrim painted (`ROADMAP 066`) and opt-in outside dismissal implemented (`ROADMAP 067`). A closed Dialog still occupies layout space and is exported to accessibility as modal.
 - [x] Overlay hit testing aligned to custom `WidgetLayoutContext` (`ROADMAP 066`); note detached overlay layout text measurement (`HYPOTHESIS`) remains unverified.
 - [ ] IME preedit cursor crosses the public API as winit byte offsets; `None` is treated as "caret at end" instead of "hidden".
 - [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for value types only; `accesskit_winit` is declared and unused.
-- [ ] Open `Menu` chrome painted and per-item hit tested (`ROADMAP 066`); remaining Menu/ContextMenu follow-ups: `MenuItem::submenu` is never read, ContextMenu has no pointer position or dismiss API.
-- [ ] Sidebar typed items expose the `▸`/padding prefix as the accessible name and no selected state.
+- [ ] Open `Menu` chrome and per-item hits landed in `ROADMAP 066`, ContextMenu placement and dismissal in `ROADMAP 067`. `MenuItem::submenu` rendering remains open.
+- [x] Typed Sidebar items expose undecorated names and selected state (`ROADMAP 067`).
 - [ ] `watermark.rs` default colour and `contrasting_fg` white/black candidates are still literals (need a token decision); `action_sheet` and `image_gallery` have only a source-scan guard.
 - [ ] `qr_code` label text still reads "QR code: …"; pie/donut ignore `slice.color`; scatter ignores `width`/`height`/`show_grid`; four text-marker charts are not marked as placeholders.
-- [ ] Ctrl+X without a clipboard still deletes the selection (text is lost).
+- [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [ ] Padded scrolling `Stack`: absolutely positioned children receive trailing padding in the scroll extent (HYPOTHESIS, untested).
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
 - [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.

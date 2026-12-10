@@ -47,7 +47,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
                 _ => "stack",
             };
             let mut view = container_view(v.key.as_ref(), kind, &v.children, parent_path, index);
-            view.focusable = v.message.is_some();
+            view.focusable = v.activation_message().is_some();
             view
         }
         WidgetNode::Card(v) => {

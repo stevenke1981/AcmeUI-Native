@@ -1,0 +1,52 @@
+cargo test --locked -p acme-textinput
+2026-12-10T11:30:14.838150+00:00
+exit=0 elapsed=6.9s suites=8 passed=188 failed=0 ignored=0 measured=0 filtered=0
+
+test selection_before_the_composition_stays_unshifted ... ok
+test composition_reaches_the_cpu_rasterizer ... ok
+test composition_run_covers_the_preedit_width ... ok
+test cross_caret_selection_hits_both_runs_once ... ok
+test backwards_selection_highlight_matches_the_tail_glyphs ... ok
+test long_preedit_right_edge_stays_inside_the_scrolled_field ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
+
+     Running tests\preedit_scroll.rs (target\debug\deps\preedit_scroll-108c37e1fe85e833.exe)
+
+running 8 tests
+test password_preedit_underline_starts_at_the_ime_caret_anchor ... ok
+test empty_preedit_scroll_is_unchanged_and_matches_no_preedit ... ok
+test ime_caret_area_follows_the_scroll_while_composing ... ok
+test short_preedit_at_the_end_of_overflowing_text_stays_visible ... ok
+test long_preedit_in_empty_field_scrolls_so_composition_cursor_is_visible ... ok
+test long_preedit_after_overflowing_text_uses_the_preedit_cursor_end ... ok
+test mixed_text_with_long_preedit_keeps_composition_visible ... ok
+test rendered_composition_segment_lies_inside_the_scrolled_field ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests\scroll_caret.rs (target\debug\deps\scroll_caret-0cce08efb7169604.exe)
+
+running 13 tests
+test empty_text_keeps_scroll_at_zero ... ok
+test mid_character_selection_cursor_does_not_panic ... ok
+test short_text_does_not_scroll ... ok
+test deleting_text_reduces_scroll ... ok
+test deleting_everything_returns_scroll_to_zero ... ok
+test password_caret_follows_masked_text_without_panicking ... ok
+test moving_home_scrolls_back_to_zero ... ok
+test long_text_keeps_caret_visible_at_the_end ... ok
+test mixed_cjk_and_ascii_has_byte_and_char_counts_that_differ ... ok
+test zero_and_non_finite_content_width_do_not_panic_or_go_negative ... ok
+test moving_left_across_the_field_follows_the_caret ... ok
+test caret_is_drawn_inside_the_field_at_the_end_of_overflowing_text ... ok
+test cjk_text_keeps_caret_visible_while_typing_and_moving ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+   Doc-tests acme_textinput
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

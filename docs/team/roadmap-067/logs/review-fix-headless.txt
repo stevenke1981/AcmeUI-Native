@@ -1,0 +1,17 @@
+python docs/team/roadmap-067/evidence/check_headless.py
+2026-12-10T11:59:46.590274+00:00
+exit=0 elapsed=16.6s suites=1 passed=1 failed=0 ignored=0
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.18s
+
+running 1 test
+test sidebar_exports_full_names_and_only_the_current_selection ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+light context-menu: 100 frames after 5 warmup, Gallery::frame p50=28320 us p95=28891 us
+actual WidgetKey=16 bytes, Arc<str>=16 bytes
+dark modal: 100 frames after 5 warmup, Gallery::frame p50=27348 us p95=27858 us
+actual WidgetKey=16 bytes, Arc<str>=16 bytes
+CPU images: F:\AcmeUI-Native\target\debug\roadmap-067-previews\context-menu.ppm, F:\AcmeUI-Native\target\debug\roadmap-067-previews\modal.ppm

@@ -1,0 +1,8 @@
+python C:\Users\steven\AppData\Local\Temp\acme067-perf.py
+2026-12-10T11:49:55.138830+00:00
+exit=0 elapsed=24.4s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+light context-menu: 100 frames after 5 warmup, Gallery::frame p50=53027 us p95=78905 us
+actual WidgetKey=16 bytes, Arc<str>=16 bytes
+dark modal: 100 frames after 5 warmup, Gallery::frame p50=50906 us p95=70155 us
+actual WidgetKey=16 bytes, Arc<str>=16 bytes

@@ -1,0 +1,24 @@
+F:\AcmeUI-Native\target\sidebar-accessibility-067.exe
+2026-12-10T11:43:10.676390+00:00
+exit=101 elapsed=0.1s suites=1 passed=0 failed=1 ignored=0 measured=0 filtered=0
+
+
+running 1 test
+test sidebar_exports_full_names_and_only_the_current_selection ... FAILED
+
+failures:
+
+---- sidebar_exports_full_names_and_only_the_current_selection stdout ----
+
+thread 'sidebar_exports_full_names_and_only_the_current_selection' panicked at crates/acme-ui/src/layout/sidebar_accessibility_tests.rs:20:13:
+assertion `left == right` failed: Expanded, current=0
+  left: [("▸ 👤 收件匣", None, false, "Button"), ("    草稿", None, false, "Button"), ("    封存", None, true, "Button")]
+ right: [("收件匣", Some(true), false, "Button"), ("草稿", Some(false), false, "Button"), ("封存", Some(false), true, "Button")]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    sidebar_exports_full_names_and_only_the_current_selection
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
