@@ -1,0 +1,27 @@
+$ cargo test --locked -p acme-ui --features charts --lib vector_scatter
+CWD F:\AcmeUI-Native
+2026-12-10T15:32:53.506987+00:00 | exit 101 | 11.28s
+passed/failed/ignored: 0/1/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.17s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 1 test
+test charts::vector_tests::vector_scatter_maps_finite_coordinates_and_preserves_marker_styles ... FAILED
+
+failures:
+
+---- charts::vector_tests::vector_scatter_maps_finite_coordinates_and_preserves_marker_styles stdout ----
+
+thread 'charts::vector_tests::vector_scatter_maps_finite_coordinates_and_preserves_marker_styles' panicked at crates\acme-ui\src\charts\vector_tests.rs:15:37:
+data must paint on a Canvas
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    charts::vector_tests::vector_scatter_maps_finite_coordinates_and_preserves_marker_styles
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 722 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

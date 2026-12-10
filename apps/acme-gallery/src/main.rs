@@ -22,7 +22,8 @@ use acme_text::{FontSystem, GlyphAtlas, PreparedText, TextConstraints, TextStyle
 use acme_theme::packs::{available_themes, theme_by_name};
 use acme_theme::{Theme, ThemeColor, ThemeMode};
 use acme_ui::charts::{
-    BarEntry, ChartPoint, PieSlice, area_chart, bar_chart, gauge, line_chart, pie_chart, sparkline,
+    BarEntry, ChartPoint, DonutSlice, PieSlice, ScatterPoint, area_chart, bar_chart, donut_chart,
+    gauge, line_chart, pie_chart, scatter_chart, sparkline,
 };
 use acme_ui::foundations::{LiveRegionPoliteness, live_region, progress_ring, qr_code};
 use acme_ui::inputs::{SelectOption, SliderMark, combobox, date_picker, slider_marks};
@@ -1306,7 +1307,7 @@ impl Gallery {
             // Pie Chart
             .child(
                 self.page_section(
-                    "PieChart",
+                    "PieChart · Team allocation",
                     pie_chart::<GalleryMessage>("demo_pie")
                         .slice(PieSlice::new("Sales", 40.0, colors.info))
                         .slice(PieSlice::new("Marketing", 25.0, colors.success))
@@ -1318,13 +1319,37 @@ impl Gallery {
             // Area Chart
             .child(
                 self.page_section(
-                    "AreaChart",
+                    "AreaChart · Mon–Fri orders (0–72)",
                     area_chart::<GalleryMessage>("demo_area")
                         .point(ChartPoint::new("Mon", 20.0))
                         .point(ChartPoint::new("Tue", 45.0))
                         .point(ChartPoint::new("Wed", 38.0))
                         .point(ChartPoint::new("Thu", 72.0))
                         .point(ChartPoint::new("Fri", 60.0))
+                        .build(),
+                ),
+            )
+            .child(
+                self.page_section(
+                    "DonutChart · Request outcomes",
+                    donut_chart("demo_donut")
+                        .slice(DonutSlice::new("Completed", 72., colors.success))
+                        .slice(DonutSlice::new("Queued", 21., colors.info))
+                        .slice(DonutSlice::new("Retry", 7., colors.warning))
+                        .build(),
+                ),
+            )
+            .child(
+                self.page_section(
+                    "ScatterChart · 10–95% load, 24–80 ms latency",
+                    scatter_chart("demo_scatter")
+                        .point(ScatterPoint::new("A", 10., 24.))
+                        .point(ScatterPoint::new("B", 25., 34.))
+                        .point(ScatterPoint::new("C", 40., 28.).size(1.5))
+                        .point(ScatterPoint::new("D", 52., 48.))
+                        .point(ScatterPoint::new("E", 63., 41.).size(1.5))
+                        .point(ScatterPoint::new("F", 75., 62.).size(2.))
+                        .point(ScatterPoint::new("G", 95., 80.).size(2.5))
                         .build(),
                 ),
             )
@@ -4713,6 +4738,60 @@ mod tests {
                 && (bounds.y..bounds.y+bounds.height).contains(&text.origin.y.get())
                 && (bounds.x..bounds.x+bounds.width).contains(&text.origin.x.get())))
             );
+        }
+    }
+
+    #[test]
+    fn charts_gallery_paints_four_vector_charts_in_scrolled_light_and_dark_frames() {
+        let frame = || FrameContext {
+            window: WindowId(1),
+            logical_width: 960.,
+            logical_height: 620.,
+            scale_factor: 1.,
+        };
+        let mut g = Gallery::new();
+        g.selected_category = 6;
+        for dark in [false, true] {
+            g.dark = dark;
+            let colors = g.current_theme().colors;
+            for (key, ink) in [
+                ("demo_area_chart", colors.primary.with_alpha(0.3)),
+                ("demo_pie_plot", colors.info),
+                ("demo_donut_plot", colors.success),
+                ("demo_scatter_scatter", colors.primary),
+            ] {
+                g.scroll = 0.;
+                g.frame(frame());
+                let description = g.description();
+                let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+                let (node, layout) =
+                    overlay_preview::find_preview_node(&description, layout, key).expect(key);
+                assert!(matches!(node, WidgetNode::Canvas(_)), "{key}");
+                let bounds = *snapshot.get(layout.id).unwrap();
+                g.scroll = (bounds.y - 125.).clamp(0., g.max_scroll);
+                let scene = g.frame(frame());
+                let top = bounds.y - g.scroll;
+                assert!(
+                    top >= 0. && top + bounds.height <= 620.,
+                    "{key} should be visible"
+                );
+                let in_plot = |q: &acme_core::QuadPrimitive| {
+                    q.rect.origin.x.get() >= bounds.x
+                        && q.rect.origin.x.get() + q.rect.size.width.get()
+                            <= bounds.x + bounds.width + 0.01
+                        && q.rect.origin.y.get() >= top
+                        && q.rect.origin.y.get() + q.rect.size.height.get()
+                            <= top + bounds.height + 0.01
+                };
+                let painted = scene.commands().iter().any(|cmd| {
+                    let DrawCommand::Quad(q) = cmd else {
+                        return false;
+                    };
+                    let ink = theme_color(ink);
+                    in_plot(q) && (q.color == ink || (q.border_width > 0. && q.border_color == ink))
+                });
+                assert!(painted, "{key} should paint its marks");
+            }
         }
     }
 

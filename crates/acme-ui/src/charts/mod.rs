@@ -2,17 +2,14 @@
 //! non-interactive (v1).
 //!
 //! **Painted** (draw real marks from data through [`WidgetNode::Canvas`]):
-//! `bar_chart`, `gauge`, `line_chart`, `sparkline`.
-//!
-//! **Text-marker** (data-driven, but composed from Row/Column/Label/Card
-//! widgets using text markers and block characters rather than painted
-//! marks): `area_chart`, `donut_chart`, `pie_chart`, `scatter_chart`.
+//! `area_chart`, `bar_chart`, `donut_chart`, `gauge`, `line_chart`, `pie_chart`,
+//! `scatter_chart`, `sparkline`.
 //!
 //! **Placeholder stubs** (take only a title and render a card with that
 //! title; no data, no marks): `box_plot`, `bubble_chart`, `candlestick_chart`,
 //! `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`,
 //! `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`.
-//! Each text-marker and stub module's documentation begins with `Placeholder:`, which is
+//! Each stub module's documentation begins with `Placeholder:`, which is
 //! enforced by `tests/source_guards.rs`.
 //!
 //! [`WidgetNode::Canvas`]: crate::WidgetNode::Canvas
@@ -30,10 +27,11 @@ pub mod histogram;
 pub mod line_chart;
 pub mod parallel_coordinates;
 pub mod pie_chart;
+mod plot;
 pub mod radar_chart;
+mod radial;
 pub mod radial_bar;
 pub mod scatter_chart;
-mod slice_markers;
 pub mod sparkline;
 pub mod timeline_chart;
 pub mod treemap;
@@ -65,3 +63,6 @@ mod contrast_tests;
 
 #[cfg(test)]
 mod fidelity_tests;
+
+#[cfg(test)]
+mod vector_tests;

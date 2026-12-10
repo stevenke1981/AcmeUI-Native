@@ -1,0 +1,15 @@
+$ cargo test --locked -p acme-ui --features charts --lib vector_area
+CWD F:\AcmeUI-Native
+2026-12-10T15:28:39.846713+00:00 | exit 0 | 12.46s
+passed/failed/ignored: 2/0/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.34s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 2 tests
+test charts::vector_tests::vector_area_default_grid_is_optional_and_preserves_zero_axis ... ok
+test charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 718 filtered out; finished in 0.00s
+

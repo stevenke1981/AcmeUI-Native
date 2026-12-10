@@ -1,0 +1,14 @@
+$ cargo test --locked -p acme-ui --features charts --lib radial_fractional_total
+CWD F:\AcmeUI-Native
+2026-12-10T15:38:06.791344+00:00 | exit 0 | 9.15s
+passed/failed/ignored: 1/0/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.06s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 1 test
+test charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 723 filtered out; finished in 0.00s
+

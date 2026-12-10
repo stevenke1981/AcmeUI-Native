@@ -1,0 +1,27 @@
+$ cargo test --locked -p acme-ui --features charts --lib radial_fractional_total
+CWD F:\AcmeUI-Native
+2026-12-10T15:37:15.599374+00:00 | exit 101 | 9.70s
+passed/failed/ignored: 0/1/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 9.56s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 1 test
+test charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled ... FAILED
+
+failures:
+
+---- charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled stdout ----
+
+thread 'charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled' panicked at crates\acme-ui\src\charts\vector_tests.rs:284:5:
+assertion failed: labels.contains(&("0.3".into(), false))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 723 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

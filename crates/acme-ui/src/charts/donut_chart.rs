@@ -1,10 +1,10 @@
-//! Placeholder: a donut chart represented by colored block characters, a center
-//! label, and a legend. The preview does not draw a geometric ring.
+//! Clockwise ring chart with a centered label and a readable slice legend.
 
+use super::radial::{draw_sectors, slices};
 use crate::WidgetNode;
 use acme_core::WidgetKey;
 use acme_theme::ThemeColor;
-use acme_widgets::{column, label_with_size};
+use acme_widgets::{canvas, column, label_with_size, stack, style::Styled};
 
 /// A single donut slice descriptor.
 #[derive(Clone, Debug)]
@@ -71,51 +71,47 @@ impl<M: Clone + 'static> DonutChartBuilder<M> {
         self
     }
 
-    /// Build the widget tree.
+    /// Paint finite positive slices from noon clockwise. Other values remain in
+    /// the legend with zero weight.
     pub fn build(self) -> WidgetNode<M> {
-        let id_prefix = self.id.as_str().to_string();
-        let total: f32 = self.slices.iter().map(|s| s.value).sum();
-        let total = total.max(1.0);
-
-        let mut col = column::<M>()
-            .key(format!("{}_chart", &id_prefix).as_str())
-            .gap(8.0);
-
-        let ring_chars = ((self.size / 10.).round() as usize).clamp(16, 40);
-        let (segments, legend) = super::slice_markers::slice_markers(
-            &id_prefix,
+        let id = self.id.as_str();
+        let data = slices(
+            id,
             self.slices
                 .iter()
                 .map(|s| (s.label.as_str(), s.value, s.color)),
-            total,
-            ring_chars,
-            16.,
-            true,
         );
-        let center_text = self
-            .center_label
-            .clone()
-            .unwrap_or_else(|| format!("{}", total as u32));
-
-        let ring_card = crate::card::<M>()
-            .variant(crate::CardVariant::Muted)
-            .child(
-                crate::column::<M>()
-                    .child(segments)
-                    .child(crate::label_builder(&center_text).font_size(22.0).build())
-                    .child(label_with_size::<M>(
-                        format!("Donut — {} slices", self.slices.len()),
-                        12.0,
-                    ))
-                    .build(),
+        let label = if data.sectors.is_empty() {
+            "Donut — no data".into()
+        } else {
+            format!(
+                "Donut — {} slices, total {}",
+                data.sectors.len(),
+                data.total_text
             )
-            .padding(12.0)
-            .build();
-
-        col = col.child(ring_card);
-
-        col = col.child(legend);
-        col.build()
+        };
+        let center = self.center_label.unwrap_or(data.total_text);
+        let size = self.size;
+        let thickness = self.thickness;
+        let ring = canvas()
+            .key(format!("{id}_plot"))
+            .size(size, size)
+            .accessible_label(label)
+            .paint(move |p, rect, _| draw_sectors(p, rect, &data.sectors, Some(thickness)));
+        column()
+            .key(format!("{id}_chart"))
+            .gap(8.)
+            .child(
+                stack().size(size, size).child(ring).child(
+                    column()
+                        .size(size, size)
+                        .items_center()
+                        .justify_center()
+                        .child(label_with_size(center, 18.)),
+                ),
+            )
+            .child(data.legend)
+            .build()
     }
 }
 
@@ -141,7 +137,7 @@ mod tests {
             .slice(DonutSlice::new("C", 20.0, ThemeColor::rgb(255, 206, 86)))
             .into();
         let layout = node.to_layout(NodeId::new(1));
-        // Column: [ring card, legend] = 2 children
+        // Column: [ring and center label, legend] = 2 children
         assert_eq!(layout.children.len(), 2);
     }
 

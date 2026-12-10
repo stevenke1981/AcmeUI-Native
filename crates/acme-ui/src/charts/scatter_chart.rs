@@ -1,11 +1,9 @@
-//! Placeholder: a scatter chart listing coordinates and sized text markers.
-//!
-//! Width and height size the panel in logical pixels. Optional horizontal
-//! guides separate adjacent point rows.
-//! Each point is represented as a label with a dot character and label.
+//! Scatter plot with numeric axes, optional guides, and scaled circular markers.
 
+use super::plot::{fraction, plot};
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acme_core::{Point, WidgetKey};
+use acme_widgets::{canvas, painter_bridge::theme_color};
 
 /// A single data point in the scatter chart.
 #[derive(Clone, Debug)]
@@ -31,17 +29,6 @@ impl ScatterPoint {
     pub fn size(mut self, value: f32) -> Self {
         self.size = value.max(0.5);
         self
-    }
-
-    /// Return a marker character based on size.
-    fn marker_char(&self) -> &str {
-        if self.size >= 2.0 {
-            "⬤"
-        } else if self.size >= 1.5 {
-            "◉"
-        } else {
-            "●"
-        }
     }
 }
 
@@ -94,44 +81,60 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
 
     /// Build the scatter chart widget.
     pub fn build(self) -> WidgetNode<M> {
-        let id_prefix = self.id.as_str().to_string();
-
-        let mut col = crate::column::<M>()
-            .key(WidgetKey::new(format!("{}_scatter", &id_prefix)))
+        let points: Vec<_> = self
+            .points
+            .into_iter()
+            .filter(|p| p.x.is_finite() && p.y.is_finite())
+            .collect();
+        let label = if points.is_empty() {
+            "Scatter — no data".into()
+        } else {
+            let coordinates = points
+                .iter()
+                .map(|p| format!("{}: ({}, {})", p.label, p.x, p.y))
+                .collect::<Vec<_>>()
+                .join(", ");
+            format!("Scatter — {} points: {coordinates}", points.len())
+        };
+        let mut x_range = (f32::INFINITY, f32::NEG_INFINITY);
+        let mut y_range = x_range;
+        for p in &points {
+            x_range = (x_range.0.min(p.x), x_range.1.max(p.x));
+            y_range = (y_range.0.min(p.y), y_range.1.max(p.y));
+        }
+        canvas()
+            .key(format!("{}_scatter", self.id.as_str()))
             .size(self.width, self.height)
-            .gap(4.0);
-
-        // Header summary
-        let summary = format!("Scatter — {} points", self.points.len());
-        col = col.child(crate::label_with_size::<M>(summary, 14.0));
-
-        if self.points.is_empty() {
-            col = col.child(crate::label_with_size::<M>("(no data)", 13.0));
-            return col.build();
-        }
-
-        // Build point rows
-        let mut point_rows = crate::column::<M>().gap(2.0);
-
-        for (i, p) in self.points.iter().enumerate() {
-            if self.show_grid && i > 0 {
-                point_rows = point_rows.child(crate::separator());
-            }
-            let marker = format!("{} ({:.1}, {:.1})", p.marker_char(), p.x, p.y,);
-
-            let row = crate::row::<M>()
-                .key(format!("{id_prefix}_point_{i}").as_str())
-                .gap(6.0)
-                .child(crate::label_with_size::<M>(format!("{}:", p.label), 12.0))
-                .child(crate::label_with_size::<M>(marker, 12.0))
-                .build();
-
-            point_rows = point_rows.child(row);
-        }
-
-        col = col.child(point_rows.build());
-
-        col.build()
+            .accessible_label(label)
+            .paint(move |p, rect, theme| {
+                if !p.is_visible(rect) {
+                    return;
+                }
+                let plot = plot(p, rect, theme, self.show_grid);
+                let max_radius = (plot.origin.x.get() - rect.origin.x.get())
+                    .min(plot.origin.y.get() - rect.origin.y.get());
+                let ink = theme_color(theme.colors.primary);
+                for point in &points {
+                    let x = plot.origin.x.get()
+                        + plot.size.width.get() * fraction(point.x, x_range.0, x_range.1);
+                    let y = plot.origin.y.get()
+                        + plot.size.height.get() * (1. - fraction(point.y, y_range.0, y_range.1));
+                    let radius = (3. * point.size.max(0.5)).min(max_radius);
+                    let center = Point::new(x, y);
+                    if (1.5..2.).contains(&point.size) {
+                        p.circle_outline(
+                            center,
+                            radius,
+                            1.5,
+                            theme_color(theme.colors.surface),
+                            ink,
+                        );
+                    } else {
+                        p.circle(center, radius, ink);
+                    }
+                }
+            })
+            .build()
     }
 }
 
@@ -172,21 +175,19 @@ mod tests {
             .point(ScatterPoint::new("A", 10.0, 20.0))
             .point(ScatterPoint::new("B", 30.0, 15.0).size(2.0))
             .build();
-        let WidgetNode::Column(col) = &node else {
-            panic!("expected Column")
+        let WidgetNode::Canvas(c) = node else {
+            panic!("expected Canvas")
         };
-        // header + point_rows = 2
-        assert_eq!(col.children.len(), 2);
+        assert!(c.accessible_label.unwrap().contains("2 points"));
     }
 
     #[test]
-    fn scatter_empty_shows_placeholder() {
+    fn scatter_empty_exposes_no_data() {
         let node: WidgetNode<TestMsg> = scatter_chart("sc").build();
-        let WidgetNode::Column(col) = &node else {
-            panic!("expected Column")
+        let WidgetNode::Canvas(c) = node else {
+            panic!("expected Canvas")
         };
-        // header + placeholder = 2
-        assert_eq!(col.children.len(), 2);
+        assert_eq!(c.accessible_label.as_deref(), Some("Scatter — no data"));
     }
 
     #[test]

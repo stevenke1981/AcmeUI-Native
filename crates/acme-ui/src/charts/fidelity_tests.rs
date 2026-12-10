@@ -16,7 +16,7 @@ fn colored_labels(node: &WidgetNode<()>, ink: &mut Vec<(String, ThemeColor)>) {
 }
 
 #[test]
-fn fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers() {
+fn fidelity_pie_and_donut_use_each_slice_color_for_legend_markers() {
     let colors = Theme::dark().colors;
     let (a, b) = (colors.info, colors.warning);
     for node in [
@@ -32,14 +32,13 @@ fn fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers()
         let mut ink = Vec::new();
         colored_labels(&node, &mut ink);
         for color in [a, b] {
-            assert!(ink.iter().any(|(s, c)| *c == color && s.starts_with('█')));
             assert!(ink.contains(&("■".to_owned(), color)));
         }
     }
 }
 
 #[test]
-fn fidelity_scatter_sizes_the_panel_and_toggles_row_guides() {
+fn fidelity_scatter_sizes_the_canvas_and_toggles_grid_lines() {
     for grid in [true, false] {
         let chart = scatter_chart::<()>("sc")
             .point(ScatterPoint::new("A", 1., 2.))
@@ -52,11 +51,21 @@ fn fidelity_scatter_sizes_the_panel_and_toggles_row_guides() {
         let snap = LayoutEngine::new().compute(&layout, (600., 400.)).unwrap();
         let r = snap.get(layout.id).unwrap();
         assert_eq!((r.width, r.height), (231., 147.));
-        let guides = chart.children()[1]
-            .children()
-            .iter()
-            .filter(|c| matches!(c, WidgetNode::Separator(_)))
-            .count();
-        assert_eq!(guides, usize::from(grid));
+        let WidgetNode::Canvas(canvas) = chart else {
+            panic!("expected Canvas")
+        };
+        let theme = Theme::light();
+        let mut painter = acme_core::Painter::new();
+        canvas.paint_into(
+            &mut painter,
+            acme_core::Rect::new(0., 0., r.width, r.height),
+            &theme,
+        );
+        let border = acme_widgets::theme_color(theme.colors.border);
+        let scene = painter.finish();
+        let guides = scene.commands().iter().filter(|cmd| {
+            matches!(cmd, acme_core::DrawCommand::Quad(q) if q.color == border && q.rect.size.height.get() == 1.)
+        }).count();
+        assert_eq!(guides, if grid { 3 } else { 0 });
     }
 }
