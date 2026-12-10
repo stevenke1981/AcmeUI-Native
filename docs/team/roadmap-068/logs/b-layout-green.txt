@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui --lib overlay::modal
+2026-12-10T12:32:30.402308+00:00
+exit=101 elapsed=14.0s suites=1 passed=17 failed=1 ignored=0
+
+test overlay::modal::conversion_tests::modal_retains_title_identity ... ok
+test overlay::modal::conversion_tests::modal_body_focus_stable_across_footer_changes ... ok
+test overlay::modal::conversion_tests::modal_body_focus_survives_optional_close_header_and_current_close_updates ... ok
+test overlay::modal::tests::modal_has_non_zero_layout_rect ... FAILED
+test overlay::modal::conversion_tests::closed_modal_consumes_no_space_or_flex_gap_in_each_layout_path ... ok
+test overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message ... ok
+test overlay::modal::conversion_tests::modal_closed_registers_nothing ... ok
+test overlay::modal::conversion_tests::modal_gallery_layout_close_has_finite_positive_non_overlapping_rect ... ok
+test overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal ... ok
+test overlay::modal::conversion_tests::modal_backdrop_click_is_opt_in_and_excludes_dialog_interior ... ok
+
+failures:
+
+---- overlay::modal::tests::modal_has_non_zero_layout_rect stdout ----
+
+thread 'overlay::modal::tests::modal_has_non_zero_layout_rect' panicked at crates\acme-ui\src\overlay\modal.rs:212:9:
+modal width should be > 0 (dialog default 480px)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    overlay::modal::tests::modal_has_non_zero_layout_rect
+
+test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 669 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

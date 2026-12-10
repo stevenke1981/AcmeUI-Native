@@ -1,0 +1,12 @@
+python target/roadmap-068/preview.py
+2026-12-10T12:38:57.586917+00:00
+exit=0 elapsed=45.4s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized] target(s) in 33.02s
+submenu-light: 100 frames after 5 warmup, Gallery::frame p50=28456 us p95=29252 us
+submenu-dark: 100 frames after 5 warmup, Gallery::frame p50=28418 us p95=29520 us
+chart-pie: 100 frames after 5 warmup, Gallery::frame p50=16055 us p95=16573 us
+chart-pie 960 660 31342
+submenu-dark 960 660 41390
+submenu-light 960 660 41894

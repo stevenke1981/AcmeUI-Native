@@ -1,0 +1,22 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml --target-dir target --test submenu_accessibility
+2026-12-10T12:54:30.801091+00:00
+exit=0 elapsed=25.8s suites=1 passed=3 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-sdk-consumer v0.1.0 (F:\AcmeUI-Native\examples\sdk-consumer)
+    Finished `test` profile [unoptimized] target(s) in 25.56s
+     Running tests\submenu_accessibility.rs (target\debug\deps\submenu_accessibility-101fe6fa8aa3c359.exe)
+
+running 3 tests
+test literal_arrow_in_an_item_name_belongs_to_the_author ... ok
+test nested_items_export_the_same_names_and_roles_as_top_level_items ... ok
+test submenu_parent_names_and_popup_state_follow_the_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,30 @@
+python target/roadmap-068/preview.py
+2026-12-10T12:37:41.340896+00:00
+exit=1 elapsed=34.9s suites=0 passed=0 failed=0 ignored=0
+
+    Finished `dev` profile [unoptimized] target(s) in 33.25s
+error[E0609]: no field `last_frame_layout` on type `Gallery`
+    --> F:\AcmeUI-Native\target\roadmap-068\preview\tmp84yo9r0b\src\main.rs:4959:25
+     |
+4959 |             let (l,s)=g.last_frame_layout.as_ref().unwrap();
+     |                         ^^^^^^^^^^^^^^^^^ unknown field
+     |
+     = note: available fields are: `selected_category`, `dark`, `theme_pack`, `cursor`, `hovered` ... and 82 others
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0609`.
+Traceback (most recent call last):
+  File "F:\AcmeUI-Native\target\roadmap-068\preview.py", line 85, in <module>
+    main()
+    ~~~~^^
+  File "F:\AcmeUI-Native\target\roadmap-068\preview.py", line 67, in main
+    run(*common, entry, *extern(names), "-o", exe)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "F:\AcmeUI-Native\target\roadmap-068\preview.py", line 16, in run
+    return subprocess.run(args, cwd=kwargs.pop("cwd", ROOT), check=True, **kwargs)
+           ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ('rustc', '--edition=2024', '-L', 'dependency=F:\\AcmeUI-Native\\target\\debug\\deps', '-L', 'native=C:\\Users\\steven\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\windows_x86_64_gnu-0.52.6\\lib', WindowsPath('F:/AcmeUI-Native/target/roadmap-068/preview/tmp84yo9r0b/src/main.rs'), '--extern', 'acme_core=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_core-2f8646905870692b.rlib', '--extern', 'acme_layout=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_layout-c9cc984adae969db.rlib', '--extern', 'acme_platform=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_platform-275b7d8ab7273848.rlib', '--extern', 'acme_render_cpu=F:\\AcmeUI-Native\\target\\debug\\libacme_render_cpu.rlib', '--extern', 'acme_render_wgpu=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_render_wgpu-c5d59281dd657eb9.rlib', '--extern', 'acme_text=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_text-8506a3c968fe45eb.rlib', '--extern', 'acme_textinput=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_textinput-857ee7679fbe7b0c.rlib', '--extern', 'acme_theme=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_theme-9c4b76d399e08124.rlib', '--extern', 'acme_ui=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_ui-b78e6d94ca230f29.rlib', '--extern', 'acme_widgets=F:\\AcmeUI-Native\\target\\debug\\deps\\libacme_widgets-6fd7c7ee0bdb66b6.rlib', '-o', WindowsPath('F:/AcmeUI-Native/target/roadmap-068/preview/tmp84yo9r0b/check.exe')) returned non-zero exit status 1.

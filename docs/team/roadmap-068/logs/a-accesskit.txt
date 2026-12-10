@@ -1,0 +1,30 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml --target-dir target --test submenu_accessibility
+2026-12-10T12:29:41.439478+00:00
+exit=0 elapsed=55.2s suites=1 passed=1 failed=0 ignored=0
+
+   Compiling skrifa v0.44.0
+   Compiling swash v0.2.10
+   Compiling accesskit_windows v0.29.2
+   Compiling accesskit_winit v0.29.2
+   Compiling cosmic-text v0.14.2
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling wgpu-naga-bridge v29.0.4
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling gpu-allocator v0.28.0
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling wgpu-core-deps-windows-linux-android v29.0.4
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-sdk-consumer v0.1.0 (F:\AcmeUI-Native\examples\sdk-consumer)
+    Finished `test` profile [unoptimized] target(s) in 54.99s
+     Running tests\submenu_accessibility.rs (target\debug\deps\submenu_accessibility-101fe6fa8aa3c359.exe)
+
+running 1 test
+test nested_items_export_the_same_names_and_roles_as_top_level_items ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

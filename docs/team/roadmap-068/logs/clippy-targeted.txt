@@ -1,0 +1,30 @@
+cargo clippy --locked -p acme-ui -p acme-widgets -p acme-accessibility -p acme-layout -p acme-ui-gallery --all-targets --all-features -- -D warnings
+2026-12-10T12:37:41.445613+00:00
+exit=0 elapsed=107.1s suites=0 passed=0 failed=0 ignored=0
+
+    Checking naga v29.0.4
+    Checking skrifa v0.44.0
+    Checking winit v0.30.13
+    Checking image v0.25.10
+    Checking swash v0.2.10
+    Checking arboard v3.6.1
+    Checking cosmic-text v0.14.2
+    Checking wgpu-naga-bridge v29.0.4
+    Checking acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+    Checking acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+    Checking acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+    Checking acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Checking accesskit_windows v0.29.2
+    Checking accesskit_winit v0.29.2
+    Checking acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Checking gpu-allocator v0.28.0
+    Checking wgpu-hal v29.0.4
+    Checking wgpu-core-deps-windows-linux-android v29.0.4
+    Checking wgpu-core v29.0.4
+    Checking wgpu v29.0.4
+    Checking acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+    Checking acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+    Checking acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+    Checking acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+    Checking acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 1m 46s

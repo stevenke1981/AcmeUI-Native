@@ -1,0 +1,30 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml --target-dir target
+2026-12-10T12:56:17.276226+00:00
+exit=101 elapsed=49.5s suites=2 passed=14 failed=1 ignored=0
+
+test m13_route_action_returns_a_vec_of_events ... ok
+test m11_render_batch_clip_is_an_f32_rect ... ok
+test m07_clear_widget_focus_signature_and_idempotence ... ok
+test m06_clear_widget_focus_snippet_moves_focus_to_the_root ... FAILED
+test m05_retained_binding_snippet_uses_the_retained_root_id ... ok
+test m08_scroll_caret_into_view_snippet_and_readonly_undo ... ok
+test m03_glyph_atlas_begin_frame_snippet_drops_nothing_in_a_roomy_atlas ... ok
+test m03_with_config_snippet_opts_into_multiple_pages ... ok
+
+failures:
+
+---- m06_clear_widget_focus_snippet_moves_focus_to_the_root stdout ----
+
+thread 'm06_clear_widget_focus_snippet_moves_focus_to_the_root' panicked at tests\migration_snippets.rs:249:5:
+assertion `left != right` failed
+  left: #1
+ right: #1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    m06_clear_widget_focus_snippet_moves_focus_to_the_root
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+error: test failed, to rerun pass `--test migration_snippets`

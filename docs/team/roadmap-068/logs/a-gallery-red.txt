@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui-gallery cascade_gallery
+2026-12-10T12:22:47.439189+00:00
+exit=101 elapsed=62.0s suites=0 passed=0 failed=0 ignored=0
+
+    |
+help: there is a variant with a similar name
+    |
+229 -     click(&mut g, GalleryMessage::ContextMenuCopyPath);
+229 +     click(&mut g, GalleryMessage::ContextMenuCopy;
+    |
+
+error[E0599]: no variant or associated item named `ContextMenuCopyPath` found for enum `GalleryMessage` in the current scope
+   --> apps\acme-gallery\src\context_menu_tests.rs:233:72
+    |
+233 |     assert!(!g.button_info.iter().any(|r| r.message == GalleryMessage::ContextMenuCopyPath));
+    |                                                                        ^^^^^^^^^^^^^^^^^^^ variant or associated item not found in `GalleryMessage`
+    |
+   ::: apps\acme-gallery\src\main.rs:163:1
+    |
+163 | enum GalleryMessage {
+    | ------------------- variant or associated item `ContextMenuCopyPath` not found for this enum
+    |
+help: there is a variant with a similar name
+    |
+233 -     assert!(!g.button_info.iter().any(|r| r.message == GalleryMessage::ContextMenuCopyPath));
+233 +     assert!(!g.button_info.iter().any(|r| r.message == GalleryMessage::ContextMenuCopy));
+    |
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `acme-ui-gallery` (bin "acme-ui-gallery" test) due to 3 previous errors

@@ -798,6 +798,21 @@ fn paint_tree_inner<M>(
                                 item_layout.rect,
                                 RectStyle::solid(theme_color(fill)).radius(theme.radii.sm),
                             );
+                            if !m.items[item_layout.index].children.is_empty()
+                                && item_layout.rect.size.width.get() >= 14.
+                            {
+                                let r = item_layout.rect;
+                                let x = r.origin.x.get() + r.size.width.get() - 8.;
+                                let y = r.origin.y.get() + r.size.height.get() / 2.;
+                                let ink = theme_color(if item_layout.disabled {
+                                    theme.colors.disabled_foreground
+                                } else {
+                                    theme.colors.foreground
+                                });
+                                let tip = acme_core::Point::new(x + 3., y);
+                                painter.line(acme_core::Point::new(x, y - 3.), tip, 1.5, ink);
+                                painter.line(tip, acme_core::Point::new(x, y + 3.), 1.5, ink);
+                            }
                         }
                     }
                 }
@@ -1467,6 +1482,25 @@ mod tests {
         // Closed + modal: paints nothing.
         let closed_quads = render_quads(&make_tree(false, true));
         assert!(closed_quads.is_empty(), "closed dialog must paint nothing");
+    }
+
+    #[test]
+    fn menu_parent_indicator_uses_the_theme_ink() {
+        let theme = Theme::dark();
+        for parent in [false, true] {
+            let mut item = crate::menu_item::<()>("parent", "More");
+            if parent {
+                item = item.submenu(crate::menu_item("child", "Child"));
+            }
+            let menu = crate::menu("file").open(true).item(item).build();
+            let layout = menu.to_layout(NodeId::new(1));
+            let snap = LayoutEngine::new().compute(&layout, (240., 200.)).unwrap();
+            let mut painter = Painter::new();
+            paint_widget_tree_overlays_or_primitives(&menu, &layout, &snap, &theme, &mut painter);
+            let scene = painter.finish_checked().unwrap();
+            assert_eq!(scene.commands().iter().any(|cmd| matches!(cmd, DrawCommand::Quad(q)
+                if q.color == theme_color(theme.colors.foreground) && q.rect.origin.x.get() > 170.)), parent);
+        }
     }
 
     #[test]

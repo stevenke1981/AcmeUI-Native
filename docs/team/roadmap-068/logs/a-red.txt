@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui --all-features cascade_
+2026-12-10T12:22:05.372613+00:00
+exit=101 elapsed=31.0s suites=0 passed=0 failed=0 ignored=0
+
+    | --------------------------------------- method `open_submenu` not found for this struct
+
+error[E0599]: no method named `open_submenu` found for struct `DropdownMenuBuilder` in the current scope
+   --> crates\acme-ui\src\overlay\context_menu_tests.rs:449:40
+    |
+449 |     assert_eq!(plain().build(),plain().open_submenu("absent").build());
+    |                                        ^^^^^^^^^^^^ method not found in `DropdownMenuBuilder<u8>`
+    |
+   ::: crates\acme-ui\src\overlay\dropdown_menu.rs:9:1
+    |
+9   | pub struct DropdownMenuBuilder<M> {
+    | --------------------------------- method `open_submenu` not found for this struct
+
+error[E0599]: no method named `open_submenu` found for struct `DropdownMenuBuilder` in the current scope
+   --> crates\acme-ui\src\overlay\context_menu_tests.rs:450:37
+    |
+450 |     let n: WidgetNode<u8> = plain().open_submenu("more").into();
+    |                                     ^^^^^^^^^^^^ method not found in `DropdownMenuBuilder<u8>`
+    |
+   ::: crates\acme-ui\src\overlay\dropdown_menu.rs:9:1
+    |
+9   | pub struct DropdownMenuBuilder<M> {
+    | --------------------------------- method `open_submenu` not found for this struct
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `acme-ui` (lib test) due to 5 previous errors

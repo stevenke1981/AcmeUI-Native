@@ -108,7 +108,7 @@ impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
     fn from(b: QRCodeBuilder<M>) -> Self {
         let size = b.size.max(21.0);
         let grid = qr_matrix(&b.value);
-        let accessible = format!("QR code: {}", b.value);
+        let accessible = format!("Decorative pattern (unscannable): {}", b.value);
         let canvas_node = canvas::<M>()
             .key(format!("{}_canvas", b.id.as_str()).as_str())
             .size(size, size)
@@ -162,6 +162,18 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
+
+    #[test]
+    fn fidelity_pattern_label_describes_the_decorative_output() {
+        let n: WidgetNode<()> = qr_code("example").into();
+        let WidgetNode::Canvas(c) = &n.children()[0] else {
+            panic!("expected Canvas")
+        };
+        assert_eq!(
+            c.accessible_label.as_deref(),
+            Some("Decorative pattern (unscannable): example")
+        );
+    }
 
     #[test]
     fn qr_code_produces_stack() {

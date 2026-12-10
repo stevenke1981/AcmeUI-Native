@@ -1,0 +1,28 @@
+cargo test --locked -p acme-widgets menu_parent_indicator
+2026-12-10T12:24:43.203183+00:00
+exit=101 elapsed=4.1s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Finished `test` profile [unoptimized] target(s) in 3.42s
+     Running unittests src\lib.rs (target\debug\deps\acme_widgets-c1d4d860e3ab5b1d.exe)
+
+running 1 test
+test painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink ... FAILED
+
+failures:
+
+---- painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink stdout ----
+
+thread 'painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink' panicked at crates\acme-widgets\src\painter_bridge.rs:1484:13:
+assertion `left == right` failed
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 205 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-widgets --lib`

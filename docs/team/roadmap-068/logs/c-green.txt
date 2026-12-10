@@ -1,0 +1,19 @@
+cargo test --locked -p acme-ui --all-features --lib fidelity_
+2026-12-10T12:35:53.925273+00:00
+exit=0 elapsed=16.2s suites=1 passed=3 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 16.10s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 3 tests
+test foundations::qr_code::tests::fidelity_pattern_label_describes_the_decorative_output ... ok
+test charts::fidelity_tests::fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers ... ok
+test charts::fidelity_tests::fidelity_scatter_sizes_the_panel_and_toggles_row_guides ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 951 filtered out; finished in 0.00s
+

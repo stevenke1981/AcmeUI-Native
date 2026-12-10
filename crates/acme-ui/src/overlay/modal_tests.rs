@@ -434,6 +434,7 @@ fn assert_alignment(widget: &WidgetNode<u8>, layout: &LayoutNode) {
 fn modal_plain_layout_includes_content() {
     // Verify Dialog content participates in layout
     let node: WidgetNode<u8> = modal("m", "Title")
+        .open(true)
         .closable(true)
         .on_close(1)
         .child(crate::button("body", "Body").on_click(2))
@@ -454,6 +455,7 @@ fn modal_gallery_layout_close_has_finite_positive_non_overlapping_rect() {
     };
 
     let roots = [modal("preview", "Preview")
+        .open(true)
         .closable(true)
         .on_close(1_u8)
         .child(crate::button("body_action", "Body action").on_click(42_u8))
@@ -608,5 +610,55 @@ fn modal_retains_title_identity() {
             );
         }
         title_id = Some(id);
+    }
+}
+
+#[test]
+fn closed_modal_consumes_no_space_or_flex_gap_in_each_layout_path() {
+    let context = bridge_context();
+    for horizontal in [false, true] {
+        let make = |include_modal| {
+            let c = if horizontal {
+                crate::row()
+            } else {
+                crate::column()
+            };
+            let mut c = c
+                .size(640., 320.)
+                .gap(19.)
+                .child(crate::button("before", "Before").on_click(1u8));
+            if include_modal {
+                c = c.child(
+                    modal("preview", "Hidden")
+                        .width(400.)
+                        .on_backdrop_click(7)
+                        .child(crate::button("inner", "Inner").on_click(2)),
+                );
+            }
+            c.child(crate::button("after", "After").on_click(3)).build()
+        };
+        for path in 0..3 {
+            let lower = |n: &WidgetNode<u8>| {
+                let roots = std::slice::from_ref(n);
+                let mut tree = RetainedTree::new();
+                tree.reconcile_roots(&widget_to_views(roots)).unwrap();
+                let binding = bind_retained(roots, &tree);
+                let layout = match path {
+                    0 => n.to_layout(NodeId::new(1)),
+                    1 => n.to_layout_with_context(NodeId::new(1), &context),
+                    _ => n.to_layout_with_binding(&binding, &context),
+                };
+                let snap = LayoutEngine::new().compute(&layout, (640., 320.)).unwrap();
+                (layout, snap)
+            };
+            let (base, b) = lower(&make(false));
+            let (actual, a) = lower(&make(true));
+            let hidden = a.get(actual.children[1].id).unwrap();
+            assert_eq!((hidden.width, hidden.height), (0., 0.));
+            assert!(actual.children[1].children.is_empty());
+            for (i, j) in [(0, 0), (2, 1)] {
+                assert_eq!(a.get(actual.children[i].id), b.get(base.children[j].id));
+            }
+        }
     }
 }

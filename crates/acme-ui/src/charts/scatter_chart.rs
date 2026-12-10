@@ -1,6 +1,7 @@
-//! ScatterChart — a static scatter/bubble chart using existing primitives.
+//! Placeholder: a scatter chart listing coordinates and sized text markers.
 //!
-//! Renders as a Column with a header and a grid of data point markers.
+//! Width and height size the panel in logical pixels. Optional horizontal
+//! guides separate adjacent point rows.
 //! Each point is represented as a label with a dot character and label.
 
 use crate::WidgetNode;
@@ -97,6 +98,7 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
 
         let mut col = crate::column::<M>()
             .key(WidgetKey::new(format!("{}_scatter", &id_prefix)))
+            .size(self.width, self.height)
             .gap(4.0);
 
         // Header summary
@@ -112,6 +114,9 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
         let mut point_rows = crate::column::<M>().gap(2.0);
 
         for (i, p) in self.points.iter().enumerate() {
+            if self.show_grid && i > 0 {
+                point_rows = point_rows.child(crate::separator());
+            }
             let marker = format!("{} ({:.1}, {:.1})", p.marker_char(), p.x, p.y,);
 
             let row = crate::row::<M>()

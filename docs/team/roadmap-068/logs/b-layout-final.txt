@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui --lib overlay::modal
+2026-12-10T12:33:33.188616+00:00
+exit=0 elapsed=12.4s suites=1 passed=18 failed=0 ignored=0
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 12.17s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-81bbee08640f48d2.exe)
+
+running 18 tests
+test overlay::modal::tests::modal_on_close_default_none ... ok
+test overlay::modal::tests::modal_builder_defaults ... ok
+test overlay::modal::conversion_tests::converted_modal_close_respects_current_message_and_optional_control ... ok
+test overlay::modal::conversion_tests::modal_close_updates_when_on_close_changes ... ok
+test overlay::modal::conversion_tests::backdrop_handler_preserves_the_entire_dialog_subtree ... ok
+test overlay::modal::tests::modal_width_configurable ... ok
+test overlay::modal::conversion_tests::modal_plain_layout_includes_content ... ok
+test overlay::modal::tests::modal_with_content_and_actions ... ok
+test overlay::modal::conversion_tests::modal_retains_title_identity ... ok
+test overlay::modal::conversion_tests::modal_body_focus_survives_optional_close_header_and_current_close_updates ... ok
+test overlay::modal::conversion_tests::modal_body_focus_stable_across_footer_changes ... ok
+test overlay::modal::tests::open_modal_has_non_zero_layout_rect ... ok
+test overlay::modal::conversion_tests::closed_modal_consumes_no_space_or_flex_gap_in_each_layout_path ... ok
+test overlay::modal::conversion_tests::modal_open_registers_close_region_and_emits_message ... ok
+test overlay::modal::conversion_tests::modal_closed_registers_nothing ... ok
+test overlay::modal::conversion_tests::modal_backdrop_false_is_not_modal ... ok
+test overlay::modal::conversion_tests::modal_gallery_layout_close_has_finite_positive_non_overlapping_rect ... ok
+test overlay::modal::conversion_tests::modal_backdrop_click_is_opt_in_and_excludes_dialog_interior ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 669 filtered out; finished in 0.10s
+

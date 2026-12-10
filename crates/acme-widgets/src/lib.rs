@@ -254,6 +254,7 @@ impl<M> WidgetNode<M> {
                     ..Default::default()
                 },
             ),
+            Self::Dialog(v) if !v.open => LayoutNode::hidden(id),
             Self::Dialog(v) => LayoutNode::container(
                 id,
                 LayoutStyle {
@@ -614,6 +615,7 @@ impl<M> WidgetNode<M> {
                     ..Default::default()
                 },
             ),
+            Self::Dialog(v) if !v.open => LayoutNode::hidden(id),
             Self::Dialog(v) => LayoutNode::container(
                 id,
                 LayoutStyle {
@@ -1452,6 +1454,7 @@ mod tests {
     #[test]
     fn dialog_to_layout_uses_width_and_height() {
         let d: WidgetNode<Msg> = dialog::<Msg>("d", label("body"))
+            .open(true)
             .width(400.0)
             .height(300.0)
             .build();
@@ -1463,7 +1466,7 @@ mod tests {
 
     #[test]
     fn dialog_to_layout_defaults() {
-        let d: WidgetNode<Msg> = dialog::<Msg>("d", label("x")).build();
+        let d: WidgetNode<Msg> = dialog::<Msg>("d", label("x")).open(true).build();
         let layout = d.to_layout(NodeId::new(1));
         assert_eq!(layout.style.width, Length::px(480.0));
         assert_eq!(layout.style.height, Length::Auto);

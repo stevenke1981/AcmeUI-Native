@@ -404,10 +404,7 @@ impl AccessibilityAdapter {
     /// the tracked focus applied.
     pub fn build_tree_update(&self) -> Option<TreeUpdate> {
         let tree = self.tree.as_ref()?;
-        let focus = self
-            .focused_node
-            .map(|id| AccessNodeId::from(id.get()))
-            .unwrap_or(tree.root);
+        let focus = exported_focus(self.focused_node, tree.root, &tree.nodes);
         Some(TreeUpdate {
             nodes: tree.nodes.clone(),
             tree: Some(Tree::new(tree.root)),
@@ -526,16 +523,29 @@ fn build_with_ids<M: Clone + 'static>(
     };
     let root_id = walk(root, ctx, ids, &mut nodes, Slot::Plain, Lowering::Lowered).id;
 
-    let focus = match focus_id {
-        Some(id) => AccessNodeId::from(id.get()),
-        None => root_id,
-    };
+    let focus = exported_focus(focus_id, root_id, &nodes);
 
     TreeUpdate {
         nodes,
         tree: Some(Tree::new(root_id)),
         focus,
     }
+}
+
+// Closing a dialog can remove its focused control between two full updates.
+fn exported_focus(
+    requested: Option<NodeId>,
+    root: AccessNodeId,
+    nodes: &[(AccessNodeId, AccessNode)],
+) -> AccessNodeId {
+    requested
+        .map(to_access_id)
+        .filter(|target| {
+            nodes
+                .iter()
+                .any(|(id, node)| id == target && !node.is_hidden())
+        })
+        .unwrap_or(root)
 }
 
 /// Where the IDs of one walk come from.
@@ -667,6 +677,8 @@ struct Ctx<'a> {
 enum Slot<'a> {
     /// No parent-specific meaning: role and state come from the widget alone.
     Plain,
+    /// The Button or Label anchoring a host-controlled submenu.
+    SubmenuParent { label: &'a str, expanded: bool },
     /// A tab of a TabBar: `Role::Tab`, named by the tab's own label.
     Tab { label: &'a str, selected: bool },
     /// An item of a NavRail: named by the item's own label.
@@ -688,6 +700,13 @@ enum Slot<'a> {
 /// same order, so the index maps onto the parent's `tabs` or `items`.
 fn child_slot<M>(parent: &WidgetNode<M>, index: usize) -> Slot<'_> {
     match parent {
+        WidgetNode::Popover(p) if index == 0 => {
+            p.submenu_label()
+                .map_or(Slot::Plain, |label| Slot::SubmenuParent {
+                    label,
+                    expanded: p.open,
+                })
+        }
         // Tabs and items map to children by index; if a caller mutated one list
         // after `build()`, the mapping is unreliable, so expose plain children.
         WidgetNode::TabBar(bar) if bar.tabs.len() != bar.children.len() => Slot::Plain,
@@ -796,6 +815,17 @@ fn walk<M: Clone + 'static>(
     lowering: Lowering,
 ) -> Walked {
     let (id, own_layout) = own_identity(node, lowering, ids);
+    // AccessKit requires a root, and grid cells and transparent wrappers
+    // preserve structural slots. Keep one hidden identity with no descendants.
+    if matches!(node, WidgetNode::Dialog(d) if !d.open) {
+        let mut hidden = AccessNode::new(Role::GenericContainer);
+        hidden.set_hidden();
+        nodes.push((id, hidden));
+        return Walked {
+            id,
+            layout: own_layout,
+        };
+    }
     let is_lowered = lowering == Lowering::Lowered;
     let plan = take_plan(node, is_lowered, ids);
     let children = walk_children(node, ctx, ids, nodes, lowering, &plan);
@@ -895,16 +925,22 @@ fn walk_children<M: Clone + 'static>(
             .children()
             .iter()
             .enumerate()
-            .map(|(index, child)| {
+            .filter_map(|(index, child)| {
                 let child_lowering = child_lowering(node, index, lowering);
-                walk(
+                if matches!(child, WidgetNode::Dialog(d) if !d.open) && !is_transparent(node) {
+                    // Consume the zero-size layout slot so subsequent sequential
+                    // IDs still match. There is no accessible child at this index.
+                    own_identity(child, child_lowering, ids);
+                    return None;
+                }
+                Some(walk(
                     child,
                     ctx,
                     ids,
                     nodes,
                     child_slot(node, index),
                     child_lowering,
-                )
+                ))
             })
             .collect(),
     }
@@ -962,6 +998,7 @@ fn node_label<M>(node: &WidgetNode<M>, slot: Slot<'_>, label_override: Option<&s
             label_override.unwrap_or_default().to_string()
         }
         (Slot::Tab { label, .. } | Slot::NavItem { label, .. }, _) => label.to_string(),
+        (Slot::SubmenuParent { label, .. }, _) => label.to_owned(),
         (_, WidgetNode::Label(l)) => l.text.clone(),
         (_, WidgetNode::Button(b)) => b.navigation_label().unwrap_or(&b.label).to_owned(),
         (_, WidgetNode::Canvas(c)) => c.accessible_label.clone().unwrap_or_default(),
@@ -1048,6 +1085,10 @@ fn apply_widget_state<M>(access_node: &mut AccessNode, node: &WidgetNode<M>, slo
         _ => {}
     }
     match slot {
+        Slot::SubmenuParent { expanded, .. } => {
+            access_node.set_has_popup(accesskit::HasPopup::Menu);
+            access_node.set_expanded(expanded);
+        }
         // A tab is selectable, so an unselected tab states `false` explicitly.
         Slot::Tab { selected, .. } => access_node.set_selected(selected),
         // A nav item is button-like: omit the flag rather than announce "not selected".
@@ -1159,6 +1200,73 @@ mod tests {
     // ------------------------------------------------------------------
     // Role mapping tests — no layout needed.
     // ------------------------------------------------------------------
+
+    #[test]
+    fn closing_focused_dialog_keeps_exported_focus_in_the_tree() {
+        use acme_widgets::{button, column, dialog};
+        let description = |open| {
+            column::<()>()
+                .child(dialog("dialog", button("ok", "OK").on_click(())).open(open))
+                .build()
+        };
+        let snapshot = LayoutSnapshot::default();
+        let open = description(true);
+        let mut adapter = AccessibilityAdapter::new(1);
+        adapter.update(&open, &snapshot);
+        let (button_id, _) = adapter
+            .tree_ref()
+            .unwrap()
+            .nodes
+            .iter()
+            .find(|(_, n)| n.label() == Some("OK"))
+            .unwrap();
+        let focus = from_access_id(*button_id);
+        adapter.focus_widget(focus);
+        let closed = description(false);
+        adapter.update(&closed, &snapshot);
+        for update in [
+            adapter.build_tree_update().unwrap(),
+            build_tree_update(&closed, &snapshot, Some(focus), None),
+        ] {
+            assert_eq!(update.focus, update.tree.unwrap().root);
+        }
+    }
+
+    #[test]
+    fn closed_dialog_export_hides_its_content_and_preserves_the_tail_id() {
+        use acme_widgets::{button, column, dialog};
+        let d = || {
+            dialog::<()>("d", button("secret", "Secret").on_click(()))
+                .title("Hidden")
+                .build()
+        };
+        for root in [true, false] {
+            let tree = if root {
+                d()
+            } else {
+                column().child(d()).child(button("tail", "Tail")).build()
+            };
+            let update = build_tree_update(&tree, &Default::default(), None, None);
+            assert!(update.nodes.iter().all(|(_, n)| !n.is_modal()
+                && n.role() != Role::Dialog
+                && n.label() != Some("Secret")
+                && n.label() != Some("Hidden")));
+            if root {
+                assert_eq!(update.nodes.len(), 1);
+                assert!(update.nodes[0].1.is_hidden());
+            } else {
+                assert_eq!(update.nodes.len(), 2);
+                let layout = tree.to_layout(NodeId::new(1));
+                assert!(
+                    update
+                        .nodes
+                        .iter()
+                        .any(|(id, n)| *id == to_access_id(layout.children[1].id)
+                            && n.label() == Some("Tail"))
+                );
+            }
+        }
+    }
 
     #[test]
     fn label_uses_label_role() {
@@ -2559,10 +2667,18 @@ mod tests {
     #[test]
     fn modal_dialog_is_marked_modal_and_modeless_is_not() {
         let modal = column::<TestMsg>()
-            .child(dialog::<TestMsg>("confirm", label("Sure?")).modal(true))
+            .child(
+                dialog::<TestMsg>("confirm", label("Sure?"))
+                    .open(true)
+                    .modal(true),
+            )
             .build();
         let modeless = column::<TestMsg>()
-            .child(dialog::<TestMsg>("hint", label("Tip")).modal(false))
+            .child(
+                dialog::<TestMsg>("hint", label("Tip"))
+                    .open(true)
+                    .modal(false),
+            )
             .build();
 
         assert!(only_node_with_role(&nodes_of(&modal), Role::Dialog).is_modal());

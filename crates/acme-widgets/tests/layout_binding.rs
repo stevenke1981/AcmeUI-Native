@@ -564,7 +564,8 @@ fn dialog_content_and_following_sibling_keep_layout_id_alignment_and_lengths() {
             acme_layout::Length::px(180.0),
         ),
     ] {
-        let mut dialog = dialog::<Msg>("dialog", button("inside", "Save").on_click(Msg::Save));
+        let mut dialog =
+            dialog::<Msg>("dialog", button("inside", "Save").on_click(Msg::Save)).open(true);
         dialog.width = width;
         dialog.height = height;
         let roots = [column()

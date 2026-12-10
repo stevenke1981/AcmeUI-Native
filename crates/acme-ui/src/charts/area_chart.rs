@@ -1,4 +1,4 @@
-//! AreaChart — static area chart using existing primitives.
+//! Placeholder: an area chart represented by stacked text blocks.
 //!
 //! Similar to LineChart but with a filled area below the line,
 //! represented by a Column of stacked proportional blocks.

@@ -105,6 +105,40 @@ impl Gallery {
         } else if let Some((panel, panel_layout)) =
             find_preview_node(widget, layout, "gallery_context_menu")
         {
+            if let Some((WidgetNode::Popover(sub), anchor)) =
+                find_preview_node(panel, panel_layout, "gallery_context_menu_more_submenu")
+                && let Some((child_layout, child_snapshot)) =
+                    sub.overlay_layout(anchor, snapshot, context)
+            {
+                let child = &sub.children[1];
+                let mut index = self.button_info.len();
+                collect_hit_regions_with_nodes(
+                    child,
+                    &child_layout,
+                    &child_snapshot,
+                    true,
+                    &mut self.button_info,
+                    Some(&mut self.hit_nodes),
+                );
+                let clip = self.viewport_clip;
+                painter.with_clip(Rect::new(clip[0], clip[1], clip[2], clip[3]), |painter| {
+                    render_content_painter(
+                        painter,
+                        child,
+                        &child_layout,
+                        &child_snapshot,
+                        theme,
+                        frame.scale_factor,
+                        self.scroll,
+                        clip,
+                        &mut index,
+                        self.hovered,
+                        self.pressed,
+                        &mut self.fonts,
+                        &mut self.atlas,
+                    );
+                });
+            }
             let scroll = scroll_view("preview_scroll").child(panel.clone()).build();
             let root = LayoutNode::container(
                 scroll_id,
@@ -151,6 +185,7 @@ impl Gallery {
                 }
                 if pressed {
                     self.reset_hover_press();
+                    self.context_submenu_open = false;
                     self.context_menu_position = offset;
                     self.context_menu_open = true;
                 }

@@ -30,6 +30,9 @@ fn find_message<M: Clone>(
     binding: &RetainedBinding<'_>,
     target: NodeId,
 ) -> Option<M> {
+    if matches!(node, WidgetNode::Dialog(d) if !d.open) {
+        return None;
+    }
     if binding.id_for(node) == Some(target) {
         return match node {
             WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => {

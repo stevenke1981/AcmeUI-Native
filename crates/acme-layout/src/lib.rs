@@ -249,7 +249,26 @@ pub struct LayoutNode {
     pub measure: Option<TextMeasureSpec>,
     pub children: Vec<LayoutNode>,
 }
+// A negative infinite maximum is outside the domain of layout dimensions.
+// Keep the marker private so adding a hidden slot preserves LayoutNode/Style
+// struct literals and exhaustive LayoutKind matches in existing clients.
+const HIDDEN_MAX_WIDTH: Length = Length::Px(f32::NEG_INFINITY);
+
 impl LayoutNode {
+    /// An identity-preserving empty slot excluded from flex sizing, gaps and
+    /// wrapping. Its snapshot rectangle has zero width and height.
+    pub fn hidden(id: NodeId) -> Self {
+        Self::leaf(
+            id,
+            LayoutStyle {
+                width: Length::px(0.),
+                height: Length::px(0.),
+                max_width: HIDDEN_MAX_WIDTH,
+                ..Default::default()
+            },
+        )
+    }
+
     pub fn leaf(id: NodeId, style: LayoutStyle) -> Self {
         Self {
             id,
@@ -636,7 +655,9 @@ fn to_taffy(s: &LayoutStyle) -> Style {
         },
         ..Default::default()
     };
-    if s.kind == LayoutKind::Stack {
+    if s.max_width == HIDDEN_MAX_WIDTH {
+        style.display = Display::None;
+    } else if s.kind == LayoutKind::Stack {
         style.display = Display::Block;
     }
     style

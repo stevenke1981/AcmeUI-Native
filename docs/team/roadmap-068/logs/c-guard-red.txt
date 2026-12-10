@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui --test source_guards placeholder_components
+2026-12-10T12:34:43.835925+00:00
+exit=101 elapsed=3.2s suites=1 passed=0 failed=1 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 2.62s
+     Running tests\source_guards.rs (target\debug\deps\source_guards-da9a8261411dc157.exe)
+
+running 1 test
+test placeholder_components_declare_placeholder_in_module_doc ... FAILED
+
+failures:
+
+---- placeholder_components_declare_placeholder_in_module_doc stdout ----
+
+thread 'placeholder_components_declare_placeholder_in_module_doc' panicked at crates\acme-ui\tests\source_guards.rs:134:9:
+charts/area_chart.rs: module doc must start with `Placeholder:`, got "AreaChart — static area chart using existing primitives.\n\nSimilar to LineChart but with a filled area below the line,\nrepresented by a Column of stacked proportional blocks."
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    placeholder_components_declare_placeholder_in_module_doc
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --test source_guards`

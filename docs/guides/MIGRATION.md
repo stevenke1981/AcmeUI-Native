@@ -46,6 +46,7 @@ Verification status labels:
 | M12 | `Application::background_tick` and `background_poll_interval` were added as default methods. Not in CHANGELOG. | `acme-platform` | Additive | None for implementers that keep the defaults. |
 | M13 | CHANGELOG `v0.2.0` says `route_action` returns `Option<PlatformEvent>`. The code returns `Vec<PlatformEvent>`. | documentation | Documentation error | Use `Vec`. |
 | M14 | Multi-page glyph atlas: new fields `GlyphDraw::atlas_page`, `acme_text::AtlasUpload::page`, `PreparedGlyph::atlas_page`; new `GlyphAtlasConfig`, `GlyphAtlas::with_config`/`Default`; page edge capped at 2048. | `acme-core`, `acme-text`, renderers | Breaking for struct literals, behaviour | Add the page fields; prefer `GlyphAtlas::default()`. |
+| M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acme-accessibility`, `acme-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
 
 ## 3. Details
 
@@ -498,3 +499,9 @@ Work through these steps in order.
 |------|------|------|----------|
 | draft 1 | 2026-11-07 | First draft from ROADMAP 007 P3. Covers all Unreleased CHANGELOG sections and three items found by source comparison that the CHANGELOG does not cover (M11 to M13). | `docs/guides/MIGRATION.md` |
 | draft 2 | 2026-11-07 | M14 multi-page glyph atlas (ROADMAP 011); M3 advice now points to `with_config`. | `docs/guides/MIGRATION.md` |
+
+### M15. Focus fallback and closed dialogs (behaviour, ROADMAP 068)
+
+**What changed.** `AccessibilityAdapter::build_tree_update` and `build_tree_update` report the root as focused when the requested focus names no exported, visible node. Before, they exported the dangling ID, which AccessKit does not accept. A closed `Dialog` (and a closed `Modal`) takes no layout space and exports one hidden node with no descendants, so a control inside a dialog that just closed can no longer hold accessibility focus.
+
+**Required action.** Tests that focus a synthetic ID and expect it back in `TreeUpdate::focus` should focus an exported node instead. `clear_widget_focus` is unchanged.

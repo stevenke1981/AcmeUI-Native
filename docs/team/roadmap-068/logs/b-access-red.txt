@@ -1,0 +1,30 @@
+cargo test --locked -p acme-accessibility closed_dialog_export
+2026-12-10T12:31:14.903464+00:00
+exit=101 elapsed=39.7s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling accesskit_windows v0.29.2
+   Compiling accesskit_winit v0.29.2
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+    Finished `test` profile [unoptimized] target(s) in 39.50s
+     Running unittests src\lib.rs (target\debug\deps\acme_accessibility-4586cb3809c3486f.exe)
+
+running 1 test
+test tests::closed_dialog_export_hides_its_content_and_preserves_the_tail_id ... FAILED
+
+failures:
+
+---- tests::closed_dialog_export_hides_its_content_and_preserves_the_tail_id stdout ----
+
+thread 'tests::closed_dialog_export_hides_its_content_and_preserves_the_tail_id' panicked at crates\acme-accessibility\src\lib.rs:1170:13:
+assertion failed: update.nodes.iter().all(|(_, n)|
+        !n.is_modal() && n.role() != Role::Dialog &&
+                n.label() != Some("Secret") && n.label() != Some("Hidden"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::closed_dialog_export_hides_its_content_and_preserves_the_tail_id
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 132 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-accessibility --lib`

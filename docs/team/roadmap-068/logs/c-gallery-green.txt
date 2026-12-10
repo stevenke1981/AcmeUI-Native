@@ -1,0 +1,18 @@
+cargo test --locked -p acme-ui-gallery charts_gallery_paints
+2026-12-10T12:35:53.941805+00:00
+exit=0 elapsed=25.0s suites=1 passed=1 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized] target(s) in 24.81s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-e8697d58dd268b2b.exe)
+
+running 1 test
+test tests::charts_gallery_paints_the_configured_pie_slice_inks ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 203 filtered out; finished in 0.04s
+

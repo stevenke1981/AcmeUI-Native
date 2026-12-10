@@ -1,0 +1,16 @@
+cargo test --locked -p acme-accessibility closed_dialog_export
+2026-12-10T12:33:33.175365+00:00
+exit=0 elapsed=16.2s suites=1 passed=1 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+    Finished `test` profile [unoptimized] target(s) in 15.97s
+     Running unittests src\lib.rs (target\debug\deps\acme_accessibility-4586cb3809c3486f.exe)
+
+running 1 test
+test tests::closed_dialog_export_hides_its_content_and_preserves_the_tail_id ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 132 filtered out; finished in 0.00s
+

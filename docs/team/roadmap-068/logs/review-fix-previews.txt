@@ -1,0 +1,19 @@
+python target/roadmap-068/preview.py
+2026-12-10T13:00:47.425785+00:00
+exit=0 elapsed=59.7s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 45.73s
+submenu-light: 100 frames after 5 warmup, Gallery::frame p50=31171 us p95=34598 us
+submenu-dark: 100 frames after 5 warmup, Gallery::frame p50=31146 us p95=51312 us
+chart-pie: 100 frames after 5 warmup, Gallery::frame p50=28568 us p95=38799 us
+chart-pie 960 660 31342
+submenu-dark 960 660 41020
+submenu-light 960 660 41539

@@ -28,6 +28,19 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 068 — Cascading submenus, closed Dialog hygiene and chart fidelity (2026-12-10)
+
+Source: [brief](../team/roadmap-068/BRIEF.md), [report](../team/roadmap-068/REPORT.md).
+
+- [x] ContextMenu and DropdownMenu support one host-selected submenu with typed parent and child actions. The Overlay Gallery exercises child activation and reopening. The low-level Menu paints a themed parent indicator.
+- [x] A closed Dialog or Modal consumes no space or flex gap and exports no modal content. AccessKit focus falls back to the root when its control disappears.
+- [x] Pie and Donut use slice colors for segments and legend swatches. Scatter respects dimensions and row guides. All 16 chart placeholders are guarded and the decorative pattern has an accurate label.
+- [x] Workspace `2334 passed / 0 failed / 14 ignored`, workspace Clippy, fmt and CPU profile (3/3) passed. Headless previews cover the submenu in both themes and the Charts page.
+- [x] Lead review P1. ContextMenu Button and Label parents and DropdownMenu Button parents expose the original name, menu popup type and expanded state. All 3 external submenu tests pass. All 3 CPU Gallery previews match their original PNGs.
+- [ ] Lead review P2. Pie and Donut each export a separate visible Label named `■` per swatch. Label has no decorative hiding mechanism. Preserve the painted swatch and the readable legend when this is addressed.
+- [ ] Full external SDK consumer suite: 21 passed / 1 failed / 0 ignored. The M6 migration example expects a missing focus ID to retain focus before clearing it. Task B already falls back to the root. See the [failure](../team/roadmap-068/logs/review-fix-sdk-consumer.txt).
+- [ ] Low-level Menu child-panel state and hit targets, deeper submenus and submenu keyboard navigation are deferred. Claude Opus 5.5 initial review completed, fixes awaiting re-review. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+
 ## ROADMAP 067 — Overlay dismissal, pointer placement, Sidebar semantics and safe Cut (2026-12-10)
 
 Source: [brief](../team/roadmap-067/BRIEF.md), [report](../team/roadmap-067/REPORT.md).
@@ -61,14 +74,14 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] `LICENSE-MIT` and `LICENSE-APACHE` in every library crate, enforced by `scripts/check_package.py`; all `scripts/tests/test_*.py` run in CI.
 - [x] README and status documents no longer mark IME or accessibility as Stable; one module count (204 public modules).
 - [ ] Manual: Windows 注音 with Backspace/arrows during composition and after the IME is switched off mid-composition; screen reader on an open Modal; a real-window Modal through the widget bridges (no app renders one that way) — NOT_RUN.
-- [ ] Modal scrim painted (`ROADMAP 066`) and opt-in outside dismissal implemented (`ROADMAP 067`). A closed Dialog still occupies layout space and is exported to accessibility as modal.
+- [x] Modal scrim and opt-in outside dismissal landed in ROADMAP 066/067. ROADMAP 068 removes closed Dialog layout space and modal accessibility content.
 - [x] Overlay hit testing aligned to custom `WidgetLayoutContext` (`ROADMAP 066`); note detached overlay layout text measurement (`HYPOTHESIS`) remains unverified.
 - [ ] IME preedit cursor crosses the public API as winit byte offsets; `None` is treated as "caret at end" instead of "hidden".
 - [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for value types only; `accesskit_winit` is declared and unused.
-- [ ] Open `Menu` chrome and per-item hits landed in `ROADMAP 066`, ContextMenu placement and dismissal in `ROADMAP 067`. `MenuItem::submenu` rendering remains open.
+- [ ] Low-level `Menu` still needs a host-selected child panel. ROADMAP 068 adds its parent indicator and implements cascading child panels in ContextMenu and DropdownMenu.
 - [x] Typed Sidebar items expose undecorated names and selected state (`ROADMAP 067`).
 - [ ] `watermark.rs` default colour and `contrasting_fg` white/black candidates are still literals (need a token decision); `action_sheet` and `image_gallery` have only a source-scan guard.
-- [ ] `qr_code` label text still reads "QR code: …"; pie/donut ignore `slice.color`; scatter ignores `width`/`height`/`show_grid`; four text-marker charts are not marked as placeholders.
+- [x] ROADMAP 068 corrects the decorative pattern label, slice colors and Scatter settings and guards the four remaining text-marker chart docs.
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [ ] Padded scrolling `Stack`: absolutely positioned children receive trailing padding in the scroll extent (HYPOTHESIS, untested).
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
