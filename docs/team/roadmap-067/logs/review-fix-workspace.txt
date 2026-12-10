@@ -1,0 +1,49 @@
+cargo test --workspace
+2026-12-10T11:58:53.371367+00:00
+exit=0 elapsed=53.2s suites=54 passed=2321 failed=0 ignored=14
+
+test crates\acme-render-wgpu\src\golden.rs - golden (line 9) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+   Doc-tests acme_style
+
+running 2 tests
+test crates\acme-style\src\lib.rs - (line 21) ... ignored
+test crates\acme-style\src\styled.rs - styled (line 6) ... ignored
+
+test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_text
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_textinput
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_theme
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_ui
+
+running 3 tests
+test crates\acme-ui\src\desktop\sidenav.rs - desktop::sidenav (line 8) ... ignored
+test crates\acme-ui\src\layout\form.rs - layout::form (line 6) ... ignored
+test crates\acme-ui\src\foundations\surface_finish.rs - foundations::surface_finish::SurfaceFinish::swatch (line 30) ... ok
+
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests acme_widgets
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

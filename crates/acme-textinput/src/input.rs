@@ -204,7 +204,7 @@ pub fn handle_key(
 /// |----------|---------------------------------|--------------------------------------|
 /// | `"a"`    | `select_all()`                  | the selection changed                |
 /// | `"c"`    | Copy selection to clipboard     | a selection was written to a clipboard |
-/// | `"x"`    | Cut selection (to clipboard if any) | the selection was removed        |
+/// | `"x"`    | Cut selection after copying it  | the clipboard write succeeded and the selection was removed |
 /// | `"v"`    | Paste clipboard text            | text was inserted                    |
 /// | `"z"`    | `undo()`                        | a transaction was reverted           |
 /// | `"y"`    | `redo()`                        | a transaction was re-applied         |
@@ -243,33 +243,9 @@ pub fn handle_keyboard_shortcut(
                 false
             }
         }
-        "x" => {
-            if state.readonly {
-                return false;
-            }
-            if let Some((start, end)) = state.selection
-                && start < state.text.len()
-                && end <= state.text.len()
-                && start < end
-            {
-                let old_text = state.text.clone();
-                let old_cursor = state.cursor;
-                let old_selection = state.selection;
-
-                let cut = state.text[start..end].to_string();
-                if let Some(clip) = clipboard {
-                    let _ = clip.set_text(&cut);
-                }
-                state.text.drain(start..end);
-                state.cursor = start;
-                state.selection = None;
-
-                state.push_undo_with_state(old_text, old_cursor, old_selection);
-                true
-            } else {
-                false
-            }
-        }
+        "x" => clipboard.is_some_and(|clip| {
+            cut_selection_with(state, |selection| clip.set_text(selection).is_ok())
+        }),
         "v" => {
             if state.readonly {
                 return false;
@@ -284,6 +260,18 @@ pub fn handle_keyboard_shortcut(
         }
         _ => false,
     }
+}
+
+pub(super) fn cut_selection_with(
+    state: &mut TextInputState,
+    write: impl FnOnce(&str) -> bool,
+) -> bool {
+    !state.readonly
+        && state
+            .selection()
+            .and_then(|(start, end)| state.text.get(start..end))
+            .is_some_and(|selection| !selection.is_empty() && write(selection))
+        && state.delete_before_cursor()
 }
 
 /// Handle text input (characters and IME committed text).

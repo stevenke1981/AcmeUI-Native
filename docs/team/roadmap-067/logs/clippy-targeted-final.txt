@@ -1,0 +1,6 @@
+cargo clippy --locked -p acme-core -p acme-textinput -p acme-widgets -p acme-accessibility -p acme-ui -p acme-ui-gallery --all-features --all-targets -- -D warnings
+2026-12-10T11:51:35.549277+00:00
+exit=0 elapsed=2.2s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+    Checking acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.04s

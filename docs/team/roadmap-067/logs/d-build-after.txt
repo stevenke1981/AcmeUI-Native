@@ -1,0 +1,8 @@
+cargo build --locked -p acme-ui -p acme-accessibility --all-features
+2026-12-10T11:43:18.072487+00:00
+exit=0 elapsed=2.6s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 2.45s

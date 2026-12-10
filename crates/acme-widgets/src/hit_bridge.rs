@@ -257,6 +257,80 @@ fn next_overlay_z(active_z: i32, floor: HitZLayer) -> i32 {
 }
 
 #[allow(clippy::too_many_arguments)]
+fn collect_dialog_hits<M: Clone>(
+    d: &crate::Dialog<M>,
+    dismiss: Option<(NodeId, &M)>,
+    layout: &LayoutNode,
+    context: &WidgetLayoutContext,
+    snapshot: &LayoutSnapshot,
+    viewport: Rect<Logical>,
+    scroll_offsets: &HashMap<NodeId, (f32, f32)>,
+    active_z: i32,
+    layer: &mut HitTestLayer,
+    messages: &mut HashMap<NodeId, M>,
+    next_synthetic: &mut u64,
+) {
+    if d.open {
+        let scrim_z = next_overlay_z(active_z, HitZLayer::Modal);
+        if d.modal && has_area(viewport) {
+            layer.with_z_index(scrim_z, |layer| {
+                if let Some((id, message)) = dismiss {
+                    layer.push_viewport_region(
+                        HitRegionSpec::rect(id, viewport).behavior(HitBehavior::Opaque),
+                    );
+                    messages.insert(id, message.clone());
+                } else {
+                    layer.push_region(
+                        HitRegionSpec::rect(layout.id, viewport)
+                            .enabled(false)
+                            .behavior(HitBehavior::Opaque),
+                    );
+                }
+            });
+        }
+        let (dialog_rect, detached) =
+            resolve_dialog_geometry(d, layout, snapshot, context, next_synthetic);
+        let modal_content_z = scrim_z.saturating_add(1);
+        layer.with_z_index(modal_content_z, |layer| {
+            if has_area(dialog_rect) {
+                layer.push_region(
+                    HitRegionSpec::rect(layout.id, dialog_rect)
+                        .enabled(false)
+                        .behavior(HitBehavior::Opaque),
+                );
+            }
+            if let Some((content_layout, content_snapshot)) = detached {
+                collect_hit_regions(
+                    &d.content,
+                    &content_layout,
+                    context,
+                    &content_snapshot,
+                    viewport,
+                    scroll_offsets,
+                    modal_content_z,
+                    layer,
+                    messages,
+                    next_synthetic,
+                );
+            } else if let Some(content_layout) = layout.children.first() {
+                collect_hit_regions(
+                    &d.content,
+                    content_layout,
+                    context,
+                    snapshot,
+                    viewport,
+                    scroll_offsets,
+                    modal_content_z,
+                    layer,
+                    messages,
+                    next_synthetic,
+                );
+            }
+        });
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn collect_hit_regions<M: Clone>(
     widget: &WidgetNode<M>,
     layout: &LayoutNode,
@@ -402,6 +476,57 @@ fn collect_hit_regions<M: Clone>(
                 }
             }
         }
+        WidgetNode::Column(c) if crate::overlay::is_backdrop(c) => {
+            let (Some(message), [panel], [child_layout]) = (
+                &c.message,
+                c.children.as_slice(),
+                layout.children.as_slice(),
+            ) else {
+                return;
+            };
+            if let WidgetNode::Dialog(d) = panel {
+                collect_dialog_hits(
+                    d,
+                    Some((layout.id, message)),
+                    child_layout,
+                    context,
+                    snapshot,
+                    viewport,
+                    scroll_offsets,
+                    active_z,
+                    layer,
+                    messages,
+                    next_synthetic,
+                );
+                return;
+            }
+            let z = next_overlay_z(active_z, HitZLayer::Overlay);
+            layer.with_z_index(z, |layer| {
+                layer.push_viewport_region(
+                    HitRegionSpec::rect(layout.id, viewport).behavior(HitBehavior::Opaque),
+                );
+                messages.insert(layout.id, message.clone());
+                if let Some(rect) = node_logical_rect(snapshot, child_layout.id) {
+                    layer.push_region(
+                        HitRegionSpec::rect(child_layout.id, rect)
+                            .enabled(false)
+                            .behavior(HitBehavior::Opaque),
+                    );
+                }
+                collect_hit_regions(
+                    panel,
+                    child_layout,
+                    context,
+                    snapshot,
+                    viewport,
+                    scroll_offsets,
+                    z,
+                    layer,
+                    messages,
+                    next_synthetic,
+                );
+            });
+        }
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => {
             layer.with_node(layout.id, |layer| {
                 if let Some(msg) = &c.message
@@ -473,59 +598,19 @@ fn collect_hit_regions<M: Clone>(
                 }
             });
         }
-        WidgetNode::Dialog(d) => {
-            if d.open {
-                let scrim_z = next_overlay_z(active_z, HitZLayer::Modal);
-                if d.modal && has_area(viewport) {
-                    layer.with_z_index(scrim_z, |layer| {
-                        layer.push_region(
-                            HitRegionSpec::rect(layout.id, viewport)
-                                .enabled(false)
-                                .behavior(HitBehavior::Opaque),
-                        );
-                    });
-                }
-                let (dialog_rect, detached) =
-                    resolve_dialog_geometry(d, layout, snapshot, context, next_synthetic);
-                let modal_content_z = scrim_z.saturating_add(1);
-                layer.with_z_index(modal_content_z, |layer| {
-                    if has_area(dialog_rect) {
-                        layer.push_region(
-                            HitRegionSpec::rect(layout.id, dialog_rect)
-                                .enabled(false)
-                                .behavior(HitBehavior::Opaque),
-                        );
-                    }
-                    if let Some((content_layout, content_snapshot)) = detached {
-                        collect_hit_regions(
-                            &d.content,
-                            &content_layout,
-                            context,
-                            &content_snapshot,
-                            viewport,
-                            scroll_offsets,
-                            modal_content_z,
-                            layer,
-                            messages,
-                            next_synthetic,
-                        );
-                    } else if let Some(content_layout) = layout.children.first() {
-                        collect_hit_regions(
-                            &d.content,
-                            content_layout,
-                            context,
-                            snapshot,
-                            viewport,
-                            scroll_offsets,
-                            modal_content_z,
-                            layer,
-                            messages,
-                            next_synthetic,
-                        );
-                    }
-                });
-            }
-        }
+        WidgetNode::Dialog(d) => collect_dialog_hits(
+            d,
+            None,
+            layout,
+            context,
+            snapshot,
+            viewport,
+            scroll_offsets,
+            active_z,
+            layer,
+            messages,
+            next_synthetic,
+        ),
         WidgetNode::Menu(m) => {
             if let Some(geom) = resolve_menu_geometry(m, layout, snapshot, context)
                 && has_area(geom.container_rect)

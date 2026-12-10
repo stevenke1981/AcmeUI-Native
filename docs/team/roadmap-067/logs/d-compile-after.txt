@@ -1,0 +1,4 @@
+rustc --edition=2024 --test crates/acme-ui/src/layout/sidebar_accessibility_tests.rs -L dependency=target/debug/deps --extern acme_ui=target/debug/libacme_ui.rlib --extern acme_accessibility=target/debug/libacme_accessibility.rlib -o target/sidebar-accessibility-067.exe -L native=C:/Users/steven/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/windows_x86_64_gnu-0.52.6/lib
+2026-12-10T11:43:23.796377+00:00
+exit=0 elapsed=2.3s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+

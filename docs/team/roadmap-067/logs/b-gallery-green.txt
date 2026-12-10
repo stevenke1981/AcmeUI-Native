@@ -1,0 +1,15 @@
+cargo test --locked -p acme-ui-gallery context_menu_tests
+2026-12-10T11:39:25.234426+00:00
+exit=0 elapsed=7.3s suites=1 passed=3 failed=0 ignored=0 measured=0 filtered=198
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.88s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-fd6ef7608e1ada32.exe)
+
+running 3 tests
+test context_menu_tests::context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility ... ok
+test context_menu_tests::context_menu_item_dispatches_once_and_host_can_restore_it ... ok
+test context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 198 filtered out; finished in 0.20s
+

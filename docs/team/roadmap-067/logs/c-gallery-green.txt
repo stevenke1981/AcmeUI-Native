@@ -1,0 +1,15 @@
+cargo test --locked -p acme-ui-gallery modal_tests
+2026-12-10T11:41:36.519092+00:00
+exit=0 elapsed=7.5s suites=1 passed=3 failed=0 ignored=0 measured=0 filtered=199
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 7.12s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-fd6ef7608e1ada32.exe)
+
+running 3 tests
+test modal_tests::modal_demo_hit_and_paint_slots_match_theme_scale_and_visibility ... ok
+test modal_tests::modal_close_dispatches_once_and_host_can_restore_it ... ok
+test modal_tests::modal_toggle_routes_outside_click_to_close_only_when_enabled ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.23s
+

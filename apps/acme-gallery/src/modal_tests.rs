@@ -39,6 +39,45 @@ fn click(g: &mut Gallery, message: GalleryMessage) {
 }
 
 #[test]
+fn modal_toggle_routes_outside_click_to_close_only_when_enabled() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    let rect = g
+        .button_info
+        .iter()
+        .find(|h| h.message == GalleryMessage::ModalClose)
+        .unwrap()
+        .rect;
+    g.scroll = (rect[1] - 180.).clamp(0., g.max_scroll);
+    frame(&mut g);
+    click(&mut g, GalleryMessage::ModalToggleBackdrop);
+    assert!(g.modal_visible);
+    let press = |g: &mut Gallery, x, y| {
+        for pressed in [true, false] {
+            g.event(PlatformEvent::PointerButton {
+                window: WindowId(1),
+                button: 0,
+                pressed,
+                x,
+                y,
+                pointer: 0,
+                shift: false,
+                ctrl: false,
+                alt: false,
+            });
+        }
+    };
+    let y = rect[1] - g.scroll + 3.;
+    press(&mut g, rect[0] - 3., y);
+    assert!(g.modal_visible);
+    press(&mut g, 8., 8.);
+    assert!(!g.modal_visible);
+    assert_eq!(g.modal_closes, 1);
+    assert_eq!(g.selected_category, 4);
+}
+
+#[test]
 fn modal_close_dispatches_once_and_host_can_restore_it() {
     let mut g = Gallery::new();
     g.selected_category = 4; // Overlay category
@@ -91,7 +130,8 @@ fn modal_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
                     .unwrap();
                 let mut hits = Vec::new();
                 collect_hit_regions(&widget, &layout, &snapshot, true, &mut hits);
-                assert_eq!(hits.len(), 1);
+                assert_eq!(hits.len(), 2);
+                assert_eq!(hits[1].message, GalleryMessage::ModalToggleBackdrop);
                 assert_eq!(
                     hits[0].message,
                     if visible {

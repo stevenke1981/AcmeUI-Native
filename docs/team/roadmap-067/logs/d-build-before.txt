@@ -1,0 +1,19 @@
+cargo build --locked -p acme-ui -p acme-accessibility --all-features
+2026-12-10T11:42:24.400343+00:00
+exit=0 elapsed=24.2s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+   Compiling windows-link v0.1.3
+   Compiling accesskit v0.21.1
+   Compiling windows-result v0.3.4
+   Compiling windows-strings v0.4.2
+   Compiling windows-threading v0.1.0
+   Compiling windows-core v0.61.2
+   Compiling accesskit_consumer v0.31.0
+   Compiling windows-future v0.2.1
+   Compiling windows-collections v0.2.0
+   Compiling windows-numerics v0.2.0
+   Compiling windows v0.61.3
+   Compiling accesskit_windows v0.29.2
+   Compiling accesskit_winit v0.29.2
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.13s

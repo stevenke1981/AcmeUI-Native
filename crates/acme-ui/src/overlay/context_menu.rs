@@ -1,7 +1,11 @@
 //! ContextMenu component — right-click context menu popup using Stack positioning.
 //!
-//! Renders as the anchor widget when closed, and as a Stack with anchor + dropdown
-//! Card of menu items when open.
+//! A closed menu renders only its anchor. A plain open menu stacks the anchor
+//! and an outlined dropdown card with the card's default spacing and label colors.
+//! Calling either [`ContextMenuBuilder::position`] or [`ContextMenuBuilder::on_dismiss`]
+//! opts into floating dropdown styling while open: 6 logical pixels of padding,
+//! a 3-pixel gap between items, a minimum width of 150 logical pixels, and the
+//! theme's muted foreground for disabled labels.
 
 use acme_core::WidgetKey;
 use acme_widgets::*;
@@ -25,6 +29,21 @@ pub fn context_menu<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ContextMenu
 }
 
 impl<M: Clone + 'static> ContextMenuBuilder<M> {
+    /// Place the dropdown at an offset in logical pixels from the anchor origin.
+    /// This also enables floating styling while open: 6 px padding, 3 px item
+    /// gap, 150 px minimum width (all logical), and muted disabled labels.
+    pub fn position(self, x: f32, y: f32) -> ContextMenuOverlayBuilder<M> {
+        ContextMenuOverlayBuilder::from(self).position(x, y)
+    }
+
+    /// Dispatch a message on an outside click. The host maps Escape to the
+    /// same message and controls the open state.
+    /// This also enables floating styling while open: 6 px padding, 3 px item
+    /// gap, 150 px minimum width (all logical), and muted disabled labels.
+    pub fn on_dismiss(self, msg: M) -> ContextMenuOverlayBuilder<M> {
+        ContextMenuOverlayBuilder::from(self).on_dismiss(msg)
+    }
+
     /// Set the anchor widget that triggers the context menu.
     pub fn anchor(mut self, child: impl Into<WidgetNode<M>>) -> Self {
         self.anchor = Some(child.into());
@@ -57,8 +76,96 @@ impl<M: Clone + 'static> ContextMenuBuilder<M> {
     }
 }
 
+/// Context menu with optional placement and dismissal. The original builder
+/// remains constructible by struct literal.
+pub struct ContextMenuOverlayBuilder<M> {
+    menu: ContextMenuBuilder<M>,
+    position: Option<(f32, f32)>,
+    dismiss: Option<M>,
+}
+
+impl<M> From<ContextMenuBuilder<M>> for ContextMenuOverlayBuilder<M> {
+    fn from(menu: ContextMenuBuilder<M>) -> Self {
+        Self {
+            menu,
+            position: None,
+            dismiss: None,
+        }
+    }
+}
+
+impl<M: Clone + 'static> ContextMenuOverlayBuilder<M> {
+    /// Set the pointer offset relative to the anchor in logical pixels.
+    /// This also enables floating styling while open: 6 px padding, 3 px item
+    /// gap, 150 px minimum width (all logical), and muted disabled labels.
+    pub fn position(mut self, x: f32, y: f32) -> Self {
+        self.position = Some((x, y));
+        self
+    }
+    /// Set the outside-click message, also used by the host for Escape.
+    /// This also enables floating styling while open: 6 px padding, 3 px item
+    /// gap, 150 px minimum width (all logical), and muted disabled labels.
+    pub fn on_dismiss(mut self, msg: M) -> Self {
+        self.dismiss = Some(msg);
+        self
+    }
+    /// Set the anchor.
+    pub fn anchor(mut self, anchor: impl Into<WidgetNode<M>>) -> Self {
+        self.menu = self.menu.anchor(anchor);
+        self
+    }
+    /// Append an item.
+    pub fn item(mut self, item: MenuItem<M>) -> Self {
+        self.menu = self.menu.item(item);
+        self
+    }
+    /// Append a separator.
+    pub fn separator(mut self) -> Self {
+        self.menu = self.menu.separator();
+        self
+    }
+    /// Set the host-controlled open state.
+    pub fn open(mut self, open: bool) -> Self {
+        self.menu = self.menu.open(open);
+        self
+    }
+}
+
 impl<M: Clone + 'static> From<ContextMenuBuilder<M>> for WidgetNode<M> {
     fn from(b: ContextMenuBuilder<M>) -> Self {
+        ContextMenuOverlayBuilder::from(b).into()
+    }
+}
+
+// Stack gives both children the same containing block. Account for the
+// anchor's own margin without lowering its entire subtree a second time.
+fn anchor_margin<M>(anchor: &WidgetNode<M>) -> acme_layout::Edges {
+    let style = match anchor {
+        WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => &c.style,
+        WidgetNode::Card(c) => &c.style,
+        WidgetNode::Label(l) => &l.style,
+        WidgetNode::Button(b) => &b.style,
+        WidgetNode::ScrollView(s) => &s.style,
+        WidgetNode::TextInput(t) => &t.style,
+        WidgetNode::Table(t) => &t.style,
+        WidgetNode::DataGrid(g) => &g.style,
+        WidgetNode::Canvas(c) => return c.layout.margin,
+        WidgetNode::Tooltip(t) => return anchor_margin(&t.child),
+        WidgetNode::Popover(p) => {
+            return p
+                .children
+                .first()
+                .map_or_else(Default::default, anchor_margin);
+        }
+        _ => return Default::default(),
+    };
+    style.resolved_margin()
+}
+
+impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
+    fn from(options: ContextMenuOverlayBuilder<M>) -> Self {
+        use acme_widgets::style::Styled;
+        let b = options.menu;
         if !b.open {
             // Closed: render just the anchor widget, or a minimal label if none
             return b.anchor.unwrap_or_else(|| label::<M>(""));
@@ -71,6 +178,13 @@ impl<M: Clone + 'static> From<ContextMenuBuilder<M>> for WidgetNode<M> {
         let mut dropdown = card::<M>()
             .key(format!("{menu_id}_dropdown"))
             .variant(CardVariant::Outlined);
+        let floating = options.position.is_some() || options.dismiss.is_some();
+        if floating {
+            dropdown = dropdown
+                .padding(6.)
+                .gap(3.)
+                .min_w(acme_layout::Length::px(150.));
+        }
         for (i, item) in b.items.iter().enumerate() {
             if item.separator {
                 dropdown = dropdown.child(separator::<M>());
@@ -87,14 +201,26 @@ impl<M: Clone + 'static> From<ContextMenuBuilder<M>> for WidgetNode<M> {
                     continue;
                 }
             }
-            dropdown = dropdown.child(label::<M>(&item.label));
+            let mut label = label_builder::<M>(&item.label);
+            if floating && item.disabled {
+                label = label.text_color(acme_widgets::style::ColorToken::MutedForeground);
+            }
+            dropdown = dropdown.child(label.build());
         }
 
-        stack::<M>()
-            .key(b.id)
-            .child(anchor)
-            .child(dropdown.build())
-            .build()
+        if let Some((x, y)) = options.position {
+            let margin = anchor_margin(&anchor);
+            dropdown.style_mut().margin = Some(acme_layout::Edges {
+                left: margin.left + if x.is_finite() { x } else { 0.0 },
+                top: margin.top + if y.is_finite() { y } else { 0.0 },
+                ..Default::default()
+            });
+        }
+        let panel = match options.dismiss {
+            Some(msg) => dismissible_backdrop(format!("{menu_id}_backdrop"), dropdown.build(), msg),
+            None => dropdown.build(),
+        };
+        stack::<M>().key(b.id).child(anchor).child(panel).build()
     }
 }
 

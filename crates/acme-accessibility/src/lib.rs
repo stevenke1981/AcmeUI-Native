@@ -725,7 +725,7 @@ fn child_lowering<M>(parent: &WidgetNode<M>, index: usize, lowering: Lowering) -
 fn widget_role<M>(node: &WidgetNode<M>) -> Role {
     match node {
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c)
-            if c.message.is_some() =>
+            if c.activation_message().is_some() =>
         {
             Role::Button
         }
@@ -736,6 +736,7 @@ fn widget_role<M>(node: &WidgetNode<M>) -> Role {
         // Selectable navigation buttons share the selection semantics of TabBar items.
         WidgetNode::Button(button)
             if button.accessibility_toggled().is_none()
+                && button.navigation_label().is_none()
                 && button.accessibility_selected().is_some() =>
         {
             Role::Tab
@@ -962,11 +963,11 @@ fn node_label<M>(node: &WidgetNode<M>, slot: Slot<'_>, label_override: Option<&s
         }
         (Slot::Tab { label, .. } | Slot::NavItem { label, .. }, _) => label.to_string(),
         (_, WidgetNode::Label(l)) => l.text.clone(),
-        (_, WidgetNode::Button(b)) => b.label.clone(),
+        (_, WidgetNode::Button(b)) => b.navigation_label().unwrap_or(&b.label).to_owned(),
         (_, WidgetNode::Canvas(c)) => c.accessible_label.clone().unwrap_or_default(),
         (_, WidgetNode::TextInput(input)) => text_input_name(input).to_string(),
         (_, WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c))
-            if c.message.is_some() =>
+            if c.activation_message().is_some() =>
         {
             let mut name = String::new();
             for child in &c.children {
@@ -993,7 +994,7 @@ fn non_empty(text: Option<&str>) -> Option<&str> {
 fn apply_widget_state<M>(access_node: &mut AccessNode, node: &WidgetNode<M>, slot: Slot<'_>) {
     match node {
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c)
-            if c.message.is_some() =>
+            if c.activation_message().is_some() =>
         {
             access_node.add_action(Action::Focus);
             access_node.add_action(Action::Click);
@@ -1287,6 +1288,11 @@ mod tests {
                     .on_click(TestMsg {}),
             )
             .child(button("locked", "Locked").selected(false).disabled(true))
+            .child(
+                button("nav", "▸ ✉")
+                    .with_navigation_item("Mail", true)
+                    .on_click(TestMsg {}),
+            )
             .child(button("go", "Go").on_click(TestMsg {}))
             .build();
         let update = build_tree_update(&tree, &LayoutSnapshot::default(), None, None);
@@ -1294,6 +1300,7 @@ mod tests {
             ("Inbox", Role::Tab, Some(true), false),
             ("Archive", Role::Tab, Some(false), false),
             ("Locked", Role::Tab, Some(false), true),
+            ("Mail", Role::Button, Some(true), false),
             ("Go", Role::Button, None, false),
         ] {
             let (_, node) = update

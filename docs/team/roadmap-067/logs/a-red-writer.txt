@@ -1,0 +1,19 @@
+cargo test --locked -p acme-textinput --lib cut_
+2026-12-10T11:30:05.514217+00:00
+exit=101 elapsed=1.3s suites=0 passed=0 failed=0 ignored=0 measured=0 filtered=0
+
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+error[E0425]: cannot find function `cut_selection_with` in module `crate::input`
+   --> crates\acme-textinput\src\tests\keys.rs:314:28
+    |
+314 |     assert!(!crate::input::cut_selection_with(&mut s, |selection| {
+    |                            ^^^^^^^^^^^^^^^^^^ not found in `crate::input`
+
+error[E0425]: cannot find function `cut_selection_with` in module `crate::input`
+   --> crates\acme-textinput\src\tests\keys.rs:334:27
+    |
+334 |     assert!(crate::input::cut_selection_with(&mut s, |selection| {
+    |                           ^^^^^^^^^^^^^^^^^^ not found in `crate::input`
+
+For more information about this error, try `rustc --explain E0425`.
+error: could not compile `acme-textinput` (lib test) due to 2 previous errors

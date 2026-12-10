@@ -509,7 +509,22 @@ impl HitTestLayer {
     /// Record a hit region described by [`HitRegionSpec`], applying the current
     /// offset, clip, ancestor path, and active Z-layer.
     pub fn push_region(&mut self, spec: HitRegionSpec) {
-        let shape = spec.shape.translated(self.current_offset());
+        self.record_region(spec, self.current_offset(), self.current_clip());
+    }
+
+    /// Record a region in window coordinates, outside ancestor scroll clips.
+    /// The current Z layer and ancestor path still apply.
+    pub fn push_viewport_region(&mut self, spec: HitRegionSpec) {
+        self.record_region(spec, (0.0, 0.0), None);
+    }
+
+    fn record_region(
+        &mut self,
+        spec: HitRegionSpec,
+        offset: (f32, f32),
+        clip: Option<Rect<Logical>>,
+    ) {
+        let shape = spec.shape.translated(offset);
         let mut path_nodes = self.node_stack.clone();
         if path_nodes.last() != Some(&spec.id) {
             path_nodes.push(spec.id);
@@ -525,7 +540,7 @@ impl HitTestLayer {
             id: spec.id,
             path: HitTestPath(path_nodes),
             shape,
-            clip: self.clip_stack.last().copied(),
+            clip,
             enabled: spec.enabled,
             z_layer,
             order,

@@ -1,0 +1,52 @@
+cargo test --locked -p acme-accessibility
+2026-12-10T11:48:24.776944+00:00
+exit=0 elapsed=7.3s suites=2 passed=132 failed=0 ignored=0 measured=0 filtered=0
+
+test tests::label_uses_label_role ... ok
+test tests::modal_dialog_is_marked_modal_and_modeless_is_not ... ok
+test tests::password_input_uses_password_role ... ok
+test tests::only_the_selected_tab_is_marked_selected ... ok
+test tests::read_only_text_input_is_read_only_and_not_settable ... ok
+test tests::password_value_never_appears_in_any_node_property ... ok
+test tests::route_action_is_deterministic ... ok
+test tests::scroll_into_view_produces_exactly_one_event ... ok
+test tests::scroll_view_uses_scroll_view_role ... ok
+test tests::retained_binding_path_applies_the_same_control_semantics ... ok
+test tests::selectable_navigation_buttons_expose_tab_selection_and_keep_button_actions ... ok
+test tests::selected_nav_item_is_selected_and_named_without_decoration ... ok
+test tests::separator_uses_splitter_role ... ok
+test tests::set_value_produces_exactly_one_event ... ok
+test tests::tab_children_have_tab_role_inside_the_tab_list ... ok
+test tests::tab_is_named_by_its_label_without_visual_decoration ... ok
+test tests::retained_ids_focus_and_bounds_survive_reorder_insert_and_remove ... ok
+test tests::tab_semantics_are_dropped_when_tabs_and_children_diverge ... ok
+test tests::table_cells_have_cell_role_and_are_the_row_children ... ok
+test tests::table_cells_have_cell_role_on_the_retained_path ... ok
+test tests::text_input_exposes_its_value_when_not_a_password ... ok
+test tests::text_input_is_named_by_its_label_before_its_placeholder ... ok
+test tests::text_input_with_neither_label_nor_placeholder_has_no_name ... ok
+test tests::text_input_without_label_is_named_by_its_placeholder ... ok
+test tests::toggle_button_state_is_exposed_without_changing_button_actions ... ok
+test tests::tooltip_node_reads_its_child_rectangle_as_layout_does ... ok
+test tests::validation_message_marks_input_invalid_and_is_its_description ... ok
+test tests::validation_message_reaches_the_retained_binding_path ... ok
+test tests::widgets_missing_from_binding_take_synthetic_ids ... ok
+test tests::widget_keeps_accessibility_id_when_keyed_sibling_is_inserted_before_it ... ok
+test tests_requests::access_id_round_trips_including_virtual_ids ... ok
+test tests_container_actions::typed_activation_rejects_partial_foreign_missing_synthetic_and_nonactivation_targets ... ok
+test tests_requests::handle_request_composes_mapping_and_routing ... ok
+test tests_container_actions::typed_activation_uses_current_handlers_and_ids_after_reorder_removal_and_passivation ... ok
+test tests_requests::requests_map_to_actions_with_the_exact_target ... ok
+test tests_requests::set_value_needs_a_string_and_unsupported_actions_are_none ... ok
+test tests_container_actions::active_containers_have_named_button_semantics_and_independent_child_actions ... ok
+test tests_requests::ordinary_button_click_still_presses_the_centre ... ok
+test tests_requests::tree_item_press_is_at_the_trailing_edge_not_the_centre_or_leading_content ... ok
+
+test result: ok. 132 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests acme_accessibility
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
