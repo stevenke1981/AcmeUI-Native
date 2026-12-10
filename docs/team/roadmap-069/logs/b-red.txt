@@ -1,0 +1,18 @@
+python scripts/tests/test_accessibility_dependencies.py
+2026-12-10T13:21:33.826913+00:00
+exit=1 elapsed=0.2s suites=0 passed=0 failed=0 ignored=0
+
+F
+======================================================================
+FAIL: test_bridge_does_not_link_a_window_adapter (__main__.AccessibilityDependencies.test_bridge_does_not_link_a_window_adapter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "F:\AcmeUI-Native\scripts\tests\test_accessibility_dependencies.py", line 17, in test_bridge_does_not_link_a_window_adapter
+    self.assertNotIn("accesskit_winit", names)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: 'accesskit_winit' unexpectedly found in {'accesskit', 'acme-theme', 'accesskit_winit', 'acme-layout', 'acme-widgets', 'acme-core', 'acme-platform'}
+
+----------------------------------------------------------------------
+Ran 1 test in 0.065s
+
+FAILED (failures=1)

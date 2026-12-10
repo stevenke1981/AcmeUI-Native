@@ -3,12 +3,14 @@
 //! of `acme-textinput` and `acme-text`, with the scale matrix of `ime_dpi.rs`.
 //! Widths are logical pixels; the scale argument only affects raster placement.
 
+use acme_core::PreeditCursor;
 use acme_core::{DrawCommand, Scene};
 use acme_text::{FontSystem, GlyphAtlas, TextStyle};
 use acme_textinput::{
     TextInputState, byte_offset_to_x, handle_text, render_text_input, scroll_caret_into_view,
 };
 use acme_theme::Theme;
+use unicode_segmentation::UnicodeSegmentation;
 
 /// Visible text width used by the scroll tests (logical px).
 const CONTENT_W: f32 = 120.0;
@@ -35,11 +37,7 @@ fn style() -> TextStyle {
 }
 
 /// A focused state with `committed` text, the cursor at its end, and a preedit.
-fn composing(
-    committed: &str,
-    preedit: &str,
-    preedit_cursor: Option<(usize, usize)>,
-) -> TextInputState {
+fn composing(committed: &str, preedit: &str, preedit_cursor: PreeditCursor) -> TextInputState {
     let mut state = TextInputState::new();
     state.focused = true;
     state.text = committed.to_string();
@@ -54,12 +52,17 @@ fn follow(state: &mut TextInputState, fonts: &mut FontSystem, scale: f32) {
 
 /// Content-local x of the composition cursor: the committed caret (what
 /// `ime_caret_area` reports, already minus `scroll_offset`) plus the preedit
-/// width up to the cursor end, or up to the preedit end when `None`.
+/// width up to the cursor end, or up to the preedit end when hidden.
 fn composition_x(state: &TextInputState, fonts: &mut FontSystem, scale: f32) -> f32 {
     let base = state.ime_caret_area(fonts, &style(), scale)[0];
-    let end = state
-        .preedit_cursor
-        .map_or(state.preedit.len(), |(_, end)| end);
+    let end = match state.preedit_cursor {
+        PreeditCursor::Hidden => state.preedit.len(),
+        PreeditCursor::Range { end, .. } => state
+            .preedit
+            .grapheme_indices(true)
+            .nth(end)
+            .map_or(state.preedit.len(), |(byte, _)| byte),
+    };
     base + byte_offset_to_x(&state.preedit, end, fonts, &style(), scale)
 }
 
@@ -86,7 +89,7 @@ fn assert_composition_visible(
 fn long_preedit_in_empty_field_scrolls_so_composition_cursor_is_visible() {
     let mut fonts = FontSystem::new();
     for scale in SCALES {
-        let mut state = composing("", LONG_PREEDIT, None);
+        let mut state = composing("", LONG_PREEDIT, PreeditCursor::Hidden);
         follow(&mut state, &mut fonts, scale);
         assert!(
             state.scroll_offset > 0.0,
@@ -100,13 +103,15 @@ fn long_preedit_in_empty_field_scrolls_so_composition_cursor_is_visible() {
 fn long_preedit_after_overflowing_text_uses_the_preedit_cursor_end() {
     // Preedit cursor `(0, mid)` ends after the bopomofo; the scroll must keep
     // that end visible, not the committed caret.
-    let mid = LONG_PREEDIT
-        .find('注')
-        .expect("fixture has a CJK character");
+    let mid = "ㄓㄨˋㄧㄣ".graphemes(true).count();
     let committed = "w".repeat(40);
     let mut fonts = FontSystem::new();
     for scale in SCALES {
-        let mut state = composing(&committed, LONG_PREEDIT, Some((0, mid)));
+        let mut state = composing(
+            &committed,
+            LONG_PREEDIT,
+            PreeditCursor::Range { start: 0, end: mid },
+        );
         follow(&mut state, &mut fonts, scale);
         assert_composition_visible(&state, &mut fonts, scale, &format!("scale {scale}"));
     }
@@ -117,7 +122,7 @@ fn short_preedit_at_the_end_of_overflowing_text_stays_visible() {
     let committed = "w".repeat(40);
     let mut fonts = FontSystem::new();
     for scale in SCALES {
-        let mut state = composing(&committed, SHORT_PREEDIT, None);
+        let mut state = composing(&committed, SHORT_PREEDIT, PreeditCursor::Hidden);
         follow(&mut state, &mut fonts, scale);
         assert!(state.scroll_offset > 0.0, "committed text must scroll");
         assert_composition_visible(&state, &mut fonts, scale, &format!("scale {scale}"));
@@ -128,7 +133,7 @@ fn short_preedit_at_the_end_of_overflowing_text_stays_visible() {
 fn mixed_text_with_long_preedit_keeps_composition_visible() {
     let mut fonts = FontSystem::new();
     for scale in SCALES {
-        let mut state = composing(MIXED, LONG_PREEDIT, None);
+        let mut state = composing(MIXED, LONG_PREEDIT, PreeditCursor::Hidden);
         follow(&mut state, &mut fonts, scale);
         assert_composition_visible(&state, &mut fonts, scale, &format!("scale {scale}"));
     }
@@ -139,7 +144,7 @@ fn ime_caret_area_follows_the_scroll_while_composing() {
     let committed = "w".repeat(40);
     let mut fonts = FontSystem::new();
     for scale in SCALES {
-        let mut state = composing(&committed, LONG_PREEDIT, None);
+        let mut state = composing(&committed, LONG_PREEDIT, PreeditCursor::Hidden);
         follow(&mut state, &mut fonts, scale);
         let mut unscrolled = state.clone();
         unscrolled.scroll_offset = 0.0;
@@ -163,7 +168,7 @@ fn empty_preedit_scroll_is_unchanged_and_matches_no_preedit() {
         plain.text = committed.clone();
         plain.move_cursor_to_offset(committed.len());
         let mut empty = plain.clone();
-        empty.set_preedit("", None);
+        empty.set_preedit("", PreeditCursor::Hidden);
 
         follow(&mut plain, &mut fonts, scale);
         follow(&mut empty, &mut fonts, scale);
@@ -201,7 +206,14 @@ fn rendered_composition_segment_lies_inside_the_scrolled_field() {
     for scale in SCALES {
         let mut fonts = FontSystem::new();
         let mut atlas = GlyphAtlas::new(1024, 1024);
-        let mut state = composing("", LONG_PREEDIT, Some((0, LONG_PREEDIT.len())));
+        let mut state = composing(
+            "",
+            LONG_PREEDIT,
+            PreeditCursor::Range {
+                start: 0,
+                end: LONG_PREEDIT.graphemes(true).count(),
+            },
+        );
         scroll_caret_into_view(&mut state, &mut fonts, &style, scale, content_w);
         let mut scene = Scene::default();
         render_text_input(
@@ -247,7 +259,7 @@ fn password_preedit_underline_starts_at_the_ime_caret_anchor() {
     state.focused = true;
     state.password = true;
     handle_text(&mut state, "abc");
-    state.set_preedit(SHORT_PREEDIT, None);
+    state.set_preedit(SHORT_PREEDIT, PreeditCursor::Hidden);
     let style = TextStyle {
         font_size: theme.typography.body,
         line_height: theme.typography.body * theme.typography.line_height,

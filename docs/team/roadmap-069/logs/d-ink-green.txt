@@ -1,0 +1,16 @@
+cargo test -p acme-ui --all-features --lib status_ink_prefers
+2026-12-10T13:25:11.812997+00:00
+exit=0 elapsed=16.4s suites=1 passed=1 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 16.33s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 1 test
+test tests::status_ink_prefers_readable_theme_tokens_across_packs ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 956 filtered out; finished in 0.00s
+

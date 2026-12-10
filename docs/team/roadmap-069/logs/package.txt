@@ -1,0 +1,31 @@
+CARGO_TARGET_DIR=target/roadmap-069/package-gate
+python scripts/check_package.py
+2026-12-10T13:28:51.939038+00:00
+exit=1 elapsed=3.0s suites=0 passed=0 failed=0 ignored=0
+
+acme-theme                  -              -            -  FAIL
+    cargo package exit 101
+    error: 1 files in the working directory contain changes that were not yet committed into git:
+    
+    Cargo.toml
+    
+    to proceed despite this and include the uncommitted changes, pass the `--allow-dirty` flag
+acme-ui                     -              -            -  FAIL
+    cargo package exit 101
+    error: 4 files in the working directory contain changes that were not yet committed into git:
+    
+    Cargo.toml
+    crates\acme-ui\src\foundations\watermark.rs
+    crates\acme-ui\src\lib.rs
+    crates\acme-ui\tests\source_guards.rs
+    
+    to proceed despite this and include the uncommitted changes, pass the `--allow-dirty` flag
+acme-widgets                -              -            -  FAIL
+    cargo package exit 101
+    error: 1 files in the working directory contain changes that were not yet committed into git:
+    
+    Cargo.toml
+    
+    to proceed despite this and include the uncommitted changes, pass the `--allow-dirty` flag
+
+OVERALL: FAIL (14 libraries, apps excluded: acme-benchmark, acme-gallery, acme-playground, acme-ui-gallery)

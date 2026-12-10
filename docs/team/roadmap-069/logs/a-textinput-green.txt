@@ -1,0 +1,30 @@
+cargo test -p acme-textinput
+2026-12-10T13:18:01.537493+00:00
+exit=101 elapsed=4.7s suites=0 passed=0 failed=0 ignored=0
+
+159 | pub(crate) fn drawn_offset(state: &TextInputState, drawn: &str, index: usize) -> usize {
+    |               ^^^^^^^^^^^^                         -----------
+help: provide the argument
+    |
+379 |     assert_eq!(crate::preedit::drawn_offset(&s, /* &str */, 1), 0);
+    |                                                 +++++++++++
+
+error[E0061]: this function takes 3 arguments but 2 arguments were supplied
+   --> crates\acme-textinput\src\tests\state.rs:380:16
+    |
+380 |     assert_eq!(crate::preedit::drawn_offset(&s, 4), 3);
+    |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^     - argument #2 of type `&str` is missing
+    |
+note: function defined here
+   --> crates\acme-textinput\src\preedit.rs:159:15
+    |
+159 | pub(crate) fn drawn_offset(state: &TextInputState, drawn: &str, index: usize) -> usize {
+    |               ^^^^^^^^^^^^                         -----------
+help: provide the argument
+    |
+380 |     assert_eq!(crate::preedit::drawn_offset(&s, /* &str */, 4), 3);
+    |                                                 +++++++++++
+
+For more information about this error, try `rustc --explain E0061`.
+error: could not compile `acme-textinput` (lib test) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

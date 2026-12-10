@@ -1,0 +1,25 @@
+CARGO_TARGET_DIR=target/roadmap-069/package-gate; CARGO_NET_OFFLINE=true
+python scripts/check_package.py --allow-dirty
+2026-12-10T13:29:19.342667+00:00
+exit=0 elapsed=7.3s suites=0 passed=0 failed=0 ignored=0
+
+static manifest checks: PASS
+
+crate                   files   uncompressed       .crate  status
+-----------------------------------------------------------------
+acme-accessibility         15      302.1 KiB     68.7 KiB  PASS
+acme-animation              7       28.2 KiB      8.2 KiB  PASS
+acme-core                  16      177.1 KiB     38.1 KiB  PASS
+acme-devtools               7      110.1 KiB     29.6 KiB  PASS
+acme-layout                 7       82.0 KiB     20.2 KiB  PASS
+acme-platform              13      240.4 KiB     58.9 KiB  PASS
+acme-render-cpu            24      237.5 KiB     40.7 KiB  PASS
+acme-render-wgpu           29      319.5 KiB     74.7 KiB  PASS
+acme-style                 12       76.1 KiB     18.2 KiB  PASS
+acme-text                  11      137.2 KiB     34.5 KiB  PASS
+acme-textinput             24      285.9 KiB     66.5 KiB  PASS
+acme-theme                 21      219.5 KiB     43.1 KiB  PASS
+acme-ui                   265     1331.1 KiB    250.9 KiB  PASS
+acme-widgets               39      470.0 KiB     89.2 KiB  PASS
+
+OVERALL: PASS (14 libraries, apps excluded: acme-benchmark, acme-gallery, acme-playground, acme-ui-gallery)

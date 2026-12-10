@@ -154,18 +154,19 @@ pub(crate) fn preedit_text(state: &TextInputState) -> String {
     out
 }
 
-/// Byte offset into [`preedit_text`] for a byte offset into `state.preedit`.
-///
-/// Identity for plain fields; for password fields the offset is re-counted in
-/// mask characters, like `display_cursor` does for the committed text. The
-/// offset is clamped to a char boundary first, so a mid-char or out-of-range
-/// platform cursor cannot slice inside a character.
-pub(crate) fn drawn_offset(state: &TextInputState, plain: usize) -> usize {
-    let plain = crate::caret::floor_char_boundary(&state.preedit, plain);
-    if !state.password {
-        return plain;
+/// Locate a grapheme boundary in the drawn run for shaping a prefix.
+/// Password fields draw exactly one mask scalar per source grapheme.
+pub(crate) fn drawn_offset(state: &TextInputState, drawn: &str, index: usize) -> usize {
+    if state.password {
+        index
+            .saturating_mul(state.password_char.len_utf8())
+            .min(drawn.len())
+    } else {
+        drawn
+            .grapheme_indices(true)
+            .nth(index)
+            .map_or(drawn.len(), |(byte, _)| byte)
     }
-    state.preedit[..plain].graphemes(true).count() * state.password_char.len_utf8()
 }
 
 /// Width of the drawn composition in logical pixels.
@@ -237,7 +238,7 @@ pub(crate) fn draw_composing_text(
 ///
 /// Both line up with the composition run: the underline spans the composition
 /// width from `PreeditRuns::x`, and the thick segment covers the composition
-/// cursor, or the caret when the platform reports no cursor inside the preedit.
+/// cursor when the IME requests a visible caret or selection.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn draw_preedit_underline(
     scene: &mut Scene,
@@ -256,49 +257,40 @@ pub(crate) fn draw_preedit_underline(
         return;
     }
     let x = text_origin_x + runs.x;
-    let (offset, seg_w) = composition_segment(state, runs, fonts, style, scale);
     push_quad(
         scene,
         Rect::new(x, underline_y, w_preedit, 1.0),
         color,
         clip,
     );
-    push_quad(
-        scene,
-        Rect::new(x + offset, underline_y - 1.0, seg_w, 3.0),
-        color,
-        clip,
-    );
-}
-
-/// Offset from the composition start and width of the composition cursor.
-fn composition_segment(
-    state: &TextInputState,
-    runs: &PreeditRuns,
-    fonts: &mut FontSystem,
-    style: &TextStyle,
-    scale: f32,
-) -> (f32, f32) {
-    let len = runs.preedit.len();
-    let Some((pc_start, pc_end)) = state.preedit_cursor else {
-        let end = byte_offset_to_x_inner(&runs.preedit, len, fonts, style, scale);
-        return (end, CARET_WIDTH);
+    let acme_core::PreeditCursor::Range { start, end } = state.preedit_cursor else {
+        return;
     };
     let start = byte_offset_to_x_inner(
         &runs.preedit,
-        drawn_offset(state, pc_start),
+        drawn_offset(state, &runs.preedit, start),
         fonts,
         style,
         scale,
     );
     let end = byte_offset_to_x_inner(
         &runs.preedit,
-        drawn_offset(state, pc_end),
+        drawn_offset(state, &runs.preedit, end),
         fonts,
         style,
         scale,
     );
-    (start, (end - start).max(CARET_WIDTH))
+    push_quad(
+        scene,
+        Rect::new(
+            x + start.min(end),
+            underline_y - 1.0,
+            (end - start).abs().max(CARET_WIDTH),
+            3.0,
+        ),
+        color,
+        clip,
+    );
 }
 
 /// Shape and rasterise one run into scene glyphs and atlas uploads.

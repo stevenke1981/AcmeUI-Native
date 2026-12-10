@@ -1,0 +1,30 @@
+cargo test -p acme-ui --all-features --lib watermark_builder_defaults
+2026-12-10T13:23:08.075888+00:00
+exit=101 elapsed=21.8s suites=1 passed=0 failed=1 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 21.69s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 1 test
+test foundations::watermark::tests::watermark_builder_defaults ... FAILED
+
+failures:
+
+---- foundations::watermark::tests::watermark_builder_defaults stdout ----
+
+thread 'foundations::watermark::tests::watermark_builder_defaults' panicked at crates\acme-ui\src\foundations\watermark.rs:162:9:
+assertion `left == right` failed
+  left: ThemeColor { red: 0.5019608, green: 0.5019608, blue: 0.5019608, alpha: 1.0 }
+ right: ThemeColor { red: 0.40784314, green: 0.43529412, blue: 0.49019608, alpha: 1.0 }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    foundations::watermark::tests::watermark_builder_defaults
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 955 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

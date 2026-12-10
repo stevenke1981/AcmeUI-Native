@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 069
+
+- IME preedit event and text-input cursors now use `acme_core::PreeditCursor` with extended grapheme indices. Hidden cursors suppress the composition caret. See [migration M16](guides/MIGRATION.md#m16-ime-preedit-cursor-breaking-roadmap-069).
+
 ## Unreleased - Audit follow-ups (ROADMAP 065, 2026-11-27)
 
 - `ModalBuilder::open(bool)` (default `false`, like `ConfirmDialog`). A Modal

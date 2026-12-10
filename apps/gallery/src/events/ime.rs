@@ -107,6 +107,7 @@ fn field_text_style(theme: &Theme) -> TextStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use acme_core::PreeditCursor;
 
     const FIELD: [f32; 4] = [40.0, 10.0, 120.0, 36.0];
 
@@ -116,7 +117,7 @@ mod tests {
         for scale in [1.0, 1.25, 1.5, 2.0] {
             let mut state = TextInputState::new();
             state.focused = true;
-            state.set_preedit("ㄓㄨˋㄧㄣ注音輸入法測試字串很長很長", None);
+            state.set_preedit("ㄓㄨˋㄧㄣ注音輸入法測試字串很長很長", PreeditCursor::Hidden);
             let rect = refresh_ime_caret_rect(&mut state, FIELD, false, &mut fonts, scale)
                 .expect("focused field has a caret rect");
             assert!(
@@ -138,7 +139,7 @@ mod tests {
         let mut fonts = FontSystem::new();
         let mut state = TextInputState::new();
         state.focused = true;
-        state.set_preedit("ㄓ", None);
+        state.set_preedit("ㄓ", PreeditCursor::Hidden);
         let theme = theme_for(false);
         let style = field_text_style(&theme);
         let raw = state.ime_caret_area(&mut fonts, &style, 1.0)[0];

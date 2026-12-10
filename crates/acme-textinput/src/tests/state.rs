@@ -262,19 +262,19 @@ fn select_all_nonempty() {
 #[test]
 fn preedit_set_and_cancel() {
     let mut s = TextInputState::new();
-    s.set_preedit("hello", Some((2, 2)));
+    s.set_preedit("hello", PreeditCursor::Range { start: 2, end: 2 });
     assert_eq!(s.preedit, "hello");
-    assert_eq!(s.preedit_cursor, Some((2, 2)));
+    assert_eq!(s.preedit_cursor, PreeditCursor::Range { start: 2, end: 2 });
 
     s.cancel_preedit();
     assert!(s.preedit.is_empty());
-    assert_eq!(s.preedit_cursor, None);
+    assert_eq!(s.preedit_cursor, PreeditCursor::Hidden);
 }
 
 #[test]
 fn preedit_commit_into_empty() {
     let mut s = TextInputState::new();
-    s.set_preedit("hello", None);
+    s.set_preedit("hello", PreeditCursor::Hidden);
     s.commit_preedit();
     assert_eq!(s.text, "hello");
     assert_eq!(s.cursor, 5);
@@ -286,7 +286,7 @@ fn preedit_commit_in_middle() {
     let mut s = TextInputState::new();
     s.text = "ab".to_string();
     s.cursor = 1;
-    s.set_preedit("123", None);
+    s.set_preedit("123", PreeditCursor::Hidden);
     s.commit_preedit();
     assert_eq!(s.text, "a123b");
     assert_eq!(s.cursor, 4);
@@ -298,7 +298,7 @@ fn preedit_commit_replaces_selection() {
     s.text = "hello world".to_string();
     s.cursor = 11;
     s.selection = Some((6, 11));
-    s.set_preedit("there", None);
+    s.set_preedit("there", PreeditCursor::Hidden);
     s.commit_preedit();
     assert_eq!(s.text, "hello there");
     assert_eq!(s.cursor, 11);
@@ -309,7 +309,7 @@ fn preedit_commit_empty_is_noop() {
     let mut s = TextInputState::new();
     s.text = "hi".to_string();
     s.cursor = 2;
-    s.set_preedit("", None);
+    s.set_preedit("", PreeditCursor::Hidden);
     s.commit_preedit();
     assert_eq!(s.text, "hi");
     assert_eq!(s.cursor, 2);
@@ -376,6 +376,6 @@ fn multibyte_offsets_clamp_to_char_boundaries_without_panicking() {
     }
 
     s.preedit = "中文".to_string();
-    assert_eq!(crate::preedit::drawn_offset(&s, 1), 0);
-    assert_eq!(crate::preedit::drawn_offset(&s, 4), 3);
+    assert_eq!(crate::preedit::drawn_offset(&s, &s.preedit, 1), 3);
+    assert_eq!(crate::preedit::drawn_offset(&s, &s.preedit, usize::MAX), 6);
 }

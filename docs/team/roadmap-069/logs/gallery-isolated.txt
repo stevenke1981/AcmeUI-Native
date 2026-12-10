@@ -1,0 +1,31 @@
+RUSTC_WORKSPACE_WRAPPER=target/roadmap-069/isolated_rustc.exe
+cargo test -p acme-ui-gallery overlay_watermark_paints
+2026-12-10T13:27:22.305744+00:00
+exit=101 elapsed=6.6s suites=0 passed=0 failed=0 ignored=0
+
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-render-cpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-cpu)
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+error[E0716]: temporary value dropped while borrowed
+    --> apps\acme-gallery\src\main.rs:4670:18
+     |
+4670 |                 &gallery.description(),
+     |                  ^^^^^^^^^^^^^^^^^^^^^ creates a temporary value which is freed while still in use
+...
+4674 |             .expect("Overlay watermark");
+     |                                         - temporary value is freed at the end of this statement
+4675 |             let bounds = *snapshot.get(preview.id).unwrap();
+     |                                        ---------- borrow later used here
+     |
+     = note: consider using a `let` binding to create a longer lived value
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `acme-ui-gallery` (bin "acme-ui-gallery" test) due to 1 previous error

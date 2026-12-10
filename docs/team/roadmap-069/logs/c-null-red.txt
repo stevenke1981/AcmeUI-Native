@@ -1,0 +1,28 @@
+cargo test -p acme-layout padded_scroll_stack_extent
+2026-12-10T13:22:02.553406+00:00
+exit=101 elapsed=3.0s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+    Finished `test` profile [unoptimized] target(s) in 2.42s
+     Running unittests src\lib.rs (target\debug\deps\acme_layout-e468b5f839235e5d.exe)
+
+running 1 test
+test tests::padded_scroll_stack_extent_follows_absolute_children ... FAILED
+
+failures:
+
+---- tests::padded_scroll_stack_extent_follows_absolute_children stdout ----
+
+thread 'tests::padded_scroll_stack_extent_follows_absolute_children' panicked at crates\acme-layout\src\lib.rs:937:9:
+assertion `left == right` failed
+  left: (154.0, 142.0)
+ right: (143.0, 125.0)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::padded_scroll_stack_extent_follows_absolute_children
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 22 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-layout --lib`

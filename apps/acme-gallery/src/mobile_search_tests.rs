@@ -1,6 +1,7 @@
 //! Automated host-event evidence, separate from physical keyboard/IME acceptance.
 use super::*;
 use acme_core::DrawCommand;
+use acme_core::PreeditCursor;
 use acme_platform::PlatformKey;
 
 fn frame(gallery: &mut Gallery, scale: f32) -> acme_core::Scene {
@@ -142,6 +143,32 @@ fn keyboard_focus_visits_input_search_clear_in_both_directions() {
 }
 
 #[test]
+fn preedit_cursor_visibility_changes_without_moving_the_candidate_rect() {
+    let mut gallery = Gallery::new();
+    frame(&mut gallery, 1.0);
+    key(&mut gallery, PlatformKey::Tab, None, false, false);
+    let mut areas = Vec::new();
+    for cursor in [
+        PreeditCursor::Range { start: 1, end: 2 },
+        PreeditCursor::Hidden,
+    ] {
+        assert!(gallery.event(PlatformEvent::ImePreedit {
+            window: WindowId(1),
+            text: "é👩‍💻注".into(),
+            cursor,
+        }));
+        frame(&mut gallery, 1.0);
+        assert_eq!(gallery.search.input.preedit_cursor, cursor);
+        areas.push(
+            gallery
+                .ime_cursor_area(WindowId(1))
+                .expect("candidate rectangle"),
+        );
+    }
+    assert_eq!(areas[0], areas[1]);
+}
+
+#[test]
 fn preedit_blocks_submission_and_category_changes_blur_and_reject_late_commits() {
     let mut gallery = Gallery::new();
     frame(&mut gallery, 1.0);
@@ -149,7 +176,7 @@ fn preedit_blocks_submission_and_category_changes_blur_and_reject_late_commits()
     gallery.event(PlatformEvent::ImePreedit {
         window: WindowId(1),
         text: "搜尋".into(),
-        cursor: None,
+        cursor: PreeditCursor::Hidden,
     });
     key(&mut gallery, PlatformKey::Enter, None, false, false);
     assert_eq!(gallery.search.submitted, "—");

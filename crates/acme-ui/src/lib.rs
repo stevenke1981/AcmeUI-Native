@@ -93,24 +93,38 @@ pub struct ToneColors {
 }
 
 fn contrasting_fg(theme: &acme_theme::Theme, bg: acme_theme::ThemeColor) -> acme_theme::ThemeColor {
-    let white = acme_theme::ThemeColor::rgb(255, 255, 255);
-    if acme_theme::contrast_ratio(white, bg) >= 4.5 {
-        return white;
+    let c = &theme.colors;
+    let tokens = [
+        c.foreground,
+        c.primary_foreground,
+        c.surface_foreground,
+        c.secondary_foreground,
+        c.accent_foreground,
+        c.selection_foreground,
+        c.muted_foreground,
+        c.disabled_foreground,
+        c.background,
+        c.surface,
+        c.muted,
+        c.surface_elevated,
+        c.surface_overlay,
+        c.surface_tooltip,
+    ];
+    if let Some(ink) = tokens
+        .into_iter()
+        .find(|&ink| theme.contrast(ink, bg) >= 4.5)
+    {
+        return ink;
     }
+    // Some status fills have no AA text/surface token. Only then use
+    // the monochrome endpoint with the higher contrast against the fill.
+    let white = acme_theme::ThemeColor::rgb(255, 255, 255);
     let black = acme_theme::ThemeColor::rgb(0, 0, 0);
-    [
-        white,
-        black,
-        theme.colors.foreground,
-        theme.colors.background,
-    ]
-    .into_iter()
-    .max_by(|a, b| {
-        acme_theme::contrast_ratio(*a, bg)
-            .partial_cmp(&acme_theme::contrast_ratio(*b, bg))
-            .unwrap_or(std::cmp::Ordering::Equal)
-    })
-    .unwrap_or(black)
+    if theme.contrast(white, bg) > theme.contrast(black, bg) {
+        white
+    } else {
+        black
+    }
 }
 
 /// Resolve tone to color pair from theme
@@ -190,6 +204,69 @@ mod tests {
     use super::*;
     use acme_theme::packs::ThemePack;
     use acme_theme::packs::high_contrast::HighContrastPack;
+
+    #[test]
+    fn status_ink_prefers_readable_theme_tokens_across_packs() {
+        use acme_theme::{
+            ThemeMode, contrast_ratio,
+            packs::{available_themes, theme_by_name},
+        };
+        let mut fallbacks = Vec::new();
+        for &pack in available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = theme_by_name(pack, mode).unwrap();
+                let c = &theme.colors;
+                for (tone, fill) in [
+                    ("success", c.success),
+                    ("warning", c.warning),
+                    ("danger", c.danger),
+                    ("info", c.info),
+                ] {
+                    let ink = contrasting_fg(&theme, fill);
+                    assert!(contrast_ratio(ink, fill) >= 4.5);
+                    let tokens = [
+                        c.foreground,
+                        c.primary_foreground,
+                        c.surface_foreground,
+                        c.secondary_foreground,
+                        c.accent_foreground,
+                        c.selection_foreground,
+                        c.muted_foreground,
+                        c.disabled_foreground,
+                        c.background,
+                        c.surface,
+                        c.muted,
+                        c.surface_elevated,
+                        c.surface_overlay,
+                        c.surface_tooltip,
+                    ];
+                    if let Some(expected) =
+                        tokens.into_iter().find(|&t| contrast_ratio(t, fill) >= 4.5)
+                    {
+                        assert_eq!(ink, expected, "{pack}/{mode:?}/{tone}");
+                    } else {
+                        let black = acme_theme::ThemeColor::rgb(0, 0, 0);
+                        let white = acme_theme::ThemeColor::rgb(255, 255, 255);
+                        let expected = if contrast_ratio(white, fill) > contrast_ratio(black, fill)
+                        {
+                            white
+                        } else {
+                            black
+                        };
+                        assert_eq!(ink, expected);
+                        fallbacks.push((pack, mode, tone));
+                    }
+                }
+            }
+        }
+        let expected: Vec<_> = ["nord", "solarized", "gruvbox", "one-dark"]
+            .into_iter()
+            .flat_map(|pack| {
+                ["success", "warning", "info"].map(|tone| (pack, ThemeMode::Light, tone))
+            })
+            .collect();
+        assert_eq!(fallbacks, expected);
+    }
 
     #[test]
     fn resolve_tone_maintains_aa_contrast_on_high_contrast_dark_pack() {

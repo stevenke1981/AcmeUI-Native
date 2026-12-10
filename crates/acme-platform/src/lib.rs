@@ -28,9 +28,10 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-use acme_core::Scene;
+use acme_core::{PreeditCursor, Scene};
 use acme_render_wgpu::{Renderer, SurfaceAction};
 use thiserror::Error;
+use unicode_segmentation::UnicodeSegmentation;
 use winit::{
     application::ApplicationHandler,
     dpi::{LogicalPosition, LogicalSize, PhysicalPosition},
@@ -214,11 +215,11 @@ pub enum PlatformEvent {
         text: Option<String>,
         character: Option<String>,
     },
-    /// IME preedit with WindowId and cursor position.
+    /// Inline composition with a hidden cursor or a range of grapheme boundaries.
     ImePreedit {
         window: WindowId,
         text: String,
-        cursor: Option<(usize, usize)>,
+        cursor: PreeditCursor,
     },
     /// IME commit with WindowId.
     ImeCommit {
@@ -604,14 +605,41 @@ pub fn resolve_ime_cursor_area(app_rect: Option<[f32; 4]>, mouse: (f32, f32)) ->
     app_rect.unwrap_or([mouse.0, mouse.1, 1.0, 24.0])
 }
 
+// For a range, round the lower endpoint down and the upper endpoint up.
+// A collapsed caret rounds down and stays collapsed. Clamp both at text end.
+fn preedit_cursor(text: &str, bytes: Option<(usize, usize)>) -> PreeditCursor {
+    let Some((anchor, active)) = bytes else {
+        return PreeditCursor::Hidden;
+    };
+    let lo = anchor.min(active);
+    let hi = anchor.max(active);
+    let mut start = 0;
+    let mut end = 0;
+    for (byte, grapheme) in text.grapheme_indices(true) {
+        if byte >= hi {
+            break;
+        }
+        if byte + grapheme.len() <= lo {
+            start += 1;
+        }
+        end += 1;
+    }
+    if anchor == active {
+        end = start;
+    } else if anchor > active {
+        std::mem::swap(&mut start, &mut end);
+    }
+    PreeditCursor::Range { start, end }
+}
+
 fn ime_platform_event(ime: Ime, window: WindowId) -> PlatformEvent {
     match ime {
         Ime::Enabled => PlatformEvent::ImeEnabled(window),
         Ime::Disabled => PlatformEvent::ImeDisabled(window),
         Ime::Preedit(text, cursor) => PlatformEvent::ImePreedit {
             window,
+            cursor: preedit_cursor(&text, cursor),
             text,
-            cursor,
         },
         Ime::Commit(text) => PlatformEvent::ImeCommit { window, text },
     }
@@ -1015,6 +1043,33 @@ pub fn allocate_pointer_id() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn preedit_byte_ranges_map_to_enclosing_graphemes() {
+        let window = WindowId(1);
+        for (text, bytes, expected) in [
+            ("ascii", None, None),
+            ("ascii", Some((2, 2)), Some((2, 2))),
+            ("ㄓㄨˋ", Some((3, 8)), Some((1, 3))),
+            ("注音", Some((1, 4)), Some((0, 2))),
+            ("a👩‍💻b", Some((5, 5)), Some((1, 1))),
+            ("e\u{301}x", Some((1, 2)), Some((0, 1))),
+            ("注音", Some((4, 1)), Some((2, 0))),
+            ("注音", Some((usize::MAX, usize::MAX)), Some((2, 2))),
+            ("", Some((3, 9)), Some((0, 0))),
+        ] {
+            let PlatformEvent::ImePreedit { cursor, .. } =
+                ime_platform_event(Ime::Preedit(text.into(), bytes), window)
+            else {
+                panic!("expected a preedit event")
+            };
+            let expected = match expected {
+                None => PreeditCursor::Hidden,
+                Some((start, end)) => PreeditCursor::Range { start, end },
+            };
+            assert_eq!(cursor, expected, "{text:?} {bytes:?}");
+        }
+    }
+
     #[test]
     fn default_window_is_visible_sized() {
         let c = WindowConfig::default();
@@ -1516,7 +1571,7 @@ mod tests {
             PlatformEvent::ImePreedit {
                 window,
                 text: "注音".into(),
-                cursor: Some((0, 3)),
+                cursor: PreeditCursor::Range { start: 0, end: 1 },
             },
             fallback,
         );
@@ -1625,7 +1680,7 @@ mod tests {
             PlatformEvent::ImePreedit {
                 window: EDITOR,
                 text: "測試組字".into(),
-                cursor: None,
+                cursor: PreeditCursor::Hidden,
             },
             Some(WRAPPED),
         );
@@ -1634,7 +1689,7 @@ mod tests {
             PlatformEvent::ImePreedit {
                 window: EDITOR,
                 text: String::new(),
-                cursor: None,
+                cursor: PreeditCursor::Hidden,
             },
             Some(CARET),
         );

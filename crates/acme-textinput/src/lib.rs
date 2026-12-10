@@ -7,7 +7,7 @@
 
 use acme_core::{
     AtlasUpload as SceneAtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, Point,
-    QuadPrimitive, Rect, Scene, TextPrimitive,
+    PreeditCursor, QuadPrimitive, Rect, Scene, TextPrimitive,
 };
 use acme_platform::{Clipboard, PlatformKey};
 use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextLayout, TextStyle, TextWrap};
@@ -59,8 +59,8 @@ pub struct TextInputState {
     selection: Option<(usize, usize)>,
     /// IME preedit text (displayed inline but not yet committed).
     pub preedit: String,
-    /// Optional cursor position within the preedit text as byte offsets.
-    pub preedit_cursor: Option<(usize, usize)>,
+    /// Visibility and grapheme range of the IME composition cursor.
+    pub preedit_cursor: PreeditCursor,
     /// Whether this input currently has keyboard focus.
     pub focused: bool,
     /// If `true`, the display text is masked with `password_char`.
@@ -103,7 +103,7 @@ impl Default for TextInputState {
             cursor: 0,
             selection: None,
             preedit: String::new(),
-            preedit_cursor: None,
+            preedit_cursor: PreeditCursor::Hidden,
             focused: false,
             password: false,
             password_char: '•',
@@ -172,7 +172,7 @@ impl TextInputState {
         self.cursor = tx.old_cursor;
         self.selection = tx.old_selection;
         self.preedit.clear();
-        self.preedit_cursor = None;
+        self.preedit_cursor = PreeditCursor::Hidden;
         true
     }
 
@@ -209,7 +209,7 @@ impl TextInputState {
         self.cursor = tx.new_cursor;
         self.selection = tx.new_selection;
         self.preedit.clear();
-        self.preedit_cursor = None;
+        self.preedit_cursor = PreeditCursor::Hidden;
         true
     }
 
@@ -603,11 +603,9 @@ impl TextInputState {
 
     // ---- IME support ----
 
-    /// Set IME preedit text and optional cursor position within it.
-    ///
-    /// `cursor` is `(start, end)` byte offsets within the preedit string,
-    /// or `None` if the cursor is at the end of the preedit.
-    pub fn set_preedit(&mut self, text: &str, cursor: Option<(usize, usize)>) {
+    /// Set the inline composition and its cursor in extended grapheme clusters.
+    /// A hidden cursor still shows the composition and its underline.
+    pub fn set_preedit(&mut self, text: &str, cursor: PreeditCursor) {
         self.preedit = text.to_string();
         self.preedit_cursor = cursor;
     }
@@ -635,7 +633,7 @@ impl TextInputState {
         }
         self.text.insert_str(self.cursor, &text);
         self.cursor += text.len();
-        self.preedit_cursor = None;
+        self.preedit_cursor = PreeditCursor::Hidden;
         self.selection = None;
 
         self.push_undo_with_state(old_text, old_cursor, old_selection);
@@ -644,7 +642,7 @@ impl TextInputState {
     /// Cancel the current IME preedit without committing.
     pub fn cancel_preedit(&mut self) {
         self.preedit.clear();
-        self.preedit_cursor = None;
+        self.preedit_cursor = PreeditCursor::Hidden;
     }
 
     // ---- helpers ----

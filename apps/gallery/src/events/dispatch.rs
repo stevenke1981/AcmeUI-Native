@@ -17,6 +17,7 @@
 //!   │  hit.rs — hit_test (pure query)            │  Layer 1
 //!   └────────────────────────────────────────────┘     Query
 
+use acme_core::PreeditCursor;
 use acme_core::{ClickDetector, HitTestLayer, Point, PointerOutcome};
 use acme_platform::PlatformKey;
 use acme_textinput::TextInputState;
@@ -300,13 +301,11 @@ pub fn drop_stale_preedit(
 
 /// Handle `ImePreedit` — set preedit string and cursor, then refresh the caret.
 ///
-/// `cursor` is the platform composition cursor as `(start, end)` byte offsets
-/// into `text`; it is forwarded so the rendered composition cursor segment sits
-/// on the glyphs the IME is editing. `None` means "caret at the preedit end".
+/// Forward the grapheme range or hidden cursor unchanged to the field.
 #[allow(clippy::too_many_arguments)]
 pub fn handle_ime_preedit(
     text: &str,
-    cursor: Option<(usize, usize)>,
+    cursor: PreeditCursor,
     text_input: &mut TextInputState,
     text_input_rect: [f32; 4],
     dark: bool,
@@ -405,7 +404,14 @@ mod tests {
         let rect = [0.0, 0.0, 240.0, 40.0];
         assert!(acme_textinput::handle_text(&mut input, "ab"));
         assert!(handle_ime_preedit(
-            "ㄓ", None, &mut input, rect, false, &mut fonts, 1.0, &mut caret,
+            "ㄓ",
+            PreeditCursor::Hidden,
+            &mut input,
+            rect,
+            false,
+            &mut fonts,
+            1.0,
+            &mut caret,
         ));
         let backspace = |input: &mut TextInputState, fonts: &mut acme_text::FontSystem| {
             let mut caret = None;
@@ -449,7 +455,7 @@ mod tests {
         let rect = [0.0, 0.0, 240.0, 40.0];
         assert!(handle_ime_preedit(
             "ㄓㄨˋ",
-            Some((3, 6)),
+            PreeditCursor::Range { start: 1, end: 2 },
             &mut input,
             rect,
             false,
@@ -460,13 +466,20 @@ mod tests {
         assert_eq!(input.preedit, "ㄓㄨˋ");
         assert_eq!(
             input.preedit_cursor,
-            Some((3, 6)),
+            PreeditCursor::Range { start: 1, end: 2 },
             "the platform composition cursor must reach the text input state"
         );
-        // `None` means "caret at the preedit end" and must stay `None`.
+        // A hidden composition cursor must stay hidden.
         assert!(handle_ime_preedit(
-            "ㄓ", None, &mut input, rect, false, &mut fonts, 1.0, &mut caret,
+            "ㄓ",
+            PreeditCursor::Hidden,
+            &mut input,
+            rect,
+            false,
+            &mut fonts,
+            1.0,
+            &mut caret,
         ));
-        assert_eq!(input.preedit_cursor, None);
+        assert_eq!(input.preedit_cursor, PreeditCursor::Hidden);
     }
 }

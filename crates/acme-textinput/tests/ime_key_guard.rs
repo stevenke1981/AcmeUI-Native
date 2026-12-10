@@ -14,6 +14,7 @@
 //! - This is library behaviour only. Real 注音 composition under a Windows IME
 //!   is NOT covered; manual IME validation remains NOT_RUN.
 
+use acme_core::PreeditCursor;
 use acme_platform::PlatformKey;
 use acme_textinput::{TextInputState, handle_key, handle_keyboard_shortcut, handle_text};
 
@@ -71,7 +72,7 @@ fn composing_mid() -> TextInputState {
     s.focused = true;
     assert!(handle_text(&mut s, "ab"));
     s.cursor_prev();
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     s
 }
 
@@ -82,7 +83,7 @@ fn composing_selected() -> TextInputState {
     s.focused = true;
     assert!(handle_text(&mut s, "ab"));
     s.select_all();
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     s
 }
 
@@ -138,7 +139,7 @@ fn escape_still_cancels_preedit() {
     let before = s.clone();
     assert!(press(&mut s, PlatformKey::Escape));
     assert!(s.preedit.is_empty(), "Escape must cancel the composition");
-    assert_eq!(s.preedit_cursor, None);
+    assert_eq!(s.preedit_cursor, PreeditCursor::Hidden);
     assert!(s.focused, "the first Escape keeps focus");
     assert_eq!(s.text, before.text, "cancelling must not commit");
     assert_eq!(s.cursor(), before.cursor());
@@ -211,7 +212,7 @@ fn shortcuts_do_not_touch_committed_text_during_preedit() {
     s.focused = true;
     assert!(handle_text(&mut s, "ab"));
     assert!(s.undo());
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     let before = s.clone();
     assert!(!handle_keyboard_shortcut(&mut s, "y", None));
     assert_untouched(&before, &s, "Ctrl+Y with redo entry");
@@ -276,7 +277,7 @@ fn readonly_field_with_a_preedit_stays_navigable() {
     s.focused = true;
     assert!(handle_text(&mut s, "ab"));
     s.readonly = true;
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     let cursor = s.cursor();
     // A read-only field can never commit the preedit, so the guard must not
     // lock navigation and selection until Escape.

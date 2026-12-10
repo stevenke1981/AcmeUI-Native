@@ -28,6 +28,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 069 — IME preedit cursor, dependency hygiene, Stack extent and theme ink (2026-12-10)
+
+Source: [brief](../team/roadmap-069/BRIEF.md), [report](../team/roadmap-069/REPORT.md).
+
+- [ ] The M16 implementation uses grapheme ranges and a hidden preedit cursor. Normal Cargo integration is blocked because `acme-platform` needs a direct edge to the already locked `unicode-segmentation` crate. Task B is the only authorized manifest change.
+- [x] Removed unused `accesskit_winit`; the lockfile loses 57 packages. The report identifies the platform value types and concrete clipboard API that still tie two crates to the runtime.
+- [x] Measured a padded scrolling Stack with absolute children. The scroll extent includes trailing padding on both axes. A regression pins the existing behavior.
+- [x] The watermark takes muted theme ink and supports an explicit override. Among 96 status fills in registered pack-modes, 84 use a theme token and 12 need monochrome fallback for AA. The Overlay Gallery has light/dark CPU previews.
+- [ ] Normal workspace tests, Clippy and the locked SDK consumer stop at the missing dependency edge. CPU profile 3/3 and dirty-tree package audit 14/14 pass. Claude Opus 5.5 lead review pending. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+
 ## ROADMAP 068 — Cascading submenus, closed Dialog hygiene and chart fidelity (2026-12-10)
 
 Source: [brief](../team/roadmap-068/BRIEF.md), [report](../team/roadmap-068/REPORT.md).
@@ -76,14 +86,15 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [ ] Manual: Windows 注音 with Backspace/arrows during composition and after the IME is switched off mid-composition; screen reader on an open Modal; a real-window Modal through the widget bridges (no app renders one that way) — NOT_RUN.
 - [x] Modal scrim and opt-in outside dismissal landed in ROADMAP 066/067. ROADMAP 068 removes closed Dialog layout space and modal accessibility content.
 - [x] Overlay hit testing aligned to custom `WidgetLayoutContext` (`ROADMAP 066`); note detached overlay layout text measurement (`HYPOTHESIS`) remains unverified.
-- [ ] IME preedit cursor crosses the public API as winit byte offsets; `None` is treated as "caret at end" instead of "hidden".
-- [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for value types only; `accesskit_winit` is declared and unused.
+- [ ] Grapheme cursor and hidden-caret implementation in ROADMAP 069; platform dependency integration pending.
+- [ ] `acme-textinput` and `acme-accessibility` depend on `acme-platform` (winit, wgpu) for input/event types and the clipboard implementation; ROADMAP 069 removes unused `accesskit_winit` and scopes the later split.
 - [ ] Low-level `Menu` still needs a host-selected child panel. ROADMAP 068 adds its parent indicator and implements cascading child panels in ContextMenu and DropdownMenu.
 - [x] Typed Sidebar items expose undecorated names and selected state (`ROADMAP 067`).
-- [ ] `watermark.rs` default colour and `contrasting_fg` white/black candidates are still literals (need a token decision); `action_sheet` and `image_gallery` have only a source-scan guard.
+- [x] ROADMAP 069 resolves the watermark default from theme ink and limits monochrome status ink to fills lacking an AA token.
+- [ ] `action_sheet` and `image_gallery` have only a source-scan guard.
 - [x] ROADMAP 068 corrects the decorative pattern label, slice colors and Scatter settings and guards the four remaining text-marker chart docs.
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
-- [ ] Padded scrolling `Stack`: absolutely positioned children receive trailing padding in the scroll extent (HYPOTHESIS, untested).
+- [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
 - [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).

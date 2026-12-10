@@ -50,6 +50,17 @@ pub struct KeyboardEvent {
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GraphemeIndex(pub usize);
+/// Cursor within an IME composition, measured in extended grapheme clusters.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PreeditCursor {
+    /// Draw the composition without a caret or selected segment.
+    #[default]
+    Hidden,
+    /// Grapheme boundaries within the preedit. Equal ends indicate a caret.
+    /// The active end follows the IME's direction for reversed selections.
+    Range { start: usize, end: usize },
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum ImeEvent {
     Enabled,

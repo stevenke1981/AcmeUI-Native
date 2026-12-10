@@ -1,0 +1,30 @@
+cargo test -p acme-textinput
+2026-12-10T13:18:47.183190+00:00
+exit=0 elapsed=3.6s suites=8 passed=190 failed=0 ignored=0
+
+
+     Running tests\scroll_caret.rs (target\debug\deps\scroll_caret-084c998c8e97fbce.exe)
+
+running 13 tests
+test mid_character_selection_cursor_does_not_panic ... ok
+test empty_text_keeps_scroll_at_zero ... ok
+test short_text_does_not_scroll ... ok
+test moving_home_scrolls_back_to_zero ... ok
+test deleting_everything_returns_scroll_to_zero ... ok
+test mixed_cjk_and_ascii_has_byte_and_char_counts_that_differ ... ok
+test password_caret_follows_masked_text_without_panicking ... ok
+test deleting_text_reduces_scroll ... ok
+test long_text_keeps_caret_visible_at_the_end ... ok
+test zero_and_non_finite_content_width_do_not_panic_or_go_negative ... ok
+test moving_left_across_the_field_follows_the_caret ... ok
+test caret_is_drawn_inside_the_field_at_the_end_of_overflowing_text ... ok
+test cjk_text_keeps_caret_visible_while_typing_and_moving ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests acme_textinput
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

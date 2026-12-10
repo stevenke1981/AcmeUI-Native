@@ -47,6 +47,7 @@ Verification status labels:
 | M13 | CHANGELOG `v0.2.0` says `route_action` returns `Option<PlatformEvent>`. The code returns `Vec<PlatformEvent>`. | documentation | Documentation error | Use `Vec`. |
 | M14 | Multi-page glyph atlas: new fields `GlyphDraw::atlas_page`, `acme_text::AtlasUpload::page`, `PreparedGlyph::atlas_page`; new `GlyphAtlasConfig`, `GlyphAtlas::with_config`/`Default`; page edge capped at 2048. | `acme-core`, `acme-text`, renderers | Breaking for struct literals, behaviour | Add the page fields; prefer `GlyphAtlas::default()`. |
 | M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acme-accessibility`, `acme-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
+| M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acme-core`, `acme-platform`, `acme-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
 
 ## 3. Details
 
@@ -505,3 +506,25 @@ Work through these steps in order.
 **What changed.** `AccessibilityAdapter::build_tree_update` and `build_tree_update` report the root as focused when the requested focus names no exported, visible node. Before, they exported the dangling ID, which AccessKit does not accept. A closed `Dialog` (and a closed `Modal`) takes no layout space and exports one hidden node with no descendants, so a control inside a dialog that just closed can no longer hold accessibility focus.
 
 **Required action.** Tests that focus a synthetic ID and expect it back in `TreeUpdate::focus` should focus an exported node instead. `clear_widget_focus` is unchanged.
+
+### M16. IME preedit cursor (breaking, ROADMAP 069)
+
+`PlatformEvent::ImePreedit::cursor`, `TextInputState::preedit_cursor` and
+`TextInputState::set_preedit` use `acme_core::PreeditCursor`. Hosts receiving
+a platform event can pass its cursor straight to `set_preedit`. For synthetic
+events, count **extended grapheme clusters** from the start of the preedit.
+For example, the middle grapheme in `"é👩‍💻注"` is the entire emoji:
+
+```rust
+use acme_core::PreeditCursor;
+use acme_textinput::TextInputState;
+
+let mut field = TextInputState::new();
+field.set_preedit("é👩‍💻注", PreeditCursor::Range { start: 1, end: 2 });
+field.set_preedit("é👩‍💻注", PreeditCursor::Hidden);
+```
+
+A collapsed range draws the caret at that boundary. To request a visible
+caret at the end of this example, pass `Range { start: 3, end: 3 }`. A hidden
+cursor shows only the composition and its underline. Candidate windows
+continue to anchor at the committed insertion point, adjusted for scrolling.

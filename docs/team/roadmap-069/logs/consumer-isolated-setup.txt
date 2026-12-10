@@ -1,0 +1,7 @@
+CARGO_TARGET_DIR=target/roadmap-069/consumer-isolated; RUSTFLAGS=--cfg roadmap069_consumer_probe
+cargo build --locked --manifest-path examples/sdk-consumer/Cargo.toml -p unicode-segmentation
+2026-12-10T13:32:04.916897+00:00
+exit=0 elapsed=0.8s suites=0 passed=0 failed=0 ignored=0
+
+   Compiling unicode-segmentation v1.13.3
+    Finished `dev` profile [unoptimized] target(s) in 0.70s

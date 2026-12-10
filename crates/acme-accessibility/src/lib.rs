@@ -243,8 +243,8 @@ impl AccessibilityAdapter {
     ///
     /// # Wiring a platform adapter
     ///
-    /// Implement `accesskit::ActionHandler::do_action` (for example behind
-    /// `accesskit_winit`) so that it forwards each request to the UI thread,
+    /// In the host adapter, implement `accesskit::ActionHandler::do_action`
+    /// to forward each request to the UI thread,
     /// call `handle_request` there, and dispatch the returned events in order
     /// through the normal event pipeline.
     pub fn handle_request(&self, request: &ActionRequest) -> Vec<PlatformEvent> {

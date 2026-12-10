@@ -1,0 +1,30 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml
+2026-12-10T13:28:06.321774+00:00
+exit=101 elapsed=42.2s suites=0 passed=0 failed=0 ignored=0
+
+34 | use unicode_segmentation::UnicodeSegmentation;
+   |     ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `unicode_segmentation`
+   |
+   = help: if you wanted to use a crate named `unicode_segmentation`, use `cargo add unicode_segmentation` to add it to your `Cargo.toml`
+
+error[E0599]: no method named `grapheme_indices` found for reference `&str` in the current scope
+   --> F:\AcmeUI-Native\crates\acme-platform\src\lib.rs:618:34
+    |
+618 |     for (byte, grapheme) in text.grapheme_indices(true) {
+    |                                  ^^^^^^^^^^^^^^^^
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `UnicodeSegmentation` which provides `grapheme_indices` is implemented but not in scope; perhaps you want to import it
+    |
+5   + use unicode_segmentation::UnicodeSegmentation;
+    |
+help: there is a method `graphemes` with a similar name
+    |
+618 -     for (byte, grapheme) in text.grapheme_indices(true) {
+618 +     for (byte, grapheme) in text.graphemes(true) {
+    |
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `acme-platform` (lib) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

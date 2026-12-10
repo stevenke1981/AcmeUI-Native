@@ -10,6 +10,7 @@
 //!
 //! NOT covered: real 注音 composition under Windows IME (manual, NOT_RUN).
 
+use acme_core::PreeditCursor;
 use acme_core::{DrawCommand, Scene};
 use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
 use acme_textinput::{TextInputState, render_text_input};
@@ -148,14 +149,14 @@ fn composing(text: &str, caret: usize, preedit: &str) -> TextInputState {
     state.focused = true;
     state.text = text.to_string();
     state.move_cursor_to_offset(caret);
-    state.set_preedit(preedit, None);
+    state.set_preedit(preedit, PreeditCursor::Hidden);
     state
 }
 
 fn texts_of(state: &mut TextInputState, preedit: Option<&str>) -> Scene {
     let mut h = Harness::new();
     if let Some(preedit) = preedit {
-        state.set_preedit(preedit, None);
+        state.set_preedit(preedit, PreeditCursor::Hidden);
     }
     h.render(state, 1.0)
 }
@@ -263,18 +264,34 @@ fn trailing_run_is_unshifted_without_a_preedit() {
 }
 
 #[test]
+fn hidden_preedit_preserves_underline_and_suppresses_both_carets() {
+    let mut h = Harness::new();
+    let mut state = composing("ab", 1, "é注");
+    let scene = h.render(&mut state, 1.0);
+    assert_eq!(quads_of_height(&scene, 1.0).len(), 1);
+    assert!(
+        quads_of_height(&scene, 3.0).is_empty(),
+        "hidden composition segment"
+    );
+    assert!(
+        !scene.commands().iter().any(|cmd| matches!(cmd,
+            DrawCommand::Quad(q) if q.rect.size.width.get() == 1.5
+        )),
+        "hidden insertion caret"
+    );
+}
+
+#[test]
 fn underline_and_composition_segment_line_up_with_the_preedit_run() {
     let mut h = Harness::new();
     let w_committed = h.width(COMMITTED);
     let w_preedit = h.width(PREEDIT);
     // The composition cursor covers the second bopomofo ('ㄨ'), so the thick
     // segment must sit after the first one.
-    let start = PREEDIT.find('ㄨ').expect("bopomofo fixture");
-    let end = start + 'ㄨ'.len_utf8();
-    let w_prefix = h.width(&PREEDIT[..start]);
-    let w_segment = h.width(&PREEDIT[start..end]);
+    let w_prefix = h.width("ㄓ");
+    let w_segment = h.width("ㄨ");
     let mut state = composing(COMMITTED, COMMITTED.len(), PREEDIT);
-    state.preedit_cursor = Some((start, end));
+    state.preedit_cursor = PreeditCursor::Range { start: 1, end: 2 };
     let scene = h.render(&mut state, 1.0);
     let runs = runs(&scene, 1.0);
     let composition = run_at(&runs, h.content_x() + w_committed, "composition run");
@@ -345,6 +362,23 @@ fn password_preedit_is_masked_not_plaintext() {
         (underline_w - w_plain).abs() > EPS,
         "underline width {underline_w} equals the plaintext preedit width"
     );
+}
+
+#[test]
+fn password_selection_spans_one_mask_per_grapheme_in_either_direction() {
+    let mut h = Harness::new();
+    let mut state = composing("", 0, "é👩‍💻注");
+    state.password = true;
+    for (start, end) in [(1, 2), (2, 1)] {
+        state.preedit_cursor = PreeditCursor::Range { start, end };
+        let scene = h.render(&mut state, 1.0);
+        let mask_width = h.width("•");
+        let segments = quads_of_height(&scene, 3.0);
+        assert_eq!(segments.len(), 1);
+        assert!((segments[0].0 - h.content_x() - mask_width).abs() < EPS);
+        assert!((segments[0].1 - (h.width("••") - mask_width)).abs() < EPS);
+        assert_eq!(runs(&scene, 1.0)[0].glyphs.len(), 3);
+    }
 }
 
 #[test]
@@ -595,7 +629,7 @@ fn backwards_selection(text: &str, caret: usize, steps: usize, preedit: &str) ->
             "Shift+Left must extend the selection"
         );
     }
-    state.set_preedit(preedit, None);
+    state.set_preedit(preedit, PreeditCursor::Hidden);
     state
 }
 
@@ -666,7 +700,7 @@ fn cross_caret_selection_hits_both_runs_once() {
         state.select_all();
         assert_eq!(state.selection(), Some((0, 3)));
         assert_eq!(state.cursor(), 1, "select_all keeps the caret");
-        state.set_preedit(PREEDIT, None);
+        state.set_preedit(PREEDIT, PreeditCursor::Hidden);
 
         let scene = h.render(&mut state, scale);
         let spans = highlights(&scene);
@@ -718,7 +752,7 @@ fn placeholder_is_hidden_and_composition_uses_the_text_colour() {
     let mut state = TextInputState::new();
     state.focused = true;
     state.placeholder = "type here".to_string();
-    state.set_preedit(PREEDIT, None);
+    state.set_preedit(PREEDIT, PreeditCursor::Hidden);
     let scene = h.render(&mut state, 1.0);
     let runs_with_color = text_runs(&scene);
     assert!(!runs_with_color.is_empty(), "the composition must be drawn");
@@ -773,7 +807,7 @@ fn readonly_composition_uses_the_disabled_foreground_token() {
     let mut state = TextInputState::new();
     state.focused = true;
     state.readonly = true;
-    state.set_preedit(PREEDIT, None);
+    state.set_preedit(PREEDIT, PreeditCursor::Hidden);
     let scene = h.render(&mut state, 1.0);
     let runs_with_color = text_runs(&scene);
     assert!(!runs_with_color.is_empty(), "the composition must be drawn");

@@ -1076,6 +1076,21 @@ impl Gallery {
                 "Context menu — pointer placement",
                 self.context_menu_examples(),
             ))
+            .child(
+                self.page_section(
+                    "Watermark",
+                    column()
+                        .key("watermark_preview")
+                        .child(
+                            acme_ui::foundations::watermark_with_theme(
+                                "DRAFT",
+                                &self.current_theme(),
+                            )
+                            .build(),
+                        )
+                        .build(),
+                ),
+            )
             .child(self.page_section("About card — Close message", self.about_dialog_examples()))
             .child(self.page_section("Tour — controlled steps", self.tour_examples()))
             .child(
@@ -4634,6 +4649,43 @@ mod tests {
             ctrl: false,
             alt: false,
         }));
+    }
+
+    #[test]
+    fn overlay_watermark_paints_active_muted_ink_at_configured_opacity() {
+        let mut gallery = Gallery::new();
+        gallery.selected_category = 4;
+        gallery.theme_pack = "nord".into();
+        let frame = || FrameContext {
+            window: WindowId(1),
+            logical_width: 960.,
+            logical_height: 660.,
+            scale_factor: 1.,
+        };
+        for dark in [false, true] {
+            gallery.dark = dark;
+            gallery.frame(frame());
+            let (layout, snapshot) = gallery.last_frame_layout.as_ref().unwrap();
+            let description = gallery.description();
+            let (_, preview) =
+                overlay_preview::find_preview_node(&description, layout, "watermark_preview")
+                    .expect("Overlay watermark");
+            let bounds = *snapshot.get(preview.id).unwrap();
+            gallery.scroll = (bounds.y - 160.).clamp(0., gallery.max_scroll);
+            let scene = gallery.frame(frame());
+            let ink = theme_color(
+                gallery
+                    .current_theme()
+                    .colors
+                    .muted_foreground
+                    .with_alpha(0.3),
+            );
+            assert!(scene.commands().iter().any(|cmd| matches!(cmd, DrawCommand::Text(text)
+                if text.color == ink && !text.glyphs.is_empty()
+                && (bounds.y-gallery.scroll..bounds.y+bounds.height-gallery.scroll).contains(&text.origin.y.get())
+                && (bounds.x..bounds.x+bounds.width).contains(&text.origin.x.get())
+            )));
+        }
     }
 
     #[test]

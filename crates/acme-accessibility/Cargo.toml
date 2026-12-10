@@ -11,7 +11,6 @@ categories = ["gui"]
 
 [dependencies]
 accesskit.workspace = true
-accesskit_winit.workspace = true
 acme-core.workspace = true
 acme-layout.workspace = true
 acme-platform.workspace = true

@@ -1,0 +1,30 @@
+cargo test -p acme-ui --test source_guards muted_labels
+2026-12-10T13:23:08.069559+00:00
+exit=101 elapsed=4.9s suites=1 passed=0 failed=1 ignored=0
+
+    Blocking waiting for file lock on package cache
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 4.29s
+     Running tests\source_guards.rs (target\debug\deps\source_guards-da9a8261411dc157.exe)
+
+running 1 test
+test muted_labels_use_theme_tokens_not_color_literals ... FAILED
+
+failures:
+
+---- muted_labels_use_theme_tokens_not_color_literals stdout ----
+
+thread 'muted_labels_use_theme_tokens_not_color_literals' panicked at crates\acme-ui\tests\source_guards.rs:66:13:
+foundations/watermark.rs: production code contains `rgb(`; use a ColorToken
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    muted_labels_use_theme_tokens_not_color_literals
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 3 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --test source_guards`

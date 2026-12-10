@@ -10,6 +10,7 @@
 //! The two field-geometry regressions below failed before the ROADMAP 005 fix
 //! wave and now run by default.
 
+use acme_core::PreeditCursor;
 use acme_layout::LayoutSnapshot;
 
 use super::*;
@@ -187,7 +188,7 @@ fn type_mixed_text(scale_factor: f32) -> Vec<([f32; 4], [f32; 4])> {
     gallery.event(PlatformEvent::ImePreedit {
         window: WindowId(0),
         text: PREEDIT.to_owned(),
-        cursor: None,
+        cursor: PreeditCursor::Hidden,
     });
     frame_at(&mut gallery, scale_factor);
     steps.push((caret_rect(&gallery), gallery.text_input_rect));
@@ -351,7 +352,7 @@ fn ime_area_is_current_during_preedit_scroll_and_cancel_without_a_frame() {
     gallery.event(PlatformEvent::ImePreedit {
         window,
         text: "Zhuyin注音".repeat(40),
-        cursor: None,
+        cursor: PreeditCursor::Hidden,
     });
     assert!(gallery.text_input.scroll_offset > 0.0);
     assert!(caret_rect(&gallery)[0] < before[0]);
@@ -360,7 +361,7 @@ fn ime_area_is_current_during_preedit_scroll_and_cancel_without_a_frame() {
     gallery.event(PlatformEvent::ImePreedit {
         window,
         text: String::new(),
-        cursor: None,
+        cursor: PreeditCursor::Hidden,
     });
     assert_eq!(caret_rect(&gallery), before);
     assert!(gallery.text_input.preedit.is_empty());

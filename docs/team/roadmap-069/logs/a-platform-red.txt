@@ -1,0 +1,30 @@
+cargo test -p acme-platform preedit_byte_ranges
+2026-12-10T13:16:08.505770+00:00
+exit=101 elapsed=8.0s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+    Finished `test` profile [unoptimized] target(s) in 7.03s
+     Running unittests src\lib.rs (target\debug\deps\acme_platform-4020666298608919.exe)
+
+running 1 test
+test tests::preedit_byte_ranges_map_to_enclosing_graphemes ... FAILED
+
+failures:
+
+---- tests::preedit_byte_ranges_map_to_enclosing_graphemes stdout ----
+
+thread 'tests::preedit_byte_ranges_map_to_enclosing_graphemes' panicked at crates\acme-platform\src\lib.rs:1035:13:
+assertion `left == right` failed: "ㄓㄨˋ" Some((3, 8))
+  left: Some((3, 8))
+ right: Some((1, 3))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::preedit_byte_ranges_map_to_enclosing_graphemes
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 79 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-platform --lib`

@@ -327,8 +327,8 @@ pub fn render_text_input(
             scene.push(DrawCommand::PopClip);
         }
     }
-    // 5. Cursor blink
-    if focused {
+    // The composition owns the cursor while active.
+    if focused && preedit_runs.is_none() {
         let cx = byte_offset_to_x_inner(&display, state.display_cursor(), fonts, &style, scale);
         let cursor_x_pos = text_origin_x + cx;
         // Only draw cursor if it's within the visible content area

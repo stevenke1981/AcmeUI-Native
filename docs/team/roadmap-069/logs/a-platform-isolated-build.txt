@@ -1,0 +1,6 @@
+cargo rustc -p acme-platform --profile test --lib -- --extern unicode_segmentation=target/debug/libunicode_segmentation.rlib
+2026-12-10T13:21:05.651620+00:00
+exit=0 elapsed=3.1s suites=0 passed=0 failed=0 ignored=0
+
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+    Finished `test` profile [unoptimized] target(s) in 3.04s
