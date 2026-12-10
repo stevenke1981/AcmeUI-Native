@@ -1,7 +1,5 @@
-//! PieChart — static pie chart using existing primitives.
-//!
-//! Renders as a Row: a stacked bar (pie approximation) + legend Column.
-//! The stacked bar uses block characters to show proportional segments.
+//! Placeholder: a pie chart represented by proportional colored text blocks
+//! and a legend with one swatch per slice.
 
 use crate::WidgetNode;
 use acme_core::WidgetKey;
@@ -73,31 +71,17 @@ impl<M: Clone + 'static> PieChartBuilder<M> {
             14.0,
         ));
 
-        // Pie representation: stacked horizontal bar using block chars
-        let mut pie_bar = String::from(" ");
-        for slice in &self.slices {
-            let ratio = (slice.value / total).clamp(0.0, 1.0);
-            let count = (ratio * 20.0).round() as usize;
-            for _ in 0..count {
-                pie_bar.push('\u{2588}');
-            }
-        }
-        if pie_bar.trim().is_empty() {
-            pie_bar.push('\u{2588}');
-        }
-        col = col.child(label_with_size::<M>(pie_bar, 18.0));
-
-        // Legend
-        let mut legend = column::<M>()
-            .key(format!("{}_legend", &id_prefix).as_str())
-            .gap(2.0);
-        for slice in &self.slices {
-            let pct = (slice.value / total * 100.0).round() as u32;
-            let legend_text = format!("\u{25A0} {} — {} ({pct}%)", slice.label, slice.value);
-            legend = legend.child(label_with_size::<M>(legend_text, 12.0));
-        }
-        col = col.child(legend.build());
-
+        let (bar, legend) = super::slice_markers::slice_markers(
+            &id_prefix,
+            self.slices
+                .iter()
+                .map(|s| (s.label.as_str(), s.value, s.color)),
+            total,
+            20,
+            18.,
+            false,
+        );
+        col = col.child(bar).child(legend);
         col.build()
     }
 }

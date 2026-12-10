@@ -200,6 +200,8 @@ enum GalleryMessage {
     ModalToggleBackdrop,
     ContextMenuCut,
     ContextMenuCopy,
+    ContextMenuMore,
+    ContextMenuCopyPath,
     ContextMenuShow,
     ContextMenuDismiss,
     AnchorNavigate(usize),
@@ -348,6 +350,7 @@ struct Gallery {
     modal_dismissible: bool,
     modal_closes: usize,
     context_menu_open: bool,
+    context_submenu_open: bool,
     context_menu_position: (f32, f32),
     preview_hits: Option<acme_widgets::hit_bridge::HitRegistry<GalleryMessage>>,
     context_menu_cuts: usize,
@@ -447,6 +450,7 @@ impl Gallery {
             modal_dismissible: false,
             modal_closes: 0,
             context_menu_open: false,
+            context_submenu_open: false,
             context_menu_position: (0.0, 0.0),
             preview_hits: None,
             context_menu_cuts: 0,
@@ -657,7 +661,7 @@ impl Gallery {
             )
             .child(
                 self.page_section(
-                    "ProgressRing, QRCode & LiveRegion",
+                    "ProgressRing, decorative pattern & LiveRegion",
                     column()
                         .key("foundations_p4_section")
                         .gap(12.0)
@@ -1211,6 +1215,7 @@ impl Gallery {
     }
 
     fn charts_page(&self) -> WidgetNode<GalleryMessage> {
+        let colors = self.current_theme().colors;
         column()
             .key("charts_page")
             .gap(20.0)
@@ -1279,26 +1284,10 @@ impl Gallery {
                 self.page_section(
                     "PieChart",
                     pie_chart::<GalleryMessage>("demo_pie")
-                        .slice(PieSlice::new(
-                            "Sales",
-                            40.0,
-                            ThemeColor::rgba(0.3, 0.6, 1.0, 1.0),
-                        ))
-                        .slice(PieSlice::new(
-                            "Marketing",
-                            25.0,
-                            ThemeColor::rgba(0.1, 0.8, 0.4, 1.0),
-                        ))
-                        .slice(PieSlice::new(
-                            "Engineering",
-                            20.0,
-                            ThemeColor::rgba(1.0, 0.7, 0.1, 1.0),
-                        ))
-                        .slice(PieSlice::new(
-                            "Support",
-                            15.0,
-                            ThemeColor::rgba(0.9, 0.3, 0.3, 1.0),
-                        ))
+                        .slice(PieSlice::new("Sales", 40.0, colors.info))
+                        .slice(PieSlice::new("Marketing", 25.0, colors.success))
+                        .slice(PieSlice::new("Engineering", 20.0, colors.warning))
+                        .slice(PieSlice::new("Support", 15.0, colors.danger))
                         .build(),
                 ),
             )
@@ -2120,17 +2109,28 @@ impl Gallery {
                     return false;
                 }
                 self.context_menu_open = false;
+                self.context_submenu_open = false;
                 self.context_menu_cuts = self.context_menu_cuts.saturating_add(1);
                 self.preview_hits = None;
                 self.pressed = None;
                 self.hovered = None;
                 true
             }
-            GalleryMessage::ContextMenuCopy => {
+            GalleryMessage::ContextMenuMore => {
+                if !self.context_menu_open {
+                    return false;
+                }
+                self.reset_hover_press();
+                self.context_submenu_open = !self.context_submenu_open;
+                true
+            }
+            GalleryMessage::ContextMenuCopyPath if !self.context_submenu_open => false,
+            GalleryMessage::ContextMenuCopy | GalleryMessage::ContextMenuCopyPath => {
                 if !self.context_menu_open {
                     return false;
                 }
                 self.context_menu_open = false;
+                self.context_submenu_open = false;
                 self.context_menu_copies = self.context_menu_copies.saturating_add(1);
                 self.preview_hits = None;
                 self.pressed = None;
@@ -2150,6 +2150,7 @@ impl Gallery {
             GalleryMessage::ContextMenuDismiss => {
                 self.reset_hover_press();
                 self.preview_hits = None;
+                self.context_submenu_open = false;
                 std::mem::take(&mut self.context_menu_open)
             }
             GalleryMessage::AboutClose => {
@@ -4633,6 +4634,37 @@ mod tests {
             ctrl: false,
             alt: false,
         }));
+    }
+
+    #[test]
+    fn charts_gallery_paints_the_configured_pie_slice_inks() {
+        let mut g = Gallery::new();
+        g.selected_category = 6;
+        let scene = g.frame(FrameContext {
+            window: WindowId(1),
+            logical_width: 1000.,
+            logical_height: 2400.,
+            scale_factor: 1.,
+        });
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let description = g.description();
+        let (_, pie) =
+            overlay_preview::find_preview_node(&description, layout, "demo_pie_chart").unwrap();
+        let bounds = snapshot.get(pie.id).unwrap();
+        for ink in [
+            g.current_theme().colors.info,
+            g.current_theme().colors.success,
+        ] {
+            assert!(
+                scene
+                    .commands()
+                    .iter()
+                    .any(|c| matches!(c, DrawCommand::Text(text)
+                if text.color == theme_color(ink) && !text.glyphs.is_empty()
+                && (bounds.y..bounds.y+bounds.height).contains(&text.origin.y.get())
+                && (bounds.x..bounds.x+bounds.width).contains(&text.origin.x.get())))
+            );
+        }
     }
 
     #[test]

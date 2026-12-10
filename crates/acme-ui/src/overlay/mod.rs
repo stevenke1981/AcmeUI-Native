@@ -10,6 +10,7 @@ pub mod dropdown_menu;
 pub mod float_button;
 pub mod fullscreen;
 pub mod hover_card;
+mod menu_panel;
 pub mod modal;
 pub mod notification;
 pub mod speed_dial;

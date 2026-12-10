@@ -1,0 +1,28 @@
+cargo test --locked -p acme-accessibility closing_focused_dialog
+2026-12-10T12:39:17.764661+00:00
+exit=101 elapsed=14.5s suites=1 passed=0 failed=1 ignored=0
+
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized] target(s) in 14.35s
+     Running unittests src\lib.rs (target\debug\deps\acme_accessibility-4586cb3809c3486f.exe)
+
+running 1 test
+test tests::closing_focused_dialog_keeps_exported_focus_in_the_tree ... FAILED
+
+failures:
+
+---- tests::closing_focused_dialog_keeps_exported_focus_in_the_tree stdout ----
+
+thread 'tests::closing_focused_dialog_keeps_exported_focus_in_the_tree' panicked at crates\acme-accessibility\src\lib.rs:1198:13:
+assertion `left == right` failed
+  left: #3
+ right: #1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::closing_focused_dialog_keeps_exported_focus_in_the_tree
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 133 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-accessibility --lib`

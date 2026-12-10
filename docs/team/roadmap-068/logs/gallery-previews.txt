@@ -1,0 +1,19 @@
+python target/roadmap-068/preview.py
+2026-12-10T12:33:57.909423+00:00
+exit=1 elapsed=16.2s suites=0 passed=0 failed=0 ignored=0
+
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 6.18s
+light context-menu: 100 frames after 5 warmup, Gallery::frame p50=30104 us p95=30915 us
+dark modal: 100 frames after 5 warmup, Gallery::frame p50=30239 us p95=48659 us
+Traceback (most recent call last):
+  File "F:\AcmeUI-Native\target\roadmap-068\preview.py", line 85, in <module>
+    main()
+    ~~~~^^
+  File "F:\AcmeUI-Native\target\roadmap-068\preview.py", line 72, in main
+    w, h = map(int,data[1].split())
+                   ~~~~^^^
+IndexError: list index out of range

@@ -1,0 +1,30 @@
+cargo test --locked -p acme-accessibility
+2026-12-10T12:37:41.303661+00:00
+exit=101 elapsed=110.9s suites=1 passed=132 failed=2 ignored=0
+
+
+failures:
+
+---- tests::closing_focused_dialog_keeps_exported_focus_in_the_tree stdout ----
+
+thread 'tests::closing_focused_dialog_keeps_exported_focus_in_the_tree' panicked at crates\acme-accessibility\src\lib.rs:1198:13:
+assertion `left == right` failed
+  left: #3
+ right: #1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- tests::modal_dialog_is_marked_modal_and_modeless_is_not stdout ----
+
+thread 'tests::modal_dialog_is_marked_modal_and_modeless_is_not' panicked at crates\acme-accessibility\src\lib.rs:2370:9:
+assertion `left == right` failed: expected exactly one Dialog node
+  left: 0
+ right: 1
+
+
+failures:
+    tests::closing_focused_dialog_keeps_exported_focus_in_the_tree
+    tests::modal_dialog_is_marked_modal_and_modeless_is_not
+
+test result: FAILED. 132 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p acme-accessibility --lib`

@@ -1,0 +1,7 @@
+python -c "from pathlib import Path; from hashlib import sha256; names = (\"submenu-light.png\", \"submenu-dark.png\", \"chart-pie.png\"); actual = Path(\"target/roadmap-068/preview\"); expected = Path(\"docs/team/roadmap-068/evidence\"); results = [(n, (actual/n).read_bytes() == (expected/n).read_bytes(), sha256((actual/n).read_bytes()).hexdigest()) for n in names]; print(*results, sep=chr(10)); assert all(match for n,match,digest in results)"
+2026-12-10T13:01:53.753777+00:00
+exit=0 elapsed=0.1s suites=0 passed=0 failed=0 ignored=0
+
+('submenu-light.png', True, '337ba14272dfe906a70b7152cd04eab4d04e969c4607bcfd54bd6c8243262215')
+('submenu-dark.png', True, '9e408ada993169e33fdf79c7d66a64a709862c8072d75d9607f29c44cdeaf983')
+('chart-pie.png', True, '9214e090081552d81b3fbb7871f74e188ccaee692ce442cac3a56bad9dfd0142')

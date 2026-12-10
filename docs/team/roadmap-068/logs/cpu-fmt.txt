@@ -1,0 +1,4 @@
+cargo fmt -p acme-render-cpu -- --check
+2026-12-10T12:41:25.212087+00:00
+exit=0 passed=0 failed=0 ignored=0
+

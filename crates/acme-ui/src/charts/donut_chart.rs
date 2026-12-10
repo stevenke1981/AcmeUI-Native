@@ -1,11 +1,5 @@
-//! DonutChart — a ring chart with a center label.
-//!
-//! Renders as a Column: a ring representation (using block characters
-//! and a Card cutout for the hole) plus a legend Column beneath.
-//! The center label shows the total or a custom value.
-//!
-//! > **Note:** This is a layout-level placeholder, not a true rendered chart.
-//! > Like PieChart, it uses text markers and labels.
+//! Placeholder: a donut chart represented by colored block characters, a center
+//! label, and a legend. The preview does not draw a geometric ring.
 
 use crate::WidgetNode;
 use acme_core::WidgetKey;
@@ -87,30 +81,17 @@ impl<M: Clone + 'static> DonutChartBuilder<M> {
             .key(format!("{}_chart", &id_prefix).as_str())
             .gap(8.0);
 
-        // Ring representation: use block characters
-        let ring_char_count = (self.size / 10.0).round() as usize;
-        let ring_chars = 16.max(ring_char_count.min(40));
-
-        let hole_inner = (self.thickness / self.size * ring_chars as f32).round() as usize;
-        let _hole_outer = ring_chars - hole_inner;
-
-        // Build ring segments
-        let mut ring_segments = String::new();
-        for slice in &self.slices {
-            let ratio = slice.value / total;
-            let count = (ratio * ring_chars as f32).round() as usize;
-            for _ in 0..count {
-                ring_segments.push('\u{2588}');
-            }
-        }
-
-        // Pad remaining
-        while ring_segments.len() < ring_chars {
-            ring_segments.push('\u{2591}');
-        }
-
-        // Build the ring wrapper: outer ring with center cutout
-        // The "hole" is represented as a Card with a large empty center
+        let ring_chars = ((self.size / 10.).round() as usize).clamp(16, 40);
+        let (segments, legend) = super::slice_markers::slice_markers(
+            &id_prefix,
+            self.slices
+                .iter()
+                .map(|s| (s.label.as_str(), s.value, s.color)),
+            total,
+            ring_chars,
+            16.,
+            true,
+        );
         let center_text = self
             .center_label
             .clone()
@@ -120,7 +101,7 @@ impl<M: Clone + 'static> DonutChartBuilder<M> {
             .variant(crate::CardVariant::Muted)
             .child(
                 crate::column::<M>()
-                    .child(label_with_size::<M>(&ring_segments, 16.0))
+                    .child(segments)
                     .child(crate::label_builder(&center_text).font_size(22.0).build())
                     .child(label_with_size::<M>(
                         format!("Donut — {} slices", self.slices.len()),
@@ -133,17 +114,7 @@ impl<M: Clone + 'static> DonutChartBuilder<M> {
 
         col = col.child(ring_card);
 
-        // Legend
-        let mut legend = column::<M>()
-            .key(format!("{}_legend", &id_prefix).as_str())
-            .gap(2.0);
-        for slice in &self.slices {
-            let pct = (slice.value / total * 100.0).round() as u32;
-            let legend_text = format!("\u{25A0} {} — {} ({pct}%)", slice.label, slice.value);
-            legend = legend.child(label_with_size::<M>(legend_text, 12.0));
-        }
-        col = col.child(legend.build());
-
+        col = col.child(legend);
         col.build()
     }
 }

@@ -1,0 +1,30 @@
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml --target-dir target --no-fail-fast
+2026-12-10T13:00:47.494341+00:00
+exit=101 elapsed=51.0s suites=4 passed=21 failed=1 ignored=0
+
+    m06_clear_widget_focus_snippet_moves_focus_to_the_root
+
+test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+error: test failed, to rerun pass `--test migration_snippets`
+     Running tests\painter_hit_canvas_theme.rs (target\debug\deps\painter_hit_canvas_theme-17f76740923dccea.exe)
+
+running 4 tests
+test external_painter_with_clip_and_offset_emits_valid_scene ... ok
+test external_hit_layer_and_click_detector_enforce_scroll_clip_and_drag_cancel ... ok
+test external_canvas_widget_paints_via_bridge_and_dispatches_clicks ... ok
+test external_theme_json_round_trip_and_high_contrast_pack ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\submenu_accessibility.rs (target\debug\deps\submenu_accessibility-101fe6fa8aa3c359.exe)
+
+running 3 tests
+test literal_arrow_in_an_item_name_belongs_to_the_author ... ok
+test nested_items_export_the_same_names_and_roles_as_top_level_items ... ok
+test submenu_parent_names_and_popup_state_follow_the_host ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `--test migration_snippets`

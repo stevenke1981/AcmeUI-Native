@@ -12,7 +12,7 @@
 //! title; no data, no marks): `box_plot`, `bubble_chart`, `candlestick_chart`,
 //! `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`,
 //! `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`.
-//! Each stub's module documentation begins with `Placeholder:`, which is
+//! Each text-marker and stub module's documentation begins with `Placeholder:`, which is
 //! enforced by `tests/source_guards.rs`.
 //!
 //! [`WidgetNode::Canvas`]: crate::WidgetNode::Canvas
@@ -33,6 +33,7 @@ pub mod pie_chart;
 pub mod radar_chart;
 pub mod radial_bar;
 pub mod scatter_chart;
+mod slice_markers;
 pub mod sparkline;
 pub mod timeline_chart;
 pub mod treemap;
@@ -61,3 +62,6 @@ pub use waterfall::*;
 
 #[cfg(test)]
 mod contrast_tests;
+
+#[cfg(test)]
+mod fidelity_tests;

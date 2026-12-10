@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui --all-features --lib fidelity_
+2026-12-10T12:34:43.878894+00:00
+exit=101 elapsed=18.8s suites=1 passed=0 failed=3 ignored=0
+
+assertion `left == right` failed
+  left: Some("QR code: example")
+ right: Some("Decorative pattern (unscannable): example")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- charts::fidelity_tests::fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers stdout ----
+
+thread 'charts::fidelity_tests::fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers' panicked at crates\acme-ui\src\charts\fidelity_tests.rs:25:13:
+assertion failed: ink.iter().any(|(s, c)| *c == color && s.starts_with('█'))
+
+---- charts::fidelity_tests::fidelity_scatter_sizes_the_panel_and_toggles_row_guides stdout ----
+
+thread 'charts::fidelity_tests::fidelity_scatter_sizes_the_panel_and_toggles_row_guides' panicked at crates\acme-ui\src\charts\fidelity_tests.rs:39:9:
+assertion `left == right` failed
+  left: (6.0, 63.0)
+ right: (231.0, 147.0)
+
+
+failures:
+    charts::fidelity_tests::fidelity_pie_and_donut_use_each_slice_color_for_segments_and_legend_markers
+    charts::fidelity_tests::fidelity_scatter_sizes_the_panel_and_toggles_row_guides
+    foundations::qr_code::tests::fidelity_pattern_label_describes_the_decorative_output
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 951 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

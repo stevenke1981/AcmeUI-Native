@@ -1,0 +1,30 @@
+cargo test --locked --workspace
+2026-12-10T12:41:24.856209+00:00
+exit=0 elapsed=89.3s suites=54 passed=2334 failed=0 ignored=14
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_theme
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_ui
+
+running 3 tests
+test crates\acme-ui\src\desktop\sidenav.rs - desktop::sidenav (line 8) ... ignored
+test crates\acme-ui\src\layout\form.rs - layout::form (line 6) ... ignored
+test crates\acme-ui\src\foundations\surface_finish.rs - foundations::surface_finish::SurfaceFinish::swatch (line 30) ... ok
+
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests acme_widgets
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,5 @@
+cargo fmt --all -- --check
+2026-12-10T12:40:34.633232+00:00
+exit=0 elapsed=1.7s suites=0 passed=0 failed=0 ignored=0
+
+

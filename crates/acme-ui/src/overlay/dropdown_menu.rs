@@ -63,12 +63,25 @@ impl<M: Clone> DropdownMenuBuilder<M> {
         self
     }
 
+    /// Open one level of children beside the named enabled parent. Parents
+    /// display a trailing indicator and retain their own activation messages.
+    pub fn open_submenu(self, key: impl Into<WidgetKey>) -> DropdownSubmenuBuilder<M> {
+        DropdownSubmenuBuilder {
+            menu: self,
+            key: key.into(),
+        }
+    }
+
     /// Build the widget node tree.
     ///
     /// When open with items: renders a `Popover` with the trigger button as
     /// the anchor and an `Outlined` `Card` containing the menu items as content.
     /// When closed or empty: renders just the trigger button.
     pub fn build(self) -> WidgetNode<M> {
+        self.build_with_submenu(None)
+    }
+
+    fn build_with_submenu(self, submenu: Option<&WidgetKey>) -> WidgetNode<M> {
         let id = self.id;
         let trigger_btn = crate::button(
             format!("{}_trigger", id.as_str()).as_str(),
@@ -83,33 +96,8 @@ impl<M: Clone> DropdownMenuBuilder<M> {
             return trigger;
         }
 
-        // Build menu content as a column of items inside an Outlined Card.
-        let mut content_col = crate::column::<M>().gap(2.0);
-
-        for (idx, item) in self.items.iter().enumerate() {
-            if item.separator {
-                content_col = content_col.child(crate::separator::<M>());
-            } else {
-                let item_key = if item.key.as_str().is_empty() {
-                    format!("{}_item_{idx}", id.as_str())
-                } else {
-                    format!("{}_{}", id.as_str(), item.key.as_str())
-                };
-                let btn = crate::button::<M>(item_key.as_str(), &item.label)
-                    .variant(crate::ButtonVariant::Ghost)
-                    .disabled(item.disabled);
-                let node: WidgetNode<M> = match item.activate() {
-                    Some(msg) => btn.on_click(msg.clone()),
-                    None => btn.into(),
-                };
-                content_col = content_col.child(node);
-            }
-        }
-
-        let content = crate::card::<M>()
-            .variant(crate::CardVariant::Outlined)
-            .child(content_col.build())
-            .padding(4.0)
+        let content = super::menu_panel::MenuStyle::Dropdown
+            .panel(id.as_str(), &self.items, submenu)
             .build();
 
         crate::popover::<M>(id.as_str(), trigger)
@@ -121,6 +109,56 @@ impl<M: Clone> DropdownMenuBuilder<M> {
 
 impl<M: Clone + 'static> From<DropdownMenuBuilder<M>> for WidgetNode<M> {
     fn from(b: DropdownMenuBuilder<M>) -> Self {
+        b.build()
+    }
+}
+
+/// Dropdown with a host-selected submenu. The plain builder retains its
+/// public fields for callers that construct it directly.
+pub struct DropdownSubmenuBuilder<M> {
+    menu: DropdownMenuBuilder<M>,
+    key: WidgetKey,
+}
+
+impl<M: Clone> DropdownSubmenuBuilder<M> {
+    /// Set the trigger label.
+    pub fn trigger_label(mut self, label: impl Into<String>) -> Self {
+        self.menu = self.menu.trigger_label(label);
+        self
+    }
+    /// Append an item to the main panel.
+    pub fn item(mut self, item: MenuItem<M>) -> Self {
+        self.menu = self.menu.item(item);
+        self
+    }
+    /// Append a separator to the main panel.
+    pub fn separator(mut self) -> Self {
+        self.menu = self.menu.separator();
+        self
+    }
+    /// Set the host-controlled open state of the main panel.
+    pub fn open(mut self, open: bool) -> Self {
+        self.menu = self.menu.open(open);
+        self
+    }
+    /// Set the trigger message.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.menu = self.menu.on_toggle(msg);
+        self
+    }
+    /// Select a different top-level parent.
+    pub fn open_submenu(mut self, key: impl Into<WidgetKey>) -> Self {
+        self.key = key.into();
+        self
+    }
+    /// Build both panels when the menu is open and the parent is eligible.
+    pub fn build(self) -> WidgetNode<M> {
+        self.menu.build_with_submenu(Some(&self.key))
+    }
+}
+
+impl<M: Clone> From<DropdownSubmenuBuilder<M>> for WidgetNode<M> {
+    fn from(b: DropdownSubmenuBuilder<M>) -> Self {
         b.build()
     }
 }

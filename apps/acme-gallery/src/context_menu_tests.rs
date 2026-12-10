@@ -169,11 +169,12 @@ fn context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
                 let mut hits = Vec::new();
                 collect_hit_regions(&widget, &layout, &snapshot, true, &mut hits);
                 if open {
-                    assert_eq!(hits.len(), 3);
+                    assert_eq!(hits.len(), 4);
                     let hits = &hits[1..]; // anchor is covered while the menu is open
                     let messages: Vec<_> = hits.iter().map(|h| h.message).collect();
                     assert!(messages.contains(&GalleryMessage::ContextMenuCut));
                     assert!(messages.contains(&GalleryMessage::ContextMenuCopy));
+                    assert!(messages.contains(&GalleryMessage::ContextMenuMore));
                     for hit in hits {
                         assert!(
                             hit.rect[2] > 0.0 && hit.rect[3] > 0.0,
@@ -217,4 +218,22 @@ fn context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
             }
         }
     }
+}
+
+#[test]
+fn cascade_gallery_opens_child_activates_once_and_reopens_collapsed() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click(&mut g, GalleryMessage::ContextMenuShow);
+    click(&mut g, GalleryMessage::ContextMenuMore);
+    click(&mut g, GalleryMessage::ContextMenuCopyPath);
+    assert!(!g.context_menu_open);
+    assert_eq!(g.context_menu_copies, 1);
+    click(&mut g, GalleryMessage::ContextMenuShow);
+    assert!(
+        !g.button_info
+            .iter()
+            .any(|r| r.message == GalleryMessage::ContextMenuCopyPath)
+    );
 }

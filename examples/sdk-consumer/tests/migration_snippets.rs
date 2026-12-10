@@ -244,9 +244,22 @@ fn root_id_of(adapter: &AccessibilityAdapter) -> AccNodeId {
 fn m06_clear_widget_focus_snippet_moves_focus_to_the_root() {
     let description = card::<()>().child(button::<()>("ok", "OK")).build();
     let mut adapter = sequential_adapter(&description);
-    // A focus target with no accessibility node, for example a synthetic table row.
-    adapter.focus_widget(NodeId::new(9_999));
+    // Focus an exported control first so clearing has a visible effect.
+    let ok = adapter
+        .build_tree_update()
+        .expect("tree should be stored")
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some("OK"))
+        .map(|(id, _)| acme_accessibility::from_access_id(*id))
+        .expect("OK button is exported");
+    adapter.focus_widget(ok);
     assert_ne!(focused_id(&adapter), root_id_of(&adapter));
+    // M15: a focus target with no exported node (a synthetic table row, or a
+    // control inside a dialog that just closed) already reports the root.
+    adapter.focus_widget(NodeId::new(9_999));
+    assert_eq!(focused_id(&adapter), root_id_of(&adapter));
+    adapter.focus_widget(ok);
 
     // ---- snippet from M6 ----
     // Clear focus when keyboard focus moves to a row that has no accessibility node.

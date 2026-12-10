@@ -198,7 +198,7 @@ fn tail_button() -> WidgetNode<Msg> {
 
 fn tail_after_dialog() -> WidgetNode<Msg> {
     column::<Msg>()
-        .child(dialog::<Msg>("dialog", people_table()).build())
+        .child(dialog::<Msg>("dialog", people_table()).open(true).build())
         .child(tail_button())
         .build()
 }

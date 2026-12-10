@@ -201,8 +201,8 @@ mod tests {
     enum TestMsg {}
 
     #[test]
-    fn modal_has_non_zero_layout_rect() {
-        let node: WidgetNode<TestMsg> = modal("m", "Dialog Title").build();
+    fn open_modal_has_non_zero_layout_rect() {
+        let node: WidgetNode<TestMsg> = modal("m", "Dialog Title").open(true).build();
         let ctx = test_context();
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
         let snapshot = LayoutEngine::new()

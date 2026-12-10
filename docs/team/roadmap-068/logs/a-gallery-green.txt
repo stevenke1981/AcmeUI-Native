@@ -1,0 +1,22 @@
+cargo test --locked -p acme-ui-gallery context_menu_tests
+2026-12-10T12:26:44.936626+00:00
+exit=0 elapsed=11.9s suites=1 passed=4 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized] target(s) in 11.49s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-e8697d58dd268b2b.exe)
+
+running 4 tests
+test context_menu_tests::context_menu_demo_hit_and_paint_slots_match_theme_scale_and_visibility ... ok
+test context_menu_tests::cascade_gallery_opens_child_activates_once_and_reopens_collapsed ... ok
+test context_menu_tests::right_click_opens_at_pointer_and_outside_or_escape_closes ... ok
+test context_menu_tests::context_menu_item_dispatches_once_and_host_can_restore_it ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 199 filtered out; finished in 0.22s
+

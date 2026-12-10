@@ -389,3 +389,139 @@ fn context_menu_actionable_items_have_finite_positive_non_overlapping_rects() {
         );
     }
 }
+
+fn cascade_parent() -> MenuItem<u8> {
+    menu_item("more", "More")
+        .on_click(1)
+        .submenu(menu_item("save", "Save").on_click(2))
+        .submenu(menu_item("lock", "Locked").disabled(true).on_click(3))
+        .submenu(menu::<u8>("").separator().items.remove(0))
+}
+
+#[test]
+fn cascade_parent_has_indicator_and_preserves_its_activation() {
+    let n: WidgetNode<u8> = context_menu("ctx").item(cascade_parent()).open(true).into();
+    let [WidgetNode::Popover(parent)] = menu_items(&n) else {
+        panic!("expected the submenu parent");
+    };
+    assert!(!parent.open);
+    let [WidgetNode::Button(b)] = parent.children.as_slice() else {
+        panic!("only the parent button should be present while collapsed");
+    };
+    assert_eq!(parent.submenu_label(), Some("More"));
+    assert_eq!(b.label, "More  ▸");
+    assert_eq!(b.activate(), Some(&1));
+}
+
+#[test]
+fn cascade_open_key_routes_nested_clicks_and_outside_dismissal() {
+    use acme_core::{ClickDetector, Point, Rect};
+    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    let build = || {
+        context_menu("ctx")
+            .item(menu_item("first", "First"))
+            .item(cascade_parent())
+            .open(true)
+    };
+    let plain: WidgetNode<u8> = build().into();
+    assert_eq!(WidgetNode::from(build().open_submenu("missing")), plain);
+    assert_eq!(
+        WidgetNode::from(build().open_submenu("more").open(false)),
+        label("")
+    );
+    let n: WidgetNode<u8> = build()
+        .on_dismiss(9)
+        .position(12., 10.)
+        .open_submenu("more")
+        .into();
+    let ctx = layout_context();
+    let layout = n.to_layout_with_context(NodeId::new(1), &ctx);
+    let snap = LayoutEngine::new().compute(&layout, (800., 500.)).unwrap();
+    let panel = &n.children()[1].children()[0];
+    let WidgetNode::Popover(sub) = &panel.children()[1] else {
+        panic!("expected child panel")
+    };
+    assert_eq!(sub.placement, PopoverPlacement::Right);
+    let children = sub.children[1].children();
+    assert_eq!(children.len(), 3);
+    assert_eq!(children[0].key().unwrap().as_str(), "ctx_more_save");
+    assert!(matches!(&children[1], WidgetNode::Label(l) if l.text == "Locked"));
+    assert!(matches!(&children[2], WidgetNode::Separator(_)));
+    let parent = snap
+        .get(layout.children[1].children[0].children[1].id)
+        .unwrap();
+    let hits =
+        build_hit_layer_with_context(&n, &layout, &ctx, &snap, Rect::new(0., 0., 800., 500.));
+    let click = |x, y| {
+        let p = Point::new(x, y);
+        let mut d = ClickDetector::default();
+        hits.handle_pointer_button(&mut d, 0, true, p, 0.);
+        hits.handle_pointer_button(&mut d, 0, false, p, 0.1)
+            .messages
+    };
+    assert_eq!(click(parent.x + 1., parent.y + 1.), [1]);
+    let x = parent.x + parent.width + 16.;
+    assert_eq!(click(x, parent.y + 12.), [2]);
+    assert!(click(x, parent.y + 50.).is_empty());
+    assert_eq!(click(790., 490.), [9]);
+}
+
+#[test]
+fn cascade_dropdown_retains_trigger_and_uses_the_child_items() {
+    use crate::overlay::dropdown_menu;
+    let plain = || {
+        dropdown_menu("dd")
+            .trigger_label("File")
+            .on_toggle(7u8)
+            .item(cascade_parent())
+            .open(true)
+    };
+    assert_eq!(plain().build(), plain().open_submenu("absent").build());
+    let n: WidgetNode<u8> = plain().open_submenu("more").into();
+    let rows = n.children()[1].children()[0].children();
+    let WidgetNode::Popover(sub) = &rows[0] else {
+        panic!("expected submenu")
+    };
+    assert_eq!(sub.placement, PopoverPlacement::Right);
+    let child_rows = sub.children[1].children()[0].children();
+    assert!(
+        matches!(&child_rows[0], WidgetNode::Button(b) if b.key.as_str()=="dd_more_save" && b.activate()==Some(&2))
+    );
+    assert!(
+        matches!(&child_rows[1], WidgetNode::Button(b) if b.disabled && b.activate().is_none())
+    );
+    assert!(matches!(&child_rows[2], WidgetNode::Separator(_)));
+}
+
+#[test]
+fn flat_dropdown_is_the_original_popover_tree() {
+    let menu = crate::overlay::dropdown_menu("dd")
+        .trigger_label("File")
+        .on_toggle(1u8)
+        .item(menu_item("save", "Save").on_click(2))
+        .separator()
+        .item(menu_item("lock", "Lock").on_click(3).disabled(true))
+        .open(true)
+        .build();
+    let expected = popover("dd", button("dd_trigger", "File").on_click(1))
+        .content(
+            card().variant(CardVariant::Outlined).padding(4.).child(
+                column()
+                    .gap(2.)
+                    .child(
+                        button("dd_save", "Save")
+                            .variant(ButtonVariant::Ghost)
+                            .on_click(2),
+                    )
+                    .child(separator())
+                    .child(
+                        button("dd_lock", "Lock")
+                            .variant(ButtonVariant::Ghost)
+                            .disabled(true),
+                    ),
+            ),
+        )
+        .open(true)
+        .build();
+    assert_eq!(menu, expected);
+}

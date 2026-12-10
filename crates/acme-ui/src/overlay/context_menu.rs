@@ -44,6 +44,13 @@ impl<M: Clone + 'static> ContextMenuBuilder<M> {
         ContextMenuOverlayBuilder::from(self).on_dismiss(msg)
     }
 
+    /// Open the children of the named enabled top-level item in a right-hand
+    /// panel. The host handles its activation message. Parent labels carry a
+    /// trailing indicator even when collapsed. One level is supported.
+    pub fn open_submenu(self, key: impl Into<WidgetKey>) -> ContextMenuOverlayBuilder<M> {
+        ContextMenuOverlayBuilder::from(self).open_submenu(key)
+    }
+
     /// Set the anchor widget that triggers the context menu.
     pub fn anchor(mut self, child: impl Into<WidgetNode<M>>) -> Self {
         self.anchor = Some(child.into());
@@ -82,6 +89,7 @@ pub struct ContextMenuOverlayBuilder<M> {
     menu: ContextMenuBuilder<M>,
     position: Option<(f32, f32)>,
     dismiss: Option<M>,
+    submenu: Option<WidgetKey>,
 }
 
 impl<M> From<ContextMenuBuilder<M>> for ContextMenuOverlayBuilder<M> {
@@ -90,6 +98,7 @@ impl<M> From<ContextMenuBuilder<M>> for ContextMenuOverlayBuilder<M> {
             menu,
             position: None,
             dismiss: None,
+            submenu: None,
         }
     }
 }
@@ -107,6 +116,12 @@ impl<M: Clone + 'static> ContextMenuOverlayBuilder<M> {
     /// gap, 150 px minimum width (all logical), and muted disabled labels.
     pub fn on_dismiss(mut self, msg: M) -> Self {
         self.dismiss = Some(msg);
+        self
+    }
+    /// Select the right-hand panel, with the same semantics as
+    /// [`ContextMenuBuilder::open_submenu`].
+    pub fn open_submenu(mut self, key: impl Into<WidgetKey>) -> Self {
+        self.submenu = Some(key.into());
         self
     }
     /// Set the anchor.
@@ -175,38 +190,10 @@ impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
         let anchor = b.anchor.unwrap_or_else(|| label::<M>(""));
         let menu_id = b.id.as_str().to_string();
 
-        let mut dropdown = card::<M>()
-            .key(format!("{menu_id}_dropdown"))
-            .variant(CardVariant::Outlined);
-        let floating = options.position.is_some() || options.dismiss.is_some();
-        if floating {
-            dropdown = dropdown
-                .padding(6.)
-                .gap(3.)
-                .min_w(acme_layout::Length::px(150.));
+        let mut dropdown = super::menu_panel::MenuStyle::Context {
+            floating: options.position.is_some() || options.dismiss.is_some(),
         }
-        for (i, item) in b.items.iter().enumerate() {
-            if item.separator {
-                dropdown = dropdown.child(separator::<M>());
-                continue;
-            }
-            if !item.disabled {
-                if let Some(message) = item.message.clone() {
-                    let key = if item.key.as_str().is_empty() {
-                        format!("{menu_id}_item_{i}")
-                    } else {
-                        format!("{menu_id}_{}", item.key.as_str())
-                    };
-                    dropdown = dropdown.child(button(key, &item.label).on_click(message));
-                    continue;
-                }
-            }
-            let mut label = label_builder::<M>(&item.label);
-            if floating && item.disabled {
-                label = label.text_color(acme_widgets::style::ColorToken::MutedForeground);
-            }
-            dropdown = dropdown.child(label.build());
-        }
+        .panel(&menu_id, &b.items, options.submenu.as_ref());
 
         if let Some((x, y)) = options.position {
             let margin = anchor_margin(&anchor);

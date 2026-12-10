@@ -1,0 +1,30 @@
+cargo test --locked -p acme-ui-gallery charts_gallery_paints
+2026-12-10T12:34:43.838831+00:00
+exit=101 elapsed=25.7s suites=1 passed=0 failed=1 ignored=0
+
+    Blocking waiting for file lock on build directory
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized] target(s) in 25.51s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-e8697d58dd268b2b.exe)
+
+running 1 test
+test tests::charts_gallery_paints_the_configured_pie_slice_inks ... FAILED
+
+failures:
+
+---- tests::charts_gallery_paints_the_configured_pie_slice_inks stdout ----
+
+thread 'tests::charts_gallery_paints_the_configured_pie_slice_inks' panicked at apps\acme-gallery\src\main.rs:4659:13:
+assertion failed: scene.commands().iter().any(|c|
+        matches!(c, DrawCommand::Text(text) if text.color == theme_color(ink)
+            && !text.glyphs.is_empty()))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::charts_gallery_paints_the_configured_pie_slice_inks
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 203 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p acme-ui-gallery --bin acme-ui-gallery`

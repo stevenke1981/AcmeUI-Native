@@ -1,0 +1,27 @@
+cargo test --locked -p acme-ui --all-features cascade_
+2026-12-10T12:24:07.232944+00:00
+exit=0 elapsed=16.6s suites=3 passed=3 failed=0 ignored=0
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized] target(s) in 15.92s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 3 tests
+test overlay::context_menu::context_menu_tests::cascade_parent_has_indicator_and_preserves_its_activation ... ok
+test overlay::context_menu::context_menu_tests::cascade_dropdown_retains_trigger_and_uses_the_child_items ... ok
+test overlay::context_menu::context_menu_tests::cascade_open_key_routes_nested_clicks_and_outside_dismissal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 947 filtered out; finished in 0.00s
+
+     Running tests\minimal_features.rs (target\debug\deps\minimal_features-3bc3066f32f50ee5.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\source_guards.rs (target\debug\deps\source_guards-2746282e4f3146fa.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+
