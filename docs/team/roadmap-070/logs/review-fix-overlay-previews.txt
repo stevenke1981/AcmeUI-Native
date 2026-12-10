@@ -1,0 +1,16 @@
+python docs/team/roadmap-070/headless.py preview
+2026-12-10T14:13:46.975280+00:00
+exit=0 elapsed=99.5s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+    Finished `dev` profile [unoptimized] target(s) in 1m 30s
+context-light focus rect=[230.0, 1188.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=33178 us p95=35333 us
+context-child-dark focus rect=[378.0, 1194.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-child-dark 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=32865 us p95=33505 us
+dropdown-child-light focus rect=[388.0, 1519.0, 152.0, 36.0] scroll=1234 max_scroll=2107
+dropdown-child-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=30733 us p95=31327 us

@@ -556,6 +556,7 @@ fn data_row_ids(
         let len = line.leaves.len();
         let row_children = children[offset..offset + len]
             .iter()
+            .filter(|child| child.exported)
             .map(|child| child.id)
             .collect();
         offset += len;
@@ -657,7 +658,7 @@ pub(super) fn set_grid_counts<M>(node: &WidgetNode<M>, access: &mut AccessNode) 
 // Names
 // ============================================================================
 
-/// The name of `widget`: the text of its first `Label` in depth-first order,
+/// The name of `widget`: the text of its first non-decorative `Label` in depth-first order,
 /// or `None`. An explicit `label_override` replaces that text, as it does for
 /// every `Label` node.
 fn name_of<'a, M>(widget: &'a WidgetNode<M>, label_override: Option<&'a str>) -> Option<&'a str> {
@@ -687,7 +688,7 @@ fn control_name<M>(widget: &WidgetNode<M>) -> Option<&str> {
 
 fn first_label_text<M>(widget: &WidgetNode<M>) -> Option<&str> {
     if let WidgetNode::Label(label) = widget {
-        return Some(label.text.as_str());
+        return (!label.decorative).then_some(label.text.as_str());
     }
     widget.children().iter().find_map(first_label_text)
 }

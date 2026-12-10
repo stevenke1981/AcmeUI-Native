@@ -106,7 +106,8 @@ fn render_tree_nodes<M: Clone + 'static>(
         let mut row_builder = row::<M>().gap(4.0);
         // Create an indentation space
         if indent_px > 0 {
-            row_builder = row_builder.child(label::<M>(" ".repeat(indent_px)));
+            row_builder =
+                row_builder.child(label_builder(" ".repeat(indent_px)).decorative().build());
         }
 
         let node_key = format!("{id_prefix}-n{i}");

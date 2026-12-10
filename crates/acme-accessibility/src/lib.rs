@@ -422,7 +422,7 @@ impl AccessibilityAdapter {
 /// | Widget variant                      | AccessKit role                                                                                                                                              |
 /// | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 /// | `Row` / `Column` / `Stack` / `Card` | `Group`                                                                                                                                                     |
-/// | `Label`                             | `Label`                                                                                                                                                     |
+/// | `Label`                             | `Label` unless marked decorative, in which case it is omitted |
 /// | `Button`                            | `Button`                                                                                                                                                    |
 /// | `Separator`                         | `Splitter`                                                                                                                                                  |
 /// | `ScrollView`                        | `ScrollView`                                                                                                                                                |
@@ -521,7 +521,7 @@ fn build_with_ids<M: Clone + 'static>(
         snapshot,
         label_override,
     };
-    let root_id = walk(root, ctx, ids, &mut nodes, Slot::Plain, Lowering::Lowered).id;
+    let root_id = walk_root(root, ctx, ids, &mut nodes);
 
     let focus = exported_focus(focus_id, root_id, &nodes);
 
@@ -663,6 +663,7 @@ enum Lowering {
 struct Walked {
     id: AccessNodeId,
     layout: Option<NodeId>,
+    exported: bool,
 }
 
 /// What a walk reads from the layout snapshot, and the label override.
@@ -798,7 +799,23 @@ pub fn walk_node<M: Clone + 'static>(
         snapshot,
         label_override,
     };
-    walk(node, ctx, &mut ids, nodes, Slot::Plain, Lowering::Lowered).id
+    walk_root(node, ctx, &mut ids, nodes)
+}
+
+fn walk_root<M: Clone + 'static>(
+    node: &WidgetNode<M>,
+    ctx: Ctx<'_>,
+    ids: &mut IdSource<'_, '_>,
+    nodes: &mut Vec<(AccessNodeId, AccessNode)>,
+) -> AccessNodeId {
+    let root = walk(node, ctx, ids, nodes, Slot::Plain, Lowering::Lowered);
+    if root.exported {
+        return root.id;
+    }
+    // AccessKit requires a root even for a completely decorative document.
+    let id = ids.structural_identity(None);
+    nodes.push((id, AccessNode::new(Role::GenericContainer)));
+    id
 }
 
 /// Walk `node` and its descendants, taking IDs from `ids` in layout's order.
@@ -815,6 +832,13 @@ fn walk<M: Clone + 'static>(
     lowering: Lowering,
 ) -> Walked {
     let (id, own_layout) = own_identity(node, lowering, ids);
+    if matches!(node, WidgetNode::Label(label) if label.decorative) {
+        return Walked {
+            id,
+            layout: own_layout,
+            exported: false,
+        };
+    }
     // AccessKit requires a root, and grid cells and transparent wrappers
     // preserve structural slots. Keep one hidden identity with no descendants.
     if matches!(node, WidgetNode::Dialog(d) if !d.open) {
@@ -824,6 +848,7 @@ fn walk<M: Clone + 'static>(
         return Walked {
             id,
             layout: own_layout,
+            exported: true,
         };
     }
     let is_lowered = lowering == Lowering::Lowered;
@@ -852,7 +877,11 @@ fn walk<M: Clone + 'static>(
     }
 
     nodes.push((id, access_node));
-    Walked { id, layout }
+    Walked {
+        id,
+        layout,
+        exported: true,
+    }
 }
 
 /// The AccessKit ID of `node` and the layout node whose rectangle it reads.
@@ -957,7 +986,11 @@ fn structure_child_ids<M: Clone + 'static>(
     ids: &mut IdSource<'_, '_>,
     nodes: &mut Vec<(AccessNodeId, AccessNode)>,
 ) -> Vec<AccessNodeId> {
-    let walked: Vec<AccessNodeId> = children.iter().map(|child| child.id).collect();
+    let walked: Vec<AccessNodeId> = children
+        .iter()
+        .filter(|child| child.exported)
+        .map(|child| child.id)
+        .collect();
     match (node, plan) {
         (WidgetNode::Tree(tree), Plan::Tree(rows)) => {
             structure::tree_item_ids(tree, layout, &rows, ctx, ids, nodes)

@@ -1,0 +1,26 @@
+cargo test -p acme-widgets --test integration decorative_label_is_a_single_label_leaf
+2026-12-10T14:11:57.469863+00:00
+exit=101 elapsed=1.6s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Finished `test` profile [unoptimized] target(s) in 1.05s
+     Running tests\integration.rs (target\debug\deps\integration-fc1289f84b9a53d8.exe)
+
+running 1 test
+test decorative_label_is_a_single_label_leaf ... FAILED
+
+failures:
+
+---- decorative_label_is_a_single_label_leaf stdout ----
+
+thread 'decorative_label_is_a_single_label_leaf' panicked at crates\acme-widgets\tests\integration.rs:12:5:
+expected a Label leaf
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    decorative_label_is_a_single_label_leaf
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-widgets --test integration`

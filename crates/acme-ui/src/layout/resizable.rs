@@ -67,12 +67,12 @@ impl<M: Clone + 'static> From<ResizableBuilder<M>> for WidgetNode<M> {
                 let handle = if is_horizontal {
                     crate::row::<M>()
                         .width(b.handle_width)
-                        .child(crate::label("⋮"))
+                        .child(crate::label_builder("⋮").decorative().build())
                         .build()
                 } else {
                     crate::row::<M>()
                         .height(b.handle_width)
-                        .child(crate::label("⋯"))
+                        .child(crate::label_builder("⋯").decorative().build())
                         .build()
                 };
                 container = container.child(handle);

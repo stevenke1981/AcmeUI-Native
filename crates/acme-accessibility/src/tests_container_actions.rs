@@ -5,6 +5,53 @@ use acme_widgets::retained_binding::{SYNTHETIC_ID_BASE, bind_retained};
 use acme_widgets::view_bridge::widget_to_views;
 use acme_widgets::{button, column, label, row, stack};
 
+#[test]
+fn decorative_labels_skip_export_and_names_but_keep_layout_slots() {
+    let mark = || {
+        acme_widgets::label_builder("■")
+            .font_size(19.)
+            .decorative()
+            .build()
+    };
+    let sample = |first| {
+        row()
+            .on_click(1)
+            .child(first)
+            .child(mark())
+            .child(label("Tea"))
+            .build()
+    };
+    let root = sample(mark());
+    let original = sample(acme_widgets::label_with_size("■", 19.));
+    let layout = root.to_layout(NodeId::new(1));
+    assert_eq!(layout, original.to_layout(NodeId::new(1)));
+    let update = build_tree_update(&root, &Default::default(), Some(NodeId::new(2)), None);
+    assert_eq!(update.nodes.len(), 2);
+    assert_eq!(update.focus, update.tree.as_ref().unwrap().root);
+    for (_, n) in &update.nodes {
+        assert_eq!(n.label(), Some("Tea"));
+    }
+    let parent = &update
+        .nodes
+        .iter()
+        .find(|(_, n)| n.role() == Role::Button)
+        .unwrap()
+        .1;
+    assert_eq!(parent.children(), &[to_access_id(layout.children[2].id)]);
+
+    let roots = [root];
+    let mut tree = RetainedTree::new();
+    tree.reconcile_roots(&widget_to_views(&roots)).unwrap();
+    let binding = bind_retained(&roots, &tree);
+    assert_eq!(binding.mismatches(), 0);
+    let update =
+        build_tree_update_with_binding(&roots[0], &Default::default(), &binding, None, None);
+    assert_eq!(update.nodes.len(), 2);
+    let empty = build_tree_update(&mark(), &Default::default(), None, Some("Override"));
+    assert_eq!(empty.nodes.len(), 1); // AccessKit requires a root even for an empty tree.
+    assert_eq!(empty.nodes[0].1.label(), None);
+}
+
 fn sample() -> WidgetNode<i32> {
     column()
         .key("root")

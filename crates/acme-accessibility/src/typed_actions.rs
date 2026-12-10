@@ -61,7 +61,7 @@ pub(crate) fn append_passive_labels<M>(
     out: &mut String,
 ) {
     match node {
-        WidgetNode::Label(label) => {
+        WidgetNode::Label(label) if !label.decorative => {
             let text = label_override.unwrap_or(&label.text).trim();
             if !text.is_empty() {
                 if !out.is_empty() {

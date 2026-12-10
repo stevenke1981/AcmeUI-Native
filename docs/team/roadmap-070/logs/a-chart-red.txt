@@ -1,0 +1,30 @@
+python docs/team/roadmap-070/headless.py charts
+2026-12-10T13:53:05.939425+00:00
+exit=1 elapsed=7.1s suites=1 passed=0 failed=1 ignored=0
+
+
+failures:
+
+---- decorative_chart_marks_leave_exact_legend_names stdout ----
+
+thread 'decorative_chart_marks_leave_exact_legend_names' panicked at F:\AcmeUI-Native\docs\team\roadmap-070\chart_accessibility.rs:16:9:
+["PieChart — 1 slices", "████████████████████", "■", "茶 — 1 (100%)"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    decorative_chart_marks_leave_exact_legend_names
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+Traceback (most recent call last):
+  File "F:\AcmeUI-Native\docs\team\roadmap-070\headless.py", line 63, in <module>
+    main()
+    ~~~~^^
+  File "F:\AcmeUI-Native\docs\team\roadmap-070\headless.py", line 59, in main
+    subprocess.run([exe], cwd=out, check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Python315\Lib\subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command [WindowsPath('F:/AcmeUI-Native/target/roadmap-070/tmpkiywhf30/driver.exe')] returned non-zero exit status 101.

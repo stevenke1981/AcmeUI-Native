@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 070
+
+- `acme_widgets::Label` gains a `decorative` flag. Add `decorative: false` to existing struct literals, or use `label_builder("■").decorative().build()` to omit a painted label from accessibility. [Migration M17](guides/MIGRATION.md#m17-decorative-labels-breaking-for-struct-literals-roadmap-070)
+
 ## Unreleased - ROADMAP 069
 
 - IME preedit event and text-input cursors now use `acme_core::PreeditCursor` with extended grapheme indices. Hidden cursors suppress the composition caret. See [migration M16](guides/MIGRATION.md#m16-ime-preedit-cursor-breaking-roadmap-069).

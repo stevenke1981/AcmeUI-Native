@@ -116,7 +116,7 @@ fn render_item<M: Clone + 'static>(_index: usize, item: &TimelineItem) -> Widget
             card::<M>()
                 .padding(6.0)
                 .variant(kind_to_variant(item.kind))
-                .child(label::<M>("●")),
+                .child(crate::label_builder("●").decorative().build()),
         )
         .child(right)
         .build()

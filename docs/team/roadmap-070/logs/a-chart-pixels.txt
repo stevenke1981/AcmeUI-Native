@@ -1,0 +1,6 @@
+python docs/team/roadmap-070/headless.py chart-pixels
+2026-12-10T14:06:37.704362+00:00
+exit=0 elapsed=3.3s suites=0 passed=0 failed=0 ignored=0
+
+    Finished `dev` profile [unoptimized] target(s) in 0.31s
+960 x 660 Charts Gallery PNG is byte-identical to ROADMAP 068.

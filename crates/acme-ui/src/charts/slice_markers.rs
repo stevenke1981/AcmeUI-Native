@@ -21,6 +21,7 @@ pub(super) fn slice_markers<'a, M>(
                 label_builder("█".repeat(count))
                     .font_size(font_size)
                     .color(color)
+                    .decorative()
                     .build(),
             );
             used += count;
@@ -29,14 +30,25 @@ pub(super) fn slice_markers<'a, M>(
         legend = legend.child(
             row()
                 .gap(4.)
-                .child(label_builder("■").font_size(12.).color(color).build())
+                .child(
+                    label_builder("■")
+                        .font_size(12.)
+                        .color(color)
+                        .decorative()
+                        .build(),
+                )
                 .child(label_with_size(format!("{name} — {value} ({pct}%)"), 12.)),
         );
     }
     if pad && used < blocks {
-        bar = bar.child(label_with_size("░".repeat(blocks - used), font_size));
+        bar = bar.child(
+            label_builder("░".repeat(blocks - used))
+                .font_size(font_size)
+                .decorative()
+                .build(),
+        );
     } else if used == 0 {
-        bar = bar.child(label_with_size("█", font_size));
+        bar = bar.child(label_builder("█").font_size(font_size).decorative().build());
     }
     (bar.build(), legend.build())
 }

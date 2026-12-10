@@ -1,0 +1,18 @@
+python docs/team/roadmap-070/headless.py preview
+2026-12-10T14:04:30.159894+00:00
+exit=0 elapsed=30.4s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 23.00s
+context-light focus rect=[230.0, 1188.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=29804 us p95=30051 us
+context-child-dark focus rect=[378.0, 1194.0, 138.0, 36.0] scroll=944 max_scroll=2107
+context-child-dark 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=29620 us p95=29887 us
+dropdown-child-light focus rect=[388.0, 1519.0, 152.0, 36.0] scroll=1234 max_scroll=2107
+dropdown-child-light 920x540 @ 1x, frame build (5 warmup, 40 timed), p50=28487 us p95=29789 us

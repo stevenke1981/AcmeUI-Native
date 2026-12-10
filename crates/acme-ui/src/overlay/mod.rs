@@ -10,7 +10,11 @@ pub mod dropdown_menu;
 pub mod float_button;
 pub mod fullscreen;
 pub mod hover_card;
+mod menu_keyboard;
 mod menu_panel;
+pub use menu_keyboard::{MenuFocus, MenuIntent};
+#[cfg(test)]
+mod menu_keyboard_tests;
 pub mod modal;
 pub mod notification;
 pub mod speed_dial;

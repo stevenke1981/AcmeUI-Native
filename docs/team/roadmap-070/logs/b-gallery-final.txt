@@ -1,0 +1,17 @@
+cargo test -p acme-ui-gallery menu_keyboard_host
+2026-12-10T14:00:12.246617+00:00
+exit=0 elapsed=24.6s suites=1 passed=1 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized] target(s) in 24.30s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-4572f4e17908f762.exe)
+
+running 1 test
+test context_menu_tests::menu_keyboard_host_routes_nested_keys_and_guards_activation ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 206 filtered out; finished in 0.12s
+

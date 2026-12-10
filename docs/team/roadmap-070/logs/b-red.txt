@@ -1,0 +1,30 @@
+cargo test -p acme-ui --all-features menu_keyboard
+2026-12-10T13:56:09.090492+00:00
+exit=101 elapsed=7.1s suites=0 passed=0 failed=0 ignored=0
+
+  ::: crates\acme-ui\src\overlay\dropdown_menu.rs:9:1
+   |
+9  | pub struct DropdownMenuBuilder<M> {
+   | --------------------------------- method `keyboard_focus` not found for this struct
+   |
+   = note: this error originates in the macro `check` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+error[E0599]: no method named `keyboard_focus` found for struct `DropdownMenuBuilder` in the current scope
+  --> crates\acme-ui\src\overlay\menu_keyboard_tests.rs:44:52
+   |
+44 |             let focused = WidgetNode::from(build().keyboard_focus(sub.navigate(None, Last)));
+   |                                                    ^^^^^^^^^^^^^^ method not found in `DropdownMenuBuilder<i32>`
+...
+49 |     check!(dropdown_menu("dd"));
+   |     --------------------------- in this macro invocation
+   |
+  ::: crates\acme-ui\src\overlay\dropdown_menu.rs:9:1
+   |
+9  | pub struct DropdownMenuBuilder<M> {
+   | --------------------------------- method `keyboard_focus` not found for this struct
+   |
+   = note: this error originates in the macro `check` (in Nightly builds, run with -Z macro-backtrace for more info)
+
+Some errors have detailed explanations: E0432, E0599.
+For more information about an error, try `rustc --explain E0432`.
+error: could not compile `acme-ui` (lib test) due to 23 previous errors

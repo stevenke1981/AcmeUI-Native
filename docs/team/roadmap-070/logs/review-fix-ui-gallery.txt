@@ -1,0 +1,30 @@
+cargo test -p acme-ui-gallery
+2026-12-10T14:13:46.952276+00:00
+exit=0 elapsed=97.7s suites=1 passed=208 failed=0 ignored=0
+
+test toolbar_tests::scrolled_gallery_toolbar_pointer_slots_remain_above_page_actions ... ok
+test speed_dial_tests::gallery_speed_dial_opens_selects_independent_actions_and_rejects_closed_stale_actions ... ok
+test tests::stage3_painter_emits_canvas_commands_for_charts_and_foundations ... ok
+test tour_tests::tour_gallery_keeps_themed_clipped_paint_and_hit_slots_for_every_stage ... ok
+test tests::overlay_watermark_paints_active_muted_ink_at_configured_opacity ... ok
+test swipe_actions_tests::keyboard_alternative_is_scoped_and_does_not_steal_composition ... ok
+test tests::stage3_high_contrast_theme_pack_selection_works ... ok
+test tour_tests::tour_scroll_does_not_shrink_the_gallery_toolbar ... ok
+test theme_pack_examples::tests::palette_paint_uses_each_pack_mode_and_keeps_bounds_clips_and_retained_ids ... ok
+test swipe_actions_tests::vertical_cancel_and_unmatched_pointer_release_preserve_the_item ... ok
+test tour_tests::gallery_tour_pointer_previous_next_finish_restart_and_stale_messages_are_controlled ... ok
+test snackbar_tests::snackbar_pointer_action_plain_dismiss_and_async_expiry_use_real_host ... ok
+test toolbar_tests::gallery_toolbar_aa_badge_reads_pass_for_every_pack_and_mode ... ok
+test swipe_actions_tests::real_pointer_reveal_close_archive_delete_and_restore_never_fire_on_swipe ... ok
+test shell_contrast_tests::gallery_selected_category_text_contrast_meets_aa_all_packs ... ok
+test speed_dial_tests::gallery_speed_dial_direction_cycle_keeps_pointer_actions_and_clears_old_press ... ok
+test sidenav_tests::gallery_sidenav_f8_short_viewport_falls_back_to_current_item ... ok
+test retained_tests::retained_layout_preserves_computed_geometry_in_all_categories_and_modes ... ok
+test tests::stage3_hit_layer_routes_canvas_clicks_and_respects_scroll_and_scrim_clip ... ok
+test shell_contrast_tests::gallery_unselected_and_hovered_category_text_meets_aa_all_packs ... ok
+test snackbar_tests::snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through ... ok
+test mobile_search_tests::long_query_scrolls_and_paints_inside_viewport_across_themes_and_scales ... ok
+test toolbar_tests::gallery_toolbar_paint_is_invariant_through_page_scroll_and_tour_transitions ... ok
+
+test result: ok. 208 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.51s
+
