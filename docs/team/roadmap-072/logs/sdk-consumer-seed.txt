@@ -1,0 +1,5 @@
+git ls-files examples/sdk-consumer | Copy-Item each tracked file to target/roadmap-072-consumer
+Verified 7 matching SHA-256 hashes.
+Copy-Item -LiteralPath Cargo.lock -Destination target/roadmap-072-consumer/Cargo.lock
+Verified seed SHA-256 FB0D2FC63B5DCF9674AC64C53B0806485B3BED3910ED7E7991CE8244CB2EC8E7
+PASS

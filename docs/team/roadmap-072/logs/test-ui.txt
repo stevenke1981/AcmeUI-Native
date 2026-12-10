@@ -1,0 +1,29 @@
+$ cargo test --locked -p acme-ui --all-features
+CWD F:\AcmeUI-Native
+2026-12-10T15:38:36.292619+00:00 | exit 0 | 20.85s
+passed/failed/ignored: 975/0/2 across 4 suites
+
+test inputs_exposes_its_icon_dependency_and_preserves_activation ... ok
+test layout_exposes_form_validation_without_extra_feature_flags ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\source_guards.rs (target\debug\deps\source_guards-2c75a100b5006136.exe)
+
+running 4 tests
+test hero_subtitle_uses_muted_foreground_token ... ok
+test section_description_uses_muted_foreground_token ... ok
+test placeholder_components_declare_placeholder_in_module_doc ... ok
+test muted_labels_use_theme_tokens_not_color_literals ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_ui
+
+running 3 tests
+test crates\acme-ui\src\desktop\sidenav.rs - desktop::sidenav (line 8) ... ignored
+test crates\acme-ui\src\layout\form.rs - layout::form (line 6) ... ignored
+test crates\acme-ui\src\foundations\surface_finish.rs - foundations::surface_finish::SurfaceFinish::swatch (line 30) ... ok
+
+test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

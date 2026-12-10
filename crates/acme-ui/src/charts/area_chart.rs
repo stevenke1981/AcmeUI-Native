@@ -1,19 +1,19 @@
-//! Placeholder: an area chart represented by stacked text blocks.
-//!
-//! Similar to LineChart but with a filled area below the line,
-//! represented by a Column of stacked proportional blocks.
+//! Filled area chart with a zero baseline and evenly spaced samples.
 
+use super::{
+    ChartPoint,
+    plot::{fraction, plot},
+};
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::{column, label_with_size, separator};
-
-use super::line_chart::ChartPoint;
+use acme_core::{Point, Rect, WidgetKey};
+use acme_widgets::{canvas, painter_bridge::theme_color};
 
 /// Builder for an area chart widget.
 pub struct AreaChartBuilder<M> {
     pub id: WidgetKey,
     pub height: f32,
     pub data: Vec<ChartPoint>,
+    show_grid: bool,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -21,8 +21,9 @@ pub struct AreaChartBuilder<M> {
 pub fn area_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> AreaChartBuilder<M> {
     AreaChartBuilder {
         id: id.into(),
-        height: 200.0,
+        height: 200.,
         data: vec![],
+        show_grid: true,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -34,54 +35,93 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
         self
     }
 
+    /// Show or hide the horizontal guides. Enabled by default.
+    pub fn show_grid(mut self, show: bool) -> Self {
+        self.show_grid = show;
+        self
+    }
+
     /// Add a data point.
     pub fn point(mut self, pt: ChartPoint) -> Self {
         self.data.push(pt);
         self
     }
 
-    /// Build the widget tree.
-    ///
-    /// Produces a Column of text-encoded area blocks. Each data point is
-    /// shown as a filled horizontal bar (████) proportional to its value,
-    /// stacked below a label row. This gives a visual "area" effect.
+    /// Paint finite samples in input order, filling between the trend and zero.
     pub fn build(self) -> WidgetNode<M> {
-        let id_prefix = self.id.as_str().to_string();
-        let max_v = self
+        let data: Vec<_> = self
             .data
+            .into_iter()
+            .filter(|p| p.value.is_finite())
+            .collect();
+        let details = data
             .iter()
-            .map(|p| p.value)
-            .fold(0.0f32, f32::max)
-            .max(1.0);
-
-        let mut col = column::<M>()
-            .key(format!("{}_chart", &id_prefix).as_str())
-            .gap(3.0);
-
-        // Title
-        col = col.child(label_with_size::<M>(
-            format!("AreaChart — {} points", self.data.len()),
-            14.0,
-        ));
-
-        // Stack the area blocks: for each data point show a filled bar
-        // proportional to value, then the label beneath.
-        for pt in self.data.iter() {
-            let ratio = (pt.value / max_v).clamp(0.0, 1.0);
-            let block_count = (ratio * 24.0).round() as usize;
-            let area_line = if block_count > 0 {
-                "\u{2588}".repeat(block_count)
-            } else {
-                "\u{2591}".to_string()
-            };
-            let line_text = format!("{}  {}: {}", area_line, pt.label, pt.value);
-
-            col = col.child(label_with_size::<M>(line_text, 12.0));
-        }
-
-        col = col.child(separator());
-        col = col.child(label_with_size::<M>(format!("Range: 0 — {max_v:.1}"), 12.0));
-
-        col.build()
+            .map(|p| format!("{}: {}", p.label, p.value))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let label = if data.is_empty() {
+            "AreaChart — no data".into()
+        } else {
+            format!("AreaChart — {details}")
+        };
+        let (min, max) = data.iter().fold((0_f32, 0_f32), |(min, max), p| {
+            (min.min(p.value), max.max(p.value))
+        });
+        canvas()
+            .key(format!("{}_chart", self.id.as_str()))
+            .size(320., self.height)
+            .accessible_label(label)
+            .paint(move |p, rect, theme| {
+                if !p.is_visible(rect) {
+                    return;
+                }
+                let plot = plot(p, rect, theme, self.show_grid);
+                let left = plot.origin.x.get();
+                let width = plot.size.width.get();
+                let y = |value| {
+                    let ratio = if min == max {
+                        0.
+                    } else {
+                        fraction(value, min, max)
+                    };
+                    plot.origin.y.get() + plot.size.height.get() * (1. - ratio)
+                };
+                let baseline = y(0.);
+                p.line(
+                    Point::new(left, baseline),
+                    Point::new(left + width, baseline),
+                    1.,
+                    theme_color(theme.colors.border),
+                );
+                let ink = theme_color(theme.colors.primary);
+                if let [sample] = &data[..] {
+                    p.circle(Point::new(left + width * 0.5, y(sample.value)), 2., ink);
+                    return;
+                }
+                let fill = theme_color(theme.colors.primary.with_alpha(0.3));
+                let dx = width / data.len().saturating_sub(1).max(1) as f32;
+                for (i, pair) in data.windows(2).enumerate() {
+                    let x = left + dx * i as f32;
+                    let (a, b) = (y(pair[0].value), y(pair[1].value));
+                    // Painter has no polygon fill. Midpoint-sampled strips stay inside
+                    // the plot, and cap tessellation for unusually wide canvases.
+                    let strips = (dx.ceil() as usize).clamp(1, 1024);
+                    let step = dx / strips as f32;
+                    for j in 0..strips {
+                        let edge = a + (b - a) * (j as f32 + 0.5) / strips as f32;
+                        p.fill_rect(
+                            Rect::new(
+                                x + j as f32 * step,
+                                baseline.min(edge),
+                                step,
+                                (baseline - edge).abs(),
+                            ),
+                            fill,
+                        );
+                    }
+                    p.line(Point::new(x, a), Point::new(x + dx, b), 2., ink);
+                }
+            })
+            .build()
     }
 }

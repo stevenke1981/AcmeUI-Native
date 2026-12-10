@@ -1,0 +1,14 @@
+$ cargo test --locked -p acme-ui --features charts --lib vector_donut
+CWD F:\AcmeUI-Native
+2026-12-10T15:32:21.299290+00:00 | exit 0 | 12.34s
+passed/failed/ignored: 1/0/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.23s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 1 test
+test charts::vector_tests::vector_donut_preserves_hole_slice_order_thickness_and_center_label ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 721 filtered out; finished in 0.00s
+

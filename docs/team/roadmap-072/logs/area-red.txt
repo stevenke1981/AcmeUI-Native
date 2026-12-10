@@ -1,0 +1,27 @@
+$ cargo test --locked -p acme-ui --features charts --lib vector_area
+CWD F:\AcmeUI-Native
+2026-12-10T15:27:27.916075+00:00 | exit 101 | 19.03s
+passed/failed/ignored: 0/1/0 across 1 suites
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 18.92s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-dba418c4036ce9a0.exe)
+
+running 1 test
+test charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend ... FAILED
+
+failures:
+
+---- charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend stdout ----
+
+thread 'charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend' panicked at crates\acme-ui\src\charts\vector_tests.rs:15:37:
+data must paint on a Canvas
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 718 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

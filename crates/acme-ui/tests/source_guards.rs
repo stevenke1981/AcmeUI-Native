@@ -81,22 +81,6 @@ fn placeholder_components_declare_placeholder_in_module_doc() {
             include_str!("../src/foundations/qr_code.rs"),
         ),
         (
-            "charts/area_chart.rs",
-            include_str!("../src/charts/area_chart.rs"),
-        ),
-        (
-            "charts/donut_chart.rs",
-            include_str!("../src/charts/donut_chart.rs"),
-        ),
-        (
-            "charts/pie_chart.rs",
-            include_str!("../src/charts/pie_chart.rs"),
-        ),
-        (
-            "charts/scatter_chart.rs",
-            include_str!("../src/charts/scatter_chart.rs"),
-        ),
-        (
             "charts/box_plot.rs",
             include_str!("../src/charts/box_plot.rs"),
         ),

@@ -1,0 +1,5 @@
+$ cargo build --offline --manifest-path target/roadmap-072-consumer/Cargo.toml --target-dir target
+CWD F:\AcmeUI-Native
+2026-12-10T15:41:16.587593+00:00 | exit 0 | 0.39s
+
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.31s

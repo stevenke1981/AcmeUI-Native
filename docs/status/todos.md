@@ -28,6 +28,18 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 072 — Vector charts I (2026-12-10)
+
+Source: [brief](../team/roadmap-072/BRIEF.md), [report](../team/roadmap-072/REPORT.md), [CPU previews](../team/roadmap-072/evidence/).
+
+- [x] Area fills to the zero baseline and adds `AreaChartBuilder::show_grid(bool)`. Scatter maps numeric coordinates into its configured canvas and retains grid and marker-size settings.
+- [x] Pie and Donut paint clockwise from noon with weighted slice colors, readable percentages and decorative legend swatches. Twelve chart stubs remain guarded.
+- [x] The headless Overlay Gallery checks all four scrolled chart canvases in both modes. Eight CPU PNGs cover Windows 11 light and dark.
+- [x] Workspace `2360 passed / 0 failed / 14 ignored`, UI all-features `975/0/2`, widgets `225/0/0`, Galleries `211/0/0` and `47/0/1`, SDK consumer `24/0/0`, targeted/workspace Clippy, fmt and CPU profile `3/3` passed.
+- [x] Claude Opus 5.5 lead review: accepted.
+- [ ] Follow-up (P2): Pie/Donut sectors are scan-line strips (Donut clips a ring per row): many draw commands and clip changes, non-anti-aliased radial edges. Add a convex polygon / triangle-fan fill to the `Painter`/`Scene` contract and move `charts/radial.rs` and the Area fill onto it.
+- [ ] Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
+
 ## ROADMAP 071 — WCAG theme-pack follow-ups (2026-12-10)
 
 Source: [brief](../team/roadmap-071/BRIEF.md), [report](../team/roadmap-071/REPORT.md), [token changes](../team/roadmap-071/token-changes.md).

@@ -1,0 +1,23 @@
+$ python docs/team/roadmap-072/preview.py
+CWD F:\AcmeUI-Native
+2026-12-10T15:35:56.316039+00:00 | exit 0 | 10.12s
+
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 6.12s
+area-light 669 scene commands, n=32 p50=174us p95=234us (debug paint only)
+pie-light 449 scene commands, n=32 p50=193us p95=214us (debug paint only)
+donut-light 1374 scene commands, n=32 p50=391us p95=410us (debug paint only)
+scatter-light 11 scene commands, n=32 p50=4us p95=4us (debug paint only)
+area-dark 669 scene commands, n=32 p50=175us p95=180us (debug paint only)
+pie-dark 449 scene commands, n=32 p50=194us p95=235us (debug paint only)
+donut-dark 1374 scene commands, n=32 p50=396us p95=406us (debug paint only)
+scatter-dark 11 scene commands, n=32 p50=4us p95=4us (debug paint only)
+area-light.png 340x252
+pie-light.png 340x326
+donut-light.png 340x307
+scatter-light.png 340x252
+area-dark.png 340x252
+pie-dark.png 340x326
+donut-dark.png 340x307
+scatter-dark.png 340x252

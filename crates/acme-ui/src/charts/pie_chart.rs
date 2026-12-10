@@ -1,10 +1,10 @@
-//! Placeholder: a pie chart represented by proportional colored text blocks
-//! and a legend with one swatch per slice.
+//! Clockwise pie chart with a text legend and decorative slice swatches.
 
+use super::radial::{draw_sectors, slices};
 use crate::WidgetNode;
 use acme_core::WidgetKey;
 use acme_theme::ThemeColor;
-use acme_widgets::{column, label_with_size};
+use acme_widgets::{canvas, column};
 
 /// A single pie slice descriptor.
 #[derive(Clone, Debug)]
@@ -55,33 +55,36 @@ impl<M: Clone + 'static> PieChartBuilder<M> {
         self
     }
 
-    /// Build the widget tree.
+    /// Paint finite positive slices from noon clockwise. Other values remain in
+    /// the legend with zero weight.
     pub fn build(self) -> WidgetNode<M> {
-        let id_prefix = self.id.as_str().to_string();
-        let total: f32 = self.slices.iter().map(|s| s.value).sum();
-        let total = total.max(1.0);
-
-        let mut col = column::<M>()
-            .key(format!("{}_chart", &id_prefix).as_str())
-            .gap(4.0);
-
-        // Title
-        col = col.child(label_with_size::<M>(
-            format!("PieChart — {} slices", self.slices.len()),
-            14.0,
-        ));
-
-        let (bar, legend) = super::slice_markers::slice_markers(
-            &id_prefix,
+        let id = self.id.as_str();
+        let data = slices(
+            id,
             self.slices
                 .iter()
                 .map(|s| (s.label.as_str(), s.value, s.color)),
-            total,
-            20,
-            18.,
-            false,
         );
-        col = col.child(bar).child(legend);
-        col.build()
+        let label = if data.sectors.is_empty() {
+            "PieChart — no data".into()
+        } else {
+            format!(
+                "PieChart — {} slices, total {}",
+                data.sectors.len(),
+                data.total_text
+            )
+        };
+        column()
+            .key(format!("{id}_chart"))
+            .gap(4.)
+            .child(
+                canvas()
+                    .key(format!("{id}_plot"))
+                    .size(self.size, self.size)
+                    .accessible_label(label)
+                    .paint(move |p, rect, _| draw_sectors(p, rect, &data.sectors, None)),
+            )
+            .child(data.legend)
+            .build()
     }
 }
