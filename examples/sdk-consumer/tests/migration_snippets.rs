@@ -406,3 +406,16 @@ fn m13_route_action_returns_a_vec_of_events() {
         "focus action should route to one FocusChanged event, got {events:?}"
     );
 }
+
+#[test]
+fn m16_preedit_cursor_uses_graphemes_and_can_be_hidden() {
+    use acme_core::PreeditCursor;
+    let mut field = TextInputState::new();
+    field.set_preedit("é👩‍💻注", PreeditCursor::Range { start: 1, end: 2 });
+    assert_eq!(
+        field.preedit_cursor,
+        PreeditCursor::Range { start: 1, end: 2 }
+    );
+    field.set_preedit("é👩‍💻注", PreeditCursor::Hidden);
+    assert_eq!(field.preedit_cursor, PreeditCursor::Hidden);
+}

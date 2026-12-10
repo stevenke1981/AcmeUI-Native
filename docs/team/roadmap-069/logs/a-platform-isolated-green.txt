@@ -1,0 +1,30 @@
+F:\AcmeUI-Native\target\debug\deps\acme_platform-d9297ad4895144c6.exe
+2026-12-10T13:21:21.752335+00:00
+exit=0 elapsed=0.6s suites=1 passed=79 failed=0 ignored=1
+
+test tests::preedit_byte_ranges_map_to_enclosing_graphemes ... ok
+test tests::recorded_fatal_error_is_returned_by_run_outcome ... ok
+test tests::renderer_error_display_names_the_failure ... ok
+test tests::resolve_ime_cursor_area_falls_back_to_mouse_when_none ... ok
+test tests::resolve_ime_cursor_area_prefers_app_rect_over_mouse ... ok
+test tests::resolve_min_window_size_prefers_per_window_over_app_default ... ok
+test tests::resolve_scroll_delta_preserves_sign_and_marks_line_vs_pixel ... ok
+test tests::scroll_event_exposes_modifiers ... ok
+test tests::window_close_requested_roundtrip ... ok
+test tests::window_config_is_clone_and_partial_eq ... ok
+test tests::window_lifecycle_callbacks_default_to_noops ... ok
+test tests::window_id_equality ... ok
+test tests::window_open_results_are_reported_in_request_order ... ok
+test tests::winit_ime_dispatch_preserves_candidate_behavior_without_a_caret_hook ... ok
+test waker::tests::drain_window_requests_drains_all_windows_and_leaves_empty_on_second_pass ... ok
+test waker::tests::drain_window_requests_preserves_order_for_frameless_variants ... ok
+test waker::tests::map_cursor_icon_maps_every_variant ... ok
+test waker::tests::map_resize_edge_maps_all_eight_directions ... ok
+test waker::tests::open_requests_with_equal_configs_compare_equal ... ok
+test waker::tests::plan_window_requests_splits_opens_redraw_and_close ... ok
+test waker::tests::plan_window_requests_without_special_requests_is_all_immediate ... ok
+test waker::tests::waker_wake_after_loop_drop_is_noop ... ok
+test cpu_window::tests::scale_change_and_self_healing_resize_cover_full_cpu_buffer ... ok
+
+test result: ok. 79 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

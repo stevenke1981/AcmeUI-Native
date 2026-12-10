@@ -1,5 +1,6 @@
 //! Automated CPU/layout/event evidence; manual device acceptance is separate.
 use super::*;
+use acme_core::PreeditCursor;
 
 fn frame(gallery: &mut Gallery) {
     gallery.frame(FrameContext {
@@ -234,7 +235,7 @@ fn gallery_list_keyboard_navigation_activation_reorder_and_composition_guard_use
     gallery.event(PlatformEvent::ImePreedit {
         window: WindowId(1),
         text: "注".into(),
-        cursor: None,
+        cursor: PreeditCursor::Hidden,
     });
     assert!(!key(&mut gallery, Function(6), false));
     assert_eq!(gallery.list_focus, None);

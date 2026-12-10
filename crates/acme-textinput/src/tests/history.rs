@@ -68,7 +68,7 @@ fn readonly_prevents_commit_preedit() {
     s.text = "abc".to_string();
     s.cursor = 1;
     s.readonly = true;
-    s.set_preedit("xyz", None);
+    s.set_preedit("xyz", PreeditCursor::Hidden);
     s.commit_preedit();
     assert_eq!(s.text, "abc");
 }
@@ -94,7 +94,7 @@ fn readonly_history_operations_preserve_state_and_history() {
     handle_text(&mut s, "hello");
     s.set_selection_range(1, 4);
     handle_text(&mut s, "i");
-    s.set_preedit("pending", None);
+    s.set_preedit("pending", PreeditCursor::Hidden);
     s.readonly = true;
     for _ in 0..2 {
         assert!(!s.undo());
@@ -107,7 +107,7 @@ fn readonly_history_operations_preserve_state_and_history() {
     assert!(s.undo());
     assert_eq!(s.text, "hello");
     assert_eq!(s.selection(), Some((1, 4)));
-    s.set_preedit("pending", None);
+    s.set_preedit("pending", PreeditCursor::Hidden);
     s.readonly = true;
     for _ in 0..2 {
         assert!(!s.redo());

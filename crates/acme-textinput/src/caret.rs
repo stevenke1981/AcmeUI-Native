@@ -66,7 +66,7 @@ pub fn byte_offset_to_x(
 /// non-finite `content_width` is treated as `0`.
 ///
 /// While an IME preedit is active, the focus point is the composition cursor
-/// (the preedit cursor end, or the preedit end when unset), and the scroll
+/// (the active end, or the end of the composition when hidden), and the scroll
 /// range includes the whole preedit width. Without a preedit both extras are
 /// zero, so the result is the committed-caret rule.
 ///
@@ -126,16 +126,16 @@ pub(crate) fn preedit_extent(
         return (0.0, 0.0);
     }
     let drawn = preedit::preedit_text(state);
-    let cursor_end = state
-        .preedit_cursor
-        .map_or(state.preedit.len(), |(_, end)| end);
-    let cursor_x = byte_offset_to_x_inner(
-        &drawn,
-        preedit::drawn_offset(state, cursor_end),
-        fonts,
-        style,
-        scale,
-    );
     let width = byte_offset_to_x_inner(&drawn, drawn.len(), fonts, style, scale);
+    let cursor_x = match state.preedit_cursor {
+        PreeditCursor::Hidden => width,
+        PreeditCursor::Range { end, .. } => byte_offset_to_x_inner(
+            &drawn,
+            preedit::drawn_offset(state, &drawn, end),
+            fonts,
+            style,
+            scale,
+        ),
+    };
     (cursor_x, width)
 }

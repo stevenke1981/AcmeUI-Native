@@ -1,0 +1,12 @@
+RUSTC_WORKSPACE_WRAPPER=target/roadmap-069/isolated_rustc.exe
+python target/roadmap-069/preview.py
+2026-12-10T13:27:55.030920+00:00
+exit=0 elapsed=15.6s suites=0 passed=0 failed=0 ignored=0
+
+   Compiling acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized] target(s) in 3.59s
+watermark-light: 100 frames after 5 warmup, Gallery::frame p50=29403 us p95=33568 us
+watermark-dark: 100 frames after 5 warmup, Gallery::frame p50=47916 us p95=64722 us
+watermark-dark 960 660 30564
+watermark-light 960 660 30040

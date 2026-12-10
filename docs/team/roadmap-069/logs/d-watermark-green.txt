@@ -1,0 +1,24 @@
+cargo test -p acme-ui --all-features --lib watermark
+2026-12-10T13:23:44.714889+00:00
+exit=0 elapsed=20.1s suites=1 passed=7 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+    Finished `test` profile [unoptimized] target(s) in 20.02s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-7cc293a978cf157f.exe)
+
+running 7 tests
+test foundations::watermark::tests::watermark_clamps_opacity ... ok
+test foundations::watermark::tests::watermark_builder_defaults ... ok
+test foundations::watermark::tests::watermark_from_conversion ... ok
+test foundations::watermark::tests::watermark_displays_text ... ok
+test foundations::watermark::tests::watermark_uses_plain_variant ... ok
+test foundations::watermark::tests::active_theme_and_override_keep_the_same_watermark_layout_and_opacity ... ok
+test foundations::watermark::tests::watermark_has_non_zero_layout_rect ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 950 filtered out; finished in 0.00s
+

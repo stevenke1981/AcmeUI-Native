@@ -1,0 +1,31 @@
+RUSTC_WORKSPACE_WRAPPER=target/roadmap-069/isolated_rustc.exe
+cargo test --workspace
+2026-12-10T13:29:19.331322+00:00
+exit=1 elapsed=63.2s suites=45 passed=2340 failed=0 ignored=9
+
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_layout
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_platform
+error[E0432]: unresolved import `unicode_segmentation`
+  --> crates\acme-platform\src\lib.rs:34:5
+   |
+34 | use unicode_segmentation::UnicodeSegmentation;
+   |     ^^^^^^^^^^^^^^^^^^^^ use of unresolved module or unlinked crate `unicode_segmentation`
+   |
+   = help: if you wanted to use a crate named `unicode_segmentation`, use `cargo add unicode_segmentation` to add it to your `Cargo.toml`
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0432`.
+error: doctest failed, to rerun pass `-p acme-platform --doc`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\steven\.rustup\toolchains\1.88.0-x86_64-pc-windows-gnu\bin\rustdoc.exe --edition=2024 --crate-type lib --color auto --crate-name acme_platform --test 'crates\acme-platform\src\lib.rs' --test-run-directory 'F:\AcmeUI-Native\crates\acme-platform' -L 'dependency=F:\AcmeUI-Native\target\debug\deps' -L 'dependency=F:\AcmeUI-Native\target\debug\deps' -L 'native=C:\Users\steven\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\windows_x86_64_gnu-0.52.6\lib' --extern 'acme_core=F:\AcmeUI-Native\target\debug\deps\libacme_core-7075ba4dd113c7a1.rlib' --extern 'acme_platform=F:\AcmeUI-Native\target\debug\deps\libacme_platform-b6edf51b93d5fbfc.rlib' --extern 'acme_render_cpu=F:\AcmeUI-Native\target\debug\deps\libacme_render_cpu-5c09c70740275a5b.rlib' --extern 'acme_render_wgpu=F:\AcmeUI-Native\target\debug\deps\libacme_render_wgpu-a90e6ce1ba8afa02.rlib' --extern 'arboard=F:\AcmeUI-Native\target\debug\deps\libarboard-d99a7220392fd049.rlib' --extern 'pollster=F:\AcmeUI-Native\target\debug\deps\libpollster-28e012718f795a17.rlib' --extern 'softbuffer=F:\AcmeUI-Native\target\debug\deps\libsoftbuffer-b9a9dd3e80f93f80.rlib' --extern 'thiserror=F:\AcmeUI-Native\target\debug\deps\libthiserror-b1269d56bec9b26f.rlib' --extern 'tracing=F:\AcmeUI-Native\target\debug\deps\libtracing-2e3e74ad351ba554.rlib' --extern 'winit=F:\AcmeUI-Native\target\debug\deps\libwinit-7e1a12c726803852.rlib' -C embed-bitcode=no --cfg 'feature="cpu-renderer"' --cfg 'feature="default"' --check-cfg 'cfg(docsrs,test)' --check-cfg 'cfg(feature, values("cpu-renderer", "default"))' --error-format human` (exit code: 1)
+note: test exited abnormally; to see the full output pass --nocapture to the harness.

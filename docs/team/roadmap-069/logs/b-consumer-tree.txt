@@ -1,0 +1,19 @@
+cargo tree --offline --manifest-path examples/sdk-consumer/Cargo.toml --depth 1
+2026-12-10T13:21:42.823599+00:00
+exit=0 elapsed=0.5s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+acme-sdk-consumer v0.1.0 (F:\AcmeUI-Native\examples\sdk-consumer)
+├── acme-core v0.2.0 (F:\AcmeUI-Native\crates\acme-core)
+├── acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+├── acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+├── acme-render-wgpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-wgpu)
+├── acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+├── acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+└── acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+[dev-dependencies]
+├── acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+├── acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+└── acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)

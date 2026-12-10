@@ -9,6 +9,7 @@
 //!   `gallery` binary) and real 注音 composition under Windows IME are NOT covered.
 //!   Manual IME validation remains NOT_RUN.
 
+use acme_core::PreeditCursor;
 use acme_platform::PlatformKey;
 use acme_text::{FontSystem, TextConstraints, TextStyle};
 use acme_textinput::{TextInputState, byte_offset_to_x, handle_key, handle_text};
@@ -340,7 +341,7 @@ fn candidate_rect_stays_inside_field_when_text_fits() {
 fn candidate_rect_stays_inside_field_with_preedit_span() {
     let mut h = harness();
     let mut s = focused(input_with(MIXED));
-    s.set_preedit(PREEDIT, Some((3, 6)));
+    s.set_preedit(PREEDIT, PreeditCursor::Range { start: 1, end: 2 });
     for scale in SCALES {
         let before = candidate_rect(&mut h, &s, scale);
         let span = h.width_of(PREEDIT, scale);
@@ -387,7 +388,7 @@ fn preedit_does_not_move_caret_or_candidate_anchor() {
     for scale in SCALES {
         let before = h.caret(&s, scale);
         let mut c = s.clone();
-        c.set_preedit(PREEDIT, None);
+        c.set_preedit(PREEDIT, PreeditCursor::Hidden);
         assert_eq!(
             c.cursor(),
             s.cursor(),
@@ -416,11 +417,12 @@ fn cancel_preedit_restores_caret_geometry() {
     for scale in SCALES {
         let before = h.caret(&s, scale);
         let mut c = s.clone();
-        c.set_preedit(PREEDIT, Some((3, 6)));
+        c.set_preedit(PREEDIT, PreeditCursor::Range { start: 1, end: 2 });
         c.cancel_preedit();
         assert!(c.preedit.is_empty(), "scale {scale}: preedit not cleared");
         assert_eq!(
-            c.preedit_cursor, None,
+            c.preedit_cursor,
+            PreeditCursor::Hidden,
             "scale {scale}: preedit cursor not cleared"
         );
         assert_eq!(c.text, MIXED, "scale {scale}: text changed by cancel");
@@ -444,7 +446,7 @@ fn commit_preedit_advances_caret_by_preedit_width_at_every_scale() {
     for scale in SCALES {
         let before = h.caret(&s, scale);
         let mut c = s.clone();
-        c.set_preedit(PREEDIT, None);
+        c.set_preedit(PREEDIT, PreeditCursor::Hidden);
         c.commit_preedit();
 
         assert_eq!(
@@ -486,7 +488,7 @@ fn undo_after_commit_restores_caret_and_redo_reapplies_it() {
     for scale in SCALES {
         let before = h.caret(&s, scale);
         let mut c = s.clone();
-        c.set_preedit(PREEDIT, None);
+        c.set_preedit(PREEDIT, PreeditCursor::Hidden);
         c.commit_preedit();
         let committed = h.caret(&c, scale);
 
@@ -537,7 +539,7 @@ fn move_cursor_to_mid_char_offset_is_snapped_to_boundary() {
 #[test]
 fn handle_text_commit_clears_preedit() {
     let mut s = TextInputState::new();
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     assert!(handle_text(&mut s, "注"));
     assert!(
         s.preedit.is_empty(),
@@ -549,7 +551,7 @@ fn handle_text_commit_clears_preedit() {
 #[test]
 fn escape_cancels_preedit() {
     let mut s = focused(input_with(MIXED));
-    s.set_preedit(PREEDIT, None);
+    s.set_preedit(PREEDIT, PreeditCursor::Hidden);
     assert!(handle_key(
         &mut s,
         &PlatformKey::Escape,

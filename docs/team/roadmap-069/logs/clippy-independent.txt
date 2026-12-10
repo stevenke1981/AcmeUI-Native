@@ -1,0 +1,22 @@
+cargo clippy -p acme-core -p acme-layout -p acme-widgets -p acme-ui --all-features --all-targets -- -D warnings
+2026-12-10T13:35:08.462889+00:00
+exit=0 elapsed=19.6s suites=0 passed=0 failed=0 ignored=0
+
+    Checking once_cell v1.21.4
+    Checking acme-core v0.2.0 (F:\AcmeUI-Native\crates\acme-core)
+    Checking smallvec v1.15.2
+    Checking smol_str v0.2.2
+    Checking bytemuck v1.25.2
+    Checking font-types v0.12.1
+    Checking rustybuzz v0.14.1
+    Checking acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+    Checking read-fonts v0.41.0
+    Checking skrifa v0.44.0
+    Checking swash v0.2.10
+    Checking cosmic-text v0.14.2
+    Checking acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+    Checking acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+    Checking acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+    Checking acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Checking acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `dev` profile [unoptimized] target(s) in 19.42s

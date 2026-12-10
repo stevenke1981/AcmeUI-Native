@@ -40,6 +40,10 @@ fn muted_labels_use_theme_tokens_not_color_literals() {
             include_str!("../src/foundations/hero.rs"),
         ),
         (
+            "foundations/watermark.rs",
+            include_str!("../src/foundations/watermark.rs"),
+        ),
+        (
             "layout/section.rs",
             include_str!("../src/layout/section.rs"),
         ),

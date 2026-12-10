@@ -1,0 +1,31 @@
+RUSTC_WRAPPER=target/roadmap-069/isolated_rustc.exe; CARGO_TARGET_DIR=target/roadmap-069/consumer-isolated
+cargo test --locked --manifest-path examples/sdk-consumer/Cargo.toml
+2026-12-10T13:30:38.317927+00:00
+exit=101 elapsed=41.8s suites=0 passed=0 failed=0 ignored=0
+
+    |
+337 |                     acme_platform::PlatformKey::ArrowRight
+    |                     ^^^^^^^^^^^^^ can't find crate
+
+error[E0463]: can't find crate for `acme_platform`
+   --> F:\AcmeUI-Native\crates\acme-accessibility\src\lib.rs:339:21
+    |
+339 |                     acme_platform::PlatformKey::ArrowLeft
+    |                     ^^^^^^^^^^^^^ can't find crate
+
+For more information about this error, try `rustc --explain E0463`.
+error: could not compile `acme-accessibility` (lib) due to 3 previous errors
+warning: build failed, waiting for other jobs to finish...
+error[E0277]: the size for values of type `str` cannot be known at compilation time
+   --> F:\AcmeUI-Native\crates\acme-textinput\src\input.rs:254:24
+    |
+254 |                 && let Ok(text) = clip.get_text()
+    |                        ^^^^^^^^ doesn't have a size known at compile-time
+    |
+    = help: the trait `Sized` is not implemented for `str`
+note: required by a bound in `Ok`
+   --> /rustc/6b00bc3880198600130e1cf62b8f8a93494488cc\library\core\src\result.rs:552:5
+
+Some errors have detailed explanations: E0277, E0463.
+For more information about an error, try `rustc --explain E0277`.
+error: could not compile `acme-textinput` (lib) due to 2 previous errors

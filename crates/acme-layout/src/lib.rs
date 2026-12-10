@@ -559,20 +559,19 @@ fn collect(
         // Scrollable extent: the direct children's far edge (their locations
         // already include the leading padding) plus the trailing padding, so
         // the last child keeps its padding at maximum scroll. Every direct
-        // child counts, including absolutely positioned Stack children, which
-        // CSS would not pad; that difference is accepted and untested.
+        // child counts, including absolutely positioned Stack children.
         // Overflowing Visible descendants are measured as-is, with no extra
         // padding. The viewport size is the floor, so content that fits
         // (padding included) never creates a scroll range.
-        let in_flow_right = max_x + l.padding.right;
-        let in_flow_bottom = max_y + l.padding.bottom;
+        let padded_right = max_x + l.padding.right;
+        let padded_bottom = max_y + l.padding.bottom;
         out.scroll.insert(
             node.id,
             ScrollMetrics {
                 viewport_width: l.size.width,
                 viewport_height: l.size.height,
-                content_width: in_flow_right.max(descendant_right).max(l.size.width),
-                content_height: in_flow_bottom.max(descendant_bottom).max(l.size.height),
+                content_width: padded_right.max(descendant_right).max(l.size.width),
+                content_height: padded_bottom.max(descendant_bottom).max(l.size.height),
             },
         );
     }
@@ -922,6 +921,34 @@ mod tests {
         let m = s.scroll_metrics(NodeId::new(1)).unwrap();
         assert_eq!(m.content_height, 220.0);
         assert_eq!(m.content_width, 220.0);
+    }
+
+    #[test]
+    fn padded_scroll_stack_extent_follows_absolute_children() {
+        let mut root = padded_scroll(
+            1,
+            100.0,
+            80.0,
+            0.0,
+            vec![fixed(2, 140.0, 20.0), fixed(3, 20.0, 120.0)],
+        );
+        root.style.kind = LayoutKind::Stack;
+        root.style.padding = Edges {
+            left: 3.0,
+            right: 11.0,
+            top: 5.0,
+            bottom: 17.0,
+        };
+        let s = LayoutEngine::new().compute(&root, (100.0, 80.0)).unwrap();
+        let wide = s.get(NodeId::new(2)).unwrap();
+        let tall = s.get(NodeId::new(3)).unwrap();
+        assert_eq!((wide.x, wide.y), (3.0, 5.0));
+        assert_eq!((wide.x, wide.y), (tall.x, tall.y));
+        let m = s.scroll_metrics(root.id).unwrap();
+        assert_eq!(
+            (m.content_width, m.content_height),
+            (wide.x + wide.width + 11.0, tall.y + tall.height + 17.0)
+        );
     }
 
     #[test]

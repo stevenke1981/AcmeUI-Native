@@ -1,0 +1,13 @@
+cargo tree --offline -p acme-accessibility --depth 1
+2026-12-10T13:21:42.809048+00:00
+exit=0 elapsed=0.4s suites=0 passed=0 failed=0 ignored=0
+
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+acme-accessibility v0.2.0 (F:\AcmeUI-Native\crates\acme-accessibility)
+├── accesskit v0.21.1
+├── acme-core v0.2.0 (F:\AcmeUI-Native\crates\acme-core)
+├── acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+├── acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+├── acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+└── acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)

@@ -19,13 +19,22 @@ pub struct WatermarkBuilder<M> {
     _phantom: std::marker::PhantomData<M>,
 }
 
-/// Create a watermark builder. Defaults to 30% opacity, neutral color,
-/// 48px font size, and -30° rotation.
+/// Create a watermark using the light theme's muted foreground at 30% opacity.
+/// Use [`watermark_with_theme`] when building for a different theme.
 pub fn watermark<M>(text: impl Into<String>) -> WatermarkBuilder<M> {
+    watermark_with_theme(text, &acme_theme::Theme::light())
+}
+
+/// Create a watermark using the active theme's muted foreground.
+/// [`WatermarkBuilder::color`] overrides the ink while retaining its opacity.
+pub fn watermark_with_theme<M>(
+    text: impl Into<String>,
+    theme: &acme_theme::Theme,
+) -> WatermarkBuilder<M> {
     WatermarkBuilder {
         text: text.into(),
         opacity: 0.3,
-        color: crate::ThemeColor::rgb(128, 128, 128),
+        color: theme.colors.muted_foreground,
         font_size: 48.0,
         rotation_deg: -30.0,
         _phantom: std::marker::PhantomData,
@@ -139,6 +148,29 @@ mod tests {
     }
 
     #[test]
+    fn active_theme_and_override_keep_the_same_watermark_layout_and_opacity() {
+        for theme in [acme_theme::Theme::light(), acme_theme::Theme::dark()] {
+            let default = watermark_with_theme::<TestMsg>("Draft", &theme).build();
+            let custom = watermark_with_theme::<TestMsg>("Draft", &theme)
+                .color(theme.colors.info)
+                .build();
+            let layout = |node: &WidgetNode<TestMsg>| {
+                node.to_layout_with_context(NodeId::new(1), &test_context())
+            };
+            assert_eq!(layout(&default), layout(&custom));
+            for (node, ink) in [
+                (default, theme.colors.muted_foreground),
+                (custom, theme.colors.info),
+            ] {
+                let WidgetNode::Label(label) = &node.children()[0] else {
+                    panic!("expected watermark label")
+                };
+                assert_eq!(label.color, Some(ink.with_alpha(0.3)));
+            }
+        }
+    }
+
+    #[test]
     fn watermark_uses_plain_variant() {
         let node: WidgetNode<TestMsg> = watermark("DRAFT").build();
         let WidgetNode::Card(c) = &node else {
@@ -159,6 +191,7 @@ mod tests {
     #[test]
     fn watermark_builder_defaults() {
         let w = watermark::<TestMsg>("DRAFT");
+        assert_eq!(w.color, acme_theme::Theme::light().colors.muted_foreground);
         assert_eq!(w.text, "DRAFT");
         assert!((w.opacity - 0.3).abs() < f32::EPSILON);
         assert!((w.font_size - 48.0).abs() < f32::EPSILON);

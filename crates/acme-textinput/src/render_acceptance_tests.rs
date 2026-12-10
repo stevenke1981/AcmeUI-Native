@@ -42,7 +42,7 @@ fn committed_placeholder_and_composing_ink_stay_inside_the_content_height() {
                 _ => {
                     handle_text(&mut state, "HH");
                     state.cursor_home();
-                    state.set_preedit("Hgj", None);
+                    state.set_preedit("Hgj", PreeditCursor::Hidden);
                 }
             }
             let scene = render(&mut state, &mut fonts, &mut atlas, &theme, scale, 240.0);
