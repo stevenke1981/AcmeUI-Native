@@ -1,0 +1,81 @@
+cargo test --locked -p acme-ui --all-features soft_badge_status_ink
+2026-12-10T14:44:10.183560+00:00
+exit=101 elapsed=47.1s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling once_cell v1.21.4
+   Compiling smallvec v1.15.2
+   Compiling log v0.4.33
+   Compiling smol_str v0.2.2
+   Compiling slotmap v1.1.1
+   Compiling syn v2.0.119
+   Compiling fontdb v0.16.2
+   Compiling taffy v0.9.2
+   Compiling bytemuck_derive v1.11.0
+   Compiling bytemuck v1.25.2
+   Compiling font-types v0.12.1
+   Compiling rustybuzz v0.14.1
+   Compiling read-fonts v0.41.0
+   Compiling skrifa v0.44.0
+   Compiling swash v0.2.10
+   Compiling cosmic-text v0.14.2
+   Compiling acme-text v0.2.0 (F:\AcmeUI-Native\crates\acme-text)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 47.03s
+     Running unittests src\lib.rs (target\debug\deps\acme_ui-81a09332650d76b5.exe)
+
+running 1 test
+test tests::soft_badge_status_ink_meets_aa_in_every_theme ... FAILED
+
+failures:
+
+---- tests::soft_badge_status_ink_meets_aa_in_every_theme stdout ----
+
+thread 'tests::soft_badge_status_ink_meets_aa_in_every_theme' panicked at crates\acme-ui\src\lib.rs:234:9:
+default/Light Success: 3.148
+default/Light Warning: 3.072
+default/Light Danger: 4.415
+apple/Light Success: 3.155
+apple/Light Warning: 3.157
+apple/Light Danger: 3.051
+apple/Light Info: 3.153
+windows10/Light Danger: 3.921
+windows10/Light Info: 3.768
+ubuntu/Light Success: 4.029
+ubuntu/Light Warning: 2.941
+ubuntu/Light Danger: 4.035
+ubuntu/Light Info: 3.731
+material/Light Success: 4.498
+nord/Light Success: 3.069
+nord/Light Warning: 3.259
+nord/Light Danger: 4.117
+nord/Light Info: 3.076
+dracula/Light Success: 2.928
+dracula/Light Warning: 3.088
+dracula/Light Danger: 2.760
+dracula/Light Info: 2.928
+solarized/Light Success: 3.336
+solarized/Light Warning: 3.295
+solarized/Light Danger: 4.011
+solarized/Light Info: 3.241
+solarized/Dark Danger: 4.442
+gruvbox/Light Success: 4.076
+gruvbox/Light Warning: 3.487
+gruvbox/Light Danger: 4.063
+gruvbox/Light Info: 3.344
+gruvbox/Dark Success: 4.284
+one-dark/Light Success: 2.700
+one-dark/Light Warning: 2.770
+one-dark/Light Danger: 3.719
+one-dark/Light Info: 3.465
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::soft_badge_status_ink_meets_aa_in_every_theme
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 960 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

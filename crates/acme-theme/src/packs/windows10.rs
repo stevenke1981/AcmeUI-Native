@@ -35,7 +35,7 @@ impl ThemePack for Windows10Pack {
             success: ThemeColor::rgb(16, 124, 16),
             warning: ThemeColor::rgb(157, 93, 0),
             danger: ThemeColor::rgb(232, 17, 35),
-            info: ThemeColor::rgb(0, 120, 212),
+            info: ThemeColor::rgb(0, 120, 186),
 
             success_soft: ThemeColor::rgb(223, 246, 221),
             warning_soft: ThemeColor::rgb(255, 244, 206),
@@ -94,7 +94,7 @@ impl ThemePack for Windows10Pack {
             success: ThemeColor::rgb(108, 203, 95),
             warning: ThemeColor::rgb(252, 225, 0),
             danger: ThemeColor::rgb(255, 153, 164),
-            info: ThemeColor::rgb(76, 194, 255),
+            info: ThemeColor::rgb(76, 220, 255),
 
             success_soft: ThemeColor::rgb(13, 40, 24),
             warning_soft: ThemeColor::rgb(45, 31, 4),
@@ -105,10 +105,10 @@ impl ThemePack for Windows10Pack {
             surface_overlay: ThemeColor::rgb(64, 64, 64),
             surface_tooltip: ThemeColor::rgb(64, 64, 64),
 
-            primary_hover: ThemeColor::rgb(102, 205, 255),
-            primary_pressed: ThemeColor::rgb(0, 120, 212),
+            primary_hover: ThemeColor::rgb(115, 207, 255),
+            primary_pressed: ThemeColor::rgb(131, 213, 255),
             danger_hover: ThemeColor::rgb(255, 179, 187),
-            danger_pressed: ThemeColor::rgb(232, 17, 35),
+            danger_pressed: ThemeColor::rgb(255, 188, 195),
             ghost_hover: ThemeColor::rgb(53, 53, 53),
             ghost_pressed: ThemeColor::rgb(64, 64, 64),
 

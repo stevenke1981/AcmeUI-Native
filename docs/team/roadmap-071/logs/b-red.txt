@@ -1,0 +1,37 @@
+cargo test --locked -p acme-theme roadmap_062_state_fills_give_feedback
+2026-12-10T14:46:11.644548+00:00
+exit=101 elapsed=1.0s suites=1 passed=0 failed=1 ignored=0
+
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.83s
+     Running unittests src\lib.rs (target\debug\deps\acme_theme-d129c26b4be2f36c.exe)
+
+running 1 test
+test tests::roadmap_062_state_fills_give_feedback ... FAILED
+
+failures:
+
+---- tests::roadmap_062_state_fills_give_feedback stdout ----
+
+thread 'tests::roadmap_062_state_fills_give_feedback' panicked at crates\acme-theme\src\lib.rs:1791:9:
+default/dark primary: pressed 1.243 is nearer rest than hover 1.247; a state moves toward the ink (ink on rest 5.73, hover 7.15, pressed 4.61)
+default/dark danger: hover vs rest 1.132 < 1.15; a state moves toward the ink (ink on rest 6.69, hover 7.58, pressed 5.11)
+windows10/Dark primary: hover vs rest 1.122 < 1.15; a state moves toward the ink (ink on rest 10.47, hover 11.74, pressed 4.64)
+windows10/Dark danger: a state moves toward the ink (ink on rest 10.34, hover 12.42, pressed 4.54)
+windows11/Light primary: a state moves toward the ink (ink on rest 5.67, hover 4.76, pressed 7.70)
+windows11/Light danger: hover vs rest 1.143 < 1.15
+windows11/Dark primary: hover vs rest 1.122 < 1.15; a state moves toward the ink (ink on rest 10.47, hover 11.74, pressed 4.64)
+windows11/Dark danger: a state moves toward the ink (ink on rest 10.34, hover 12.42, pressed 3.71)
+material/Dark primary: hover vs rest 1.134 < 1.15; a state moves toward the ink (ink on rest 7.71, hover 8.75, pressed 4.63)
+material/Dark danger: hover vs rest 1.140 < 1.15; a state moves toward the ink (ink on rest 7.70, hover 8.78, pressed 2.01)
+high-contrast/Dark primary: hover vs rest 1.093 < 1.15; a state moves toward the ink (ink on rest 14.37, hover 15.71, pressed 10.71)
+high-contrast/Dark danger: a state moves toward the ink (ink on rest 7.41, hover 9.33, pressed 5.44)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    tests::roadmap_062_state_fills_give_feedback
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 54 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-theme --lib`

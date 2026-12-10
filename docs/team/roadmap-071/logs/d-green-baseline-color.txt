@@ -1,0 +1,13 @@
+cargo test --locked -p acme-ui-gallery design_system_full_sizing_box
+2026-12-10T14:49:39.963580+00:00
+exit=0 elapsed=7.4s suites=1 passed=1 failed=0 ignored=0
+
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.36s
+     Running unittests src\main.rs (target\debug\deps\acme_ui_gallery-8ca93e4023ca74e0.exe)
+
+running 1 test
+test shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 208 filtered out; finished in 3.86s
+

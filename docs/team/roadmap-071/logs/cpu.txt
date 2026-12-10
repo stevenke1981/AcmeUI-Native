@@ -1,0 +1,8 @@
+python scripts/verify_sdk.py --profile cpu
+2026-12-10T14:52:42.547835+00:00
+exit=0 elapsed=74.2s suites=0 passed=0 failed=0 ignored=0
+
+[PASS] cargo fmt -p acme-render-cpu -- --check
+[PASS] cargo test --locked -p acme-render-cpu
+[PASS] cargo clippy --locked -p acme-render-cpu --all-targets --no-deps -- -D warnings
+Evidence: F:\AcmeUI-Native\target\sdk-evidence\20261210T145242632041Z\report.json
