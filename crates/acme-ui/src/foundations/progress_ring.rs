@@ -141,12 +141,9 @@ mod tests {
         let mut painter = Painter::new();
         c.paint_into(&mut painter, Rect::new(0.0, 0.0, 48.0, 48.0), &theme);
         let scene = painter.finish();
-        assert!(
-            scene
-                .commands()
-                .iter()
-                .any(|cmd| matches!(cmd, DrawCommand::Quad(_))),
-            "expected ring and arc quads in scene"
-        );
+        assert!(matches!(
+            scene.commands(),
+            [DrawCommand::Quad(_), DrawCommand::Mesh { .. }]
+        ));
     }
 }

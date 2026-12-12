@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "status": "PASS",
+  "checks": [
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "-p",
+        "acme-render-cpu",
+        "--",
+        "--check"
+      ],
+      "cwd": "D:\\AcmeUI-Native",
+      "started_at": "2026-11-07T17:07:30.033524+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\cpu-fix\\01.log",
+      "finished_at": "2026-11-07T17:07:30.241351+00:00",
+      "duration_seconds": 0.208,
+      "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "acme-render-cpu"
+      ],
+      "cwd": "D:\\AcmeUI-Native",
+      "started_at": "2026-11-07T17:07:30.241804+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\cpu-fix\\02.log",
+      "finished_at": "2026-11-07T17:07:31.318692+00:00",
+      "duration_seconds": 1.077,
+      "log_sha256": "e79dc3ce9f5b41b4bc02fd2fb5426390083bf1b0ae03609de0dd45341dfd3764"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "-p",
+        "acme-render-cpu",
+        "--all-targets",
+        "--no-deps",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "cwd": "D:\\AcmeUI-Native",
+      "started_at": "2026-11-07T17:07:31.325235+00:00",
+      "status": "PASS",
+      "exit_code": 0,
+      "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\cpu-fix\\03.log",
+      "finished_at": "2026-11-07T17:07:32.190635+00:00",
+      "duration_seconds": 0.865,
+      "log_sha256": "b6c1279f4fa7ee78287ffe03608c994bb52a350dbf8f729b85841522a3148b6e"
+    }
+  ],
+  "started_at": "2026-11-07T17:07:29.692795+00:00",
+  "source_sha": "271e5e552c6f02d0856ca8fdd7b0a502c6eb8a09",
+  "git_status": "M apps/gallery/src/events/dispatch.rs\n M apps/gallery/src/events/ime.rs\n M apps/gallery/src/main.rs\n M crates/acme-render-wgpu/src/lib.rs\n M crates/acme-text/src/atlas.rs\n M crates/acme-text/src/atlas/tests.rs\n M crates/acme-text/tests/atlas_lifecycle.rs\n M crates/acme-textinput/src/lib.rs\n?? .sites-runtime/\n?? crates/acme-render-wgpu/src/draws.rs\n?? crates/acme-render-wgpu/src/images.rs\n?? crates/acme-render-wgpu/src/instances.rs\n?? crates/acme-render-wgpu/src/pipelines.rs\n?? crates/acme-render-wgpu/src/renderer/\n?? crates/acme-render-wgpu/src/surface.rs\n?? crates/acme-render-wgpu/src/tests.rs\n?? crates/acme-render-wgpu/src/types.rs\n?? crates/acme-render-wgpu/src/uploads.rs\n?? crates/acme-textinput/src/preedit.rs\n?? crates/acme-textinput/tests/preedit_render.rs\n?? docs/team/roadmap-012/REPORT-P1.md\n?? docs/team/roadmap-012/REPORT-P2.md\n?? docs/team/roadmap-012/REVIEW-271e5e5.md\n?? docs/team/roadmap-012/REVIEW-AB.md\n?? docs/team/roadmap-012/REVIEW-D2.md\n?? docs/team/roadmap-012/SPEC-B.md\n?? docs/team/roadmap-012/TASK-FIX.md\n?? docs/team/roadmap-012/TASK-P1-sigma.md\n?? docs/team/roadmap-012/TASK-P2-codex.md\n?? docs/team/roadmap-012/TASK-REVIEW.md\n?? docs/team/roadmap-012/evidence/\n?? result_20261107_094531.md\n?? result_20261107_145552.md\n?? result_20261107_161917.md\n?? result_20261107_165558.md\n?? result_20261107_193007.md\n?? result_20261107_203844.md\n?? result_20261108_000954.md",
+  "os": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+  "rustc": "rustc 1.88.0 (6b00bc388 2025-06-23)\nbinary: rustc\ncommit-hash: 6b00bc3880198600130e1cf62b8f8a93494488cc\ncommit-date: 2025-06-23\nhost: x86_64-pc-windows-msvc\nrelease: 1.88.0\nLLVM version: 20.1.5",
+  "cargo": "cargo 1.88.0 (873a06493 2025-05-10)",
+  "profile": "cpu",
+  "manual_validation": "NOT_RUN",
+  "independent_review": "NOT_RUN",
+  "finished_at": "2026-11-07T17:07:32.197404+00:00"
+}

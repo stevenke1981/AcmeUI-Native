@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "acme-text",
+    "satisfied_demand_does_not_evict_a_fresh_page"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:53:58.502748+00:00",
+  "status": "FAIL",
+  "exit_code": 101,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\b-review-red.log",
+  "finished_at": "2026-11-07T15:53:59.717359+00:00",
+  "duration_seconds": 1.215,
+  "log_sha256": "75785bcef2ee1c6b76f844f633f0afaf8d803ccbb1fc9f9da685a3f6123bbd4b"
+}

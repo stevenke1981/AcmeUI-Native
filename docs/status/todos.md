@@ -28,6 +28,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 073 — Triangle meshes for Scene and vector charts (2026-12-11)
+
+Source: [brief](../team/roadmap-073/BRIEF.md), [report](../team/roadmap-073/REPORT.md), [CPU previews](../team/roadmap-073/evidence/).
+
+- [x] Scene validates solid triangle meshes. Painter supports triangle and convex fills, joined strokes and existing clip/layer/offset scopes. See [migration M18](../guides/MIGRATION.md#m18-solid-triangle-meshes-roadmap-073) for exhaustive matches.
+- [x] CPU merges covered spans before blending. wgpu resolves a 4× MSAA mesh mask in painter order. All six existing CPU goldens match byte for byte.
+- [x] Gallery command counts fell from 449 to 4 (Pie), 1,374 to 3 (Donut), 367 to 15 (Line), and 669 to 7 (Area). The 200-segment polyline fell from 1,000 commands to 1. Eight PNGs cover Windows 11 light and dark.
+- [x] Workspace `2371/0/15`, core `96/0/0`, CPU renderer `94/0/1`, wgpu `82/0/7`, UI all-features `976/0/2`, widgets `225/0/0`, Galleries `211/0/0` and `47/0/1`, SDK consumer `24/0/0` plus debug build, Clippy, fmt and CPU profile `3/3` passed. Explicit GPU tests `7/0/0`, including RTX 3060 Vulkan and DX12 WARP mesh parity.
+- [ ] Claude Opus 5.5 lead review pending. Manual Traditional Chinese IME, screen reader, real-window and GPU visual checks, physical Intel/AMD GPU and Linux Mesa — `NOT_RUN`.
+
 ## ROADMAP 072 — Vector charts I (2026-12-10)
 
 Source: [brief](../team/roadmap-072/BRIEF.md), [report](../team/roadmap-072/REPORT.md), [CPU previews](../team/roadmap-072/evidence/).
@@ -37,7 +47,7 @@ Source: [brief](../team/roadmap-072/BRIEF.md), [report](../team/roadmap-072/REPO
 - [x] The headless Overlay Gallery checks all four scrolled chart canvases in both modes. Eight CPU PNGs cover Windows 11 light and dark.
 - [x] Workspace `2360 passed / 0 failed / 14 ignored`, UI all-features `975/0/2`, widgets `225/0/0`, Galleries `211/0/0` and `47/0/1`, SDK consumer `24/0/0`, targeted/workspace Clippy, fmt and CPU profile `3/3` passed.
 - [x] Claude Opus 5.5 lead review: accepted.
-- [ ] Follow-up (P2): Pie/Donut sectors are scan-line strips (Donut clips a ring per row): many draw commands and clip changes, non-anti-aliased radial edges. Add a convex polygon / triangle-fan fill to the `Painter`/`Scene` contract and move `charts/radial.rs` and the Area fill onto it.
+- [x] ROADMAP 073 implements the P2 polygon/triangle fill follow-up for Pie, Donut and Area. [Implementation and verification](../team/roadmap-073/REPORT.md)
 - [ ] Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
 
 ## ROADMAP 071 — WCAG theme-pack follow-ups (2026-12-10)

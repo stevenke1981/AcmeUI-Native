@@ -39,6 +39,7 @@ pub(crate) struct LayerCompositeDesc {
 
 pub(crate) enum DrawBatchDesc {
     Quad(QuadBatchDesc),
+    Mesh(crate::mesh::MeshDraw),
     Glyph(GlyphBatchDesc),
     Image(ImageBatchDesc),
     BeginLayer,

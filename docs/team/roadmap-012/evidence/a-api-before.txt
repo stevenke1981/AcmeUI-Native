@@ -1,0 +1,286 @@
+batch/enum.BatchPipeline.html: fn borrow(&self) -> &T
+batch/enum.BatchPipeline.html: fn borrow_mut(&mut self) -> &mut T
+batch/enum.BatchPipeline.html: fn clone(&self) -> BatchPipeline
+batch/enum.BatchPipeline.html: fn clone_from(&mut self, source: &Self)
+batch/enum.BatchPipeline.html: fn clone_into(&self, target: &mut T)
+batch/enum.BatchPipeline.html: fn eq(&self, other: &BatchPipeline) -> bool
+batch/enum.BatchPipeline.html: fn equivalent(&self, key: &K) -> bool
+batch/enum.BatchPipeline.html: fn equivalent(&self, key: &K) -> bool
+batch/enum.BatchPipeline.html: fn equivalent(&self, key: &K) -> bool
+batch/enum.BatchPipeline.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+batch/enum.BatchPipeline.html: fn from(t: T) -> T
+batch/enum.BatchPipeline.html: fn in_current_span(self) -> Instrumented<Self>
+batch/enum.BatchPipeline.html: fn instrument(self, span: Span) -> Instrumented<Self>
+batch/enum.BatchPipeline.html: fn into(self) -> U
+batch/enum.BatchPipeline.html: fn ne(&self, other: &Rhs) -> bool
+batch/enum.BatchPipeline.html: fn to_owned(&self) -> T
+batch/enum.BatchPipeline.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+batch/enum.BatchPipeline.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+batch/enum.BatchPipeline.html: fn type_id(&self) -> TypeId
+batch/enum.BatchPipeline.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+batch/enum.BatchPipeline.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+batch/enum.BatchPipeline.html: pub enum BatchPipeline { Quad, TextAlpha, TextRgba, Image, }
+batch/enum.BatchPipeline.html: type Error = <U as TryFrom<T>>::Error
+batch/enum.BatchPipeline.html: type Error = Infallible
+batch/enum.BatchPipeline.html: type Owned = T
+batch/enum.BatchPipeline.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+batch/fn.compile_scene.html: pub fn compile_scene(scene: &Scene) -> Vec<RenderBatch>
+batch/fn.scene_from_frame.html: pub fn scene_from_frame(frame: &Frame) -> Scene
+batch/struct.RenderBatch.html: fn borrow(&self) -> &T
+batch/struct.RenderBatch.html: fn borrow_mut(&mut self) -> &mut T
+batch/struct.RenderBatch.html: fn clone(&self) -> RenderBatch
+batch/struct.RenderBatch.html: fn clone_from(&mut self, source: &Self)
+batch/struct.RenderBatch.html: fn clone_into(&self, target: &mut T)
+batch/struct.RenderBatch.html: fn eq(&self, other: &RenderBatch) -> bool
+batch/struct.RenderBatch.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+batch/struct.RenderBatch.html: fn from(t: T) -> T
+batch/struct.RenderBatch.html: fn in_current_span(self) -> Instrumented<Self>
+batch/struct.RenderBatch.html: fn instrument(self, span: Span) -> Instrumented<Self>
+batch/struct.RenderBatch.html: fn into(self) -> U
+batch/struct.RenderBatch.html: fn ne(&self, other: &Rhs) -> bool
+batch/struct.RenderBatch.html: fn to_owned(&self) -> T
+batch/struct.RenderBatch.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+batch/struct.RenderBatch.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+batch/struct.RenderBatch.html: fn type_id(&self) -> TypeId
+batch/struct.RenderBatch.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+batch/struct.RenderBatch.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+batch/struct.RenderBatch.html: pub struct RenderBatch { pub pipeline: BatchPipeline, pub clip: Option<[f32; 4]>, pub layer: u32, pub command_start: usize, pub command_end: usize, }
+batch/struct.RenderBatch.html: type Error = <U as TryFrom<T>>::Error
+batch/struct.RenderBatch.html: type Error = Infallible
+batch/struct.RenderBatch.html: type Owned = T
+batch/struct.RenderBatch.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+enum.RenderError.html: fn borrow(&self) -> &T
+enum.RenderError.html: fn borrow_mut(&mut self) -> &mut T
+enum.RenderError.html: fn cause(&self) -> Option<&dyn Error>
+enum.RenderError.html: fn description(&self) -> &str
+enum.RenderError.html: fn fmt(&self, __formatter: &mut Formatter<'_>) -> Result
+enum.RenderError.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+enum.RenderError.html: fn from(t: T) -> T
+enum.RenderError.html: fn in_current_span(self) -> Instrumented<Self>
+enum.RenderError.html: fn instrument(self, span: Span) -> Instrumented<Self>
+enum.RenderError.html: fn into(self) -> U
+enum.RenderError.html: fn provide<'a>(&'a self, request: &mut Request<'a>)
+enum.RenderError.html: fn source(&self) -> Option<&(dyn Error + 'static)>
+enum.RenderError.html: fn to_smolstr(&self) -> SmolStr
+enum.RenderError.html: fn to_string(&self) -> String
+enum.RenderError.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+enum.RenderError.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+enum.RenderError.html: fn type_id(&self) -> TypeId
+enum.RenderError.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+enum.RenderError.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+enum.RenderError.html: pub enum RenderError { WindowTarget, Surface(String), Adapter, Device(String), DeviceLost, DeviceRecoveryFailed, }
+enum.RenderError.html: type Error = <U as TryFrom<T>>::Error
+enum.RenderError.html: type Error = Infallible
+enum.SurfaceAction.html: fn borrow(&self) -> &T
+enum.SurfaceAction.html: fn borrow_mut(&mut self) -> &mut T
+enum.SurfaceAction.html: fn clone(&self) -> SurfaceAction
+enum.SurfaceAction.html: fn clone_from(&mut self, source: &Self)
+enum.SurfaceAction.html: fn clone_into(&self, target: &mut T)
+enum.SurfaceAction.html: fn eq(&self, other: &SurfaceAction) -> bool
+enum.SurfaceAction.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceAction.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceAction.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceAction.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+enum.SurfaceAction.html: fn from(t: T) -> T
+enum.SurfaceAction.html: fn in_current_span(self) -> Instrumented<Self>
+enum.SurfaceAction.html: fn instrument(self, span: Span) -> Instrumented<Self>
+enum.SurfaceAction.html: fn into(self) -> U
+enum.SurfaceAction.html: fn ne(&self, other: &Rhs) -> bool
+enum.SurfaceAction.html: fn to_owned(&self) -> T
+enum.SurfaceAction.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+enum.SurfaceAction.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+enum.SurfaceAction.html: fn type_id(&self) -> TypeId
+enum.SurfaceAction.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+enum.SurfaceAction.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+enum.SurfaceAction.html: pub enum SurfaceAction { Rendered, Reconfigure, Skip, Exit, DeviceLost, }
+enum.SurfaceAction.html: type Error = <U as TryFrom<T>>::Error
+enum.SurfaceAction.html: type Error = Infallible
+enum.SurfaceAction.html: type Owned = T
+enum.SurfaceAction.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+enum.SurfaceStatus.html: fn borrow(&self) -> &T
+enum.SurfaceStatus.html: fn borrow_mut(&mut self) -> &mut T
+enum.SurfaceStatus.html: fn clone(&self) -> SurfaceStatus
+enum.SurfaceStatus.html: fn clone_from(&mut self, source: &Self)
+enum.SurfaceStatus.html: fn clone_into(&self, target: &mut T)
+enum.SurfaceStatus.html: fn eq(&self, other: &SurfaceStatus) -> bool
+enum.SurfaceStatus.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceStatus.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceStatus.html: fn equivalent(&self, key: &K) -> bool
+enum.SurfaceStatus.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+enum.SurfaceStatus.html: fn from(t: T) -> T
+enum.SurfaceStatus.html: fn in_current_span(self) -> Instrumented<Self>
+enum.SurfaceStatus.html: fn instrument(self, span: Span) -> Instrumented<Self>
+enum.SurfaceStatus.html: fn into(self) -> U
+enum.SurfaceStatus.html: fn ne(&self, other: &Rhs) -> bool
+enum.SurfaceStatus.html: fn to_owned(&self) -> T
+enum.SurfaceStatus.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+enum.SurfaceStatus.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+enum.SurfaceStatus.html: fn type_id(&self) -> TypeId
+enum.SurfaceStatus.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+enum.SurfaceStatus.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+enum.SurfaceStatus.html: pub enum SurfaceStatus { Ready, Suspended, Recovering, }
+enum.SurfaceStatus.html: type Error = <U as TryFrom<T>>::Error
+enum.SurfaceStatus.html: type Error = Infallible
+enum.SurfaceStatus.html: type Owned = T
+enum.SurfaceStatus.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+golden/fn.max_pixel_diff.html: pub fn max_pixel_diff(a: &[u8], b: &[u8]) -> u8
+golden/fn.pixels_match.html: pub fn pixels_match(a: &[u8], b: &[u8], tolerance: u8) -> bool
+golden/struct.GoldenConfig.html: fn borrow(&self) -> &T
+golden/struct.GoldenConfig.html: fn borrow_mut(&mut self) -> &mut T
+golden/struct.GoldenConfig.html: fn clone(&self) -> GoldenConfig
+golden/struct.GoldenConfig.html: fn clone_from(&mut self, source: &Self)
+golden/struct.GoldenConfig.html: fn clone_into(&self, target: &mut T)
+golden/struct.GoldenConfig.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+golden/struct.GoldenConfig.html: fn from(t: T) -> T
+golden/struct.GoldenConfig.html: fn in_current_span(self) -> Instrumented<Self>
+golden/struct.GoldenConfig.html: fn instrument(self, span: Span) -> Instrumented<Self>
+golden/struct.GoldenConfig.html: fn into(self) -> U
+golden/struct.GoldenConfig.html: fn to_owned(&self) -> T
+golden/struct.GoldenConfig.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+golden/struct.GoldenConfig.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+golden/struct.GoldenConfig.html: fn type_id(&self) -> TypeId
+golden/struct.GoldenConfig.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+golden/struct.GoldenConfig.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+golden/struct.GoldenConfig.html: pub fn actual_path(&self) -> String
+golden/struct.GoldenConfig.html: pub fn dark(self) -> Self
+golden/struct.GoldenConfig.html: pub fn golden_path(&self) -> String
+golden/struct.GoldenConfig.html: pub fn new(name: &'static str, width: f32, height: f32) -> Self
+golden/struct.GoldenConfig.html: pub fn tolerance(self, value: u8) -> Self
+golden/struct.GoldenConfig.html: pub struct GoldenConfig { pub name: &'static str, pub width: f32, pub height: f32, pub dark: bool, pub tolerance: u8, }
+golden/struct.GoldenConfig.html: type Error = <U as TryFrom<T>>::Error
+golden/struct.GoldenConfig.html: type Error = Infallible
+golden/struct.GoldenConfig.html: type Owned = T
+golden/struct.GoldenConfig.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+struct.ClippedQuad.html: fn borrow(&self) -> &T
+struct.ClippedQuad.html: fn borrow_mut(&mut self) -> &mut T
+struct.ClippedQuad.html: fn clone(&self) -> ClippedQuad
+struct.ClippedQuad.html: fn clone_from(&mut self, source: &Self)
+struct.ClippedQuad.html: fn clone_into(&self, target: &mut T)
+struct.ClippedQuad.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+struct.ClippedQuad.html: fn from(t: T) -> T
+struct.ClippedQuad.html: fn in_current_span(self) -> Instrumented<Self>
+struct.ClippedQuad.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.ClippedQuad.html: fn into(self) -> U
+struct.ClippedQuad.html: fn to_owned(&self) -> T
+struct.ClippedQuad.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.ClippedQuad.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.ClippedQuad.html: fn type_id(&self) -> TypeId
+struct.ClippedQuad.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.ClippedQuad.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.ClippedQuad.html: pub struct ClippedQuad { pub quad: Quad, pub clip: [f32; 4], }
+struct.ClippedQuad.html: type Error = <U as TryFrom<T>>::Error
+struct.ClippedQuad.html: type Error = Infallible
+struct.ClippedQuad.html: type Owned = T
+struct.ClippedQuad.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+struct.Frame.html: fn borrow(&self) -> &T
+struct.Frame.html: fn borrow_mut(&mut self) -> &mut T
+struct.Frame.html: fn clone(&self) -> Frame
+struct.Frame.html: fn clone_from(&mut self, source: &Self)
+struct.Frame.html: fn clone_into(&self, target: &mut T)
+struct.Frame.html: fn default() -> Self
+struct.Frame.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+struct.Frame.html: fn from(t: T) -> T
+struct.Frame.html: fn in_current_span(self) -> Instrumented<Self>
+struct.Frame.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.Frame.html: fn into(self) -> U
+struct.Frame.html: fn to_owned(&self) -> T
+struct.Frame.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.Frame.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.Frame.html: fn type_id(&self) -> TypeId
+struct.Frame.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.Frame.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.Frame.html: pub struct Frame { pub clear: [f32; 4], pub quads: Vec<Quad>, pub clipped_quads: Vec<ClippedQuad>, pub text: Vec<TextRun>, }
+struct.Frame.html: type Error = <U as TryFrom<T>>::Error
+struct.Frame.html: type Error = Infallible
+struct.Frame.html: type Owned = T
+struct.Frame.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+struct.Quad.html: fn borrow(&self) -> &T
+struct.Quad.html: fn borrow_mut(&mut self) -> &mut T
+struct.Quad.html: fn clone(&self) -> Quad
+struct.Quad.html: fn clone_from(&mut self, source: &Self)
+struct.Quad.html: fn clone_into(&self, target: &mut T)
+struct.Quad.html: fn eq(&self, other: &Quad) -> bool
+struct.Quad.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+struct.Quad.html: fn from(t: T) -> T
+struct.Quad.html: fn in_current_span(self) -> Instrumented<Self>
+struct.Quad.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.Quad.html: fn into(self) -> U
+struct.Quad.html: fn ne(&self, other: &Rhs) -> bool
+struct.Quad.html: fn to_owned(&self) -> T
+struct.Quad.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.Quad.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.Quad.html: fn type_id(&self) -> TypeId
+struct.Quad.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.Quad.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.Quad.html: pub fn solid(rect: [f32; 4], color: [f32; 4]) -> Self
+struct.Quad.html: pub struct Quad { pub rect: [f32; 4], pub color: [f32; 4], pub radius: f32, pub border_width: f32, pub border_color: [f32; 4], }
+struct.Quad.html: type Error = <U as TryFrom<T>>::Error
+struct.Quad.html: type Error = Infallible
+struct.Quad.html: type Owned = T
+struct.Quad.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+struct.RenderStats.html: fn borrow(&self) -> &T
+struct.RenderStats.html: fn borrow_mut(&mut self) -> &mut T
+struct.RenderStats.html: fn clone(&self) -> RenderStats
+struct.RenderStats.html: fn clone_from(&mut self, source: &Self)
+struct.RenderStats.html: fn clone_into(&self, target: &mut T)
+struct.RenderStats.html: fn default() -> RenderStats
+struct.RenderStats.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+struct.RenderStats.html: fn from(t: T) -> T
+struct.RenderStats.html: fn in_current_span(self) -> Instrumented<Self>
+struct.RenderStats.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.RenderStats.html: fn into(self) -> U
+struct.RenderStats.html: fn to_owned(&self) -> T
+struct.RenderStats.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.RenderStats.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.RenderStats.html: fn type_id(&self) -> TypeId
+struct.RenderStats.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.RenderStats.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.RenderStats.html: pub fn summary(&self) -> String
+struct.RenderStats.html: pub struct RenderStats { pub buffer_grows: u64, pub bytes_uploaded: u64, pub draw_calls: u64, pub quad_count: u64, pub glyph_count: u64, pub image_count: u64, pub atlas_hit_rate: f64, }
+struct.RenderStats.html: type Error = <U as TryFrom<T>>::Error
+struct.RenderStats.html: type Error = Infallible
+struct.RenderStats.html: type Owned = T
+struct.RenderStats.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)
+struct.Renderer.html: fn borrow(&self) -> &T
+struct.Renderer.html: fn borrow_mut(&mut self) -> &mut T
+struct.Renderer.html: fn from(t: T) -> T
+struct.Renderer.html: fn in_current_span(self) -> Instrumented<Self>
+struct.Renderer.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.Renderer.html: fn into(self) -> U
+struct.Renderer.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.Renderer.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.Renderer.html: fn type_id(&self) -> TypeId
+struct.Renderer.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.Renderer.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.Renderer.html: pub async fn new( window: Arc<dyn Any + Send + Sync>, width: u32, height: u32, scale_factor: f32, ) -> Result<Self, RenderError>
+struct.Renderer.html: pub fn gpu_epoch(&self) -> u64
+struct.Renderer.html: pub fn on_device_lost(&mut self) -> Result<(), RenderError>
+struct.Renderer.html: pub fn render(&mut self, frame: &Frame) -> SurfaceAction
+struct.Renderer.html: pub fn render_scene(&mut self, scene: &Scene) -> SurfaceAction
+struct.Renderer.html: pub fn resize(&mut self, width: u32, height: u32, scale_factor: f32)
+struct.Renderer.html: pub fn stats(&self) -> &RenderStats
+struct.Renderer.html: pub fn status(&self) -> SurfaceStatus
+struct.Renderer.html: pub struct Renderer { /* private fields */ }
+struct.Renderer.html: type Error = <U as TryFrom<T>>::Error
+struct.Renderer.html: type Error = Infallible
+struct.TextRun.html: fn borrow(&self) -> &T
+struct.TextRun.html: fn borrow_mut(&mut self) -> &mut T
+struct.TextRun.html: fn clone(&self) -> TextRun
+struct.TextRun.html: fn clone_from(&mut self, source: &Self)
+struct.TextRun.html: fn clone_into(&self, target: &mut T)
+struct.TextRun.html: fn fmt(&self, f: &mut Formatter<'_>) -> Result
+struct.TextRun.html: fn from(t: T) -> T
+struct.TextRun.html: fn in_current_span(self) -> Instrumented<Self>
+struct.TextRun.html: fn instrument(self, span: Span) -> Instrumented<Self>
+struct.TextRun.html: fn into(self) -> U
+struct.TextRun.html: fn to_owned(&self) -> T
+struct.TextRun.html: fn try_from(value: U) -> Result<T, <T as TryFrom<U>>::Error>
+struct.TextRun.html: fn try_into(self) -> Result<U, <U as TryFrom<T>>::Error>
+struct.TextRun.html: fn type_id(&self) -> TypeId
+struct.TextRun.html: fn with_current_subscriber(self) -> WithDispatch<Self>
+struct.TextRun.html: fn with_subscriber<S>(self, subscriber: S) -> WithDispatch<Self>where S: Into<Dispatch>,
+struct.TextRun.html: pub struct TextRun { pub prepared: PreparedText, pub origin: [f32; 2], pub color: [f32; 4], pub clip: Option<[f32; 4]>, }
+struct.TextRun.html: type Error = <U as TryFrom<T>>::Error
+struct.TextRun.html: type Error = Infallible
+struct.TextRun.html: type Owned = T
+struct.TextRun.html: unsafe fn clone_to_uninit(&self, dest: *mut u8)

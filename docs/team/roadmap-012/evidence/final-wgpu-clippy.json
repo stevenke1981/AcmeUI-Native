@@ -1,0 +1,21 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--locked",
+    "-p",
+    "acme-render-wgpu",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:51:56.451596+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\final-wgpu-clippy.log",
+  "finished_at": "2026-11-07T15:51:57.595111+00:00",
+  "duration_seconds": 1.144,
+  "log_sha256": "be7fcb1c7dc8498635af61ec4f5ca5a1e8f7038e434409913ec0d33f54037358"
+}

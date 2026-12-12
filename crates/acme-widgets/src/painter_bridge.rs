@@ -1498,8 +1498,8 @@ mod tests {
             let mut painter = Painter::new();
             paint_widget_tree_overlays_or_primitives(&menu, &layout, &snap, &theme, &mut painter);
             let scene = painter.finish_checked().unwrap();
-            assert_eq!(scene.commands().iter().any(|cmd| matches!(cmd, DrawCommand::Quad(q)
-                if q.color == theme_color(theme.colors.foreground) && q.rect.origin.x.get() > 170.)), parent);
+            assert_eq!(scene.commands().iter().any(|cmd| matches!(cmd, DrawCommand::Mesh { triangles,color }
+                if *color == theme_color(theme.colors.foreground) && !triangles.is_empty() && triangles.iter().flatten().all(|p|p.x.get()>170.))), parent);
         }
     }
 

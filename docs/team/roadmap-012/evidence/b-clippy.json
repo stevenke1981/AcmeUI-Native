@@ -1,0 +1,21 @@
+{
+  "command": [
+    "cargo",
+    "clippy",
+    "--locked",
+    "-p",
+    "acme-text",
+    "--all-targets",
+    "--",
+    "-D",
+    "warnings"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:51:52.265596+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\b-clippy.log",
+  "finished_at": "2026-11-07T15:51:53.082444+00:00",
+  "duration_seconds": 0.817,
+  "log_sha256": "0bb2fb7d7908a4e0c7330a114fe4c5e0da3878aaa805d3398ca4cd278564f7e3"
+}

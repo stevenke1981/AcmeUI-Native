@@ -141,12 +141,13 @@ mod tests {
         let mut painter = Painter::new();
         c.paint_into(&mut painter, Rect::new(0.0, 0.0, 120.0, 32.0), &theme);
         let scene = painter.finish();
-        let quads = scene
-            .commands()
-            .iter()
-            .filter(|cmd| matches!(cmd, DrawCommand::Quad(_)))
-            .count();
-        // Baseline + polyline segments + terminal dot
-        assert!(quads >= 5, "expected at least 5 quads, got {quads}");
+        assert!(matches!(
+            scene.commands(),
+            [
+                DrawCommand::Quad(_),
+                DrawCommand::Mesh { .. },
+                DrawCommand::Quad(_)
+            ]
+        ));
     }
 }

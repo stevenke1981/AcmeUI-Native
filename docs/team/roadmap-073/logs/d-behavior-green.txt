@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-ui --all-features charts::vector_tests
+exit 0, 15.3s; suites 3, passed/failed/ignored (7, 0, 0)
+test charts::vector_tests::vector_area_default_grid_is_optional_and_preserves_zero_axis ... ok
+test charts::vector_tests::radial_fractional_total_uses_input_precision_and_offscreen_ring_is_culled ... ok
+test charts::vector_tests::mesh_area_crossing_splits_at_zero ... ok
+test charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend ... ok
+test charts::vector_tests::vector_scatter_maps_finite_coordinates_and_preserves_marker_styles ... ok
+test charts::vector_tests::vector_pie_wedges_start_at_noon_and_keep_a_readable_legend ... ok
+test charts::vector_tests::vector_donut_preserves_hole_slice_order_thickness_and_center_label ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 962 filtered out; finished in 0.00s
+
+     Running tests\minimal_features.rs (target\debug\deps\minimal_features-8faaa38af1ed31d3.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.00s
+
+     Running tests\source_guards.rs (target\debug\deps\source_guards-2c75a100b5006136.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 4 filtered out; finished in 0.00s
+

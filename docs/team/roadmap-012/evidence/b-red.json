@@ -1,0 +1,17 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "acme-text"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:49:36.049405+00:00",
+  "status": "FAIL",
+  "exit_code": 101,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\b-red.log",
+  "finished_at": "2026-11-07T15:49:37.420249+00:00",
+  "duration_seconds": 1.371,
+  "log_sha256": "023759aece2206100679431ea2c2926967389732b15ff5cf1676046e5895cfa1"
+}

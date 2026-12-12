@@ -5,7 +5,7 @@ use super::{
     plot::{fraction, plot},
 };
 use crate::WidgetNode;
-use acme_core::{Point, Rect, WidgetKey};
+use acme_core::{Point, WidgetKey};
 use acme_widgets::{canvas, painter_bridge::theme_color};
 
 /// Builder for an area chart widget.
@@ -100,27 +100,40 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                 }
                 let fill = theme_color(theme.colors.primary.with_alpha(0.3));
                 let dx = width / data.len().saturating_sub(1).max(1) as f32;
-                for (i, pair) in data.windows(2).enumerate() {
-                    let x = left + dx * i as f32;
-                    let (a, b) = (y(pair[0].value), y(pair[1].value));
-                    // Painter has no polygon fill. Midpoint-sampled strips stay inside
-                    // the plot, and cap tessellation for unusually wide canvases.
-                    let strips = (dx.ceil() as usize).clamp(1, 1024);
-                    let step = dx / strips as f32;
-                    for j in 0..strips {
-                        let edge = a + (b - a) * (j as f32 + 0.5) / strips as f32;
-                        p.fill_rect(
-                            Rect::new(
-                                x + j as f32 * step,
-                                baseline.min(edge),
-                                step,
-                                (baseline - edge).abs(),
-                            ),
-                            fill,
+                let trend: Vec<_> = data
+                    .iter()
+                    .enumerate()
+                    .map(|(i, pt)| Point::new(left + dx * i as f32, y(pt.value)))
+                    .collect();
+                // One trapezoid per interval. Split at zero if its sloped edge
+                // crosses the baseline, so neither triangle fills the wrong side.
+                let mut triangles = Vec::new();
+                for pair in trend.windows(2) {
+                    let (a, b) = (pair[0], pair[1]);
+                    let base_a = Point::new(a.x.get(), baseline);
+                    let base_b = Point::new(b.x.get(), baseline);
+                    let (ay, by) = (a.y.get() - baseline, b.y.get() - baseline);
+                    if (ay < 0. && by > 0.) || (ay > 0. && by < 0.) {
+                        let cross = Point::new(
+                            a.x.get() + (b.x.get() - a.x.get()) * (ay / (ay - by)),
+                            baseline,
                         );
+                        triangles.extend([[a, base_a, cross], [cross, base_b, b]]);
+                    } else {
+                        if ay != 0. {
+                            triangles.push([a, base_a, b]);
+                        }
+                        if by != 0. {
+                            triangles.push([base_a, base_b, b]);
+                        }
                     }
-                    p.line(Point::new(x, a), Point::new(x + dx, b), 2., ink);
+                    if triangles.len() >= 32_768 {
+                        p.fill_triangles(&triangles, fill);
+                        triangles.clear();
+                    }
                 }
+                p.fill_triangles(&triangles, fill);
+                p.polyline(&trend, 2., ink);
             })
             .build()
     }

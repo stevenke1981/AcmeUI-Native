@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "check",
+    "--locked",
+    "-p",
+    "acme-ui",
+    "--all-targets"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:45:12.213609+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\a-check-ui.log",
+  "finished_at": "2026-11-07T15:45:15.349632+00:00",
+  "duration_seconds": 3.136,
+  "log_sha256": "dbdf197eb002f6ed9d82b1795f51f134ca79f0b6d14503085efcfe238c05ca1f"
+}

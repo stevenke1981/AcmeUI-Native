@@ -1,0 +1,17 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "acme-text"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T17:06:29.330581+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\fix-text-test.log",
+  "finished_at": "2026-11-07T17:06:31.576459+00:00",
+  "duration_seconds": 2.246,
+  "log_sha256": "72eec4728539a52c6279037df0ad742fb11ec673507cab0f9ce8e5d0d60422ff"
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "python",
+    "scripts/verify_sdk.py",
+    "--profile",
+    "cpu",
+    "--output",
+    "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\cpu-final"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:54:34.133639+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\b-final-cpu-profile.log",
+  "finished_at": "2026-11-07T15:54:36.110082+00:00",
+  "duration_seconds": 1.976,
+  "log_sha256": "f8f4891ff67e8ec5128a222bf47393e2f86cecf9bfb6f3f3d82505c138160134"
+}

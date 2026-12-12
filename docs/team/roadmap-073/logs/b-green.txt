@@ -1,0 +1,16 @@
+$ cargo test --locked -p acme-render-cpu --test mesh
+exit 0, 1.5s; suites 1, passed/failed/ignored (6, 0, 0)
+   Compiling acme-render-cpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-cpu)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.29s
+     Running tests\mesh.rs (target\debug\deps\mesh-c787916f42254ef5.exe)
+
+running 6 tests
+test mesh_intersects_fractional_clip ... ok
+test triangle_has_half_covered_diagonal ... ok
+test mesh_composites_into_active_layer ... ok
+test convex_polygon_handles_reverse_winding ... ok
+test thin_diagonal_has_continuous_partial_coverage ... ok
+test shared_edges_and_overlaps_blend_once ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

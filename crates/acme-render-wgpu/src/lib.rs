@@ -8,6 +8,7 @@ mod draws;
 pub mod golden;
 mod images;
 mod instances;
+mod mesh;
 mod pipelines;
 mod renderer;
 mod surface;

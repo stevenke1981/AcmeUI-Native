@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-render-wgpu -- --ignored --nocapture
+exit 0, 91.0s; suites 2, passed/failed/ignored (7, 0, 0)
+test renderer::frame::recovery_tests::skipped_acquisition_preserves_one_shot_glyph_uploads ... ok
+testing overlapping layer opacity on NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu)
+testing overlapping layer opacity on Microsoft Basic Render Driver (Dx12, Cpu)
+test tests::offscreen_layer_opacity_overlapping_quads_primary_and_warp_ignored ... ok
+mesh parity PASS NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu) (128 pixels)
+mesh parity PASS Microsoft Basic Render Driver (Dx12, Cpu) (128 pixels)
+test tests::offscreen_mesh_cpu_parity_ignored ... ok
+testing nested/0/1 layers & spanning clips on NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu)
+testing nested/0/1 layers & spanning clips on Microsoft Basic Render Driver (Dx12, Cpu)
+test tests::offscreen_nested_layers_zero_full_opacity_and_spanning_clips_ignored ... ok
+testing surface_is_srgb override on NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu)
+testing surface_is_srgb override on Microsoft Basic Render Driver (Dx12, Cpu)
+test tests::offscreen_srgb_target_override_prevents_double_gamma_primary_and_warp_ignored ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 81 filtered out; finished in 3.88s
+
+   Doc-tests acme_render_wgpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.00s
+

@@ -1,0 +1,4 @@
+Fresh final comparison against git show 271e5e5:crates/acme-render-wgpu/src/lib.rs.
+Compared 64 distinct function names with split Rust tokens (comments/whitespace excluded).
+Changed bodies: []
+Additional: []

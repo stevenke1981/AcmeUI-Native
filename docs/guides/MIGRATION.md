@@ -49,6 +49,7 @@ Verification status labels:
 | M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acme-accessibility`, `acme-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
 | M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acme-core`, `acme-platform`, `acme-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
 | M17 | New `Label::decorative` field (ROADMAP 070). | `acme-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
+| M18 | Solid triangle meshes (ROADMAP 073). | `acme-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
 
 ## 3. Details
 
@@ -549,3 +550,7 @@ assert!(matches!(swatch, WidgetNode::Label(l) if l.decorative));
 The label still paints and occupies its usual layout slot. AccessKit omits
 the label and skips its text when computing a parent's name. The external
 SDK consumer compiles and tests both a migrated struct literal and this builder.
+
+### M18. Solid triangle meshes (ROADMAP 073)
+
+Render the union of the logical-pixel triangles in `DrawCommand::Mesh { triangles, color }` once, under the active clip and layer. Either winding is valid. Handle `SceneError::InvalidMesh` during preflight. Consumers of `acme_render_wgpu::batch::BatchPipeline` must also handle the new `Mesh` batch. The enum remains exhaustive so adding a primitive continues to surface missing backend support at compile time. Axis-aligned single lines retain their exact quad. Diagonal strokes now have butt caps and connected paths use bevel joins.

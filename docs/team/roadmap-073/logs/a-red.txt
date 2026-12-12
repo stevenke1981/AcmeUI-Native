@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-core mesh_
+exit 101, 1.0s; suites 0, passed/failed/ignored ()
+1005 |         p.scene_mut().push(DrawCommand::Mesh { triangles: vec![[Point::new(1.,1.);3]; 65_537], color: RED });
+     |                                         ^^^^ variant not found in `scene::DrawCommand`
+     |
+    ::: crates\acme-core\src\scene.rs:20:1
+     |
+20   | pub enum DrawCommand {
+     | -------------------- variant `Mesh` not found here
+
+error[E0599]: no variant or associated item named `InvalidMesh` found for enum `scene::SceneError` in the current scope
+    --> crates\acme-core\src\painter.rs:1006:56
+     |
+1006 |         assert_eq!(p.finish_checked(), Err(SceneError::InvalidMesh));
+     |                                                        ^^^^^^^^^^^ variant or associated item not found in `SceneError`
+     |
+    ::: crates\acme-core\src\scene.rs:370:1
+     |
+370  | pub enum SceneError {
+     | ------------------- variant or associated item `InvalidMesh` not found for this enum
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `acme-core` (lib test) due to 4 previous errors
+warning: build failed, waiting for other jobs to finish...

@@ -36,6 +36,7 @@ impl Renderer {
         // content by calling `GlyphAtlas::clear()` after recovery.
         self.atlas_pages = AtlasPages::default();
         self.layer_targets.clear();
+        self.mesh_resources = None;
         self.texture_layout = resources.texture_layout;
         self.image_sampler = resources.image_sampler;
 

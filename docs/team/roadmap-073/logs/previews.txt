@@ -1,0 +1,24 @@
+$ python docs/team/roadmap-073/preview.py
+exit 0, 38.7s; suites 0, passed/failed/ignored ()
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on shared package cache
+    Blocking waiting for file lock on build directory
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 34.18s
+polyline200 1 commands
+area-light 7 scene commands, n=32 p50=9us p95=10us (debug paint only)
+pie-light 4 scene commands, n=32 p50=16us p95=17us (debug paint only)
+donut-light 3 scene commands, n=32 p50=28us p95=29us (debug paint only)
+line-light 15 scene commands, n=32 p50=9us p95=10us (debug paint only)
+area-dark 7 scene commands, n=32 p50=9us p95=10us (debug paint only)
+pie-dark 4 scene commands, n=32 p50=16us p95=16us (debug paint only)
+donut-dark 3 scene commands, n=32 p50=28us p95=29us (debug paint only)
+line-dark 15 scene commands, n=32 p50=9us p95=10us (debug paint only)
+area-light.png 340x252
+pie-light.png 340x326
+donut-light.png 340x307
+line-light.png 340x252
+area-dark.png 340x252
+pie-dark.png 340x326
+donut-dark.png 340x307
+line-dark.png 340x252

@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-ui --all-features charts::vector_tests
+exit 101, 17.1s; suites 1, passed/failed/ignored (3, 4, 0)
+assertion `left == right` failed
+  left: None
+ right: Some(Color { r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 0.3 })
+
+---- charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend stdout ----
+
+thread 'charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend' panicked at crates\acme-ui\src\charts\vector_tests.rs:75:9:
+assertion `left == right` failed
+  left: None
+ right: Some(Color { r: 0.14509805, g: 0.3882353, b: 0.92156863, a: 0.3 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    charts::vector_tests::mesh_area_crossing_splits_at_zero
+    charts::vector_tests::vector_area_fills_to_zero_and_outlines_the_trend
+    charts::vector_tests::vector_donut_preserves_hole_slice_order_thickness_and_center_label
+    charts::vector_tests::vector_pie_wedges_start_at_noon_and_keep_a_readable_legend
+
+test result: FAILED. 3 passed; 4 failed; 0 ignored; 0 measured; 962 filtered out; finished in 0.00s
+
+error: test failed, to rerun pass `-p acme-ui --lib`

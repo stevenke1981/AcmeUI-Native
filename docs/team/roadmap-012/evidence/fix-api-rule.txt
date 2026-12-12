@@ -1,0 +1,2 @@
+TASK-FIX A1/A2 acceptance: compare all root public-item/index pages plus public batch/ and golden/ module pages against HEAD. Exclude HTML below private types/ and renderer/ only after verifying that each is an HTTP-refresh redirect stub.
+Public HTML pages: 20; allowed private redirect stubs: 9; public declaration lines: 286.

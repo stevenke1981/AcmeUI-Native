@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-widgets
+exit 101, 16.4s; suites 1, passed/failed/ignored (205, 1, 0)
+test view_bridge::tests::separator_has_auto_key ... ok
+test view_bridge::tests::single_label_has_auto_key ... ok
+test view_bridge::tests::text_input_is_focusable ... ok
+test flex_container_tests::populated_scrollable_widgets_fit_their_column_and_keep_overflowing_content ... ok
+
+failures:
+
+---- painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink stdout ----
+
+thread 'painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink' panicked at crates\acme-widgets\src\painter_bridge.rs:1501:13:
+assertion `left == right` failed
+  left: false
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    painter_bridge::tests::menu_parent_indicator_uses_the_theme_ink
+
+test result: FAILED. 205 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p acme-widgets --lib`

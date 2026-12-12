@@ -1,0 +1,97 @@
+{
+  "source_sha": "271e5e552c6f02d0856ca8fdd7b0a502c6eb8a09",
+  "files": {
+    "crates/acme-render-wgpu/src/atlas_pages.rs": {
+      "sha256": "b374b59bab07e69cd2ae3db0eb93241dd2ead5d921669e6a31e01b6431998f6c",
+      "lines": 481
+    },
+    "crates/acme-render-wgpu/src/batch.rs": {
+      "sha256": "b073c7e5895752d17a811df6bb325c2bdbb2a718e3b2324bc8a911ee6dc8b112",
+      "lines": 768
+    },
+    "crates/acme-render-wgpu/src/draws.rs": {
+      "sha256": "0a87d62f2b06ea9d5d76024317723260e22dc3b6496f36bf6a9a7be4db261b78",
+      "lines": 75
+    },
+    "crates/acme-render-wgpu/src/golden.rs": {
+      "sha256": "0e478fa90f1acd3cf4ad0c764c915069ec7a1577746bb8d906a8ae40140d941f",
+      "lines": 114
+    },
+    "crates/acme-render-wgpu/src/images.rs": {
+      "sha256": "19475f0099a5d8b8460a147a92e7942b33b69abc2e6a84651c3e7777aa27ac83",
+      "lines": 138
+    },
+    "crates/acme-render-wgpu/src/instances.rs": {
+      "sha256": "5aa7407b484dcb55bd4e455e545e389c326891d128caa587441a5e137ad233b6",
+      "lines": 163
+    },
+    "crates/acme-render-wgpu/src/lib.rs": {
+      "sha256": "37d7f5fdbe467cb449be63e4ce6dc414a5e517585cb4ef834634851d49422e96",
+      "lines": 20
+    },
+    "crates/acme-render-wgpu/src/pipelines.rs": {
+      "sha256": "dc83fade4aca766bf89d650230c5700cd21daca2e60c10cb731a7aa5167c46fb",
+      "lines": 110
+    },
+    "crates/acme-render-wgpu/src/renderer/atlas.rs": {
+      "sha256": "0bf6c4fc67aaeeb75e709d334b536023915e52fa485e080beed9e30d4d6b9fc6",
+      "lines": 91
+    },
+    "crates/acme-render-wgpu/src/renderer/buffers.rs": {
+      "sha256": "4c402c022cb3eb4ea41dbd3671e0e8bbb7280dc4a6b0ed9172b2c0a0ab94aaa8",
+      "lines": 37
+    },
+    "crates/acme-render-wgpu/src/renderer/frame.rs": {
+      "sha256": "6f31270065365b0f41db1989b3c6ca865cac222a8eb26363c32cbaff555033a6",
+      "lines": 330
+    },
+    "crates/acme-render-wgpu/src/renderer/init.rs": {
+      "sha256": "7d7d458278791afbc450f592cef4e3e8e457cfe671580e24d2842e4f773997b4",
+      "lines": 129
+    },
+    "crates/acme-render-wgpu/src/renderer/mod.rs": {
+      "sha256": "00d77b17fd6c715ff62a4360e08812b45866548f6ca39adbca0881e5b4a20be5",
+      "lines": 14
+    },
+    "crates/acme-render-wgpu/src/renderer/recovery.rs": {
+      "sha256": "2328ce41503a13f9f912f069d705181327a856d824f45a7d278a744542bfc8dc",
+      "lines": 118
+    },
+    "crates/acme-render-wgpu/src/renderer/scene_images.rs": {
+      "sha256": "9d7925812d618cea6d51e32376be492f1aaf68c6f5277cd362d6a1b97487272d",
+      "lines": 89
+    },
+    "crates/acme-render-wgpu/src/renderer/state.rs": {
+      "sha256": "1ad5982488b39e71e4a26d0d85f1e6c2bd34172ad0efe0bca9e9db29f19959ad",
+      "lines": 40
+    },
+    "crates/acme-render-wgpu/src/surface.rs": {
+      "sha256": "a3f7b50e060b57e92beb6df7cf0c433d6dbe06385190a83561161733beb8a72b",
+      "lines": 74
+    },
+    "crates/acme-render-wgpu/src/tests.rs": {
+      "sha256": "999b4cbed43eeb635c386fbbaa3c224d2c1daaa6777d0d717b90830a8f401225",
+      "lines": 385
+    },
+    "crates/acme-render-wgpu/src/types.rs": {
+      "sha256": "206de875f45f03561f6aa1dcbbab44eb1927caafb99bacdf37a49fc93f66e943",
+      "lines": 122
+    },
+    "crates/acme-render-wgpu/src/uploads.rs": {
+      "sha256": "34e1c995dcbf1a156ce9483c77931cc6eb9db3f68841b4be609fbe892fe39372",
+      "lines": 33
+    },
+    "crates/acme-text/src/atlas.rs": {
+      "sha256": "934acf83a8e10d6e9fd9ef6dc7c860d554aa324f4b95ead80c2aad80679f3b4e",
+      "lines": 467
+    },
+    "crates/acme-text/src/atlas/tests.rs": {
+      "sha256": "d512380d4a615a727d9b5739210e5e3114d14ba9debc74db054d8a59b4c4eff0",
+      "lines": 599
+    },
+    "crates/acme-text/tests/atlas_lifecycle.rs": {
+      "sha256": "2afd44aa340a02f70dbaec608cde3d5b8199fbe30ceef01ef8bf4dfc85d3a9bb",
+      "lines": 664
+    }
+  }
+}

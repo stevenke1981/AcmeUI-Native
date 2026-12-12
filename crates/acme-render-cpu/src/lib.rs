@@ -8,6 +8,7 @@ use acme_core::{
 };
 
 mod coverage;
+mod mesh;
 use coverage::{clipped_quad_coverage, quad_coverage};
 
 const PAGE_EDGE: usize = ATLAS_PAGE_EDGE as usize;
@@ -610,7 +611,8 @@ impl CpuRenderer {
                         GlyphAtlases::validate_upload(upload)?;
                     }
                 }
-                DrawCommand::Quad(_)
+                DrawCommand::Mesh { .. }
+                | DrawCommand::Quad(_)
                 | DrawCommand::Image(_)
                 | DrawCommand::PushClip(_)
                 | DrawCommand::PopClip => {}
@@ -618,6 +620,7 @@ impl CpuRenderer {
         }
         scene.validate().map_err(|error| {
             CpuRenderError::InvalidScene(match error {
+                SceneError::InvalidMesh => "invalid triangle mesh",
                 SceneError::ClipUnderflow => "unmatched PopClip",
                 SceneError::LayerUnderflow => "unmatched EndLayer",
                 SceneError::ClipUnbalanced | SceneError::LayerUnbalanced => {
@@ -658,6 +661,20 @@ impl CpuRenderer {
                     for (dst, src) in target.iter_mut().zip(layer.pixels.iter()) {
                         *dst = blend(*dst, *src, layer.opacity);
                     }
+                }
+                DrawCommand::Mesh { triangles, color } => {
+                    let target = layers
+                        .last_mut()
+                        .map_or(&mut self.framebuffer, |l| &mut l.pixels);
+                    mesh::draw(
+                        target,
+                        self.width,
+                        self.height,
+                        self.scale_factor,
+                        clip,
+                        triangles,
+                        *color,
+                    );
                 }
                 DrawCommand::Quad(q) => {
                     let target = layers

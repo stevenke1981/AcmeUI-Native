@@ -441,6 +441,7 @@ mod tests {
             );
 
             match batch.pipeline {
+                BatchPipeline::Mesh => panic!("mesh coverage is tested by offscreen readback"),
                 BatchPipeline::Quad => {
                     for idx in batch.command_start..batch.command_end {
                         let DrawCommand::Quad(prim) = &scene.commands()[idx] else {

@@ -967,6 +967,15 @@ impl OffscreenTestHarness {
                 label: Some("offscreen test frame"),
             });
         let clear_color = linearized_clear_color(scene.clear, self.target_format.is_srgb());
+        let mut mesh_resources = None;
+        crate::mesh::MeshResources::prepare(
+            &mut mesh_resources,
+            &self.device,
+            &self.queue,
+            &self.resources.texture_layout,
+            &self.resources.image_sampler,
+            &extracted.meshes,
+        );
         record_scene_passes(
             &mut encoder,
             &target_view,
@@ -978,6 +987,7 @@ impl OffscreenTestHarness {
             &self.images,
             &self.quad_buffer,
             &self.glyph_buffer,
+            mesh_resources.as_ref(),
             &extracted.draw_batches,
             width,
             height,
@@ -1391,5 +1401,50 @@ fn offscreen_srgb_target_override_prevents_double_gamma_primary_and_warp_ignored
             1,
             "clear sRGB exact",
         );
+    }
+}
+
+#[path = "../../acme-render-cpu/tests/fixtures/mesh_parity.rs"]
+mod mesh_parity;
+
+#[test]
+fn mesh_batch_keeps_clip_layer_and_order() {
+    let batches = compile_scene(&mesh_parity::scene());
+    assert_eq!(batches.len(), 2);
+    assert_eq!(batches[0].pipeline, BatchPipeline::Mesh);
+    assert_eq!(batches[0].layer, 1);
+    assert_eq!(batches[0].clip, Some([1., 1., 5.5, 6.]));
+    assert_eq!(batches[1].pipeline, BatchPipeline::Quad);
+}
+
+#[test]
+#[ignore = "offscreen GPU (primary and fallback)"]
+fn offscreen_mesh_cpu_parity_ignored() {
+    let _guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    for fallback in [false, true] {
+        let Some(mut gpu) = OffscreenTestHarness::new(fallback, wgpu::TextureFormat::Rgba8Unorm)
+        else {
+            eprintln!("NOT_RUN mesh parity fallback={fallback}: no adapter");
+            continue;
+        };
+        for (scene, rows) in [
+            (mesh_parity::scene(), mesh_parity::rows()),
+            mesh_parity::mixed(),
+        ] {
+            let pixels = gpu.render_and_readback(&scene, 8, 8, 1.);
+            for (i, c) in rows.into_iter().flatten().enumerate() {
+                let expected = mesh_parity::value(*c);
+                // At the clipped triangle tip the analytic area is 1/8 pixel.
+                // Four-sample MSAA quantizes that one tip to 0 or 1/4.
+                let tolerance = if *c == b'e' { 17 } else { 2 };
+                assert_pixel_close(
+                    pixel_at(&pixels, 8, i as u32 % 8, i as u32 / 8),
+                    [expected, expected, expected, 255],
+                    tolerance,
+                    &format!("{} pixel {i}", gpu.adapter_label),
+                );
+            }
+        }
+        eprintln!("mesh parity PASS {} (128 pixels)", gpu.adapter_label);
     }
 }

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "rustfmt",
+    "--edition",
+    "2024",
+    "--check",
+    "crates/acme-render-wgpu/src/renderer/state.rs"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T17:05:27.789218+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\fix-a2-before.log",
+  "finished_at": "2026-11-07T17:05:27.862378+00:00",
+  "duration_seconds": 0.073,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -24,6 +24,7 @@ use crate::{Frame, Quad, SurfaceAction, SurfaceStatus};
 use super::Renderer;
 
 pub(crate) struct ExtractedFrame {
+    pub(crate) meshes: crate::mesh::MeshFrame,
     pub(crate) quads: Vec<Instance>,
     pub(crate) glyphs: Vec<GlyphInstance>,
     pub(crate) draw_batches: Vec<DrawBatchDesc>,
@@ -77,6 +78,7 @@ pub(crate) fn extract_frame_draws(
     width: u32,
     height: u32,
 ) -> ExtractedFrame {
+    let mut meshes = crate::mesh::MeshFrame::default();
     let mut all_quads: Vec<Instance> = Vec::new();
     let mut all_glyphs: Vec<GlyphInstance> = Vec::new();
     let mut draw_batches: Vec<DrawBatchDesc> = Vec::new();
@@ -117,6 +119,22 @@ pub(crate) fn extract_frame_draws(
             RenderOp::Draw(batch) => {
                 let cmd_range = batch.command_start..batch.command_end;
                 match batch.pipeline {
+                    batch::BatchPipeline::Mesh => {
+                        if let DrawCommand::Mesh { triangles, color } =
+                            &scene.commands()[batch.command_start]
+                            && let Some(draw) = meshes.extract(
+                                triangles,
+                                *color,
+                                batch.clip,
+                                scale,
+                                width,
+                                height,
+                                &mut all_glyphs,
+                            )
+                        {
+                            draw_batches.push(DrawBatchDesc::Mesh(draw));
+                        }
+                    }
                     batch::BatchPipeline::Quad => {
                         let start = all_quads.len() as u32;
                         for cmd_idx in cmd_range {
@@ -183,7 +201,15 @@ pub(crate) fn extract_frame_draws(
         }
     }
 
+    if meshes.count > 0 {
+        for draw in &draw_batches {
+            if let DrawBatchDesc::Mesh(m) = draw {
+                meshes.normalize_uv(&mut all_glyphs[m.composite as usize]);
+            }
+        }
+    }
     ExtractedFrame {
+        meshes,
         quads: all_quads,
         glyphs: all_glyphs,
         draw_batches,
@@ -230,6 +256,7 @@ pub(crate) fn record_scene_passes(
     images: &HashMap<ImageResourceKey, ImageResource>,
     quad_buffer: &wgpu::Buffer,
     glyph_buffer: &wgpu::Buffer,
+    mesh_resources: Option<&crate::mesh::MeshResources>,
     draw_batches: &[DrawBatchDesc],
     width: u32,
     height: u32,
@@ -246,7 +273,14 @@ pub(crate) fn record_scene_passes(
     let mut idx = 0usize;
 
     while idx < draw_batches.len() {
-        let pending_composite = match &draw_batches[idx] {
+        let (pending_mesh, pending_composite) = match &draw_batches[idx] {
+            DrawBatchDesc::Mesh(draw) => {
+                let mask = mesh_resources.expect("mesh resources prepared before recording");
+                mask.record(encoder, draw);
+                draw_count += 1;
+                idx += 1;
+                (Some((draw, mask)), None)
+            }
             DrawBatchDesc::BeginLayer => {
                 let index = layer_stack.len();
                 layer_stack.push(ActiveLayerState {
@@ -261,14 +295,13 @@ pub(crate) fn record_scene_passes(
                     .pop()
                     .expect("compiled draw batches guarantee balanced layers");
                 idx += 1;
-                if !child.cleared || composite.opacity <= 0.0 {
+                if !child.cleared || composite.opacity <= 0. {
                     continue;
                 }
-                Some(composite)
+                (None, Some(composite))
             }
-            _ => None,
+            _ => (None, None),
         };
-
         let (view, load, pipelines, pass_label) = match layer_stack.last_mut() {
             Some(active) => {
                 let load = if active.cleared {
@@ -313,6 +346,15 @@ pub(crate) fn record_scene_passes(
                 multiview_mask: None,
             });
 
+            if let Some((draw, mask)) = pending_mesh
+                && apply_scissor(&mut pass, draw.clip, scale, width, height)
+            {
+                pass.set_pipeline(&pipelines.text);
+                pass.set_bind_group(0, &mask.resolved.bind_group, &[]);
+                pass.set_vertex_buffer(0, glyph_buffer.slice(..));
+                pass.draw(0..6, draw.composite..draw.composite + 1);
+                draw_count += 1;
+            }
             if let Some(composite) = pending_composite {
                 pass.set_scissor_rect(0, 0, width, height);
                 pass.set_pipeline(&pipelines.layer);
@@ -324,7 +366,9 @@ pub(crate) fn record_scene_passes(
 
             while idx < draw_batches.len() {
                 match &draw_batches[idx] {
-                    DrawBatchDesc::BeginLayer | DrawBatchDesc::EndLayer(_) => break,
+                    DrawBatchDesc::Mesh(_)
+                    | DrawBatchDesc::BeginLayer
+                    | DrawBatchDesc::EndLayer(_) => break,
                     DrawBatchDesc::Quad(batch) => {
                         if apply_scissor(&mut pass, batch.clip, scale, width, height) {
                             pass.set_pipeline(&pipelines.quad);
@@ -524,6 +568,16 @@ impl Renderer {
         }
 
         // Every atlas page and offscreen layer target must exist before passes begin.
+        crate::mesh::MeshResources::prepare(
+            &mut self.mesh_resources,
+            &self.device,
+            &self.queue,
+            &self.texture_layout,
+            &self.image_sampler,
+            &extracted.meshes,
+        );
+        self.stats.bytes_uploaded +=
+            std::mem::size_of_val(extracted.meshes.vertices.as_slice()) as u64;
         self.ensure_glyph_pages(&extracted.draw_batches);
         ensure_layer_targets(
             &self.device,
@@ -556,6 +610,7 @@ impl Renderer {
             &self.images,
             &self.quad_buffers[buf_idx],
             &self.glyph_buffers[buf_idx],
+            self.mesh_resources.as_ref(),
             &extracted.draw_batches,
             config_w,
             config_h,
@@ -573,8 +628,10 @@ impl Renderer {
         // ---- update stats ----
         self.stats.draw_calls = draw_count;
         self.stats.quad_count = quad_instances_needed;
-        self.stats.glyph_count =
-            extracted.glyphs.len() as u64 - extracted.image_count - extracted.layer_blit_count;
+        self.stats.glyph_count = extracted.glyphs.len() as u64
+            - extracted.image_count
+            - extracted.layer_blit_count
+            - extracted.meshes.count;
         self.stats.image_count = extracted.image_count;
         // ---- flip frame ring ----
         self.current_frame ^= 1;

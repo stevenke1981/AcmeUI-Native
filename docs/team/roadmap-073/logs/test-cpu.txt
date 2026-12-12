@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-render-cpu
+exit 0, 14.9s; suites 10, passed/failed/ignored (94, 0, 1)
+test extreme_offscreen_glyph_does_not_overflow_atlas_coordinates ... ok
+test failed_resize_preserves_dimensions_and_last_output ... ok
+test nested_layer_limit_applies_even_to_empty_frames ... ok
+test rejected_scene_does_not_publish_a_partial_frame ... ok
+test geometry_overflow_after_scaling_is_ignored ... ok
+test minimized_frame_accepts_draws_without_pixels ... ok
+test accepted_uploads_keep_text_command_order_and_cached_replacements ... ok
+test malformed_atlas_upload_is_rejected ... ok
+test rejected_scene_does_not_seed_either_glyph_atlas ... ok
+test rgba_atlas_updates_replace_previous_pixels ... ok
+test rejected_scene_structure_preserves_both_glyph_atlases ... ok
+test later_bad_upload_in_same_text_preserves_both_glyph_atlases ... ok
+test later_bad_text_primitive_preserves_both_glyph_atlases ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests acme_render_cpu
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

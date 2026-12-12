@@ -1,0 +1,22 @@
+{
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\atlas_pages.rs": 481,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\batch.rs": 768,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\draws.rs": 75,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\golden.rs": 114,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\images.rs": 138,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\instances.rs": 163,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\lib.rs": 20,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\pipelines.rs": 110,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\surface.rs": 74,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\tests.rs": 385,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\types.rs": 122,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\uploads.rs": 33,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\atlas.rs": 91,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\buffers.rs": 37,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\frame.rs": 330,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\init.rs": 129,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\mod.rs": 14,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\recovery.rs": 118,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\scene_images.rs": 89,
+  "D:\\AcmeUI-Native\\crates\\acme-render-wgpu\\src\\renderer\\state.rs": 40
+}

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "doc",
+    "--locked",
+    "-p",
+    "acme-render-wgpu",
+    "--no-deps"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T17:07:27.042812+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\fix-doc.log",
+  "finished_at": "2026-11-07T17:07:29.554221+00:00",
+  "duration_seconds": 2.511,
+  "log_sha256": "fe5c1068cf2db104b72bb995be25e8b1ee4045385acf824ad1beff9f85d1318e"
+}

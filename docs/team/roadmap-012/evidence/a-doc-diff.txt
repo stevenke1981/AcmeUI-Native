@@ -1,0 +1,1 @@
+PASS: identical sorted public doc lists (20 lines); private-module redirect stubs excluded.

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "acme-render-wgpu"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:46:12.517442+00:00",
+  "status": "PASS",
+  "exit_code": 0,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\a-final-test.log",
+  "finished_at": "2026-11-07T15:46:15.898349+00:00",
+  "duration_seconds": 3.381,
+  "log_sha256": "37528a15588e5c073085489ef142d805f016cd4d1bd5e8134cbe64dbfe17c645"
+}

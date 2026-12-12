@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-ui --all-features charts::vector_tests
+exit 101, 5.2s; suites 0, passed/failed/ignored ()
+   Compiling acme-theme v0.2.0 (F:\AcmeUI-Native\crates\acme-theme)
+   Compiling acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+   Compiling acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+   Compiling acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+error[E0425]: cannot find value `quads` in this scope
+  --> crates\acme-ui\src\charts\vector_tests.rs:87:21
+   |
+87 |             assert!(quads.iter().all(|q| q.color != ink && q.color != fill));
+   |                     ^^^^^ not found in this scope
+
+warning: unused variable: `quads`
+   --> crates\acme-ui\src\charts\vector_tests.rs:167:20
+    |
+167 |         let (name, quads) = paint(&node, &theme);
+    |                    ^^^^^ help: if this is intentional, prefix it with an underscore: `_quads`
+    |
+    = note: `#[warn(unused_variables)]` on by default
+
+For more information about this error, try `rustc --explain E0425`.
+warning: `acme-ui` (lib test) generated 1 warning
+error: could not compile `acme-ui` (lib test) due to 1 previous error; 1 warning emitted

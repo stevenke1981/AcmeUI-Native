@@ -1,0 +1,22 @@
+{
+  "command": [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "acme-text",
+    "--test",
+    "atlas_lifecycle",
+    "bug_glyph_dropped_while_atlas_holds_only_recent_entries",
+    "--",
+    "--exact"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:49:48.947017+00:00",
+  "status": "FAIL",
+  "exit_code": 101,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\b-red-starvation.log",
+  "finished_at": "2026-11-07T15:49:49.368669+00:00",
+  "duration_seconds": 0.422,
+  "log_sha256": "fc7ca74ebdeb08300112422a9d36d915e2196f6f05d5550a7b81f4530b1f2843"
+}

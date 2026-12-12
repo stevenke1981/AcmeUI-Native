@@ -15,11 +15,20 @@ pub struct PreparedGlyph {
     pub color: Color,
 }
 
+pub(crate) const MAX_MESH_TRIANGLES: usize = 65_536;
+
 /// Backend-neutral ordered draw command (logical pixels).
 #[derive(Clone, Debug, PartialEq)]
 pub enum DrawCommand {
     /// Solid rect with optional rounded corners and border.
     Quad(QuadPrimitive),
+    /// Union of up to 65,536 solid triangles in logical pixels. Either winding
+    /// is accepted. Degenerate triangles contribute no coverage. The color is
+    /// composited once per mesh, including at shared edges and overlaps.
+    Mesh {
+        triangles: Vec<[Point<Logical>; 3]>,
+        color: Color,
+    },
     /// Text run with pre-rasterized glyphs and atlas uploads.
     Text(TextPrimitive),
     /// RGBA8 image backed by stable, backend-neutral CPU data.
@@ -368,6 +377,8 @@ fn radius_to_f32(r: Radius) -> f32 {
 /// Error type for scene validation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SceneError {
+    /// A mesh exceeds the triangle limit or contains a non-finite coordinate.
+    InvalidMesh,
     /// More `PopClip` than `PushClip` encountered.
     ClipUnderflow,
     /// Unmatched `PushClip` commands remain at end of scene.
@@ -429,7 +440,7 @@ impl Scene {
         self.commands.extend(cmd.into_draw_commands());
     }
 
-    /// Validate that the scene's clip and layer stacks are balanced.
+    /// Validate mesh limits and finite vertices, and check clip and layer balance.
     ///
     /// Each `PopClip` / `EndLayer` must have a preceding `PushClip` /
     /// `BeginLayer`, and both stacks must be empty at the end. The two stacks
@@ -439,6 +450,15 @@ impl Scene {
         let mut layers = 0usize;
         for cmd in &self.commands {
             match cmd {
+                DrawCommand::Mesh { triangles, .. }
+                    if triangles.len() > MAX_MESH_TRIANGLES
+                        || triangles
+                            .iter()
+                            .flatten()
+                            .any(|p| !p.x.get().is_finite() || !p.y.get().is_finite()) =>
+                {
+                    return Err(SceneError::InvalidMesh);
+                }
                 DrawCommand::PushClip(_) => clips += 1,
                 DrawCommand::PopClip => {
                     clips = clips.checked_sub(1).ok_or(SceneError::ClipUnderflow)?;

@@ -1,0 +1,18 @@
+{
+  "command": [
+    "cargo",
+    "fmt",
+    "-p",
+    "acme-render-wgpu",
+    "--",
+    "--check"
+  ],
+  "cwd": "D:\\AcmeUI-Native",
+  "started_at": "2026-11-07T15:45:15.356394+00:00",
+  "status": "FAIL",
+  "exit_code": 1,
+  "log": "D:\\AcmeUI-Native\\docs\\team\\roadmap-012\\evidence\\a-fmt.log",
+  "finished_at": "2026-11-07T15:45:15.551661+00:00",
+  "duration_seconds": 0.195,
+  "log_sha256": "419abae35dd73991037bb26ccbb75b4e0ef7cbd7bfeec140fb71970c77b80d0f"
+}
