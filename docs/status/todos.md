@@ -98,8 +98,8 @@ Source: [brief](../team/roadmap-068/BRIEF.md), [report](../team/roadmap-068/REPO
 - [x] Pie and Donut use slice colors for segments and legend swatches. Scatter respects dimensions and row guides. All 16 chart placeholders are guarded and the decorative pattern has an accurate label.
 - [x] Workspace `2334 passed / 0 failed / 14 ignored`, workspace Clippy, fmt and CPU profile (3/3) passed. Headless previews cover the submenu in both themes and the Charts page.
 - [x] Lead review P1. ContextMenu Button and Label parents and DropdownMenu Button parents expose the original name, menu popup type and expanded state. All 3 external submenu tests pass. All 3 CPU Gallery previews match their original PNGs.
-- [ ] Lead review P2. Pie and Donut each export a separate visible Label named `■` per swatch. Label has no decorative hiding mechanism. Preserve the painted swatch and the readable legend when this is addressed.
-- [ ] Full external SDK consumer suite: 21 passed / 1 failed / 0 ignored. The M6 migration example expects a missing focus ID to retain focus before clearing it. Task B already falls back to the root. See the [failure](../team/roadmap-068/logs/review-fix-sdk-consumer.txt).
+- [x] Lead review P2 (resolved in ROADMAP 070 via `Label::decorative`; recorded in ROADMAP 075). Pie and Donut each export a separate visible Label named `■` per swatch. Label has no decorative hiding mechanism. Preserve the painted swatch and the readable legend when this is addressed.
+- [x] Full external SDK consumer suite (24/0/0 since ROADMAP 070; recorded in ROADMAP 075): 21 passed / 1 failed / 0 ignored. The M6 migration example expects a missing focus ID to retain focus before clearing it. Task B already falls back to the root. See the [failure](../team/roadmap-068/logs/review-fix-sdk-consumer.txt).
 - [ ] Low-level Menu child-panel state and hit targets, deeper submenus and submenu keyboard navigation are deferred. Claude Opus 5.5 initial review completed, fixes awaiting re-review. Manual Traditional Chinese IME, screen reader, real-window and GPU checks — `NOT_RUN`.
 
 ## ROADMAP 067 — Overlay dismissal, pointer placement, Sidebar semantics and safe Cut (2026-12-10)
@@ -147,7 +147,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
-- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D4: workspace clippy is already clean with `-D warnings`; switch CI from the changed-file gate to the full gate.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C3, C4 (payload), D3, D5, E1, E2, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)

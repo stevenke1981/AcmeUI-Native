@@ -24,21 +24,16 @@ jobs:
           toolchain: 1.88.0
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
-      - name: Check formatting of changed Rust files
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: python scripts/check_changed_rustfmt.py
+      - name: Check formatting
+        run: cargo fmt --all -- --check
       - run: cargo check --locked --workspace --all-targets
       - name: Verify committed Cargo.lock is synchronized
         if: matrix.os == 'ubuntu-latest'
         run: git diff --exit-code -- Cargo.lock
       - run: cargo check --locked -p acme-ui --all-targets --all-features
-      - name: Check Clippy diagnostics in changed Rust files
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: python scripts/check_changed_clippy.py
+      # The whole workspace is Clippy-clean, so every warning now fails CI.
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo clippy --locked -p acme-ui --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace
       - run: cargo test --locked -p acme-ui --all-features
       - name: Test minimal UI feature dependencies
