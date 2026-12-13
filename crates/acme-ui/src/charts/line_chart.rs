@@ -192,7 +192,8 @@ mod tests {
             .iter()
             .filter(|cmd| matches!(cmd, DrawCommand::Quad(_)))
             .count();
-        // bg + 3 grid/axes + segments + 6 dot circles = >= 10 quads
-        assert!(quads >= 10, "expected >= 10 quads, got {quads}");
+        // Background, three axes/guides, and paired circles for three dots.
+        assert_eq!(quads, 10);
+        assert!(matches!(scene.commands()[4], DrawCommand::Mesh { .. }));
     }
 }

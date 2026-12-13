@@ -4742,7 +4742,7 @@ mod tests {
     }
 
     #[test]
-    fn charts_gallery_paints_four_vector_charts_in_scrolled_light_and_dark_frames() {
+    fn charts_gallery_paints_five_vector_charts_in_scrolled_light_and_dark_frames() {
         let frame = || FrameContext {
             window: WindowId(1),
             logical_width: 960.,
@@ -4756,6 +4756,7 @@ mod tests {
             let colors = g.current_theme().colors;
             for (key, ink) in [
                 ("demo_area_chart", colors.primary.with_alpha(0.3)),
+                ("demo_line_chart", colors.primary),
                 ("demo_pie_plot", colors.info),
                 ("demo_donut_plot", colors.success),
                 ("demo_scatter_scatter", colors.primary),
@@ -4783,12 +4784,21 @@ mod tests {
                         && q.rect.origin.y.get() + q.rect.size.height.get()
                             <= top + bounds.height + 0.01
                 };
-                let painted = scene.commands().iter().any(|cmd| {
-                    let DrawCommand::Quad(q) = cmd else {
-                        return false;
-                    };
-                    let ink = theme_color(ink);
-                    in_plot(q) && (q.color == ink || (q.border_width > 0. && q.border_color == ink))
+                let painted = scene.commands().iter().any(|cmd| match cmd {
+                    DrawCommand::Mesh { triangles, color } if key != "demo_scatter_scatter" => {
+                        *color == theme_color(ink)
+                            && !triangles.is_empty()
+                            && triangles.iter().flatten().all(|p| {
+                                p.x.get() >= bounds.x
+                                    && p.x.get() <= bounds.x + bounds.width + 0.01
+                                    && p.y.get() >= top
+                                    && p.y.get() <= top + bounds.height + 0.01
+                            })
+                    }
+                    DrawCommand::Quad(q) if key == "demo_scatter_scatter" => {
+                        in_plot(q) && q.color == theme_color(ink)
+                    }
+                    _ => false,
                 });
                 assert!(painted, "{key} should paint its marks");
             }
@@ -4843,7 +4853,6 @@ mod tests {
 
     #[test]
     fn stage3_high_contrast_theme_pack_selection_works() {
-        let prev_pref = std::fs::read(THEME_PREF_FILE).ok();
         let mut g = Gallery::new();
         g.theme_pack = "default".into();
         let default_primary = g.current_theme().colors.primary;
@@ -4863,12 +4872,6 @@ mod tests {
             visited.push(g.theme_pack.clone());
         }
         assert!(visited.iter().any(|p| p == "high-contrast"));
-
-        if let Some(bytes) = prev_pref {
-            let _ = std::fs::write(THEME_PREF_FILE, bytes);
-        } else {
-            let _ = std::fs::remove_file(THEME_PREF_FILE);
-        }
     }
 
     #[test]

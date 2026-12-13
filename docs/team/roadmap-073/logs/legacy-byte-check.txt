@@ -1,0 +1,22 @@
+$ python target/roadmap-073/goldens.py
+exit 0, 1.4s; suites 1, passed/failed/ignored (1, 0, 0)
+ACME_CLIP_CAPTURE=F:\AcmeUI-Native\target\roadmap-073\legacy cargo test --locked -p acme-render-cpu --test golden golden_scenes_match_committed_fixtures
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling acme-core v0.2.0 (F:\AcmeUI-Native\crates\acme-core)
+   Compiling acme-render-cpu v0.2.0 (F:\AcmeUI-Native\crates\acme-render-cpu)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.06s
+     Running tests\golden.rs (target\debug\deps\golden-0ffd76f713712b7a.exe)
+
+running 1 test
+test golden_scenes_match_committed_fixtures ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 6 filtered out; finished in 0.01s
+
+nested_clips.ppm 12301 bytes identical
+nested_layers.ppm 12301 bytes identical
+overlapping_alpha.ppm 12301 bytes identical
+rgba_image.ppm 12301 bytes identical
+rounded_bordered.ppm 12301 bytes identical
+solid_quads.ppm 12301 bytes identical

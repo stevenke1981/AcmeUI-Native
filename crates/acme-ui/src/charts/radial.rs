@@ -4,7 +4,7 @@ use acme_theme::ThemeColor;
 use acme_widgets::{
     WidgetNode, column, label_builder, label_with_size, painter_bridge::theme_color, row,
 };
-use std::f64::consts::{PI, TAU};
+use std::f64::consts::TAU;
 
 fn weight(value: f32) -> f64 {
     if value.is_finite() && value > 0. {
@@ -86,78 +86,44 @@ pub(super) fn draw_sectors(
         return;
     }
     let r = rect.size.width.get().min(rect.size.height.get()) * 0.5;
-    let center = Point::new(
+    let center = Point::<Logical>::new(
         rect.origin.x.get() + rect.size.width.get() * 0.5,
         rect.origin.y.get() + rect.size.height.get() * 0.5,
     );
     if r <= 0. || thickness.is_some_and(|t| !t.is_finite() || t <= 0.) {
         return;
     }
-    if let [single] = sectors {
-        let ink = theme_color(single.color);
-        if let Some(t) = thickness {
-            p.ring(center, r, t, ink);
-        } else {
-            p.circle(center, r, ink);
-        }
-        return;
-    }
-    // Bound scan conversion even for very large logical diameters.
-    let rows = ((2. * r).ceil() as usize).clamp(1, 1024);
-    let dy = 2. * r / rows as f32;
+    let inner = thickness.map_or(0., |t| (r - t).max(0.));
+    // Inscribe chords with at most 0.125 logical pixel sagitta at ordinary
+    // sizes. Bound work for extreme radii and preserve narrow slices.
+    let max_angle = (2. * (1. - 0.125 / f64::from(r)).clamp(-1., 1.).acos()).min(TAU / 8.);
     for sector in sectors {
-        let ink = theme_color(sector.color);
-        // A sector of at most half a turn is the intersection of two radial
-        // half-planes and the disc. Split a reflex sector into two convex ones.
-        let split = (sector.start + PI).min(sector.end);
-        for (from, to) in [(sector.start, split), (split, sector.end)] {
-            if from >= to {
-                continue;
+        let sweep = sector.end - sector.start;
+        let steps = ((sweep / max_angle).ceil() as usize).clamp(1, 512);
+        let rim = |angle: f64, radius: f32| {
+            let (sin, cos) = angle.sin_cos();
+            Point::new(
+                center.x.get() + radius * sin as f32,
+                center.y.get() - radius * cos as f32,
+            )
+        };
+        let mut triangles = Vec::with_capacity(steps * if inner > 0. { 2 } else { 1 });
+        let (mut outer_a, mut inner_a) = (rim(sector.start, r), rim(sector.start, inner));
+        for i in 1..=steps {
+            let angle = if i == steps {
+                sector.end
+            } else {
+                sector.start + sweep * i as f64 / steps as f64
+            };
+            let outer_b = rim(angle, r);
+            triangles.push([inner_a, outer_a, outer_b]);
+            if inner > 0. {
+                let inner_b = rim(angle, inner);
+                triangles.push([inner_a, outer_b, inner_b]);
+                inner_a = inner_b;
             }
-            let ray = |angle: f64| (angle.sin(), -angle.cos()); // noon, clockwise
-            let (ex, ey) = ray(to);
-            let edges = [ray(from), (-ex, -ey)];
-            for i in 0..rows {
-                let top = i as f32 * dy - r;
-                let y = f64::from(top + dy * 0.5);
-                let extent = (f64::from(r).powi(2) - y * y).max(0.).sqrt();
-                if let Some((left, right)) = sector_span(y, extent, edges) {
-                    let span = Rect::new(
-                        center.x.get() + left as f32,
-                        center.y.get() + top,
-                        (right - left) as f32,
-                        dy,
-                    );
-                    if !p.is_visible(span) {
-                        continue;
-                    }
-                    if let Some(t) = thickness {
-                        // Clip a true ring to the sector. Rounded arc-segment caps
-                        // would spill across the radial edges of narrow slices.
-                        p.with_clip(span, |p| p.ring(center, r, t, ink));
-                    } else {
-                        p.fill_rect(span, ink);
-                    }
-                }
-            }
+            outer_a = outer_b;
         }
+        p.fill_triangles(&triangles, theme_color(sector.color));
     }
-}
-
-/// Intersect a horizontal chord of the disc with the sector's two half-planes.
-fn sector_span(y: f64, extent: f64, edges: [(f64, f64); 2]) -> Option<(f64, f64)> {
-    let (mut left, mut right) = (-extent, extent);
-    for (vx, vy) in edges {
-        // Keep x where cross(ray, (x,y)) >= 0.
-        if vy.abs() < 1e-12 {
-            if vx * y < 0. {
-                return None;
-            }
-        } else if vy > 0. {
-            right = right.min(vx * y / vy);
-        } else {
-            left = left.max(vx * y / vy);
-        }
-    }
-    (right > left).then_some((left, right))
 }

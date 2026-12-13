@@ -1,0 +1,20 @@
+$ cargo test --locked -p acme-render-wgpu offscreen_mesh -- --ignored --nocapture
+exit 101, 1.4s; suites 1, passed/failed/ignored (0, 1, 0)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.22s
+     Running unittests src\lib.rs (target\debug\deps\acme_render_wgpu-3cac48489264927b.exe)
+
+running 1 test
+
+thread 'tests::offscreen_mesh_cpu_parity_ignored' panicked at crates\acme-render-wgpu\src\tests.rs:1046:5:
+NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu) pixel 14: actual=[127, 127, 127, 255] expected=[64, 64, 64, 255] diff=63 > tol=2
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+test tests::offscreen_mesh_cpu_parity_ignored ... FAILED
+
+failures:
+
+failures:
+    tests::offscreen_mesh_cpu_parity_ignored
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 87 filtered out; finished in 1.05s
+
+error: test failed, to rerun pass `-p acme-render-wgpu --lib`

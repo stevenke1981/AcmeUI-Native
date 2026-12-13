@@ -34,7 +34,7 @@ fn same(a: ThemeColor, b: ThemeColor) -> bool {
         && (a.blue - b.blue).abs() < 1e-4
 }
 
-fn quad_colors(node: WidgetNode<Msg>, size: (f32, f32), theme: &Theme) -> Vec<ThemeColor> {
+fn mark_colors(node: WidgetNode<Msg>, size: (f32, f32), theme: &Theme) -> Vec<ThemeColor> {
     let WidgetNode::Canvas(c) = &node else {
         panic!("expected Canvas");
     };
@@ -46,6 +46,7 @@ fn quad_colors(node: WidgetNode<Msg>, size: (f32, f32), theme: &Theme) -> Vec<Th
         .iter()
         .filter_map(|cmd| match cmd {
             DrawCommand::Quad(q) => Some(tc(q.color)),
+            DrawCommand::Mesh { color, .. } => Some(tc(*color)),
             _ => None,
         })
         .collect()
@@ -101,7 +102,7 @@ fn bar_chart_marks_reach_3_to_1_on_every_pack() {
         for i in 0..5 {
             b = b.bar(BarEntry::new(format!("b{i}"), 40.0 + i as f32 * 10.0));
         }
-        let q = quad_colors(b.into(), (320.0, 160.0), &theme);
+        let q = mark_colors(b.into(), (320.0, 160.0), &theme);
         check(
             "bar_chart",
             &name,
@@ -140,7 +141,7 @@ fn bar_chart_palette_is_distinct_including_wrap() {
         for i in 0..6 {
             b = b.bar(BarEntry::new(format!("b{i}"), 50.0));
         }
-        let q = quad_colors(b.into(), (320.0, 160.0), &theme);
+        let q = mark_colors(b.into(), (320.0, 160.0), &theme);
         let m = &q[q.len() - 6..];
         if !same(m[5], m[0]) {
             fails.push(format!("{name}: palette does not wrap with period 5"));
@@ -212,18 +213,18 @@ fn line_sparkline_gauge_marks_use_primary() {
         for i in 0..5 {
             l = l.point(ChartPoint::new(format!("p{i}"), 10.0 + i as f32 * 7.0));
         }
-        let q = quad_colors(l.into(), (320.0, 160.0), &theme);
+        let q = mark_colors(l.into(), (320.0, 160.0), &theme);
         only_primary_marks("line_chart", &name, &theme, q, false, &mut fails);
 
         let mut s = sparkline::<Msg>("s").width(120.0).height(24.0);
         for v in [1.0, 4.0, 2.0, 6.0, 3.0] {
             s = s.value(v);
         }
-        let q = quad_colors(s.into(), (120.0, 24.0), &theme);
+        let q = mark_colors(s.into(), (120.0, 24.0), &theme);
         only_primary_marks("sparkline", &name, &theme, q, false, &mut fails);
 
         let g = gauge::<Msg>("g").size(120.0).max(100.0).value(72.0);
-        let q = quad_colors(g.into(), (120.0, 120.0), &theme);
+        let q = mark_colors(g.into(), (120.0, 120.0), &theme);
         only_primary_marks("gauge", &name, &theme, q, true, &mut fails);
     }
     assert!(
@@ -244,7 +245,7 @@ fn line_chart_marks_reach_3_to_1_on_every_pack() {
         for i in 0..5 {
             l = l.point(ChartPoint::new(format!("p{i}"), 10.0 + i as f32 * 7.0));
         }
-        let q = quad_colors(l.into(), (320.0, 160.0), &theme);
+        let q = mark_colors(l.into(), (320.0, 160.0), &theme);
         check(
             "line_chart",
             &name,
@@ -269,7 +270,7 @@ fn gauge_marks_reach_3_to_1_on_every_pack() {
     let mut fails = Vec::new();
     for (name, theme) in all_themes() {
         let g = gauge::<Msg>("g").size(120.0).max(100.0).value(72.0);
-        let q = quad_colors(g.into(), (120.0, 120.0), &theme);
+        let q = mark_colors(g.into(), (120.0, 120.0), &theme);
         check(
             "gauge",
             &name,
@@ -297,7 +298,7 @@ fn sparkline_marks_reach_3_to_1_on_every_pack() {
         for v in [1.0, 4.0, 2.0, 6.0, 3.0] {
             s = s.value(v);
         }
-        let q = quad_colors(s.into(), (120.0, 24.0), &theme);
+        let q = mark_colors(s.into(), (120.0, 24.0), &theme);
         check(
             "sparkline",
             &name,

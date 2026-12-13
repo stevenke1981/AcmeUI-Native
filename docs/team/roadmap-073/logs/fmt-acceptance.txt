@@ -1,0 +1,3 @@
+$ cargo fmt --all -- --check
+exit 0, 1.8s; suites 0, passed/failed/ignored ()
+

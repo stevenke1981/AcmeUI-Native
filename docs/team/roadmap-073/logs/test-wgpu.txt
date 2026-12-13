@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-render-wgpu
+exit 0, 33.8s; suites 2, passed/failed/ignored (82, 0, 7)
+test tests::scissor_intersects_the_physical_viewport ... ok
+test clip::tests::fractional_clips_on_quad_image_alpha8_and_rgba8_match_cpu_at_every_dpi ... ok
+test tests::surface_alpha_and_present_modes_validate_against_capabilities ... ok
+test tests::surface_format_selection_prefers_non_srgb_and_falls_back_to_srgb_when_unsupported ... ok
+test tests::text_batch_splits_into_per_page_runs_in_painter_order ... ok
+test tests::text_batch_with_no_glyphs_emits_no_draws ... ok
+test tests::text_glyph_uv_is_normalized_by_page_edge ... ok
+test tests::text_glyph_with_out_of_range_page_is_skipped ... ok
+test tests::text_glyphs_carry_their_atlas_page ... ok
+test tests::validation_errors_escalate_only_on_third_consecutive_and_reset_on_healthy_frame ... ok
+test clip::tests::quad_and_text_wgsl_shaders_validate_with_naga ... ok
+test clip::tests::sharp_and_rounded_coincident_outer_clips_preserve_edges_at_every_dpi ... ok
+
+test result: ok. 81 passed; 0 failed; 7 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+   Doc-tests acme_render_wgpu
+
+running 1 test
+test crates\acme-render-wgpu\src\golden.rs - golden (line 9) ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

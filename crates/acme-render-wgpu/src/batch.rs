@@ -15,6 +15,8 @@ use acme_core::{ClipStack, DrawCommand, GlyphFormat, Scene, SceneError};
 pub enum BatchPipeline {
     /// Solid-colour quads (rounded rect / border).
     Quad,
+    /// Solid triangle mesh resolved once through a multisample coverage mask.
+    Mesh,
     /// Alpha8 text glyphs (mask atlas).
     TextAlpha,
     /// RGBA text glyphs (colour emoji atlas).
@@ -202,6 +204,15 @@ fn compile_ops_with_limit(
                 ops.push(RenderOp::EndLayer);
                 i += 1;
             }
+            DrawCommand::Mesh { .. } => {
+                ops.push(RenderOp::Draw(RenderBatch::new(
+                    BatchPipeline::Mesh,
+                    clip_as_rect(&clip_stack),
+                    layer_depth,
+                    i,
+                )));
+                i += 1;
+            }
             DrawCommand::Quad(_) => {
                 let clip = clip_as_rect(&clip_stack);
                 ops.push(RenderOp::Draw(RenderBatch::new(
@@ -230,6 +241,7 @@ fn compile_ops_with_limit(
                         | DrawCommand::PopClip
                         | DrawCommand::BeginLayer(_)
                         | DrawCommand::EndLayer
+                        | DrawCommand::Mesh { .. }
                         | DrawCommand::Text(_)
                         | DrawCommand::Image(_) => {
                             break;
@@ -318,7 +330,8 @@ fn compile_ops_with_limit(
                                 break;
                             }
                         }
-                        DrawCommand::Quad(_)
+                        DrawCommand::Mesh { .. }
+                        | DrawCommand::Quad(_)
                         | DrawCommand::Image(_)
                         | DrawCommand::PushClip(_)
                         | DrawCommand::PopClip

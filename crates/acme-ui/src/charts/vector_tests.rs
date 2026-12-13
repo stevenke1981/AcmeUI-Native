@@ -27,6 +27,49 @@ fn paint(node: &WidgetNode<()>, theme: &Theme) -> (String, Vec<QuadPrimitive>) {
     (canvas.accessible_label.clone().unwrap(), quads)
 }
 
+fn chart_scene(node: &WidgetNode<()>, theme: &Theme) -> acme_core::Scene {
+    let mut p = Painter::new();
+    chart_canvas(node)
+        .unwrap()
+        .paint_into(&mut p, Rect::new(10., 20., 120., 100.), theme);
+    p.finish_checked().unwrap()
+}
+
+fn mesh_ink_at(scene: &acme_core::Scene, x: f32, y: f32) -> Option<acme_core::Color> {
+    for cmd in scene.commands().iter().rev() {
+        if let DrawCommand::Mesh { triangles, color } = cmd {
+            for [a, b, c] in triangles {
+                let edge = |a: &acme_core::Point<_>, b: &acme_core::Point<_>| {
+                    (b.x.get() - a.x.get()) * (y - a.y.get())
+                        - (b.y.get() - a.y.get()) * (x - a.x.get())
+                };
+                let edges = [edge(a, b), edge(b, c), edge(c, a)];
+                if edges.iter().all(|e| *e >= 0.) && edges.iter().any(|e| *e > 0.)
+                    || edges.iter().all(|e| *e <= 0.) && edges.iter().any(|e| *e < 0.)
+                {
+                    return Some(*color);
+                }
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn mesh_area_crossing_splits_at_zero() {
+    let theme = Theme::light();
+    let chart = area_chart("signed")
+        .point(ChartPoint::new("a", -1.))
+        .point(ChartPoint::new("b", 1.))
+        .build();
+    let scene = chart_scene(&chart, &theme);
+    let fill = Some(theme_color(theme.colors.primary.with_alpha(0.3)));
+    assert_eq!(mesh_ink_at(&scene, 34., 79.), fill);
+    assert_eq!(mesh_ink_at(&scene, 106., 60.), fill);
+    assert_eq!(mesh_ink_at(&scene, 34., 60.), None);
+    assert_eq!(mesh_ink_at(&scene, 106., 79.), None);
+}
+
 #[test]
 fn vector_area_fills_to_zero_and_outlines_the_trend() {
     for theme in [Theme::light(), Theme::dark()] {
@@ -34,23 +77,16 @@ fn vector_area_fills_to_zero_and_outlines_the_trend() {
             .point(ChartPoint::new("Mon", 0.))
             .point(ChartPoint::new("Tue", 8.))
             .build();
-        let (name, quads) = paint(&node, &theme);
+        let (name, _) = paint(&node, &theme);
         assert!(name.contains("Tue") && name.contains('8'));
         let ink = theme_color(theme.colors.primary);
         let fill = theme_color(theme.colors.primary.with_alpha(0.3));
-        let strips: Vec<_> = quads.iter().filter(|q| q.color == fill).collect();
-        assert!(strips.len() > 2);
-        assert!(
-            strips.first().unwrap().rect.size.height.get()
-                < strips.last().unwrap().rect.size.height.get()
-        );
+        let scene = chart_scene(&node, &theme);
         let bottom = 120. - theme.spacing.px3;
-        assert!(
-            strips
-                .iter()
-                .all(|q| (q.rect.origin.y.get() + q.rect.size.height.get() - bottom).abs() < 0.001)
-        );
-        assert!(quads.iter().any(|q| q.color == ink));
+        assert_eq!(mesh_ink_at(&scene, 95., bottom - 5.), Some(fill));
+        assert_eq!(mesh_ink_at(&scene, 95., bottom + 1.), None);
+        assert_eq!(mesh_ink_at(&scene, 70., 70.), Some(ink));
+        assert_eq!(mesh_ink_at(&scene, 40., 50.), None);
         for node in [
             area_chart("empty").build(),
             area_chart("invalid")
@@ -95,14 +131,12 @@ fn vector_pie_wedges_start_at_noon_and_keep_a_readable_legend() {
             .slice(PieSlice::new("First", 0.125, a))
             .slice(PieSlice::new("Other", 0.375, b))
             .build();
-        let (name, quads) = paint(&node, &theme);
+        let (name, _) = paint(&node, &theme);
         assert!(name.contains("2 slices"));
         for (x, y, c) in [(84., 56., a), (56., 56., b), (84., 84., b), (56., 84., b)] {
-            let at = acme_core::Point::new(x, y);
-            assert!(
-                quads
-                    .iter()
-                    .any(|q| q.color == theme_color(c) && q.rect.contains(at))
+            assert_eq!(
+                mesh_ink_at(&chart_scene(&node, &theme), x, y),
+                Some(theme_color(c))
             );
         }
         let mut labels = vec![];
@@ -115,10 +149,10 @@ fn vector_pie_wedges_start_at_noon_and_keep_a_readable_legend() {
             .slice(PieSlice::new("Zero", 0., b))
             .slice(PieSlice::new("Good", 0.25, a))
             .build();
-        let (_, quads) = paint(&only, &theme);
-        assert_eq!(quads.len(), 1);
-        assert_eq!(quads[0].color, theme_color(a));
-        assert_eq!(quads[0].radius, 50.);
+        let scene = chart_scene(&only, &theme);
+        assert_eq!(scene.commands().len(), 1);
+        assert_eq!(mesh_ink_at(&scene, 70., 22.), Some(theme_color(a)));
+        assert_eq!(mesh_ink_at(&scene, 70., 19.), None);
         let mut labels = vec![];
         legend_text(&only, &mut labels);
         assert!(labels.contains(&("Good — 0.25 (100%)".into(), false)));
@@ -144,65 +178,35 @@ fn vector_donut_preserves_hole_slice_order_thickness_and_center_label() {
             .slice(DonutSlice::new("First", 1., a))
             .slice(DonutSlice::new("Other", 3., b))
             .build();
-        let (name, quads) = paint(&node, &theme);
+        let (name, _) = paint(&node, &theme);
         assert!(name.contains("2 slices"));
         let mut labels = vec![];
         legend_text(&node, &mut labels);
         assert!(labels.contains(&("Budget".into(), false)));
         assert!(labels.contains(&("Other — 3 (75%)".into(), false)));
         assert_eq!(labels.iter().filter(|(s, d)| s == "■" && *d).count(), 2);
-        assert!(
-            quads
-                .iter()
-                .any(|q| q.border_color == theme_color(a) && q.border_width == 10.)
-        );
-        assert!(
-            quads
-                .iter()
-                .any(|q| q.border_color == theme_color(b) && q.border_width == 10.)
-        );
-
-        let canvas = chart_canvas(&node).unwrap();
-        let mut painter = Painter::new();
-        canvas.paint_into(&mut painter, Rect::new(10., 20., 120., 100.), &theme);
-        let scene = painter.finish();
+        let scene = chart_scene(&node, &theme);
+        assert_eq!(scene.commands().len(), 2);
         for (x, y, color) in [
             (102., 38., a),
             (38., 38., b),
             (102., 102., b),
             (38., 102., b),
         ] {
-            let at = acme_core::Point::new(x, y);
-            let mut inside = vec![true];
-            let mut sampled = None;
-            for cmd in scene.commands() {
-                match cmd {
-                    DrawCommand::PushClip(clip) => {
-                        inside.push(*inside.last().unwrap() && clip.contains(at))
-                    }
-                    DrawCommand::PopClip => {
-                        inside.pop();
-                    }
-                    DrawCommand::Quad(q) if *inside.last().unwrap() && q.rect.contains(at) => {
-                        sampled = Some(q.border_color)
-                    }
-                    _ => {}
-                }
-            }
-            assert_eq!(sampled, Some(theme_color(color)));
+            assert_eq!(mesh_ink_at(&scene, x, y), Some(theme_color(color)));
         }
+        assert_eq!(mesh_ink_at(&scene, 70., 70.), None);
+        assert_eq!(mesh_ink_at(&scene, 70., 31.), None);
         let one = donut_chart("one")
             .thickness(8.)
             .slice(DonutSlice::new("Bad", -1., b))
             .slice(DonutSlice::new("NaN", f32::NAN, b))
             .slice(DonutSlice::new("Good", 0.5, a))
             .build();
-        let (_, q) = paint(&one, &theme);
-        assert_eq!(q.len(), 1);
-        assert_eq!(
-            (q[0].radius, q[0].border_width, q[0].color),
-            (50., 8., acme_core::Color::TRANSPARENT)
-        );
+        let scene = chart_scene(&one, &theme);
+        assert_eq!(scene.commands().len(), 1);
+        assert_eq!(mesh_ink_at(&scene, 70., 23.), Some(theme_color(a)));
+        assert_eq!(mesh_ink_at(&scene, 70., 29.), None);
         let mut labels = vec![];
         legend_text(&one, &mut labels);
         assert!(labels.contains(&("0.5".into(), false)));
