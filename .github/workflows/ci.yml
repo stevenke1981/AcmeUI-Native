@@ -35,6 +35,15 @@ jobs:
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo clippy --locked -p acme-ui --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace
+      # Gallery screenshot goldens (apps/acme-gallery/tests/golden) run in the
+      # workspace tests above; on a mismatch keep the rendered frames for review.
+      - name: Upload Gallery golden diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-golden-actual-${{ matrix.os }}
+          path: target/gallery-golden-actual/
+          if-no-files-found: ignore
       - run: cargo test --locked -p acme-ui --all-features
       - name: Test minimal UI feature dependencies
         if: matrix.os == 'ubuntu-latest'

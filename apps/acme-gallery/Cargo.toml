@@ -15,3 +15,7 @@ acme-text.workspace = true
 acme-textinput.workspace = true
 acme-render-wgpu.workspace = true
 acme-platform.workspace = true
+
+[dev-dependencies]
+acme-render-cpu.workspace = true
+png.workspace = true

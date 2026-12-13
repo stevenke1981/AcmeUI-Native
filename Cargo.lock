@@ -209,12 +209,14 @@ dependencies = [
  "acme-core",
  "acme-layout",
  "acme-platform",
+ "acme-render-cpu",
  "acme-render-wgpu",
  "acme-text",
  "acme-textinput",
  "acme-theme",
  "acme-ui",
  "acme-widgets",
+ "png",
 ]
 
 [[package]]

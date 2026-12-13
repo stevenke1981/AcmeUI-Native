@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 079 — Gallery screenshot goldens in CI (2026-12-14)
+
+Source: [report](../team/roadmap-079/REPORT.md).
+
+- [x] `FontSystem::with_fonts` loads only the given fonts; `shape` returns an empty layout when no face exists (cosmic-text panicked).
+- [x] Five Gallery frames (1100×700, scale 1.0, CPU renderer, bundled Noto Sans Regular under SIL OFL 1.1) match PNG fixtures in `apps/acme-gallery/tests/golden/`, tolerance 2 per channel and 0 differing pixels. Guards reject frames where text paints 2,000 pixels or fewer.
+- [x] CI uploads actual frames and difference masks when the `rust` job fails.
+- [ ] Not covered: CJK and emoji with real system fonts (Noto Sans lacks them and shows the missing-glyph box), the wgpu renderer, scale factors other than 1.0, and pages other than the five listed.
+
 ## ROADMAP 073 — Triangle meshes for Scene and vector charts (2026-12-11)
 
 Source: [brief](../team/roadmap-073/BRIEF.md), [report](../team/roadmap-073/REPORT.md), [CPU previews](../team/roadmap-073/evidence/).
@@ -147,7 +156,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
-- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C4 (payload), D5, E1, E5 (charts), E6. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C4 (payload), D5, E1, E5 (charts). E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)
@@ -645,7 +654,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [ ] Manual DPI interaction at 125/150/200% Windows scaling
 - [x] Glyph atlas stale detection and full-clear eviction when full (not per-glyph LRU); mid-frame eviction deferred to `begin_frame`
 - [ ] Benchmark headless CI thresholds
-- [x] Pixel regression: CPU-renderer text-free goldens (batch-002); Gallery screenshot goldens still open
+- [x] Pixel regression: CPU-renderer text-free goldens (batch-002); Gallery screenshot goldens with a bundled font (ROADMAP 079)
 
 ## P3 — Mobile component real implementations (CBM audit 2026-07-21)
 

@@ -153,6 +153,41 @@ impl FontSystem {
         }
     }
 
+    /// Build a font system that uses only the given font files (TrueType,
+    /// OpenType or collections) and never reads the host's installed fonts.
+    ///
+    /// Shaping and rasterizing then give the same glyphs on every machine, which
+    /// is what pixel goldens and apps that ship their own fonts need. The generic
+    /// families (`sans-serif`, `serif`, `monospace`, `cursive`, `fantasy`) map to
+    /// the first loaded family. Data that is not a font is skipped; with no usable
+    /// font, text shapes to an empty layout. The locale is fixed to `en-US`.
+    pub fn with_fonts(fonts: impl IntoIterator<Item = Vec<u8>>) -> Self {
+        let mut db = cosmic_text::fontdb::Database::new();
+        for data in fonts {
+            db.load_font_data(data);
+        }
+        let first_family = db
+            .faces()
+            .find_map(|face| face.families.first().map(|(name, _)| name.clone()));
+        if let Some(family) = first_family {
+            db.set_sans_serif_family(family.clone());
+            db.set_serif_family(family.clone());
+            db.set_monospace_family(family.clone());
+            db.set_cursive_family(family.clone());
+            db.set_fantasy_family(family);
+        }
+        let system_faces = db.faces().count();
+        Self {
+            inner: CosmicFontSystem::new_with_locale_and_db("en-US".to_owned(), db),
+            rasterizer: SwashCache::new(),
+            diagnostics: FallbackDiagnostics {
+                system_faces,
+                ..FallbackDiagnostics::default()
+            },
+            default_family: None,
+        }
+    }
+
     /// Use this family for text with an empty or `sans-serif` family. Other
     /// explicit [`TextStyle::family`] values keep their meaning. Font fallback
     /// still applies when the selected family lacks a face or glyph.
@@ -185,6 +220,20 @@ impl FontSystem {
         let font_size = finite_positive(style.font_size, 16.0);
         let line_height = finite_positive(style.line_height, font_size * 1.25);
         let scale = finite_positive(scale, 1.0);
+        if self.inner.db().faces().next().is_none() {
+            // The shaper panics when no face exists; a host with no fonts gets
+            // an empty layout instead.
+            self.diagnostics.distinct_fonts_used = 0;
+            self.diagnostics.used_multiple_fonts = false;
+            return TextLayout {
+                width: 0.0,
+                height: 0.0,
+                line_count: 0,
+                baseline: 0.0,
+                glyphs: Vec::new(),
+                raster_glyphs: Vec::new(),
+            };
+        }
         let width = constraints
             .max_width
             .filter(|value| value.is_finite() && *value >= 0.0);
@@ -535,6 +584,20 @@ mod tests {
                 .insert(test_key(3), test_glyph(), &mut uploads)
                 .is_some()
         );
+    }
+
+    #[test]
+    fn with_fonts_never_loads_host_fonts() {
+        let mut fonts = FontSystem::with_fonts([b"not a font".to_vec()]);
+        assert_eq!(fonts.diagnostics().system_faces, 0);
+        let layout = fonts.shape(
+            "Hello",
+            &TextStyle::default(),
+            TextConstraints::default(),
+            1.0,
+        );
+        assert!(layout.glyphs.is_empty());
+        assert!(layout.width.is_finite());
     }
 
     #[test]

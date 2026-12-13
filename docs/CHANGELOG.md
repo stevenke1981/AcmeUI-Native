@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 079
+
+- `acme_text::FontSystem::with_fonts` builds a font system from given font files only, without host fonts. `FontSystem::shape` returns an empty layout instead of panicking when no font face exists.
+- Gallery screenshot goldens: five fixed Gallery frames rendered by the CPU renderer with a bundled Noto Sans are compared with PNG fixtures in CI.
+
 ## Unreleased - ROADMAP 074
 
 - wgpu keeps a grow-only mesh mask instead of reallocating it when mesh extents change. Translucent strokes longer than one mesh now composite once. No API changes.

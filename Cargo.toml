@@ -34,6 +34,8 @@ accesskit = "0.21"
 smallvec = "1"
 slotmap = "1"
 bitflags = "2"
+# Gallery screenshot goldens only (dev-dependency).
+png = "0.18"
 
 # Internal crates: path for the workspace, version for packaging (bump together
 # with [workspace.package].version; see docs/guides/RELEASE.md).
