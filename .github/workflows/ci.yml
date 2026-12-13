@@ -113,11 +113,4 @@ jobs:
       - name: Package every library crate (no publish)
         run: python scripts/check_package.py
       - name: Audit runtime dependency graph
-        # wayland-scanner uses quick-xml only inside a build-time proc macro to
-        # parse trusted protocol XML shipped by Wayland crates. The upstream
-        # quick-xml 0.41 scanner is not release-compatible with Wayland 0.31 yet.
-        # Remove both exceptions when issue #3 is resolved.
-        run: >-
-          cargo audit
-          --ignore RUSTSEC-2026-0194
-          --ignore RUSTSEC-2026-0195
+        run: cargo audit
