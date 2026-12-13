@@ -1,0 +1,40 @@
+   |
+1  + use acme_ui::foundations::CopyState;
+   |
+
+error[E0433]: failed to resolve: use of undeclared type `CopyState`
+   --> apps\acme-gallery\src\copy_button_tests.rs:107:30
+    |
+107 |     assert_eq!(g.copy_state, CopyState::Copied);
+    |                              ^^^^^^^^^ use of undeclared type `CopyState`
+    |
+help: consider importing this enum
+    |
+1   + use acme_ui::foundations::CopyState;
+    |
+
+error[E0433]: failed to resolve: use of undeclared type `CopyState`
+   --> apps\acme-gallery\src\copy_button_tests.rs:116:30
+    |
+116 |     assert_eq!(g.copy_state, CopyState::Copied);
+    |                              ^^^^^^^^^ use of undeclared type `CopyState`
+    |
+help: consider importing this enum
+    |
+1   + use acme_ui::foundations::CopyState;
+    |
+
+error[E0433]: failed to resolve: use of undeclared type `CopyState`
+   --> apps\acme-gallery\src\copy_button_tests.rs:118:30
+    |
+118 |     assert_eq!(g.copy_state, CopyState::Idle);
+    |                              ^^^^^^^^^ use of undeclared type `CopyState`
+    |
+help: consider importing this enum
+    |
+1   + use acme_ui::foundations::CopyState;
+    |
+
+Some errors have detailed explanations: E0405, E0425, E0433.
+For more information about an error, try `rustc --explain E0405`.
+error: could not compile `acme-ui-gallery` (bin "acme-ui-gallery" test) due to 7 previous errors
