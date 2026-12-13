@@ -785,6 +785,8 @@ struct OffscreenTestHarness {
     layer_targets: Vec<LayerTarget>,
     quad_buffer: wgpu::Buffer,
     glyph_buffer: wgpu::Buffer,
+    /// Kept across renders, like the renderer's mask, to exercise reuse.
+    mesh_resources: Option<crate::mesh::MeshResources>,
 }
 
 impl OffscreenTestHarness {
@@ -827,6 +829,7 @@ impl OffscreenTestHarness {
             layer_targets: Vec::new(),
             quad_buffer,
             glyph_buffer,
+            mesh_resources: None,
         })
     }
 
@@ -893,7 +896,17 @@ impl OffscreenTestHarness {
             }
         }
 
-        let extracted = extract_frame_draws(scene, &ops, scale, width, height);
+        let mut extracted = extract_frame_draws(scene, &ops, scale, width, height);
+        if let Some(mask) = crate::mesh::MeshResources::prepare(
+            &mut self.mesh_resources,
+            &self.device,
+            &self.queue,
+            &self.resources.texture_layout,
+            &self.resources.image_sampler,
+            &extracted.meshes,
+        ) {
+            crate::mesh::normalize_uvs(&mut extracted.glyphs, &extracted.draw_batches, mask);
+        }
         if !extracted.quads.is_empty() {
             let needed = (extracted.quads.len() * std::mem::size_of::<Instance>()) as u64;
             if needed > self.quad_buffer.size() {
@@ -967,15 +980,6 @@ impl OffscreenTestHarness {
                 label: Some("offscreen test frame"),
             });
         let clear_color = linearized_clear_color(scene.clear, self.target_format.is_srgb());
-        let mut mesh_resources = None;
-        crate::mesh::MeshResources::prepare(
-            &mut mesh_resources,
-            &self.device,
-            &self.queue,
-            &self.resources.texture_layout,
-            &self.resources.image_sampler,
-            &extracted.meshes,
-        );
         record_scene_passes(
             &mut encoder,
             &target_view,
@@ -987,7 +991,7 @@ impl OffscreenTestHarness {
             &self.images,
             &self.quad_buffer,
             &self.glyph_buffer,
-            mesh_resources.as_ref(),
+            self.mesh_resources.as_ref(),
             &extracted.draw_batches,
             width,
             height,
@@ -1447,4 +1451,88 @@ fn offscreen_mesh_cpu_parity_ignored() {
         }
         eprintln!("mesh parity PASS {} (128 pixels)", gpu.adapter_label);
     }
+}
+
+#[test]
+#[ignore = "offscreen GPU (primary and fallback)"]
+fn offscreen_mesh_reused_larger_mask_parity_ignored() {
+    let _guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    for fallback in [false, true] {
+        let Some(mut gpu) = OffscreenTestHarness::new(fallback, wgpu::TextureFormat::Rgba8Unorm)
+        else {
+            eprintln!("NOT_RUN mesh mask reuse fallback={fallback}: no adapter");
+            continue;
+        };
+        // A full-frame mesh grows the mask to 32 x 32 before the small scene.
+        let mut p = acme_core::Painter::new();
+        p.fill_rect(Rect::new(0., 0., 32., 32.), Color::rgba(0., 0., 0., 1.));
+        p.fill_convex_polygon(
+            &[
+                acme_core::Point::new(0., 0.),
+                acme_core::Point::new(32., 0.),
+                acme_core::Point::new(32., 32.),
+                acme_core::Point::new(0., 32.),
+            ],
+            Color::rgba(1., 1., 1., 1.),
+        );
+        gpu.render_and_readback(&p.finish(), 32, 32, 1.);
+        assert_eq!(
+            gpu.mesh_resources.as_ref().map(|m| m.resolved.size),
+            Some((32, 32))
+        );
+        let (scene, rows) = (mesh_parity::scene(), mesh_parity::rows());
+        let pixels = gpu.render_and_readback(&scene, 8, 8, 1.);
+        // The 8 x 8 frame reused the larger mask.
+        assert_eq!(
+            gpu.mesh_resources.as_ref().map(|m| m.resolved.size),
+            Some((32, 32))
+        );
+        for (i, c) in rows.into_iter().flatten().enumerate() {
+            let expected = mesh_parity::value(*c);
+            let tolerance = if *c == b'e' { 17 } else { 2 };
+            assert_pixel_close(
+                pixel_at(&pixels, 8, i as u32 % 8, i as u32 / 8),
+                [expected, expected, expected, 255],
+                tolerance,
+                &format!("{} reused mask pixel {i}", gpu.adapter_label),
+            );
+        }
+        eprintln!("mesh mask reuse PASS {}", gpu.adapter_label);
+    }
+}
+
+#[test]
+fn mesh_mask_only_grows() {
+    use crate::mesh::mask_size;
+    assert_eq!(mask_size(None, [10, 6]), (10, 6));
+    // A smaller mesh keeps the existing mask instead of reallocating it.
+    assert_eq!(mask_size(Some((32, 16)), [10, 6]), (32, 16));
+    // Each axis grows independently and never shrinks.
+    assert_eq!(mask_size(Some((32, 16)), [8, 40]), (32, 40));
+}
+
+#[test]
+fn mesh_composite_uv_uses_prepared_mask_size() {
+    let mut scene = Scene::new();
+    scene.push(DrawCommand::Mesh {
+        triangles: vec![[
+            acme_core::Point::new(0., 0.),
+            acme_core::Point::new(10., 0.),
+            acme_core::Point::new(0., 6.),
+        ]],
+        color: Color::rgba(1., 1., 1., 1.),
+    });
+    let ops = try_compile_ops(&scene).unwrap();
+    let mut extracted = extract_frame_draws(&scene, &ops, 1.0, 64, 64);
+    let Some(DrawBatchDesc::Mesh(draw)) = extracted.draw_batches.first() else {
+        panic!("missing mesh draw")
+    };
+    let composite = draw.composite as usize;
+    // Extraction keeps pixel units until the mask size is known.
+    assert_eq!(extracted.glyphs[composite].uv, [0., 0., 10., 6.]);
+    crate::mesh::normalize_uvs(&mut extracted.glyphs, &extracted.draw_batches, (32, 16));
+    assert_eq!(
+        extracted.glyphs[composite].uv,
+        [0., 0., 10. / 32., 6. / 16.]
+    );
 }

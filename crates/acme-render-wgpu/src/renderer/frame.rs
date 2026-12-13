@@ -201,13 +201,6 @@ pub(crate) fn extract_frame_draws(
         }
     }
 
-    if meshes.count > 0 {
-        for draw in &draw_batches {
-            if let DrawBatchDesc::Mesh(m) = draw {
-                meshes.normalize_uv(&mut all_glyphs[m.composite as usize]);
-            }
-        }
-    }
     ExtractedFrame {
         meshes,
         quads: all_quads,
@@ -538,7 +531,22 @@ impl Renderer {
         let scale = self.scale_factor;
         let config_w = self.config.width;
         let config_h = self.config.height;
-        let extracted = extract_frame_draws(scene, &ops, scale, config_w, config_h);
+        let mut extracted = extract_frame_draws(scene, &ops, scale, config_w, config_h);
+
+        // Mesh composite UVs depend on the prepared mask size, so the mask is
+        // prepared before the glyph instances are uploaded.
+        if let Some(mask) = crate::mesh::MeshResources::prepare(
+            &mut self.mesh_resources,
+            &self.device,
+            &self.queue,
+            &self.texture_layout,
+            &self.image_sampler,
+            &extracted.meshes,
+        ) {
+            crate::mesh::normalize_uvs(&mut extracted.glyphs, &extracted.draw_batches, mask);
+        }
+        self.stats.bytes_uploaded +=
+            std::mem::size_of_val(extracted.meshes.vertices.as_slice()) as u64;
 
         // ---- write double-buffered vertex buffers ----
         let buf_idx = self.current_frame;
@@ -568,16 +576,6 @@ impl Renderer {
         }
 
         // Every atlas page and offscreen layer target must exist before passes begin.
-        crate::mesh::MeshResources::prepare(
-            &mut self.mesh_resources,
-            &self.device,
-            &self.queue,
-            &self.texture_layout,
-            &self.image_sampler,
-            &extracted.meshes,
-        );
-        self.stats.bytes_uploaded +=
-            std::mem::size_of_val(extracted.meshes.vertices.as_slice()) as u64;
         self.ensure_glyph_pages(&extracted.draw_batches);
         ensure_layer_targets(
             &self.device,

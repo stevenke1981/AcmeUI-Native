@@ -1,7 +1,9 @@
 //! A reusable 4x MSAA coverage mask. Each mesh overwrites covered samples
 //! with white, resolves once and paints its color through the text mask shader.
-//! Existing surface and layer attachments remain single-sampled.
+//! Existing surface and layer attachments remain single-sampled. The mask only
+//! grows, so meshes whose extent changes between frames do not reallocate it.
 use crate::clip::physical_clip_bounds;
+use crate::draws::DrawBatchDesc;
 use crate::instances::{GlyphInstance, normalize_color};
 use crate::pipelines::{LAYER_TEXTURE_FORMAT, LayerTarget};
 use acme_core::{Color, Logical, Point};
@@ -164,10 +166,27 @@ impl MeshFrame {
             clip,
         })
     }
+}
 
-    pub(crate) fn normalize_uv(&self, glyph: &mut GlyphInstance) {
-        glyph.uv[2] /= self.size[0] as f32;
-        glyph.uv[3] /= self.size[1] as f32;
+/// Grow-only mask size: the current mask is kept while it covers `needed`.
+pub(crate) fn mask_size(current: Option<(u32, u32)>, needed: [u32; 2]) -> (u32, u32) {
+    current.map_or((needed[0], needed[1]), |(w, h)| {
+        (w.max(needed[0]), h.max(needed[1]))
+    })
+}
+
+/// Map the pixel-unit composite UVs of every mesh into the prepared mask.
+pub(crate) fn normalize_uvs(
+    glyphs: &mut [GlyphInstance],
+    draws: &[DrawBatchDesc],
+    mask: (u32, u32),
+) {
+    for draw in draws {
+        if let DrawBatchDesc::Mesh(m) = draw {
+            let uv = &mut glyphs[m.composite as usize].uv;
+            uv[2] /= mask.0 as f32;
+            uv[3] /= mask.1 as f32;
+        }
     }
 }
 
@@ -179,6 +198,8 @@ pub(crate) struct MeshResources {
 }
 
 impl MeshResources {
+    /// Upload this frame's vertices and return the mask size, or `None` when
+    /// the frame has no visible mesh.
     pub(crate) fn prepare(
         slot: &mut Option<Self>,
         device: &wgpu::Device,
@@ -186,11 +207,10 @@ impl MeshResources {
         layout: &wgpu::BindGroupLayout,
         sampler: &wgpu::Sampler,
         frame: &MeshFrame,
-    ) {
+    ) -> Option<(u32, u32)> {
         if frame.vertices.is_empty() {
-            return;
+            return None;
         }
-        let [width, height] = frame.size;
         let needed = std::mem::size_of_val(frame.vertices.as_slice()) as u64;
         let buffer = || {
             device.create_buffer(&wgpu::BufferDescriptor {
@@ -200,7 +220,7 @@ impl MeshResources {
                 mapped_at_creation: false,
             })
         };
-        let targets = || {
+        let targets = |(width, height): (u32, u32)| {
             let texture = device.create_texture(&wgpu::TextureDescriptor {
                 label: Some("mesh multisample mask"),
                 size: wgpu::Extent3d {
@@ -254,7 +274,7 @@ impl MeshResources {
                 multiview_mask: None,
                 cache: None,
             });
-            let (attachment, resolved) = targets();
+            let (attachment, resolved) = targets(mask_size(None, frame.size));
             Self {
                 pipeline,
                 attachment,
@@ -262,13 +282,15 @@ impl MeshResources {
                 buffer: buffer(),
             }
         });
-        if resources.resolved.size != (width, height) {
-            (resources.attachment, resources.resolved) = targets();
+        let size = mask_size(Some(resources.resolved.size), frame.size);
+        if resources.resolved.size != size {
+            (resources.attachment, resources.resolved) = targets(size);
         }
         if resources.buffer.size() < needed {
             resources.buffer = buffer();
         }
         queue.write_buffer(&resources.buffer, 0, bytemuck::cast_slice(&frame.vertices));
+        Some(size)
     }
 
     pub(crate) fn record(&self, encoder: &mut wgpu::CommandEncoder, draw: &MeshDraw) {

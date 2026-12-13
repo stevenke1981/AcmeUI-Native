@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 074
+
+- wgpu keeps a grow-only mesh mask instead of reallocating it when mesh extents change. Translucent strokes longer than one mesh now composite once. No API changes.
+
 ## Unreleased - ROADMAP 073
 
 - Scene and Painter support anti-aliased solid triangle meshes, convex fills and joined strokes. Custom renderers must handle meshes. See [migration M18](guides/MIGRATION.md#m18-solid-triangle-meshes-roadmap-073).

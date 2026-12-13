@@ -98,3 +98,14 @@ fn mesh_reference_pixels() {
         }
     }
 }
+#[test]
+fn translucent_stroke_split_across_meshes_blends_once() {
+    // 20,000 points exceed one mesh's 65,536-triangle limit, so the stroke is
+    // split. The zigzag repeatedly covers the same pixels from both meshes.
+    let points: Vec<Point<Logical>> = (0..20_000)
+        .map(|i| Point::new(if i % 2 == 0 { 1. } else { 7. }, 2. + (i % 5) as f32))
+        .collect();
+    let p = pixel_scene(|p| p.polyline(&points, 1., Color::rgba(1., 0., 0., 0.5)));
+    let max = p.iter().map(|v| (v >> 16) & 255).max().unwrap();
+    assert!((126..=129).contains(&max), "max red {max}");
+}
