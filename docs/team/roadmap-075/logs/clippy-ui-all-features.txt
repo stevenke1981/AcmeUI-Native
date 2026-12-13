@@ -1,0 +1,6 @@
+    Checking acme-layout v0.2.0 (F:\AcmeUI-Native\crates\acme-layout)
+    Checking acme-style v0.2.0 (F:\AcmeUI-Native\crates\acme-style)
+    Checking acme-widgets v0.2.0 (F:\AcmeUI-Native\crates\acme-widgets)
+    Checking acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 5.11s
+exit 0

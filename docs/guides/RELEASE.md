@@ -119,11 +119,11 @@ The table maps each gate to its CI source. Status is for this draft only.
 | # | Gate | Command | Source | Status in this draft |
 |---|------|---------|--------|----------------------|
 | G1 | Pinned toolchain | `cargo --version` shows `1.88.0` | `rust-toolchain.toml` | PASS (`cargo 1.88.0`, this machine) |
-| G2 | Format of changed files | `python scripts/check_changed_rustfmt.py` | `ci.yml` job `rust` | NOT_RUN |
+| G2 | Format | `cargo fmt --all -- --check` | `ci.yml` job `rust` | NOT_RUN |
 | G3 | Workspace check | `cargo check --locked --workspace --all-targets` | `ci.yml` job `rust` | NOT_RUN |
 | G4 | Lock file in sync | `git diff --exit-code -- Cargo.lock` | `ci.yml` job `rust` | NOT_RUN |
 | G5 | `acme-ui` all features | `cargo check --locked -p acme-ui --all-targets --all-features` | `ci.yml` job `rust` | NOT_RUN |
-| G6 | Clippy on changed files | `python scripts/check_changed_clippy.py` | `ci.yml` job `rust` | NOT_RUN |
+| G6 | Clippy, full workspace and `acme-ui` all features | `cargo clippy --locked --workspace --all-targets -- -D warnings`; `cargo clippy --locked -p acme-ui --all-targets --all-features -- -D warnings` | `ci.yml` job `rust` | NOT_RUN |
 | G7 | Workspace tests | `cargo test --locked --workspace` | `ci.yml` job `rust` | NOT_RUN |
 | G8 | `acme-ui` tests | `cargo test --locked -p acme-ui --all-features` | `ci.yml` job `rust` | NOT_RUN |
 | G9 | Milestone evidence | `python scripts/verify_sdk.py --profile milestone --output <new-directory>` | `scripts/verify_sdk.py` (profile `milestone`) | NOT_RUN |
