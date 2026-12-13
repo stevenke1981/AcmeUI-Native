@@ -167,8 +167,9 @@ suite is to compare medians on the same machine, as described above.
   OS provides, so its numbers depend on the machine. Only compare it on the
   same machine.
 - **No Gallery or screenshot measurements.** The Gallery uses system fonts,
-  which differ between Windows, macOS, and CI images, so screenshot goldens are
-  not portable yet (recorded as NOT_RUN in the roadmap).
+  which differ between Windows, macOS, and CI images. Gallery screenshot
+  goldens (ROADMAP 079) avoid this with a bundled font, but the benchmarks do
+  not time Gallery frames.
 - **Synthetic workloads.** Trees, orderings, and scenes are deterministic
   generators of a fixed shape. They measure the engine's cost for that shape,
   not for a real application screen.

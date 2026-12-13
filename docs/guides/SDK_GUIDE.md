@@ -244,8 +244,11 @@ Manual validation is still pending. No claim below is verified by automated test
 - **Pixel goldens:** deterministic, text-free CPU-renderer goldens
   (`crates/acme-render-cpu/tests/golden.rs`, regenerate with
   `ACME_BLESS_GOLDEN=1`) run in CI through `cargo test --workspace`.
-  Gallery screenshot and text goldens are not yet in CI.
-- **Font availability** varies by OS, so text snapshots are not portable.
+  Gallery screenshot goldens (`apps/acme-gallery/src/screenshot_golden_tests.rs`)
+  also run in CI. They render with the CPU renderer and only a bundled Noto Sans
+  through `FontSystem::with_fonts`, so CJK and emoji text is not covered.
+- **Font availability** varies by OS, so text snapshots with system fonts are
+  not portable. Use `FontSystem::with_fonts` with bundled fonts for snapshots.
 - **Mobile and web runtime** integration is not proven. Only library compile
   checks are configured.
 - **Click routing:** `examples/sdk-consumer` renders a button without handling its
