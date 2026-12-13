@@ -133,7 +133,7 @@ The table maps each gate to its CI source. Status is for this draft only.
 | G13 | Cross-target compile | `cargo check --locked -p acme-ui --lib --all-features --target <t>` for `wasm32-unknown-unknown`, `aarch64-linux-android`, `aarch64-apple-ios` | `ci.yml` job `cross-target` | NOT_RUN |
 | G14 | Dependency bans and sources | `cargo deny check bans sources` | `ci.yml` job `audit` | NOT_RUN |
 | G15 | Licence policy | `cargo deny check licenses` | `ci.yml` job `audit` (`cargo deny check bans licenses sources`) | NOT_RUN |
-| G16 | Advisory audit | `cargo audit --ignore RUSTSEC-2026-0194 --ignore RUSTSEC-2026-0195` | `ci.yml` job `audit` | NOT_RUN |
+| G16 | Advisory audit | `cargo audit` (no exceptions since ROADMAP 078) | `ci.yml` job `audit` | NOT_RUN |
 | G17 | Packageable crates | `python scripts/check_package.py` | `ci.yml` job `audit` | NOT_RUN |
 | G18 | Git dependency from outside the repo | scratch crate in a temporary directory with `acme-ui = { git = "file:///...", rev = "<sha>" }` and `cargo check` | Manual. **Not in CI.** PASS locally in ROADMAP 007. | NOT_RUN |
 | G20 | crates.io name availability | `curl https://index.crates.io/ac/me/<name>` for each of the 14 names (404 = free) | Manual | NOT_RUN |
