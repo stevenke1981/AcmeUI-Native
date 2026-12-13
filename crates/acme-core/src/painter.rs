@@ -540,6 +540,9 @@ impl<'a> Painter<'a> {
     }
 
     /// Draw a connected strip with bevel joins and butt caps.
+    ///
+    /// A path too long for one mesh is split. A translucent split path is
+    /// drawn inside a layer so that it still composites once.
     pub fn polyline(&mut self, points: &[Point<Logical>], thickness: f32, color: Color) {
         if let [a, b] = points {
             self.line(*a, *b, thickness, color);
@@ -566,6 +569,19 @@ impl<'a> Painter<'a> {
     ) {
         let half = sanitize_non_neg(thickness) * 0.5;
         if half == 0. || points.len() < 2 {
+            return;
+        }
+        // Each segment adds at most two strip and two join triangles.
+        let segments = points.len() - usize::from(!closed);
+        if color.a < 1.
+            && segments.saturating_mul(4).saturating_add(2) > crate::scene::MAX_MESH_TRIANGLES
+        {
+            // The split meshes overlap at their joins. Draw them opaque inside
+            // one group so a translucent stroke still composites once.
+            let opaque = Color { a: 1., ..color };
+            self.with_layer(color.a, |p| {
+                p.stroke_path(points, closed, thickness, opaque);
+            });
             return;
         }
         let mut triangles = Vec::new();
@@ -1097,6 +1113,41 @@ mod tests {
             color: RED,
         });
         assert_eq!(p.finish_checked(), Err(SceneError::InvalidMesh));
+    }
+
+    #[test]
+    fn split_translucent_stroke_is_grouped_in_one_layer() {
+        let points: Vec<_> = (0..20_000)
+            .map(|i| Point::new((i % 2) as f32 * 6., (i / 2) as f32))
+            .collect();
+        let half_red = Color::rgba(1., 0., 0., 0.5);
+        let mut p = Painter::new();
+        p.polyline(&points, 1., half_red);
+        let scene = p.finish_checked().unwrap();
+        let commands = scene.commands();
+        assert!(matches!(
+            commands.first(),
+            Some(DrawCommand::BeginLayer(l)) if l.opacity == 0.5
+        ));
+        assert!(matches!(commands.last(), Some(DrawCommand::EndLayer)));
+        let meshes = &commands[1..commands.len() - 1];
+        assert!(meshes.len() >= 2);
+        assert!(meshes.iter().all(|c| matches!(
+            c,
+            DrawCommand::Mesh { color, .. } if *color == Color::rgba(1., 0., 0., 1.)
+        )));
+
+        // Opaque split strokes and short translucent strokes need no layer.
+        let mut p = Painter::new();
+        p.polyline(&points, 1., RED);
+        p.polyline(&points[..100], 1., half_red);
+        assert!(
+            p.finish_checked()
+                .unwrap()
+                .commands()
+                .iter()
+                .all(|c| matches!(c, DrawCommand::Mesh { .. }))
+        );
     }
 
     #[test]

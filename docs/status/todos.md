@@ -42,8 +42,8 @@ Source: [brief](../team/roadmap-073/BRIEF.md), [report](../team/roadmap-073/REPO
 - [x] Gallery command counts fell from 449 to 4 (Pie), 1,374 to 3 (Donut), 367 to 15 (Line), and 669 to 7 (Area). The 200-segment polyline fell from 1,000 commands to 1. Eight PNGs cover Windows 11 light and dark.
 - [x] Workspace `2371/0/15`, core `96/0/0`, CPU renderer `94/0/1`, wgpu `82/0/7`, UI all-features `976/0/2`, widgets `225/0/0`, Galleries `211/0/0` and `47/0/1`, SDK consumer `24/0/0` plus debug build, Clippy, fmt and CPU profile `3/3` passed. Explicit GPU tests `7/0/0`, including RTX 3060 Vulkan and DX12 WARP mesh parity.
 - [x] Claude Opus 5.5 lead review (Scene/Painter, CPU mesh, wgpu mask and frame recording): accepted.
-- [ ] Follow-up (P3): `stroke_path` flushes very long paths (> 65,532 triangles) into separate meshes, so a translucent join at the flush boundary composites twice.
-- [ ] Follow-up (P3): the wgpu mesh mask is recreated whenever the frame's largest mesh extent changes; make it grow-only to avoid per-frame reallocation.
+- [x] Follow-up (P3): translucent strokes split across meshes composite once — ROADMAP 074 groups them in one layer. [Report](../team/roadmap-074/REPORT.md)
+- [x] Follow-up (P3): the wgpu mesh mask only grows — ROADMAP 074, with a GPU reuse parity test.
 - [ ] Manual Traditional Chinese IME, screen reader, real-window and GPU visual checks, physical Intel/AMD GPU and Linux Mesa — `NOT_RUN`.
 
 ## ROADMAP 072 — Vector charts I (2026-12-10)

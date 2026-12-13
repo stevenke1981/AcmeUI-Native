@@ -1,0 +1,10 @@
+
+running 2 tests
+mesh parity PASS NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu) (128 pixels)
+mesh parity PASS Microsoft Basic Render Driver (Dx12, Cpu) (128 pixels)
+.mesh mask reuse PASS NVIDIA GeForce RTX 3060 (Vulkan, DiscreteGpu)
+mesh mask reuse PASS Microsoft Basic Render Driver (Dx12, Cpu)
+.
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 89 filtered out; finished in 5.02s
+
+exit 0
