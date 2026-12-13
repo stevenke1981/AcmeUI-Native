@@ -26,6 +26,7 @@ pub struct Renderer {
     pub(super) image_sampler: wgpu::Sampler,
     pub(super) live_images: HashMap<ImageResourceKey, Rgba8Image>,
     pub(super) images: HashMap<ImageResourceKey, ImageResource>,
+    pub(super) mesh_resources: Option<crate::mesh::MeshResources>,
     pub(super) layer_targets: Vec<LayerTarget>,
     pub(super) size: (u32, u32),
     pub(super) status: SurfaceStatus,

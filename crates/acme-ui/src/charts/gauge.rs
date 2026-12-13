@@ -154,11 +154,14 @@ mod tests {
         let mut painter = Painter::new();
         c.paint_into(&mut painter, Rect::new(0.0, 0.0, 120.0, 120.0), &theme);
         let scene = painter.finish();
-        let quads = scene
-            .commands()
-            .iter()
-            .filter(|cmd| matches!(cmd, DrawCommand::Quad(_)))
-            .count();
-        assert!(quads >= 20, "expected arc + needle quads, got {quads}");
+        assert!(matches!(
+            scene.commands(),
+            [
+                DrawCommand::Mesh { .. },
+                DrawCommand::Mesh { .. },
+                DrawCommand::Mesh { .. },
+                DrawCommand::Quad(_)
+            ]
+        ));
     }
 }

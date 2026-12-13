@@ -1,0 +1,22 @@
+$ cargo test --locked -p acme-ui --all-features charts::vector_tests
+exit 101, 1.7s; suites 0, passed/failed/ignored ()
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+error[E0282]: type annotations needed for `Point<_>`
+  --> crates\acme-ui\src\charts\radial.rs:89:9
+   |
+89 |       let center = Point::new(
+   |  _________^^^^^^___-
+90 | |         rect.origin.x.get() + rect.size.width.get() * 0.5,
+91 | |         rect.origin.y.get() + rect.size.height.get() * 0.5,
+92 | |     );
+   | |_____- type must be known at this point
+   |
+help: consider giving `center` an explicit type, where the type for type parameter `U` is specified
+   |
+89 |     let center: Point<U> = Point::new(
+   |               ++++++++++
+
+For more information about this error, try `rustc --explain E0282`.
+error: could not compile `acme-ui` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...
+error: could not compile `acme-ui` (lib test) due to 1 previous error

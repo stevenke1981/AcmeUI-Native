@@ -1,0 +1,24 @@
+$ cargo test --locked -p acme-ui-gallery
+exit 0, 20.3s; suites 1, passed/failed/ignored (211, 0, 0)
+test theme_pack_examples::tests::palette_paint_uses_each_pack_mode_and_keeps_bounds_clips_and_retained_ids ... ok
+test swipe_actions_tests::vertical_cancel_and_unmatched_pointer_release_preserve_the_item ... ok
+test tour_tests::tour_scroll_does_not_shrink_the_gallery_toolbar ... ok
+test tests::charts_gallery_paints_five_vector_charts_in_scrolled_light_and_dark_frames ... ok
+test snackbar_tests::snackbar_pointer_action_plain_dismiss_and_async_expiry_use_real_host ... ok
+test toolbar_tests::gallery_toolbar_aa_badge_reads_pass_for_every_pack_and_mode ... ok
+test shell_contrast_tests::gallery_selected_category_text_contrast_meets_aa_all_packs ... ok
+test tour_tests::gallery_tour_pointer_previous_next_finish_restart_and_stale_messages_are_controlled ... ok
+test swipe_actions_tests::real_pointer_reveal_close_archive_delete_and_restore_never_fire_on_swipe ... ok
+test speed_dial_tests::gallery_speed_dial_direction_cycle_keeps_pointer_actions_and_clears_old_press ... ok
+test sidenav_tests::gallery_sidenav_f8_short_viewport_falls_back_to_current_item ... ok
+test shell_contrast_tests::overlay_status_preview_paints_the_selected_theme ... ok
+test retained_tests::retained_layout_preserves_computed_geometry_in_all_categories_and_modes ... ok
+test tests::stage3_hit_layer_routes_canvas_clicks_and_respects_scroll_and_scrim_clip ... ok
+test shell_contrast_tests::gallery_unselected_and_hovered_category_text_meets_aa_all_packs ... ok
+test snackbar_tests::snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through ... ok
+test mobile_search_tests::long_query_scrolls_and_paints_inside_viewport_across_themes_and_scales ... ok
+test shell_contrast_tests::design_system_full_sizing_box_paints_primary_foreground_in_every_theme ... ok
+test toolbar_tests::gallery_toolbar_paint_is_invariant_through_page_scroll_and_tour_transitions ... ok
+
+test result: ok. 211 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 13.81s
+

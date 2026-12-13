@@ -56,6 +56,7 @@ impl Renderer {
             image_sampler: resources.image_sampler,
             live_images: HashMap::new(),
             images: HashMap::new(),
+            mesh_resources: None,
             layer_targets: Vec::new(),
             size: (width, height),
             status: if width == 0 || height == 0 {
@@ -93,6 +94,7 @@ impl Renderer {
         self.size = (width, height);
         self.scale_factor = normalize_scale(scale_factor);
         if width == 0 || height == 0 {
+            self.mesh_resources = None;
             self.status = SurfaceStatus::Suspended;
             resize_layer_targets(
                 &self.device,

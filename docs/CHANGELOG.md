@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 073
+
+- Scene and Painter support anti-aliased solid triangle meshes, convex fills and joined strokes. Custom renderers must handle meshes. See [migration M18](guides/MIGRATION.md#m18-solid-triangle-meshes-roadmap-073).
+
 ## Unreleased - ROADMAP 070
 
 - `acme_widgets::Label` gains a `decorative` flag. Add `decorative: false` to existing struct literals, or use `label_builder("■").decorative().build()` to omit a painted label from accessibility. [Migration M17](guides/MIGRATION.md#m17-decorative-labels-breaking-for-struct-literals-roadmap-070)

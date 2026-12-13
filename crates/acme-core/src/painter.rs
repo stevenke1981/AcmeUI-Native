@@ -5,8 +5,7 @@ use crate::{
     Rgba8Image, Scene, SceneError, TextPrimitive,
 };
 
-/// Maximum number of segments emitted by a single diagonal [`Painter::line`] or
-/// [`Painter::arc_segments`] call.
+/// Maximum number of chords in one arc.
 const MAX_LINE_SEGMENTS: usize = 512;
 
 /// Axis-alignment epsilon in logical pixels for fast exact quad lines.
@@ -333,7 +332,7 @@ impl<'a> Painter<'a> {
         }
     }
 
-    /// Flush all open state stacks, validate clip/layer balance, and return the [`Scene`].
+    /// Flush all open state stacks, validate the scene and return it.
     pub fn finish_checked(self) -> Result<Scene, SceneError> {
         let scene = self.finish();
         scene.validate()?;
@@ -451,12 +450,61 @@ impl<'a> Painter<'a> {
         self.circle_outline(center, r, t.min(r), Color::TRANSPARENT, color);
     }
 
+    /// Fill solid triangles in either winding, compositing their union once.
+    /// A command with more than 65,536 triangles fails scene validation.
+    pub fn fill_triangles(&mut self, triangles: &[[Point<Logical>; 3]], color: Color) {
+        self.emit_mesh(triangles.to_vec(), color);
+    }
+
+    /// Fill a convex perimeter in clockwise or counterclockwise order.
+    /// Concave and self-intersecting polygons require caller triangulation.
+    pub fn fill_convex_polygon(&mut self, points: &[Point<Logical>], color: Color) {
+        let Some((first, rest)) = points.split_first() else {
+            return;
+        };
+        self.emit_mesh(
+            rest.windows(2).map(|p| [*first, p[0], p[1]]).collect(),
+            color,
+        );
+    }
+
+    fn emit_mesh(&mut self, mut triangles: Vec<[Point<Logical>; 3]>, color: Color) {
+        if triangles.is_empty() {
+            return;
+        }
+        let (dx, dy) = self.current_offset();
+        let (mut left, mut top, mut right, mut bottom) = (
+            f32::INFINITY,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NEG_INFINITY,
+        );
+        for point in triangles.iter_mut().flatten() {
+            *point = Point::new(point.x.get() + dx, point.y.get() + dy);
+            left = left.min(point.x.get());
+            top = top.min(point.y.get());
+            right = right.max(point.x.get());
+            bottom = bottom.max(point.y.get());
+        }
+        if self.current_clip().is_some_and(|c| {
+            c.size.width.get() <= 0.
+                || c.size.height.get() <= 0.
+                || right <= c.origin.x.get()
+                || bottom <= c.origin.y.get()
+                || left >= c.origin.x.get() + c.size.width.get()
+                || top >= c.origin.y.get() + c.size.height.get()
+        }) {
+            return;
+        }
+        self.target
+            .as_mut()
+            .push(DrawCommand::Mesh { triangles, color });
+    }
+
     /// Draw a line segment from `from` to `to` with the given `thickness`.
     ///
     /// Horizontal and vertical lines emit a single exact [`QuadPrimitive`].
-    /// Diagonal lines emit deterministic circle segments capped at `<= 512`
-    /// segments so CPU and wgpu backends render identically without shader
-    /// changes.
+    /// Diagonals use an anti-aliased strip with butt caps.
     pub fn line(&mut self, from: Point<Logical>, to: Point<Logical>, thickness: f32, color: Color) {
         let t = sanitize_non_neg(thickness);
         if t <= 0.0 {
@@ -488,57 +536,79 @@ impl<'a> Painter<'a> {
             return;
         }
 
-        let len = dx.hypot(dy);
-        if !len.is_finite() || len <= AXIS_EPSILON {
-            return;
-        }
-
-        // Bounding-box cull before emitting diagonal circle segments.
-        let bounds = Rect::new(
-            x0.min(x1) - half,
-            y0.min(y1) - half,
-            dx.abs() + t,
-            dy.abs() + t,
-        );
-        if !self.is_visible(bounds) {
-            return;
-        }
-
-        let step = (t * 0.5).max(0.5);
-        let raw_count = (len / step).ceil();
-        let count = if raw_count.is_finite() && raw_count >= 1.0 {
-            ((raw_count as usize) + 1).clamp(2, MAX_LINE_SEGMENTS)
-        } else {
-            MAX_LINE_SEGMENTS
-        };
-        let denom = (count - 1) as f32;
-        for i in 0..count {
-            let u = i as f32 / denom;
-            let cx = x0 + dx * u;
-            let cy = y0 + dy * u;
-            self.circle(Point::new(cx, cy), half, color);
-        }
+        self.stroke_path(&[from, to], false, t, color);
     }
 
-    /// Draw connected line segments through `points`.
+    /// Draw a connected strip with bevel joins and butt caps.
     pub fn polyline(&mut self, points: &[Point<Logical>], thickness: f32, color: Color) {
-        if points.len() < 2 || sanitize_non_neg(thickness) <= 0.0 {
-            return;
-        }
-        for seg in points.windows(2) {
-            self.line(seg[0], seg[1], thickness, color);
+        if let [a, b] = points {
+            self.line(*a, *b, thickness, color);
+        } else {
+            self.stroke_path(points, false, thickness, color);
         }
     }
 
-    /// Draw a closed polygon outline connecting `points` back to `points[0]`.
+    /// Draw a closed strip with bevel joins, including at the first point.
     pub fn polygon_outline(&mut self, points: &[Point<Logical>], thickness: f32, color: Color) {
-        if points.len() < 2 || sanitize_non_neg(thickness) <= 0.0 {
+        if points.len() <= 2 {
+            self.polyline(points, thickness, color);
+        } else {
+            self.stroke_path(points, true, thickness, color);
+        }
+    }
+
+    fn stroke_path(
+        &mut self,
+        points: &[Point<Logical>],
+        closed: bool,
+        thickness: f32,
+        color: Color,
+    ) {
+        let half = sanitize_non_neg(thickness) * 0.5;
+        if half == 0. || points.len() < 2 {
             return;
         }
-        self.polyline(points, thickness, color);
-        if points.len() >= 3 {
-            self.line(points[points.len() - 1], points[0], thickness, color);
+        let mut triangles = Vec::new();
+        let mut first = None;
+        let mut previous = None;
+        let mut a = points[0];
+        let join =
+            |center, (left, right): (Point<Logical>, Point<Logical>), (next_left, next_right)| {
+                // Both sides are safe: the inner join falls inside the segment union.
+                [[center, left, next_left], [center, right, next_right]]
+            };
+        for &b in points[1..].iter().chain(closed.then_some(&points[0])) {
+            let (dx, dy) = (b.x.get() - a.x.get(), b.y.get() - a.y.get());
+            let length = dx.hypot(dy);
+            if length <= AXIS_EPSILON || !length.is_finite() {
+                continue;
+            }
+            let (nx, ny) = (-dy / length * half, dx / length * half);
+            let edges = |p: Point<Logical>| {
+                (
+                    Point::new(p.x.get() + nx, p.y.get() + ny),
+                    Point::new(p.x.get() - nx, p.y.get() - ny),
+                )
+            };
+            let (start, end) = (edges(a), edges(b));
+            if let Some(prev) = previous {
+                triangles.extend(join(a, prev, start));
+            }
+            first.get_or_insert(start);
+            triangles.extend([[start.0, start.1, end.0], [end.0, start.1, end.1]]);
+            previous = Some(end);
+            a = b;
+            // Keep arbitrarily long paths renderable within the per-command limit.
+            if triangles.len() >= crate::scene::MAX_MESH_TRIANGLES - 4 {
+                self.emit_mesh(std::mem::take(&mut triangles), color);
+            }
         }
+        if closed {
+            if let (Some(prev), Some(start)) = (previous, first) {
+                triangles.extend(join(points[0], prev, start));
+            }
+        }
+        self.emit_mesh(triangles, color);
     }
 
     /// Draw an arc approximated by `steps` chord segments (capped at `<= 512` steps).
@@ -574,16 +644,13 @@ impl<'a> Painter<'a> {
         }
 
         let steps = steps.min(MAX_LINE_SEGMENTS);
-        let mut prev = Point::new(
-            cx + r * start_angle_rad.cos(),
-            cy + r * start_angle_rad.sin(),
-        );
-        for i in 1..=steps {
-            let angle = start_angle_rad + sweep_angle_rad * (i as f32 / steps as f32);
-            let next = Point::new(cx + r * angle.cos(), cy + r * angle.sin());
-            self.line(prev, next, t, color);
-            prev = next;
-        }
+        let points: Vec<_> = (0..=steps)
+            .map(|i| {
+                let angle = start_angle_rad + sweep_angle_rad * (i as f32 / steps as f32);
+                Point::new(cx + r * angle.cos(), cy + r * angle.sin())
+            })
+            .collect();
+        self.stroke_path(&points, false, t, color);
     }
 
     /// Draw an RGBA8 image fitted with [`ImageFit::Contain`] inside `rect`.
@@ -984,6 +1051,55 @@ mod tests {
     }
 
     #[test]
+    fn mesh_fan_is_translated_clipped_and_layered() {
+        let mut p = Painter::new();
+        let corners = [
+            Point::new(0., 0.),
+            Point::new(4., 0.),
+            Point::new(4., 4.),
+            Point::new(0., 4.),
+        ];
+        p.with_offset(7., 8., |p| {
+            p.with_clip(Rect::new(1., 1., 2., 2.), |p| {
+                p.with_layer(0.5, |p| p.fill_convex_polygon(&corners, RED));
+            })
+        });
+        let scene = p.finish_checked().unwrap();
+        let [
+            DrawCommand::PushClip(clip),
+            DrawCommand::BeginLayer(_),
+            DrawCommand::Mesh { triangles, color },
+            DrawCommand::EndLayer,
+            DrawCommand::PopClip,
+        ] = scene.commands()
+        else {
+            panic!("missing mesh in scoped state")
+        };
+        assert_eq!(*clip, Rect::new(8., 9., 2., 2.));
+        assert_eq!(*color, RED);
+        assert_eq!(triangles.len(), 2);
+        assert_eq!(
+            triangles[0],
+            [
+                Point::new(7., 8.),
+                Point::new(11., 8.),
+                Point::new(11., 12.)
+            ]
+        );
+        assert_eq!(triangles[1][2], Point::new(7., 12.));
+    }
+
+    #[test]
+    fn mesh_rejects_oversized_raw_command() {
+        let mut p = Painter::new();
+        p.scene_mut().push(DrawCommand::Mesh {
+            triangles: vec![[Point::new(1., 1.); 3]; 65_537],
+            color: RED,
+        });
+        assert_eq!(p.finish_checked(), Err(SceneError::InvalidMesh));
+    }
+
+    #[test]
     fn axis_aligned_lines_emit_single_exact_quad() {
         let mut p = Painter::new();
         p.line(Point::new(100.0, 20.0), Point::new(10.0, 20.0), 4.0, RED);
@@ -1015,7 +1131,7 @@ mod tests {
         let mut p = Painter::new();
         p.line(Point::new(0.0, 0.0), Point::new(5000.0, 5000.0), 2.0, RED);
         let count = p.scene().commands().len();
-        assert!((2..=MAX_LINE_SEGMENTS).contains(&count));
+        assert_eq!(count, 1);
 
         let mut culled = Painter::new();
         culled.push_clip(Rect::new(0.0, 0.0, 50.0, 50.0));
@@ -1041,7 +1157,7 @@ mod tests {
             2.0,
             RED,
         );
-        assert_eq!(p.scene().commands().len(), 2);
+        assert_eq!(p.scene().commands().len(), 1);
 
         p.polygon_outline(
             &[
@@ -1053,8 +1169,7 @@ mod tests {
             2.0,
             BLUE,
         );
-        // 2 from polyline + 4 closed edges from rectangle polygon_outline
-        assert_eq!(p.finish_checked().unwrap().commands().len(), 6);
+        assert_eq!(p.finish_checked().unwrap().commands().len(), 2);
     }
 
     #[test]

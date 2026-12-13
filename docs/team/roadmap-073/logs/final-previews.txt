@@ -1,0 +1,24 @@
+$ python docs/team/roadmap-073/preview.py
+exit 0, 88.7s; suites 0, passed/failed/ignored ()
+   Compiling acme-platform v0.2.0 (F:\AcmeUI-Native\crates\acme-platform)
+   Compiling acme-ui v0.2.0 (F:\AcmeUI-Native\crates\acme-ui)
+   Compiling acme-textinput v0.2.0 (F:\AcmeUI-Native\crates\acme-textinput)
+   Compiling acme-ui-gallery v0.2.0 (F:\AcmeUI-Native\apps\acme-gallery)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 1m 23s
+polyline200 1 commands
+area-light 7 scene commands, n=32 p50=9us p95=10us (debug paint only)
+pie-light 4 scene commands, n=32 p50=16us p95=22us (debug paint only)
+donut-light 3 scene commands, n=32 p50=28us p95=29us (debug paint only)
+line-light 15 scene commands, n=32 p50=9us p95=10us (debug paint only)
+area-dark 7 scene commands, n=32 p50=9us p95=10us (debug paint only)
+pie-dark 4 scene commands, n=32 p50=16us p95=18us (debug paint only)
+donut-dark 3 scene commands, n=32 p50=28us p95=28us (debug paint only)
+line-dark 15 scene commands, n=32 p50=9us p95=10us (debug paint only)
+area-light.png 340x252
+pie-light.png 340x326
+donut-light.png 340x307
+line-light.png 340x252
+area-dark.png 340x252
+pie-dark.png 340x326
+donut-dark.png 340x307
+line-dark.png 340x252
