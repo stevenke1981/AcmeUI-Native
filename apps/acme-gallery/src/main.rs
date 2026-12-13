@@ -59,6 +59,8 @@ mod anchor;
 mod bottom_navigation;
 mod calendar_range;
 mod collapsible;
+mod copy_button_demo;
+use copy_button_demo::{ClipboardWriter, SystemClipboard};
 mod context_menu;
 mod fab;
 mod frame;
@@ -208,6 +210,7 @@ enum GalleryMessage {
     ContextMenuDismiss,
     AnchorNavigate(usize),
     CollapsibleToggle,
+    CopySample,
     CollapsibleDisable,
     CalendarRangeToggle,
     RadioCardSelect(u8),
@@ -364,6 +367,9 @@ struct Gallery {
     collapsible_open: bool,
     collapsible_disabled: bool,
     collapsible_toggles: usize,
+    clipboard: Box<dyn ClipboardWriter + Send>,
+    copy_state: acme_ui::foundations::CopyState,
+    copy_error: Option<String>,
     calendar_range: bool,
     snackbar: SnackbarDemo,
     swipe: SwipeDemo,
@@ -465,6 +471,9 @@ impl Gallery {
             collapsible_open: false,
             collapsible_disabled: false,
             collapsible_toggles: 0,
+            clipboard: Box::new(SystemClipboard::default()),
+            copy_state: acme_ui::foundations::CopyState::Idle,
+            copy_error: None,
             calendar_range: true,
             snackbar: SnackbarDemo::new(),
             swipe: SwipeDemo::new(),
@@ -607,6 +616,7 @@ impl Gallery {
             .child(separator())
             .child(self.page_section("Surface Finishes", self.surface_finish_examples()))
             .child(self.page_section("Collapsible — typed toggle", self.collapsible_examples()))
+            .child(self.page_section("CopyButton — clipboard", self.copy_examples()))
             .child(self.page_section("Calendar — date range", self.calendar_range_examples()))
             .child(
                 self.page_section(
@@ -2020,6 +2030,7 @@ impl Gallery {
                 self.selected_category = i;
                 if changed {
                     self.scroll = 0.0;
+                    self.reset_copy_feedback();
                     self.spinner.visible = false;
                     self.list_focus = None;
                     self.close_menus();
@@ -2062,6 +2073,10 @@ impl Gallery {
                     });
                 self.pressed = None;
                 self.hovered = None;
+                true
+            }
+            GalleryMessage::CopySample => {
+                self.copy_sample();
                 true
             }
             GalleryMessage::CollapsibleToggle => {
@@ -4765,6 +4780,9 @@ mod anchor_tests;
 
 #[cfg(test)]
 mod collapsible_tests;
+
+#[cfg(test)]
+mod copy_button_tests;
 
 #[cfg(test)]
 mod notification_tests;
