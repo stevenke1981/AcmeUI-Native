@@ -1,4 +1,4 @@
-//! Serialises a run to JSON (schema v1) and prints a human-readable summary.
+//! Serialises a run to JSON (schema v2) and prints a human-readable summary.
 
 use std::fs;
 use std::path::Path;
@@ -10,7 +10,7 @@ use crate::harness::{CaseResult, MetaValue, RunConfig};
 use crate::json::{number, optional, quote};
 
 pub const SCHEMA_NAME: &str = "acmeui-bench";
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 /// Everything one run produced.
 pub struct Report {
@@ -93,20 +93,31 @@ pub fn print_summary(report: &Report) {
     }
     println!();
     println!(
-        "{:<56} {:>8} {:>12} {:>12} {:>12} {:>12}",
-        "benchmark", "samples", "min", "median", "p95", "mean"
+        "{:<56} {:>8} {:>12} {:>12} {:>12} {:>12} {:>10} {:>12}",
+        "benchmark", "samples", "min", "median", "p95", "mean", "allocs", "alloc bytes"
     );
     for case in &report.cases {
         let s = &case.stats;
         println!(
-            "{:<56} {:>8} {:>12} {:>12} {:>12} {:>12}",
+            "{:<56} {:>8} {:>12} {:>12} {:>12} {:>12} {:>10} {:>12}",
             case.name,
             s.samples,
             format_ns(s.min_ns as f64),
             format_ns(s.median_ns),
             format_ns(s.p95_ns as f64),
             format_ns(s.mean_ns),
+            span(case.alloc.events_min, case.alloc.events_max),
+            span(case.alloc.bytes_min, case.alloc.bytes_max),
         );
+    }
+}
+
+/// One value when every call agreed, otherwise `min-max`.
+fn span(min: u64, max: u64) -> String {
+    if min == max {
+        min.to_string()
+    } else {
+        format!("{min}-{max}")
     }
 }
 
@@ -146,7 +157,8 @@ fn case_json(case: &CaseResult) -> String {
         .collect();
     format!(
         "{{\"name\": {}, \"stats\": {{\"samples\": {}, \"min_ns\": {}, \"median_ns\": {}, \
-         \"p95_ns\": {}, \"mean_ns\": {}, \"max_ns\": {}}}, \"meta\": {{{}}}}}",
+         \"p95_ns\": {}, \"mean_ns\": {}, \"max_ns\": {}}}, \"alloc\": {{\"events_min\": {}, \
+         \"events_max\": {}, \"bytes_min\": {}, \"bytes_max\": {}}}, \"meta\": {{{}}}}}",
         quote(&case.name),
         s.samples,
         s.min_ns,
@@ -154,6 +166,10 @@ fn case_json(case: &CaseResult) -> String {
         s.p95_ns,
         number(s.mean_ns),
         s.max_ns,
+        case.alloc.events_min,
+        case.alloc.events_max,
+        case.alloc.bytes_min,
+        case.alloc.bytes_max,
         meta.join(", "),
     )
 }
@@ -187,6 +203,12 @@ mod tests {
             cases: vec![CaseResult {
                 name: "layout/100_nodes".to_string(),
                 stats: summarize(&[10, 20, 30]).expect("samples"),
+                alloc: crate::harness::AllocRange {
+                    events_min: 2,
+                    events_max: 3,
+                    bytes_min: 64,
+                    bytes_max: 96,
+                },
                 meta: vec![("layout_results", MetaValue::Count(100))],
             }],
         }
@@ -195,7 +217,10 @@ mod tests {
     #[test]
     fn json_contains_schema_fields_and_escaped_strings() {
         let json = to_json(&sample_report("rustc \"1.88.0\""));
-        assert!(json.contains("\"schema_version\": 1"));
+        assert!(json.contains("\"schema_version\": 2"));
+        assert!(json.contains(
+            "\"alloc\": {\"events_min\": 2, \"events_max\": 3, \"bytes_min\": 64, \"bytes_max\": 96}"
+        ));
         assert!(json.contains("\"mode\": \"quick\""));
         assert!(json.contains("\"git_sha\": null"));
         assert!(json.contains("\"rustc\": \"rustc \\\"1.88.0\\\"\""));
@@ -208,5 +233,11 @@ mod tests {
         assert_eq!(format_ns(950.0), "950 ns");
         assert_eq!(format_ns(1_500.0), "1.50 us");
         assert_eq!(format_ns(2_000_000.0), "2.00 ms");
+    }
+
+    #[test]
+    fn span_collapses_equal_bounds() {
+        assert_eq!(span(4, 4), "4");
+        assert_eq!(span(4, 9), "4-9");
     }
 }

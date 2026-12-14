@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 083
+
+- `acme_text::FontSystem::shape_calls` counts shaping runs, including those inside `measure`, `shape_with_ellipsis` and layout text measurement.
+- `acme-benchmark` JSON schema v2 records allocation events and bytes per call, with new cases for layout frame situations, text measurement and CPU layers.
+
 ## Unreleased - ROADMAP 079
 
 - `acme_text::FontSystem::with_fonts` builds a font system from given font files only, without host fonts. `FontSystem::shape` returns an empty layout instead of panicking when no font face exists.

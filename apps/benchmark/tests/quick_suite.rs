@@ -7,10 +7,14 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 /// Benchmark names the quick suite must emit. Keep in sync with `src/cases`.
-const EXPECTED_NAMES: [&str; 14] = [
+const EXPECTED_NAMES: [&str; 23] = [
     "layout/100_nodes",
     "layout/500_nodes",
     "layout/1000_nodes",
+    "layout_frame/noop_500_nodes",
+    "layout_frame/paint_only_500_nodes",
+    "layout_frame/leaf_resize_500_nodes",
+    "layout_frame/keyed_reorder_500_nodes",
     "reconcile/100_keys_5_rounds_fresh_tree",
     "retained/widget_to_views_1011_widgets",
     "retained/reconcile_steady_1011_widgets",
@@ -20,14 +24,19 @@ const EXPECTED_NAMES: [&str; 14] = [
     "widget_tree/build_50_rows",
     "text/shape_prepare_4_strings",
     "text/atlas_pressure_multipage",
+    "text/layout_50_labels",
+    "text/layout_then_paint_50_labels",
     "render_cpu/2000_quads_scale_1.0",
     "render_cpu/2000_quads_scale_2.0",
+    "render_cpu/layer_small_40x40",
+    "render_cpu/layer_full_frame",
+    "render_cpu/layer_nested_3_small_40x40",
 ];
 
 const QUICK_SAMPLES: f64 = 9.0;
 
 #[test]
-fn quick_suite_writes_schema_v1_json() {
+fn quick_suite_writes_schema_v2_json() {
     let out_path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("bench-quick-test.json");
     let _ = fs::remove_file(&out_path);
     let out_arg = out_path.to_str().expect("UTF-8 temp path");
@@ -61,7 +70,7 @@ fn run_benchmark(args: &[&str]) -> Output {
 
 fn check_document(document: &Json) {
     assert_eq!(text_field(document, "schema"), "acmeui-bench");
-    assert_eq!(number_field(document, "schema_version"), 1.0);
+    assert_eq!(number_field(document, "schema_version"), 2.0);
     assert_eq!(text_field(document, "package"), "acme-benchmark");
     assert_eq!(text_field(document, "mode"), "quick");
     assert!(!text_field(document, "package_version").is_empty());
@@ -128,11 +137,42 @@ fn check_case(bench: &Json) {
         "{name}: mean outside [min, max]"
     );
 
+    let alloc = field(bench, "alloc");
+    let events = (
+        number_field(alloc, "events_min"),
+        number_field(alloc, "events_max"),
+    );
+    let bytes = (
+        number_field(alloc, "bytes_min"),
+        number_field(alloc, "bytes_max"),
+    );
+    assert!(
+        events.0 <= events.1 && bytes.0 <= bytes.1,
+        "{name}: alloc min <= max"
+    );
+    // Every layout call builds a Taffy tree, so the counter must see it.
+    if name.starts_with("layout") {
+        assert!(
+            events.0 >= 1.0 && bytes.0 >= 1.0,
+            "{name}: layout allocates"
+        );
+    }
+
     let meta = field(bench, "meta");
     assert!(
         matches!(meta, Json::Object(_)),
         "{name}: meta must be an object"
     );
+    if name.contains("_labels") {
+        // At least one measurement per label in layout; painting adds one more each.
+        let calls = number_field(meta, "shape_calls_per_frame");
+        let floor = if name.contains("then_paint") {
+            100.0
+        } else {
+            50.0
+        };
+        assert!(calls >= floor, "{name}: {calls} shape calls");
+    }
     if name.starts_with("render_cpu/") {
         let checksum = text_field(meta, "checksum_fnv1a64");
         assert_eq!(checksum.len(), 16, "{name}: checksum");
