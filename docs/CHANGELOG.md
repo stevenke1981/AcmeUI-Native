@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 102
+
+- Showcase Gallery:
+  - The Inputs page has an editable `text_field` and an `input_group` with an Open button.
+  - The Mobile search's private host became a shared `EditHost`, configured by input key, placeholder and action buttons.
+  - Tab walks the page's hosts in order, and Shift+Tab goes backwards.
+  - A press or a lost window focus blurs the other hosts. F6–F8 and an active card or segment host keep their keys.
+
 ## Unreleased - ROADMAP 101
 
 - acme-accessibility: every exported node with bounds advertises `ScrollIntoView`, so on Windows it exposes UIA ScrollItemPattern. Screen readers can bring text below a scrolled viewport into view. Text still does not advertise `Focus`.

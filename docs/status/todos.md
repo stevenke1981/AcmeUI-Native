@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 102 — Editable text_field and input_group in the Gallery (2026-12-14)
+
+Source: [report](../team/roadmap-102/REPORT.md).
+
+- [x] `EditHost` (input key, placeholder, action buttons) serves the Mobile search unchanged and the new Inputs page `text_field` and `input_group`. There is one Tab order across a page's hosts, and the card and segment hosts keep their keys.
+- [ ] `input_group` has no label API, so its field is named by its placeholder.
+- [ ] Manual 注音 IME in these fields — `NOT_RUN`.
+
 ## ROADMAP 101 — Screen readers scroll to text; the focus ring outlines any node (2026-12-14)
 
 Source: [report](../team/roadmap-101/REPORT.md).
@@ -129,7 +137,7 @@ Source: [ADR 0007](../adr/0007-text-entry-components.md), [report](../team/roadm
 - [x] `text_field`: `TextInput` `{key}__input` with label (accessible name), placeholder, value, disabled, readonly, error (invalid + description) and `on_change`; visible label and error decorative, helper readable; Small is 32 px.
 - [x] `input_group`: flexible `TextInput` between prefix and suffix with value, disabled, readonly and `on_input`; the group fills its parent width.
 - [x] `textarea`: module doc `Placeholder:` (read-only display; `acme-textinput` is single-line), listed in the source guard.
-- [ ] Gallery editing demo for `text_field` / `input_group`: the only Gallery editing host (`SearchDemo`) is hardwired to the Mobile search keys and its Tab order; a shared host is needed first.
+- [x] Gallery editing demo for `text_field` / `input_group` on a shared `EditHost` (ROADMAP 102).
 - [ ] Multi-line text editing (`textarea`) needs line navigation in `acme-textinput`.
 - [ ] Manual 注音 IME in a `text_field` — `NOT_RUN`.
 

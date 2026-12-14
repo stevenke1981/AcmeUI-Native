@@ -48,9 +48,9 @@ use acme_widgets::{
     label, label_with_size, row, scroll_view, separator,
 };
 
-#[path = "mobile_search.rs"]
-mod mobile_search_host;
-use mobile_search_host::SearchDemo;
+mod edit_fields;
+mod edit_host;
+use edit_host::{EditAction, EditHost};
 #[path = "mobile_banner.rs"]
 mod banner_examples;
 #[path = "mobile_notification.rs"]
@@ -197,6 +197,9 @@ enum GalleryMessage {
     MobileListItemReverse,
     MobileListItemDetails,
     MobileSearchEdited,
+    /// A `text_field` / `input_group` edit marker on the Inputs page.
+    EditFieldChanged,
+    UrlFieldOpen,
     MobileSearchSubmit,
     MobileSearchClear,
     FabPress(usize),
@@ -329,7 +332,10 @@ struct Gallery {
     mobile_checked: bool,
     mobile_value: i64,
     mobile_selected: usize,
-    search: SearchDemo,
+    search: EditHost,
+    /// The Inputs page `text_field` and `input_group` (ROADMAP 102).
+    name_field: EditHost,
+    url_field: EditHost,
     chip_selected: bool,
     chip_visible: bool,
     chip_action: &'static str,
@@ -436,7 +442,13 @@ impl Gallery {
             mobile_checked: false,
             mobile_value: 2,
             mobile_selected: 0,
-            search: SearchDemo::new(),
+            search: EditHost::mobile_search(),
+            name_field: EditHost::new("gallery_name__input", "Your name · 你的名字", Vec::new()),
+            url_field: EditHost::new(
+                "gallery_url__input",
+                "example.com",
+                vec![("gallery_url__go", EditAction::Submit)],
+            ),
             chip_selected: true,
             chip_visible: true,
             chip_action: "none",
@@ -765,6 +777,10 @@ impl Gallery {
             .child(self.page_section(
                 "CheckboxCards — typed toggling",
                 self.checkbox_cards_examples(),
+            ))
+            .child(self.page_section(
+                "Text Field and Input Group — editing",
+                self.text_field_examples(),
             ))
             .child(
                 self.page_section(
@@ -2081,8 +2097,9 @@ impl Gallery {
                     self.nav_menu.active = false;
                     self.side_nav.active = false;
                     self.sidenav.active = false;
-                    self.search.blur();
-                    self.search.rect = None;
+                    self.search.leave();
+                    self.name_field.leave();
+                    self.url_field.leave();
                     self.swipe.cancel_pointer();
                     self.swipe.keyboard = false;
                 }
@@ -2410,6 +2427,8 @@ impl Gallery {
             GalleryMessage::MobileSearchSubmit => self.search.submit(),
             GalleryMessage::MobileSearchClear => self.search.clear(),
             GalleryMessage::MobileSearchEdited => true,
+            GalleryMessage::EditFieldChanged => true,
+            GalleryMessage::UrlFieldOpen => self.url_field.submit(),
             GalleryMessage::DpiInfo => true,
             GalleryMessage::ToggleReducedMotion => {
                 self.spinner.reduced_motion = !self.spinner.reduced_motion;
@@ -2583,11 +2602,33 @@ impl Gallery {
             _ => false,
         };
         if overlay_pointer && matches!(event, PlatformEvent::PointerButton { pressed: true, .. }) {
-            self.search.blur();
+            self.blur_edit_hosts();
             self.layout_keyboard_release();
             self.segments.active = false;
         }
         if self.selected_category == 2 && !overlay_pointer {
+            // F6-F8 hand the keyboard to the card and segment hosts.
+            if matches!(
+                event,
+                PlatformEvent::Key {
+                    key: acme_platform::PlatformKey::Function(_),
+                    pressed: true,
+                    ..
+                }
+            ) || matches!(event, PlatformEvent::FocusChanged { gained: false, .. })
+            {
+                // Window blur also reaches the card hosts below.
+                self.name_field.blur();
+                self.url_field.blur();
+            } else if let Some(changed) = (!(self.keyboard_cards_active()
+                && matches!(event, PlatformEvent::Key { .. })))
+            .then(|| self.edit_hosts_event(&event))
+            .flatten()
+            {
+                // A press on a field also ends an active card host: each
+                // releases the keyboard on a press outside it.
+                return changed;
+            }
             if let Some(changed) = self.segmented_control_event(&event) {
                 return changed;
             }
@@ -2615,20 +2656,7 @@ impl Gallery {
             if let Some(changed) = self.list_item_event(&event) {
                 return changed;
             }
-            if let Some(changed) = self.search.event(&event, self.scroll) {
-                if matches!(
-                    event,
-                    PlatformEvent::Key {
-                        key: acme_platform::PlatformKey::Tab,
-                        pressed: true,
-                        ..
-                    }
-                ) {
-                    self.scroll = self
-                        .search
-                        .reveal_scroll(self.scroll)
-                        .clamp(0.0, self.max_scroll);
-                }
+            if let Some(changed) = self.edit_hosts_event(&event) {
                 return changed;
             }
         }
@@ -2724,7 +2752,7 @@ impl Application for Gallery {
     }
 
     fn ime_cursor_area(&self, _window: WindowId) -> Option<[f32; 4]> {
-        self.search.caret
+        self.edit_caret()
     }
 
     fn on_gpu_recovered(&mut self, _window: WindowId) {
@@ -4484,6 +4512,9 @@ mod tests {
 
 #[cfg(test)]
 mod mobile_search_tests;
+
+#[cfg(test)]
+mod edit_fields_tests;
 
 #[cfg(test)]
 mod mobile_chip_tests;
