@@ -87,3 +87,14 @@ fn every_primitives_catalog_entry_is_laid_out_and_painted() {
     assert_eq!(names.len(), 22);
     check_catalog(1, &names);
 }
+
+/// ROADMAP 116.
+#[test]
+fn every_overlay_mobile_and_extra_layout_entry_is_laid_out_and_painted() {
+    check_catalog(4, &names(overlay_mobile_catalog::overlay_catalog_entries()));
+    check_catalog(7, &names(overlay_mobile_catalog::mobile_catalog_entries()));
+    check_catalog(
+        3,
+        &names(overlay_mobile_catalog::layout_extra_catalog_entries()),
+    );
+}

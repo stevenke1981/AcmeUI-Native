@@ -134,5 +134,7 @@ pub(super) fn layout_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
 }
 
 pub(super) fn layout_catalog() -> WidgetNode<GalleryMessage> {
-    super::foundations_catalog::catalog("layout_catalog", layout_catalog_entries())
+    let mut entries = layout_catalog_entries();
+    entries.extend(super::overlay_mobile_catalog::layout_extra_catalog_entries());
+    super::foundations_catalog::catalog("layout_catalog", entries)
 }

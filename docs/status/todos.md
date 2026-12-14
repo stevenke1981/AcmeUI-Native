@@ -33,6 +33,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 116 — Overlay, mobile and layout catalog entries (2026-12-15)
+
+Source: [report](../team/roadmap-116/REPORT.md).
+
+- [x] Seven overlay, mobile and layout components are shown.
+- [x] An open `hover_card` sits under its trigger instead of in a zero-height stack.
+- [ ] `Dialog` paints no title and does not expose one, so UIA found neither "Command Palette" nor "Delete draft?". `command_palette` and `confirm_dialog` wait on that fix.
+- [ ] `backdrop` paints no scrim, and the theme has no scrim token: an owner decision.
+- [ ] `hover_card` is not floating: it pushes later content down until there is an overlay layer.
+
 ## ROADMAP 115 — A primitives catalog and placeholder accounting (2026-12-15)
 
 Source: [report](../team/roadmap-115/REPORT.md).
@@ -64,7 +74,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
-- [ ] Show the remaining constructors: 63 after ROADMAP 115 in browser, desktop, inputs, mobile, overlay, layout and `watermark`. The 12 placeholder charts are listed apart.
+- [ ] Show the remaining constructors: 55 after ROADMAP 116 in browser, desktop, inputs, overlay and `watermark`. The 12 placeholder charts are listed apart.
 - [ ] Inline `code` paints, and exposes, literal backticks.
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
