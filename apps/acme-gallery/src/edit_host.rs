@@ -30,6 +30,9 @@ pub(super) struct EditHost {
     /// Layout coordinates before the Gallery scroll offset.
     pub rect: Option<[f32; 4]>,
     pub caret: Option<[f32; 4]>,
+    /// The painted input's layout node, which is its exported accessibility
+    /// node: `SetValue` from assistive technology finds the host by it.
+    pub input_node: Option<NodeId>,
     focus: Option<Focus>,
     input_key: &'static str,
     placeholder: &'static str,
@@ -52,6 +55,7 @@ impl EditHost {
             submitted: "—".into(),
             rect: None,
             caret: None,
+            input_node: None,
             focus: None,
             input_key,
             placeholder,
@@ -96,6 +100,7 @@ impl EditHost {
     pub fn leave(&mut self) {
         self.blur();
         self.rect = None;
+        self.input_node = None;
         self.action_rects.iter_mut().for_each(|rect| *rect = None);
     }
 
@@ -151,6 +156,35 @@ impl EditHost {
             EditAction::Submit => self.submit(),
             EditAction::Clear => self.clear(),
         }
+    }
+
+    /// Replace the whole text, as assistive technology's `SetValue` asks,
+    /// through the edit engine so the change is undoable. Composition is
+    /// cancelled first; an empty value clears the field.
+    pub fn set_value(&mut self, value: &str) -> bool {
+        if self.input.readonly || self.input.text == value {
+            return false;
+        }
+        self.input.cancel_preedit();
+        self.input.select_all();
+        if value.is_empty() {
+            let focused = self.input.focused;
+            self.input.focused = true;
+            handle_key(
+                &mut self.input,
+                &PlatformKey::Backspace,
+                true,
+                None,
+                false,
+                false,
+            );
+            self.input.focused = focused;
+        } else {
+            handle_text(&mut self.input, value);
+        }
+        self.input.scroll_offset = 0.0;
+        self.caret = None;
+        true
     }
 
     pub fn submit(&mut self) -> bool {
@@ -303,6 +337,7 @@ impl EditHost {
         atlas: &mut GlyphAtlas,
     ) {
         self.rect = find_rect(widget, layout, snapshot, self.input_key);
+        self.input_node = find_node(widget, layout, self.input_key);
         for (rect, (key, _)) in self.action_rects.iter_mut().zip(&self.actions) {
             *rect = find_rect(widget, layout, snapshot, key);
         }
@@ -377,6 +412,21 @@ fn contains(r: [f32; 4], x: f32, y: f32) -> bool {
 
 fn intersects(a: [f32; 4], b: [f32; 4]) -> bool {
     a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3]
+}
+
+fn find_node(
+    widget: &WidgetNode<GalleryMessage>,
+    layout: &LayoutNode,
+    key: &str,
+) -> Option<NodeId> {
+    if widget.key().is_some_and(|k| k.as_str() == key) {
+        return Some(layout.id);
+    }
+    widget
+        .children()
+        .iter()
+        .zip(&layout.children)
+        .find_map(|(w, l)| find_node(w, l, key))
 }
 
 fn find_rect(
