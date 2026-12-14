@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 108
+
+- Showcase Gallery: each tour step now targets a keyed card. The Gallery outlines the current step's target in the ring colour, and the outline follows Previous, Next, Finish and Restart.
+
 ## Unreleased - ROADMAP 107
 
 - acme-widgets: the `painter_bridge` card fill now resolves the card's `Styled::bg` token against the active theme first, then the fixed `background_color`, then the variant surface. Before, a `card(..).bg(token)` compiled but was ignored. The Gallery painters do the same.

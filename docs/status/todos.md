@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 108 — The Gallery tour outlines its current target (2026-12-15)
+
+Source: [report](../team/roadmap-108/REPORT.md).
+
+- [x] Each step targets a keyed card. The host paints a ring outline around the current target, scrolled and clipped with the page.
+- [ ] There is no scroll-to-target on a step change, and no dimming scrim.
+
 ## ROADMAP 107 — Card background tokens follow the theme (2026-12-15)
 
 Source: [report](../team/roadmap-107/REPORT.md).
@@ -1088,7 +1095,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 
 ### Remaining enhancements
 - [ ] Real QR code rendering (currently placeholder)
-- [ ] Tour target highlighting (scroll to + spotlight element)
+- [x] Tour target highlighting: the Gallery outlines the current step's target (ROADMAP 108). The tour does not scroll to a target placed elsewhere on the page.
 - [ ] Affix scroll listener (toggle fixed on scroll position)
 - [x] FloatButton group (expandable multiple FABs) — checked 2026-12-15: provided by `overlay/speed_dial.rs` (ROADMAP 042 and 053), test `speed_dial_closed_shows_only_fab`.
 - [x] Notification auto-dismiss timer integration: the Gallery's desktop notification now expires after its `duration_secs` (ROADMAP 105). The component stays stateless.
