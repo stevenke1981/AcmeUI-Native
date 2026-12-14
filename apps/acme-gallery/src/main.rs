@@ -2823,6 +2823,7 @@ impl RetainedLayoutState {
     }
 }
 
+#[cfg(test)]
 fn retained_layout_root(
     description: &WidgetNode<GalleryMessage>,
     retained: &mut RetainedLayoutState,

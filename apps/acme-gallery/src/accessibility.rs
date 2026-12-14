@@ -5,12 +5,49 @@
 //! activation as a pointer click on the target's hit region; no pointer
 //! events are synthesised. Layout rectangles of the page body ignore the
 //! Gallery's scroll offset, so the body is exported under a translation.
+//!
+//! The snackbar has its own retained tree and layout, so its IDs can repeat
+//! page IDs. It is exported as a second subtree under the root with
+//! [`OVERLAY_BIT`] set in every ID, and its controls are told apart from page
+//! controls by their overlay messages.
 
 use super::*;
 use acme_accessibility::{AccessibilityAction, AccessibilityAdapter};
 
 /// Width of the assistive-technology focus ring, and its gap to the control.
 const FOCUS_RING_WIDTH: f32 = 2.0;
+
+/// Set in every exported snackbar ID. Page IDs and the adapter's synthetic
+/// IDs (from 2^56) stay below it.
+pub(super) const OVERLAY_BIT: u64 = 1 << 60;
+
+/// The visible snackbar as AccessKit nodes, IDs already carrying [`OVERLAY_BIT`].
+pub(super) struct OverlayTree {
+    root: accesskit::NodeId,
+    nodes: Vec<(accesskit::NodeId, accesskit::Node)>,
+}
+
+impl OverlayTree {
+    /// Take `tree` (built from the snackbar's own IDs) into the overlay range.
+    pub(super) fn new(tree: accesskit::TreeUpdate) -> Option<Self> {
+        let lift = |id: accesskit::NodeId| accesskit::NodeId(id.0 | OVERLAY_BIT);
+        let root = lift(tree.tree.as_ref()?.root);
+        let nodes = tree
+            .nodes
+            .into_iter()
+            .map(|(id, mut node)| {
+                let children: Vec<_> = node.children().iter().copied().map(lift).collect();
+                node.set_children(children);
+                (lift(id), node)
+            })
+            .collect();
+        Some(Self { root, nodes })
+    }
+
+    fn contains(&self, id: accesskit::NodeId) -> bool {
+        self.nodes.iter().any(|(existing, _)| *existing == id)
+    }
+}
 
 pub(super) struct GalleryAccessibility {
     pub(super) adapter: AccessibilityAdapter,
@@ -20,6 +57,8 @@ pub(super) struct GalleryAccessibility {
     pub(super) focus: Option<NodeId>,
     /// The page's scroll view, whose children scroll by the Gallery offset.
     pub(super) scroll_view: Option<NodeId>,
+    /// The visible snackbar, refreshed when it is painted.
+    pub(super) overlay: Option<OverlayTree>,
 }
 
 impl Default for GalleryAccessibility {
@@ -29,6 +68,7 @@ impl Default for GalleryAccessibility {
             wanted: false,
             focus: None,
             scroll_view: None,
+            overlay: None,
         }
     }
 }
@@ -52,9 +92,13 @@ impl GalleryAccessibility {
 
     fn contains(&self, node: NodeId) -> bool {
         let id = acme_accessibility::to_access_id(node);
-        self.adapter
-            .tree_ref()
-            .is_some_and(|tree| tree.nodes.iter().any(|(existing, _)| *existing == id))
+        self.overlay
+            .as_ref()
+            .is_some_and(|overlay| overlay.contains(id))
+            || self
+                .adapter
+                .tree_ref()
+                .is_some_and(|tree| tree.nodes.iter().any(|(existing, _)| *existing == id))
     }
 
     /// Forget the focused node once the tree drops it, so focus returns to
@@ -77,6 +121,22 @@ impl Gallery {
         let mut tree = self.accessibility.adapter.build_tree_update()?;
         if let Some(scroll_view) = self.accessibility.scroll_view {
             scroll_page_body(&mut tree, scroll_view, self.scroll);
+        }
+        if let Some(overlay) = &self.accessibility.overlay {
+            let root = tree.tree.as_ref().map(|t| t.root);
+            if let Some((_, node)) = tree.nodes.iter_mut().find(|(id, _)| Some(*id) == root) {
+                node.push_child(overlay.root);
+            }
+            tree.nodes.extend(overlay.nodes.iter().cloned());
+            // The adapter only knows page nodes; a focused snackbar node is set here.
+            if let Some(focus) = self
+                .accessibility
+                .focus
+                .map(acme_accessibility::to_access_id)
+                && overlay.contains(focus)
+            {
+                tree.focus = focus;
+            }
         }
         Some(tree)
     }
@@ -147,11 +207,17 @@ impl Gallery {
         }
     }
 
-    fn hit_index_of(&self, node: NodeId) -> Option<usize> {
+    /// The hit region of an exported control: snackbar IDs carry
+    /// [`OVERLAY_BIT`] and match only snackbar regions, page IDs only page ones.
+    pub(super) fn hit_index_of(&self, node: NodeId) -> Option<usize> {
+        let overlay = node.get() & OVERLAY_BIT != 0;
+        let raw = NodeId::new(node.get() & !OVERLAY_BIT);
         self.hit_nodes
             .iter()
-            .position(|hit| *hit == node)
-            .filter(|index| *index < self.button_info.len())
+            .zip(&self.button_info)
+            .position(|(hit, region)| {
+                *hit == raw && snackbar::is_overlay_action(region.message) == overlay
+            })
     }
 
     /// Scroll a control inside the page content into the viewport.

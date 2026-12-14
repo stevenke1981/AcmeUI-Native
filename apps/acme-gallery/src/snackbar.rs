@@ -98,6 +98,7 @@ impl Gallery {
         theme: &Theme,
     ) {
         self.snackbar.bounds = None;
+        self.accessibility.overlay = None;
         if !self.snackbar.visible {
             return;
         }
@@ -110,7 +111,8 @@ impl Gallery {
             control_height: 36.0,
             scale_factor: context.scale_factor,
         };
-        let layout = retained_layout_root(&widget, &mut self.snackbar.retained, &layout_context);
+        let (layout, retained_ids) =
+            retained_layout_root_bound(&widget, &mut self.snackbar.retained, &layout_context);
         let snapshot = self
             .layout
             .compute_with_text(
@@ -141,6 +143,18 @@ impl Gallery {
             (context.logical_height - TOOLBAR_HEIGHT).max(0.0),
         ];
         self.snackbar.bounds = Some(intersect_clip([x, y, width, height], clip));
+        if self.accessibility.wanted {
+            let tree = if retained_ids {
+                let binding =
+                    bind_retained(std::slice::from_ref(&widget), &self.snackbar.retained.tree);
+                acme_accessibility::build_tree_update_with_binding(
+                    &widget, &shifted, &binding, None, None,
+                )
+            } else {
+                acme_accessibility::build_tree_update(&widget, &shifted, None, None)
+            };
+            self.accessibility.overlay = accessibility::OverlayTree::new(tree);
+        }
         let mut index = self.button_info.len();
         collect_hit_regions_with_nodes(
             &widget,

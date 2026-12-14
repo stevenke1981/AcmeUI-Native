@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 098
+
+- `toast` messages are live regions. Danger and Warning tones are assertive; the other tones are polite.
+- The showcase Gallery exports its visible snackbar as a second subtree under the root. Every snackbar ID has `1 << 60` set, so it can never repeat a page ID. Undo and Dismiss activate through assistive technology, and focus leaves with the snackbar.
+
 ## Unreleased - ROADMAP 097
 
 - `action_sheet` wires `on_select`: an enabled action sends `on_select(index)`, where `index` counts every added action. Disabled actions render as disabled buttons and send nothing. Destructive actions use the `Danger` button variant; they used `Primary` before. Before this change no action sent a message.

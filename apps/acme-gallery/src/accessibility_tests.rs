@@ -345,3 +345,125 @@ fn pointer_and_key_input_release_the_assistive_focus() {
     // Input with no assistive focus leaves the redraw decision to the page.
     assert!(!g.accessibility.release_on_input(&press(1.0, 1.0)));
 }
+
+/// A Gallery showing the snackbar (with Undo) after AT asked for the tree.
+fn with_snackbar() -> (Gallery, accesskit::TreeUpdate) {
+    let (mut g, _) = exported();
+    g.dispatch_message(GalleryMessage::SnackbarShow(true));
+    frame(&mut g);
+    let tree = g.accessibility_tree_update().expect("tree");
+    (g, tree)
+}
+
+fn named<'a>(
+    tree: &'a accesskit::TreeUpdate,
+    name: &str,
+) -> (accesskit::NodeId, &'a accesskit::Node) {
+    tree.nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some(name))
+        .map(|(id, node)| (*id, node))
+        .unwrap_or_else(|| panic!("{name} exported"))
+}
+
+#[test]
+fn the_snackbar_is_exported_under_the_root_with_its_own_id_range() {
+    let (g, tree) = with_snackbar();
+    let root = tree.tree.as_ref().expect("full tree").root;
+    let root_node = &tree
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == root)
+        .expect("root")
+        .1;
+    let overlay_root = *root_node.children().last().expect("overlay child");
+    assert_ne!(overlay_root.0 & accessibility::OVERLAY_BIT, 0);
+
+    let mut ids: Vec<_> = tree.nodes.iter().map(|(id, _)| id.0).collect();
+    let count = ids.len();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), count, "no ID is exported twice");
+    for (_, node) in &tree.nodes {
+        for child in node.children() {
+            assert!(
+                tree.nodes.iter().any(|(id, _)| id == child),
+                "child {child:?} exported"
+            );
+        }
+    }
+
+    let (undo_id, undo) = named(&tree, "Undo · 復原");
+    assert_eq!(undo.role(), Role::Button);
+    assert_ne!(undo_id.0 & accessibility::OVERLAY_BIT, 0);
+    let index = g
+        .button_info
+        .iter()
+        .position(|region| region.message == GalleryMessage::SnackbarAction)
+        .expect("undo region");
+    let [x, y, w, h] = g.button_info[index].rect.map(f64::from);
+    let bounds = undo.bounds().expect("bounds");
+    assert_eq!(
+        (bounds.x0, bounds.y0, bounds.x1, bounds.y1),
+        (x, y, x + w, y + h)
+    );
+
+    let message = tree
+        .nodes
+        .iter()
+        .find(|(_, node)| node.live().is_some())
+        .map(|(_, node)| node)
+        .expect("live message");
+    assert_eq!(message.live(), Some(accesskit::Live::Polite));
+    assert!(
+        message
+            .value()
+            .is_some_and(|text| text.starts_with("Item archived"))
+    );
+}
+
+#[test]
+fn snackbar_controls_activate_through_assistive_technology_and_then_leave() {
+    let (mut g, tree) = with_snackbar();
+    let (undo, _) = named(&tree, "Undo · 復原");
+    let undo = NodeId::new(undo.0);
+    assert!(g.accessibility_request(&request(Action::Focus, undo)));
+    assert_eq!(
+        g.accessibility_tree_update().expect("tree").focus.0,
+        undo.get()
+    );
+
+    assert!(g.accessibility_request(&request(Action::Click, undo)));
+    assert!(!g.snackbar.visible, "Undo closes the snackbar");
+    frame(&mut g);
+    let tree = g.accessibility_tree_update().expect("tree");
+    assert!(
+        tree.nodes
+            .iter()
+            .all(|(id, _)| id.0 & accessibility::OVERLAY_BIT == 0)
+    );
+    assert_eq!(
+        g.accessibility.focus, None,
+        "the focus left with the snackbar"
+    );
+}
+
+#[test]
+fn page_and_snackbar_ids_resolve_to_their_own_regions() {
+    let (g, _) = with_snackbar();
+    for (index, (node, region)) in g.hit_nodes.iter().zip(&g.button_info).enumerate() {
+        let overlay = snackbar::is_overlay_action(region.message);
+        let exported = if overlay {
+            NodeId::new(node.get() | accessibility::OVERLAY_BIT)
+        } else {
+            *node
+        };
+        let found = g.hit_index_of(exported).expect("resolves");
+        assert_eq!(
+            snackbar::is_overlay_action(g.button_info[found].message),
+            overlay,
+            "region {index} resolved across the ranges"
+        );
+        assert_eq!(g.hit_nodes[found], *node);
+    }
+}
