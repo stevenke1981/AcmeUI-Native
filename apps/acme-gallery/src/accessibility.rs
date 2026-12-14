@@ -67,6 +67,10 @@ pub(super) struct GalleryAccessibility {
     pub(super) overlay: Option<OverlayTree>,
     /// Page-content rectangles of open popover panel widgets, by retained ID.
     pub(super) panel_bounds: Vec<(NodeId, acme_layout::LayoutRect)>,
+    /// Every page node's rectangle and whether it moves with the page
+    /// scroll, refreshed each frame while AT is active. Focused text and
+    /// other nodes without a hit region are outlined and scrolled with it.
+    pub(super) page_bounds: Vec<(NodeId, [f32; 4], bool)>,
 }
 
 impl Default for GalleryAccessibility {
@@ -78,6 +82,7 @@ impl Default for GalleryAccessibility {
             scroll_view: None,
             overlay: None,
             panel_bounds: Vec::new(),
+            page_bounds: Vec::new(),
         }
     }
 }
@@ -194,19 +199,18 @@ impl Gallery {
         }
     }
 
-    /// Outline the control assistive technology focused, in the theme's ring
-    /// colour, where it is painted: page controls move with the scroll and
-    /// are clipped to the viewport.
+    /// Outline the node assistive technology focused, in the theme's ring
+    /// colour, where it is painted (see [`Gallery::node_rect`]): page nodes
+    /// move with the scroll and are clipped to the viewport.
     pub(super) fn paint_accessibility_focus(&self, painter: &mut Painter<'_>, theme: &Theme) {
-        let Some(index) = self
+        let Some((rect, scrolled)) = self
             .accessibility
             .focus
-            .and_then(|node| self.hit_index_of(node))
+            .and_then(|node| self.node_rect(node))
         else {
             return;
         };
-        let region = &self.button_info[index];
-        let [x, y, w, h] = region.rect;
+        let [x, y, w, h] = rect;
         let gap = FOCUS_RING_WIDTH;
         let ring = Rect::new(x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap);
         let style = acme_core::RectStyle {
@@ -215,7 +219,7 @@ impl Gallery {
             border_width: FOCUS_RING_WIDTH,
             border_color: theme_color(theme.colors.ring),
         };
-        if region.scrolled {
+        if scrolled {
             let [cx, cy, cw, ch] = self.viewport_clip;
             let scroll = self.scroll;
             painter.with_clip(Rect::new(cx, cy, cw, ch), |painter| {
@@ -241,14 +245,35 @@ impl Gallery {
             })
     }
 
-    /// Scroll a control inside the page content into the viewport.
+    /// Where an exported node is painted, and whether it moves with the page
+    /// scroll: a control's hit region, an open popover panel's rectangle, or
+    /// the page node's layout rectangle (text and other passive nodes).
+    pub(super) fn node_rect(&self, node: NodeId) -> Option<([f32; 4], bool)> {
+        if let Some(index) = self.hit_index_of(node) {
+            let region = &self.button_info[index];
+            return Some((region.rect, region.scrolled));
+        }
+        if node.get() & OVERLAY_BIT != 0 {
+            return None;
+        }
+        if let Some((_, rect)) = self
+            .accessibility
+            .panel_bounds
+            .iter()
+            .find(|(id, _)| *id == node)
+        {
+            return Some(([rect.x, rect.y, rect.width, rect.height], true));
+        }
+        self.accessibility
+            .page_bounds
+            .iter()
+            .find(|(id, _, _)| *id == node)
+            .map(|(_, rect, scrolled)| (*rect, *scrolled))
+    }
+
+    /// Scroll a node inside the page content into the viewport.
     fn scroll_into_view(&mut self, node: NodeId) -> bool {
-        let Some((rect, scrolled)) = self.hit_index_of(node).map(|index| {
-            (
-                self.button_info[index].rect,
-                self.button_info[index].scrolled,
-            )
-        }) else {
+        let Some((rect, scrolled)) = self.node_rect(node) else {
             return false;
         };
         if !scrolled {
@@ -321,5 +346,23 @@ pub(super) fn panel_ids(
         for (child, child_layout) in children.iter().zip(&layout.children) {
             panel_ids(child, child_layout, binding, out);
         }
+    }
+}
+
+/// Collect each layout node's rectangle; nodes below `scroll_view` move with
+/// the page scroll (the scroll view itself does not).
+pub(super) fn collect_page_bounds(
+    node: &LayoutNode,
+    snapshot: &acme_layout::LayoutSnapshot,
+    scroll_view: NodeId,
+    scrolled: bool,
+    out: &mut Vec<(NodeId, [f32; 4], bool)>,
+) {
+    if let Some(rect) = snapshot.get(node.id) {
+        out.push((node.id, [rect.x, rect.y, rect.width, rect.height], scrolled));
+    }
+    let below = scrolled || node.id == scroll_view;
+    for child in &node.children {
+        collect_page_bounds(child, snapshot, scroll_view, below, out);
     }
 }

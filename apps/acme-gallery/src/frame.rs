@@ -86,12 +86,21 @@ impl Gallery {
         }
         let FrameLayout {
             description,
+            root,
             snapshot,
             ids,
             retained_ids,
             ..
         } = layout;
         self.accessibility.scroll_view = Some(ids.scroll_view);
+        self.accessibility.page_bounds.clear();
+        accessibility::collect_page_bounds(
+            root,
+            snapshot,
+            ids.scroll_view,
+            false,
+            &mut self.accessibility.page_bounds,
+        );
         let adapter = &mut self.accessibility.adapter;
         if *retained_ids {
             // The retained tree is unchanged since this frame's reconcile.
