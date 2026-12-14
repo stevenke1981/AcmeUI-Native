@@ -81,6 +81,51 @@ fn placeholder_components_declare_placeholder_in_module_doc() {
             include_str!("../src/inputs/textarea.rs"),
         ),
         (
+            "browser/audio_player.rs",
+            include_str!("../src/browser/audio_player.rs"),
+        ),
+        (
+            "browser/code_viewer.rs",
+            include_str!("../src/browser/code_viewer.rs"),
+        ),
+        (
+            "browser/document_viewer.rs",
+            include_str!("../src/browser/document_viewer.rs"),
+        ),
+        ("browser/embed.rs", include_str!("../src/browser/embed.rs")),
+        (
+            "browser/map_view.rs",
+            include_str!("../src/browser/map_view.rs"),
+        ),
+        (
+            "browser/media_grid.rs",
+            include_str!("../src/browser/media_grid.rs"),
+        ),
+        (
+            "browser/pdf_viewer.rs",
+            include_str!("../src/browser/pdf_viewer.rs"),
+        ),
+        (
+            "browser/rich_text.rs",
+            include_str!("../src/browser/rich_text.rs"),
+        ),
+        (
+            "browser/url_preview.rs",
+            include_str!("../src/browser/url_preview.rs"),
+        ),
+        (
+            "browser/video_player.rs",
+            include_str!("../src/browser/video_player.rs"),
+        ),
+        (
+            "browser/web_frame.rs",
+            include_str!("../src/browser/web_frame.rs"),
+        ),
+        (
+            "browser/web_preview.rs",
+            include_str!("../src/browser/web_preview.rs"),
+        ),
+        (
             "charts/box_plot.rs",
             include_str!("../src/charts/box_plot.rs"),
         ),

@@ -1300,6 +1300,10 @@ impl Gallery {
                     overlay_mobile_catalog::overlay_catalog_entries(),
                 ),
             ))
+            .child(self.page_section(
+                "Catalog — media and browser components (static previews)",
+                browser_catalog::browser_catalog(),
+            ))
             .build()
     }
 
@@ -3963,6 +3967,7 @@ mod retained_tests;
 #[cfg(test)]
 mod mobile_card_tests;
 
+mod browser_catalog;
 #[cfg(test)]
 mod component_inventory_tests;
 mod desktop_catalog;

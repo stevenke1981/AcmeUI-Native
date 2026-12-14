@@ -88,15 +88,19 @@ impl<M: Clone + 'static> CarouselBuilder<M> {
 
 impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
     fn from(b: CarouselBuilder<M>) -> Self {
+        // Arrow keys carry the carousel id: fixed keys gave two carousels
+        // the same retained identity.
+        let prev_key = format!("{}_prev", b.id.as_str());
+        let next_key = format!("{}_next", b.id.as_str());
         // Previous arrow button
         let prev_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_change {
-                crate::button("carousel-prev", "◀")
+                crate::button(prev_key.as_str(), "◀")
                     .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
-                crate::button("carousel-prev", "◀")
+                crate::button(prev_key.as_str(), "◀")
                     .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
@@ -108,12 +112,12 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         // Next arrow button
         let next_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_change {
-                crate::button("carousel-next", "▶")
+                crate::button(next_key.as_str(), "▶")
                     .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
-                crate::button("carousel-next", "▶")
+                crate::button(next_key.as_str(), "▶")
                     .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
@@ -231,5 +235,31 @@ mod tests {
         };
         // Column: Row (main content) + Row (dots) = 2 children
         assert!(!col.children.is_empty());
+    }
+
+    fn all_keys(node: &WidgetNode<TestMsg>, out: &mut Vec<String>) {
+        if let Some(key) = node.key() {
+            out.push(key.as_str().to_string());
+        }
+        for child in node.children() {
+            all_keys(child, out);
+        }
+    }
+
+    /// ROADMAP 120: the arrow keys carry the carousel id.
+    #[test]
+    fn arrow_keys_carry_the_id() {
+        let node: WidgetNode<TestMsg> = carousel("c")
+            .slide(carousel_slide("s1", "One"))
+            .slide(carousel_slide("s2", "Two"))
+            .show_arrows(true)
+            .into();
+        let mut keys = Vec::new();
+        all_keys(&node, &mut keys);
+        assert!(
+            keys.iter().any(|k| k == "c_prev") && keys.iter().any(|k| k == "c_next"),
+            "{keys:?}"
+        );
+        assert!(!keys.iter().any(|k| k.starts_with("carousel-")), "{keys:?}");
     }
 }
