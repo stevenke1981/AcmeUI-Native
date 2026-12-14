@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 085
+
+- `acme-benchmark --check-budgets` fails when a case allocates more than its budget (baseline + 10 %, zero stays zero). CI runs it in the CPU evidence workflow and through `cargo test` on every platform. Timings are not gated.
+
 ## Unreleased - ROADMAP 084
 
 - The CPU renderer reuses layer buffers across frames and composites only the region a layer drew. Output is unchanged; a steady frame with layers no longer allocates.

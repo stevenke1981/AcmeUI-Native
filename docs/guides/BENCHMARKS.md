@@ -21,7 +21,8 @@ Options:
 | Flag | Meaning |
 |------|---------|
 | `--quick` | 2 warm-up runs and 9 samples per case instead of 10 and 51. |
-| `--json PATH` | Also write the results as JSON (schema v1). Parent directories are created. |
+| `--json PATH` | Also write the results as JSON (schema v2). Parent directories are created. |
+| `--check-budgets` | Exit with an error when a case allocates more than its budget. Timings are never gated. See [Allocation budgets](#allocation-budgets-the-ci-gate). |
 | `--help` | Print usage. |
 
 There is no `--window` option. The old runner opened a window only to get a
@@ -160,10 +161,39 @@ the same machine a `--quick` run minutes earlier measured `layout/1000_nodes`
 at a median of 3.82 ms against 5.81 ms here, which is why comparisons need the
 three-run procedure above.
 
-## No FPS targets and no CI thresholds
+## Allocation budgets (the CI gate)
+
+`--check-budgets` compares each case's worst call in the run with the budget in
+`apps/benchmark/src/budget.rs` (checklist B6, ROADMAP 085):
+
+- A budget is a baseline of allocation events and bytes per call, measured in
+  a release build. A case fails when either value exceeds the baseline plus
+  10 % (rounded up). A zero baseline allows no allocation at all, so a CPU
+  frame that starts allocating again fails at once.
+- Every case needs an entry. A case without one, or an entry for a case the
+  suite no longer runs, fails the check, so adding a case means deciding its
+  budget.
+- `text/shape_prepare_4_strings` and `text/atlas_pressure_multipage` are not
+  gated: they shape with the host's system fonts, and their counts differ
+  between machines (Windows 1,202 and Linux CI 11,636 allocations per call for
+  `shape_prepare`).
+- The baselines were identical on the Windows development machine and the
+  Linux CI runner, in release and debug builds, which is why one table serves
+  every platform.
+- CI runs the gate twice: the `CPU renderer evidence` workflow runs the release
+  quick suite with `--check-budgets`, and the `quick_suite` integration test
+  passes the flag, so `cargo test` checks it on Windows, macOS and Ubuntu.
+- A change that legitimately allocates more updates the baseline in the same
+  pull request, so the reviewer sees the new cost. When a change allocates
+  much less, lower the baseline so the improvement is protected.
+
+Allocation counts measure work, not time. A change can keep its allocations and
+still get slower; only a timing comparison on one machine shows that.
+
+## No FPS targets and no timing thresholds
 
 This guide does not define FPS targets, frame-time budgets, or pass/fail
-thresholds for any case, and CI does not run the benchmark as a gate.
+thresholds for timings, and CI does not gate on time.
 
 Why:
 
@@ -176,9 +206,10 @@ Why:
 - Frame-rate targets belong to end-to-end measurements on the real display
   path (window, present, vsync), which this headless runner does not measure.
 
-Thresholds may be added later, once a dedicated, quiet benchmark machine exists
-and several runs show a stable spread. Until then the only valid use of this
-suite is to compare medians on the same machine, as described above.
+Timing thresholds may be added later, once a dedicated, quiet benchmark machine
+exists and several runs show a stable spread. Until then timings are only
+compared as medians on the same machine, as described above; allocation budgets
+are the only automatic gate.
 
 ## Limitations
 
@@ -208,12 +239,15 @@ suite is to compare medians on the same machine, as described above.
 2. Build the input outside `measure`, return a value from the closure so the
    optimizer cannot remove the work, and record counts in `meta`.
 3. Add its exact name to `EXPECTED_NAMES` in `apps/benchmark/tests/quick_suite.rs`.
-4. Run `cargo test --locked -p acme-benchmark`.
+4. Add a budget to `apps/benchmark/src/budget.rs`: the `events_max` and
+   `bytes_max` of a release run, or `NotGated` with the reason.
+5. Run `cargo test --locked -p acme-benchmark`.
 
 ## Changelog
 
 | Version | Date | Change |
 |---------|------|--------|
+| 5 | 2026-12-14 | `--check-budgets`: per-case allocation budgets (baseline + 10 %, zero stays zero) gate CI in the CPU evidence workflow and the `quick_suite` test (ROADMAP 085, checklist B6). Timings stay ungated. |
 | 4 | 2026-12-14 | Schema v2: per-call allocation events and bytes from a counting global allocator. Cases for checklist B1 (`layout_frame/*`), B3 (`text/layout_*_labels`, `FontSystem::shape_calls`) and B4 (`render_cpu/layer_*`) (ROADMAP 083). |
 | 3 | 2026-11-07 | `text/atlas_pressure_multipage` case (ROADMAP 011). Windows host, `--quick`: median 14.20 ms; 1 page: 2 evictions, 986 drawn; 4 pages: 3 pages open, 0 evictions, 1584 drawn (all non-space glyphs). |
 | 2 | 2026-11-07 | Headless runner. Window path removed. Warm-up and sampled statistics, JSON schema v1, environment record, retained-tree and CPU-render cases added. |
