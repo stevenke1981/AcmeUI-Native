@@ -2084,6 +2084,12 @@ fn label_layout(label: &Label, id: NodeId, default_size: f32, default_height: f3
         .font_size
         .or(label.font_size)
         .unwrap_or(default_size);
+    if font_size.is_nan() || font_size <= 0.0 {
+        // Text for assistive technology only (VisuallyHidden, LiveRegion):
+        // painters skip it, so it takes no space, gap or wrap slot. The label
+        // stays in the widget tree and therefore in the accessibility tree.
+        return LayoutNode::hidden(id);
+    }
     let line_height = label
         .style
         .line_height
@@ -2120,6 +2126,40 @@ fn label_layout(label: &Label, id: NodeId, default_size: f32, default_height: f3
 mod label_style_tests {
     use super::*;
     use acme_style::prelude::*;
+    #[test]
+    fn zero_size_labels_take_no_layout_space() {
+        let context = WidgetLayoutContext {
+            body_font_size: 14.0,
+            body_line_height: 20.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        for font_size in [0.0, -3.0, f32::NAN] {
+            let mut hidden = label::<()>("Only for screen readers");
+            if let WidgetNode::Label(l) = &mut hidden {
+                l.font_size = Some(font_size);
+            }
+            let tree = column::<()>()
+                .gap(8.0)
+                .child(hidden)
+                .child(label("Visible"))
+                .build();
+            for layout in [
+                tree.to_layout(NodeId::new(1)),
+                tree.to_layout_with_context(NodeId::new(1), &context),
+            ] {
+                let snapshot = acme_layout::LayoutEngine::new()
+                    .compute(&layout, (300.0, 200.0))
+                    .expect("layout");
+                let hidden = snapshot.get(layout.children[0].id).expect("hidden rect");
+                assert_eq!((hidden.width, hidden.height), (0.0, 0.0), "{font_size}");
+                let visible = snapshot.get(layout.children[1].id).expect("visible rect");
+                assert_eq!(visible.y, 0.0, "{font_size}: no space and no gap before");
+            }
+        }
+    }
+
     #[test]
     fn label_dimensions_are_honoured_in_both_layout_paths() {
         let label = label_builder::<()>("AB")
@@ -2272,7 +2312,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = LayoutEngine::new()
+                let snapshot = acme_layout::LayoutEngine::new()
                     .compute(&layout, (100.0, 120.0))
                     .unwrap();
                 for child in &layout.children {
@@ -2320,7 +2360,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = LayoutEngine::new()
+                let snapshot = acme_layout::LayoutEngine::new()
                     .compute(&layout, (200.0, 100.0))
                     .unwrap();
                 let child = &layout.children[0];
@@ -2365,7 +2405,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = LayoutEngine::new()
+                let snapshot = acme_layout::LayoutEngine::new()
                     .compute(&layout, (200.0, 100.0))
                     .unwrap();
                 assert_eq!(snapshot.get(layout.id).unwrap().height, 100.0);

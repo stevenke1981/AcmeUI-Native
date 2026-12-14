@@ -25,7 +25,9 @@ use acme_ui::charts::{
     BarEntry, ChartPoint, DonutSlice, PieSlice, ScatterPoint, area_chart, bar_chart, donut_chart,
     gauge, line_chart, pie_chart, scatter_chart, sparkline,
 };
-use acme_ui::foundations::{LiveRegionPoliteness, live_region, progress_ring, qr_code};
+use acme_ui::foundations::{
+    LiveRegionPoliteness, live_region, progress_ring, qr_code, visually_hidden,
+};
 use acme_ui::inputs::{SelectOption, SliderMark, combobox, date_picker, slider_marks};
 use acme_ui::mobile::{
     MobileAvatarSize, MobileBannerTone, MobileButtonSize, MobileDrawerSide, mobile_action,
@@ -716,6 +718,20 @@ impl Gallery {
                                         .key("foundations_live_region")
                                         .politeness(LiveRegionPoliteness::Polite),
                                 )
+                                .build(),
+                        )
+                        .child(
+                            row()
+                                .key("foundations_visually_hidden_row")
+                                .gap(8.0)
+                                .child(label("VisuallyHidden: the next item is read, not drawn"))
+                                .child(
+                                    visually_hidden::<GalleryMessage>(
+                                        "Screen readers hear this description; it takes no space.",
+                                    )
+                                    .key("foundations_visually_hidden"),
+                                )
+                                .child(label("(end of row)"))
                                 .build(),
                         )
                         .build(),

@@ -2988,6 +2988,49 @@ mod tests {
         let plain_node = only_node_with_role(&plain_nodes, Role::Label);
         assert_eq!(plain_node.live(), None);
     }
+
+    /// VisuallyHidden and LiveRegion are zero-size labels: no layout space,
+    /// but exported to assistive technology with their text and live level.
+    #[test]
+    fn zero_size_labels_are_exported_without_taking_space() {
+        let root = acme_widgets::column::<TestMsg>()
+            .gap(8.0)
+            .child(
+                acme_widgets::label_builder("Skip to content")
+                    .font_size(0.0)
+                    .build(),
+            )
+            .child(
+                acme_widgets::label_builder("Saved")
+                    .font_size(0.0)
+                    .live(LivePoliteness::Assertive)
+                    .build(),
+            )
+            .child(label("Visible"))
+            .build();
+        let layout = root.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 200.0))
+            .expect("layout");
+        let nodes = build_tree_update(&root, &snapshot, None, None).nodes;
+        let labels = nodes_with_role(&nodes, Role::Label);
+        let named = |name: &str| {
+            *labels
+                .iter()
+                .find(|node| node.label() == Some(name))
+                .unwrap_or_else(|| panic!("{name} must be exported"))
+        };
+        for name in ["Skip to content", "Saved"] {
+            let node = named(name);
+            assert!(!node.is_hidden(), "{name}");
+            let bounds = node.bounds().expect("bounds");
+            assert_eq!((bounds.width(), bounds.height()), (0.0, 0.0), "{name}");
+        }
+        assert_eq!(named("Skip to content").live(), None);
+        assert_eq!(named("Saved").live(), Some(Live::Assertive));
+        let visible = named("Visible").bounds().expect("bounds");
+        assert_eq!(visible.y0, 0.0, "hidden labels take no space or gap");
+    }
 }
 
 #[cfg(test)]
