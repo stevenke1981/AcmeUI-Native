@@ -1,7 +1,9 @@
-//! Textarea (multi-line text) component.
+//! Placeholder: Textarea is a read-only multi-line display, not an editor.
 //!
-//! Renders as a Card containing a Label with the text content.
-//! The parent app manages the actual text content and updates.
+//! Renders as a Card containing a Label with the value, or the placeholder
+//! when the value is empty. `acme-textinput` edits a single line only, so the
+//! component does not accept focus, a caret or IME text, and `on_input` is
+//! never sent (ADR 0007). Use `text_field` for editable single-line text.
 
 use acme_core::WidgetKey;
 use acme_widgets::*;
@@ -13,6 +15,7 @@ pub struct TextareaBuilder<M> {
     pub rows: usize,
     pub value: String,
     pub disabled: bool,
+    /// Stored for a future multi-line editor; never sent today.
     pub on_input: Option<M>,
 }
 
