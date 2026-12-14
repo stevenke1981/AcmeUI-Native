@@ -553,7 +553,8 @@ pub trait Application: 'static {
     /// `acme_accessibility::AccessibilityAdapter::build_tree_update`. Called
     /// when assistive technology first asks for the tree and after every
     /// presented frame while it stays active. `None` leaves the platform tree
-    /// unchanged.
+    /// unchanged; `None` on the first request also schedules a redraw, so an
+    /// application can start building its tree only once it is asked for.
     fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
         None
     }
@@ -3032,7 +3033,7 @@ fn handle_redraw(
     }
     state.dirty = state.retry.after_frame(action, std::time::Instant::now());
     if let Some(accessibility) = state.accessibility.as_mut() {
-        accessibility.push_tree(app, win_id, f64::from(scale));
+        let _ = accessibility.push_tree(app, win_id, f64::from(scale));
     }
 }
 

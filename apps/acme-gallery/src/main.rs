@@ -69,6 +69,7 @@ mod content_painter;
 mod context_menu;
 mod fab;
 use content_painter::render_content_painter;
+mod accessibility;
 mod frame;
 mod fullscreen;
 mod modal;
@@ -398,6 +399,7 @@ struct Gallery {
     canvas_pings: usize,
 
     hit_nodes: Vec<NodeId>,
+    accessibility: accessibility::GalleryAccessibility,
     hit_layer: HitTestLayer,
     click_detector: ClickDetector,
     viewport_clip: [f32; 4],
@@ -505,6 +507,7 @@ impl Gallery {
             mobile_carousel_index: 0,
             canvas_pings: 0,
             hit_nodes: Vec::new(),
+            accessibility: Default::default(),
             hit_layer: HitTestLayer::new(),
             click_detector: ClickDetector::new(),
             viewport_clip: [SIDEBAR_WIDTH, TOOLBAR_HEIGHT, 900.0, 660.0],
@@ -2563,6 +2566,22 @@ fn combobox_option_message(value: String) -> GalleryMessage {
 }
 
 impl Application for Gallery {
+    fn accessibility_enabled(&self) -> bool {
+        true
+    }
+
+    fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
+        self.accessibility_tree_update()
+    }
+
+    fn accessibility_action(
+        &mut self,
+        _window: WindowId,
+        request: accesskit::ActionRequest,
+    ) -> bool {
+        self.accessibility_request(&request)
+    }
+
     fn window_config(&self) -> WindowConfig {
         WindowConfig {
             title: "AcmeUI Gallery".into(),
@@ -2723,6 +2742,7 @@ impl Application for Gallery {
         let layout = self.build_frame_layout(&context, &theme);
         self.collect_frame_hit_regions(&layout);
         self.update_frame_scroll(&layout);
+        self.update_frame_accessibility(&layout);
 
         let mut painter = Painter::with_clear(theme_color(theme.colors.background));
         self.paint_sidebar(&mut painter, &layout, &theme, context.scale_factor);
@@ -2790,6 +2810,16 @@ fn retained_layout_root(
     retained: &mut RetainedLayoutState,
     context: &WidgetLayoutContext,
 ) -> LayoutNode {
+    retained_layout_root_bound(description, retained, context).0
+}
+
+/// [`retained_layout_root`] that also says whether the retained binding was
+/// used; without it, IDs are assigned in tree order.
+fn retained_layout_root_bound(
+    description: &WidgetNode<GalleryMessage>,
+    retained: &mut RetainedLayoutState,
+    context: &WidgetLayoutContext,
+) -> (LayoutNode, bool) {
     let roots = std::slice::from_ref(description);
     let binding = match retained.tree.reconcile_roots(&widget_to_views(roots)) {
         Ok(_) => {
@@ -2803,7 +2833,10 @@ fn retained_layout_root(
             None
         }
     };
-    layout_root(description, binding.as_ref(), context)
+    (
+        layout_root(description, binding.as_ref(), context),
+        binding.is_some(),
+    )
 }
 
 struct GalleryNodeIds {
@@ -3771,6 +3804,8 @@ fn quad_rect(
     }
 }
 
+#[cfg(test)]
+mod accessibility_tests;
 #[cfg(test)]
 mod retained_tests;
 

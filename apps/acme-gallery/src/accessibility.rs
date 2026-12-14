@@ -1,0 +1,156 @@
+//! Platform accessibility for the Gallery (ROADMAP 094).
+//!
+//! The tree is built only after assistive technology asks for it, so frames
+//! cost nothing extra without a screen reader. Click and Activate run the same
+//! activation as a pointer click on the target's hit region; no pointer
+//! events are synthesised. Layout rectangles of the page body ignore the
+//! Gallery's scroll offset, so the body is exported under a translation.
+
+use super::*;
+use acme_accessibility::{AccessibilityAction, AccessibilityAdapter};
+
+pub(super) struct GalleryAccessibility {
+    pub(super) adapter: AccessibilityAdapter,
+    /// Assistive technology has asked for the tree.
+    pub(super) wanted: bool,
+    /// Node assistive technology focused, kept while it stays in the tree.
+    pub(super) focus: Option<NodeId>,
+    /// The page's scroll view, whose children scroll by the Gallery offset.
+    pub(super) scroll_view: Option<NodeId>,
+}
+
+impl Default for GalleryAccessibility {
+    fn default() -> Self {
+        Self {
+            adapter: AccessibilityAdapter::new(0),
+            wanted: false,
+            focus: None,
+            scroll_view: None,
+        }
+    }
+}
+
+impl GalleryAccessibility {
+    fn contains(&self, node: NodeId) -> bool {
+        let id = acme_accessibility::to_access_id(node);
+        self.adapter
+            .tree_ref()
+            .is_some_and(|tree| tree.nodes.iter().any(|(existing, _)| *existing == id))
+    }
+
+    /// Forget the focused node once the tree drops it, so focus returns to
+    /// the root and cannot land on a later widget that reuses the ID.
+    pub(super) fn sync_focus(&mut self) {
+        match self.focus.filter(|node| self.contains(*node)) {
+            Some(node) => self.adapter.focus_widget(node),
+            None => {
+                self.focus = None;
+                self.adapter.clear_widget_focus();
+            }
+        }
+    }
+}
+
+impl Gallery {
+    /// The tree for the platform adapter; the first call starts building it.
+    pub(super) fn accessibility_tree_update(&mut self) -> Option<accesskit::TreeUpdate> {
+        self.accessibility.wanted = true;
+        let mut tree = self.accessibility.adapter.build_tree_update()?;
+        if let Some(scroll_view) = self.accessibility.scroll_view {
+            scroll_page_body(&mut tree, scroll_view, self.scroll);
+        }
+        Some(tree)
+    }
+
+    /// Handle one assistive-technology request. Returns `true` to redraw.
+    pub(super) fn accessibility_request(&mut self, request: &accesskit::ActionRequest) -> bool {
+        let Some(action) = AccessibilityAction::from_request(request) else {
+            return false;
+        };
+        match action {
+            AccessibilityAction::Focus(node) => {
+                if !self.accessibility.contains(node) {
+                    return false;
+                }
+                self.accessibility.focus = Some(node);
+                self.accessibility.sync_focus();
+                true
+            }
+            AccessibilityAction::Click(node) | AccessibilityAction::Activate(node) => {
+                let Some(index) = self.hit_index_of(node) else {
+                    // Not a control: nothing to activate.
+                    return false;
+                };
+                self.accessibility.focus = Some(node);
+                self.activate(index);
+                true
+            }
+            AccessibilityAction::ScrollIntoView(node) => self.scroll_into_view(node),
+            // Text entry (the Mobile search) is owned by its own host; trees
+            // and tables expose no expandable rows here.
+            AccessibilityAction::SetValue(..)
+            | AccessibilityAction::Expand(_)
+            | AccessibilityAction::Collapse(_) => false,
+        }
+    }
+
+    fn hit_index_of(&self, node: NodeId) -> Option<usize> {
+        self.hit_nodes
+            .iter()
+            .position(|hit| *hit == node)
+            .filter(|index| *index < self.button_info.len())
+    }
+
+    /// Scroll a control inside the page content into the viewport.
+    fn scroll_into_view(&mut self, node: NodeId) -> bool {
+        let Some((rect, scrolled)) = self.hit_index_of(node).map(|index| {
+            (
+                self.button_info[index].rect,
+                self.button_info[index].scrolled,
+            )
+        }) else {
+            return false;
+        };
+        if !scrolled {
+            return false;
+        }
+        let [_, top, _, height] = self.viewport_clip;
+        let [_, y, _, h] = rect;
+        let visible = (self.scroll + top)..(self.scroll + top + height);
+        let next = if y < visible.start {
+            y - top
+        } else if y + h > visible.end {
+            y + h - top - height
+        } else {
+            return false;
+        };
+        self.scroll = next.clamp(0.0, self.max_scroll);
+        self.sync_hit_layer();
+        true
+    }
+}
+
+/// Move the scroll view's children up by `scroll`, as they are painted.
+fn scroll_page_body(tree: &mut accesskit::TreeUpdate, scroll_view: NodeId, scroll: f32) {
+    if scroll == 0.0 {
+        return;
+    }
+    let id = acme_accessibility::to_access_id(scroll_view);
+    let Some(children) = tree
+        .nodes
+        .iter()
+        .find(|(node, _)| *node == id)
+        .map(|(_, node)| node.children().to_vec())
+    else {
+        return;
+    };
+    let offset = accesskit::Affine::translate((0.0, -f64::from(scroll)));
+    for (node_id, node) in &mut tree.nodes {
+        if children.contains(node_id) {
+            let transform = node
+                .transform()
+                .map_or(offset, |existing| offset * *existing);
+            node.set_transform(transform);
+        }
+    }
+}
