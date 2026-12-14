@@ -14,6 +14,8 @@ pub(super) const TOUR_TARGETS: [(&str, &str); 3] = [
 pub(super) struct TourDemo {
     pub current: usize,
     pub finished: bool,
+    /// A step change asks the next frame to scroll its target into view.
+    pub reveal: bool,
 }
 
 impl TourDemo {
@@ -39,6 +41,8 @@ impl TourDemo {
             }
             _ => return false,
         }
+        // A finished tour has no target, so its reveal scrolls nothing.
+        self.reveal = true;
         true
     }
 }
@@ -111,6 +115,11 @@ impl Gallery {
                 let rect = snapshot.get(node.id)?;
                 Some([rect.x, rect.y, rect.width, rect.height])
             });
+        if std::mem::take(&mut self.tour.reveal)
+            && let Some([_, y, _, h]) = self.tour_spotlight
+        {
+            self.scroll = reveal_scroll(self.scroll, y, h, self.viewport_clip, self.max_scroll);
+        }
     }
 
     /// Outline the tour target with the ring colour, scrolled with the page.
@@ -136,4 +145,22 @@ impl Gallery {
             });
         });
     }
+}
+
+/// Space kept between a revealed target and the viewport edge.
+const REVEAL_MARGIN: f32 = 16.0;
+
+/// The smallest scroll change that shows `[y, y + h]` (page coordinates)
+/// inside the viewport with a margin; an already visible target keeps
+/// `scroll`.
+pub(super) fn reveal_scroll(scroll: f32, y: f32, h: f32, clip: [f32; 4], max: f32) -> f32 {
+    let [_, top, _, height] = clip;
+    let wanted = if y - scroll < top + REVEAL_MARGIN {
+        y - top - REVEAL_MARGIN
+    } else if y + h - scroll > top + height - REVEAL_MARGIN {
+        y + h + REVEAL_MARGIN - top - height
+    } else {
+        scroll
+    };
+    wanted.clamp(0.0, max)
 }
