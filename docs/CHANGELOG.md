@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 084
+
+- The CPU renderer reuses layer buffers across frames and composites only the region a layer drew. Output is unchanged; a steady frame with layers no longer allocates.
+
 ## Unreleased - ROADMAP 083
 
 - `acme_text::FontSystem::shape_calls` counts shaping runs, including those inside `measure`, `shape_with_ellipsis` and layout text measurement.

@@ -8,8 +8,10 @@ use acme_core::{
 };
 
 mod coverage;
+mod layer;
 mod mesh;
 use coverage::{clipped_quad_coverage, quad_coverage};
+use layer::{Layer, LayerPool, command_damage};
 
 const PAGE_EDGE: usize = ATLAS_PAGE_EDGE as usize;
 const PAGE_COUNT: usize = ATLAS_MAX_PAGES as usize;
@@ -534,11 +536,6 @@ fn draw_text(
     }
 }
 
-struct Layer {
-    opacity: f32,
-    pixels: Vec<u32>,
-}
-
 /// Headless CPU renderer. This crate never allocates GPU resources or a native window.
 pub struct CpuRenderer {
     width: u32,
@@ -547,6 +544,13 @@ pub struct CpuRenderer {
     framebuffer: Vec<u32>,
     output: Vec<u32>,
     atlases: GlyphAtlases,
+    /// Transparent offscreen buffers reused by `BeginLayer` across frames.
+    layer_pool: LayerPool,
+    /// Open layers of the frame being drawn; kept to reuse its capacity.
+    layer_stack: Vec<Layer>,
+    /// Test oracle: composite and clear whole layers, as before damage tracking.
+    #[cfg(test)]
+    full_layer_damage: bool,
 }
 impl CpuRenderer {
     pub fn new(width: u32, height: u32, scale_factor: f32) -> Result<Self, CpuRenderError> {
@@ -557,6 +561,10 @@ impl CpuRenderer {
             framebuffer: Vec::new(),
             output: Vec::new(),
             atlases: GlyphAtlases::new(),
+            layer_pool: LayerPool::default(),
+            layer_stack: Vec::new(),
+            #[cfg(test)]
+            full_layer_damage: false,
         };
         renderer.resize(width, height, scale_factor)?;
         Ok(renderer)
@@ -574,6 +582,9 @@ impl CpuRenderer {
             .checked_mul(height as usize)
             .filter(|len| *len <= MAX_PIXELS)
             .ok_or(CpuRenderError::InvalidDimensions)?;
+        if len != self.framebuffer.len() {
+            self.layer_pool.clear();
+        }
         self.width = width;
         self.height = height;
         self.scale_factor = scale_factor;
@@ -633,10 +644,16 @@ impl CpuRenderer {
     pub fn render_scene(&mut self, scene: &Scene) -> Result<(), CpuRenderError> {
         self.validate_scene(scene)?;
         self.framebuffer.fill(pack(scene.clear_color()));
-        let mut layers: Vec<Layer> = Vec::new();
+        let mut layers = std::mem::take(&mut self.layer_stack);
         let mut clips: Vec<Bounds> = Vec::new();
         for cmd in scene.commands() {
             let clip = clips.last().copied();
+            if let Some(layer) = layers.last_mut()
+                && let Some(damage) =
+                    command_damage(cmd, self.scale_factor, clip, self.width, self.height)
+            {
+                layer.mark(damage);
+            }
             match cmd {
                 DrawCommand::PushClip(r) => {
                     let next = Bounds::from_rect(*r, self.scale_factor);
@@ -646,21 +663,38 @@ impl CpuRenderer {
                     clips.pop().expect("scene preflight validated clip balance");
                 }
                 DrawCommand::BeginLayer(params) => {
-                    layers.push(Layer {
+                    let pixels = self
+                        .layer_pool
+                        .take(self.framebuffer.len(), layers.len() + 1);
+                    #[allow(unused_mut)]
+                    let mut layer = Layer {
                         opacity: params.opacity.clamp(0.0, 1.0),
-                        pixels: vec![0; self.framebuffer.len()],
-                    });
+                        pixels,
+                        damage: None,
+                    };
+                    #[cfg(test)]
+                    if self.full_layer_damage {
+                        layer.mark(layer::Damage::full(self.width, self.height));
+                    }
+                    layers.push(layer);
                 }
                 DrawCommand::EndLayer => {
-                    let layer = layers
+                    let mut layer = layers
                         .pop()
                         .expect("scene preflight validated layer balance");
-                    let target = layers
-                        .last_mut()
-                        .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    for (dst, src) in target.iter_mut().zip(layer.pixels.iter()) {
-                        *dst = blend(*dst, *src, layer.opacity);
+                    match layers.last_mut() {
+                        Some(parent) => {
+                            if let Some(damage) =
+                                layer.composite_into(&mut parent.pixels, self.width)
+                            {
+                                parent.mark(damage);
+                            }
+                        }
+                        None => {
+                            layer.composite_into(&mut self.framebuffer, self.width);
+                        }
                     }
+                    self.layer_pool.give(layer.pixels);
                 }
                 DrawCommand::Mesh { triangles, color } => {
                     let target = layers
@@ -714,6 +748,8 @@ impl CpuRenderer {
                 }
             }
         }
+        self.layer_pool.end_frame();
+        self.layer_stack = layers;
         // Software display surfaces are opaque; composite any remaining scene alpha over black.
         for (dst, pixel) in self.output.iter_mut().zip(self.framebuffer.iter()) {
             let a = (pixel >> 24) & 255;
@@ -731,6 +767,9 @@ impl CpuRenderer {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod layer_tests;
 
 #[cfg(test)]
 mod tests {
