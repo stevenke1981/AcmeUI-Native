@@ -179,3 +179,82 @@ fn action_paint_indices_semantic_label_colours_and_clips_follow_live_theme() {
         }
     }
 }
+
+/// Click the centre of the control sending `message`, after scrolling to it.
+fn click_control(g: &mut Gallery, message: GalleryMessage) {
+    let rect = |g: &Gallery| {
+        g.button_info
+            .iter()
+            .find(|h| h.message == message)
+            .expect("the control has a hit region")
+            .rect
+    };
+    g.scroll = (rect(g)[1] - 200.0).clamp(0.0, g.max_scroll);
+    frame(g);
+    let r = rect(g);
+    let (x, y) = (r[0] + r[2] / 2.0, r[1] + r[3] / 2.0 - g.scroll);
+    g.event(PlatformEvent::PointerMoved {
+        window: WindowId(1),
+        x,
+        y,
+    });
+    for pressed in [true, false] {
+        g.event(PlatformEvent::PointerButton {
+            window: WindowId(1),
+            pressed,
+            x,
+            y,
+            button: 0,
+            pointer: 0,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        });
+    }
+}
+
+fn texts(widget: &WidgetNode<GalleryMessage>, out: &mut Vec<String>) {
+    if let WidgetNode::Label(label) = widget {
+        out.push(label.text.clone());
+    }
+    widget.children().iter().for_each(|child| texts(child, out));
+}
+
+#[test]
+fn action_sheet_picks_reach_the_gallery_and_the_disabled_action_has_no_hit() {
+    let mut g = Gallery::new();
+    frame(&mut g);
+    let picks: Vec<_> = g
+        .button_info
+        .iter()
+        .filter_map(|h| match h.message {
+            GalleryMessage::ActionSheetPick(index) => Some(index),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(picks, vec![0, 2], "Archive is disabled");
+
+    for (index, name) in [(2, "Delete · 刪除"), (0, "Share · 分享")] {
+        click_control(&mut g, GalleryMessage::ActionSheetPick(index));
+        assert_eq!(g.action_sheet_pick, Some(index));
+        let mut shown = Vec::new();
+        texts(&g.action_sheet_examples(), &mut shown);
+        assert!(shown.contains(&format!("Sheet: {name}")), "{shown:?}");
+    }
+}
+
+#[test]
+fn the_image_gallery_demo_wraps_five_thumbnails_into_rows_of_two() {
+    let WidgetNode::Column(gallery) = action_examples::image_gallery_example() else {
+        panic!("expected the gallery column");
+    };
+    let WidgetNode::Column(grid) = &gallery.children[1] else {
+        panic!("expected the grid column");
+    };
+    let rows: Vec<usize> = grid
+        .children
+        .iter()
+        .map(|row| row.children().len())
+        .collect();
+    assert_eq!(rows, vec![2, 2, 1]);
+}
