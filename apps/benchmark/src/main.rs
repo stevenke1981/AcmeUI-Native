@@ -2,6 +2,7 @@
 //! text-shaping and CPU-rasterizer paths. It never opens a window.
 //! Methodology and comparison rules: `docs/guides/BENCHMARKS.md`.
 
+mod alloc;
 mod cases;
 mod environment;
 mod harness;
@@ -15,6 +16,10 @@ use anyhow::{Result, anyhow};
 use environment::Environment;
 use harness::RunConfig;
 use report::Report;
+
+/// Counts allocations so each case can report them next to its timings.
+#[global_allocator]
+static ALLOCATOR: alloc::CountingAlloc = alloc::CountingAlloc;
 
 fn main() -> Result<()> {
     let options = options::parse(std::env::args().skip(1))

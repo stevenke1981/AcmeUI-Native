@@ -4,8 +4,13 @@
 //! The logical extent of the scene is framebuffer / scale, so each scale covers
 //! the same physical pixels. A FNV-1a checksum of the output is recorded so a
 //! run that silently draws nothing is visible in the JSON.
+//!
+//! `render_cpu/layer_*` (checklist B4) draw one translucent group at scale 1.0:
+//! a 40x40 quad in one layer, a full-frame quad in one layer, and the 40x40
+//! quad inside three nested layers. Their allocation bytes show what each
+//! `BeginLayer` costs next to the area the layer actually covers.
 
-use acme_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
+use acme_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
 use acme_render_cpu::CpuRenderer;
 use anyhow::Result;
 
@@ -17,11 +22,76 @@ const SCALES: [f32; 2] = [1.0, 2.0];
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;
 
+const SMALL_LAYER: f32 = 40.0;
+
 pub fn run(config: RunConfig) -> Result<Vec<CaseResult>> {
-    SCALES
+    let mut cases = SCALES
         .iter()
         .map(|&scale| render_case(config, scale))
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    for (name, layers, full) in [
+        ("layer_small_40x40", 1, false),
+        ("layer_full_frame", 1, true),
+        ("layer_nested_3_small_40x40", 3, false),
+    ] {
+        cases.push(layer_case(config, name, layers, full)?);
+    }
+    Ok(cases)
+}
+
+/// A clear colour and one quad wrapped in `layers` nested half-opaque layers.
+fn layer_scene(layers: usize, full: bool) -> Scene {
+    let (width, height) = FRAMEBUFFER;
+    let rect = if full {
+        Rect::new(0.0, 0.0, width as f32, height as f32)
+    } else {
+        Rect::new(100.0, 100.0, SMALL_LAYER, SMALL_LAYER)
+    };
+    let mut scene = Scene::with_clear(Color::rgba(0.08, 0.09, 0.12, 1.0));
+    for _ in 0..layers {
+        scene.push(DrawCommand::BeginLayer(LayerParams { opacity: 0.5 }));
+    }
+    scene.push(DrawCommand::Quad(QuadPrimitive {
+        rect,
+        color: Color::rgba(0.9, 0.4, 0.1, 1.0),
+        radius: 0.0,
+        border_width: 0.0,
+        border_color: Color::rgba(0.0, 0.0, 0.0, 0.0),
+    }));
+    for _ in 0..layers {
+        scene.push(DrawCommand::EndLayer);
+    }
+    scene
+}
+
+fn layer_case(config: RunConfig, name: &str, layers: usize, full: bool) -> Result<CaseResult> {
+    let (width, height) = FRAMEBUFFER;
+    let scene = layer_scene(layers, full);
+    let mut renderer = CpuRenderer::new(width, height, 1.0)?;
+    renderer.render_scene(&scene)?;
+    let checksum = fnv1a64(renderer.pixels());
+    let samples = measure(config, || {
+        renderer.render_scene(&scene)?;
+        Ok(())
+    })?;
+    let covered = if full {
+        u64::from(width) * u64::from(height)
+    } else {
+        (SMALL_LAYER * SMALL_LAYER) as u64
+    };
+    CaseResult::from_samples(
+        format!("render_cpu/{name}"),
+        &samples,
+        vec![
+            ("layers", MetaValue::Count(layers as u64)),
+            ("covered_pixels", MetaValue::Count(covered)),
+            ("framebuffer", MetaValue::Text(format!("{width}x{height}"))),
+            (
+                "checksum_fnv1a64",
+                MetaValue::Text(format!("{checksum:016x}")),
+            ),
+        ],
+    )
 }
 
 fn render_case(config: RunConfig, scale: f32) -> Result<CaseResult> {
@@ -94,6 +164,15 @@ mod tests {
         let scene = build_scene(1.0);
         assert_eq!(scene.commands().len(), QUAD_COUNT);
         assert!(scene.validate().is_ok());
+    }
+
+    #[test]
+    fn layer_scenes_are_valid_and_balanced() {
+        for (layers, full) in [(1, false), (1, true), (3, false)] {
+            let scene = layer_scene(layers, full);
+            assert!(scene.validate().is_ok());
+            assert_eq!(scene.commands().len(), layers * 2 + 1);
+        }
     }
 
     #[test]

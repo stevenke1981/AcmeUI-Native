@@ -45,21 +45,42 @@ unless the case says otherwise.
 | `frame_build/1200_quads_100_clipped_50_text` | Building a `Frame` with 1000 solid quads, 200 rounded quads with borders, 100 clipped quads, and 50 empty text runs. | Includes the `Vec` allocations for the frame. |
 | `widget_tree/build_50_rows` | Building a 50-row column of rows, each with a label and a button. | Widget-builder cost. |
 | `text/shape_prepare_4_strings` | `FontSystem::shape` + `prepare` for four mixed Latin, CJK and symbol strings into one persistent 2048x2048 `GlyphAtlas`. | Depends on the system fonts. See limitations. |
+| `layout_frame/noop_500_nodes`, `layout_frame/paint_only_500_nodes`, `layout_frame/leaf_resize_500_nodes`, `layout_frame/keyed_reorder_500_nodes` | `LayoutEngine::compute` on the 500-node tree in the four frame situations of checklist B1: the same tree again; an equal tree in separate memory (what a colour-only widget change converts to); one leaf alternating between 10 and 14 px wide; the root's children alternating between two orders with unchanged `NodeId`s. | The two trees of each situation are built outside the timer and alternate between samples. |
 | `text/atlas_pressure_multipage` | 144-frame text rotation into a 256x256 atlas with a 4-page budget (timed); the same workload is replayed untimed with a 1-page budget for counters. | `meta`: pages, page evictions, generation, drawn and refused glyphs for both budgets. Depends on the system fonts. |
+| `text/layout_50_labels` | `compute_with_text` on a 400 px column of 50 wrapping labels. | Uses only the bundled Noto Sans (`apps/acme-gallery/tests/fonts`), so it does not depend on host fonts. `meta.shape_calls_per_frame` is the `FontSystem::shape_calls` difference over one untimed frame (checklist B3). |
+| `text/layout_then_paint_50_labels` | The same layout, then every label shaped once more, as a renderer does before painting. | Same font and meta. |
 | `render_cpu/2000_quads_scale_1.0` | `CpuRenderer::render_scene` on a 1100x760 framebuffer with 2000 quads (a third rounded with a border). | Software rasterizer, no GPU. |
 | `render_cpu/2000_quads_scale_2.0` | Same scene at scale factor 2.0. The logical extent is halved, so the framebuffer is covered at the same physical size. | |
+| `render_cpu/layer_small_40x40`, `render_cpu/layer_full_frame`, `render_cpu/layer_nested_3_small_40x40` | `render_scene` of one half-opaque group at scale 1.0: a 40x40 quad in one layer, a full-frame quad in one layer, and the 40x40 quad inside three nested layers (checklist B4). | `meta`: `layers`, `covered_pixels`, checksum. |
 
 Each case also records a `meta` object: element counts such as the number of
 widgets or quads, and for the render cases an FNV-1a checksum of the output
 pixels. The checksum is computed once, outside the timer. If it changes
 between runs of the same code, the rasterized output changed.
 
-## JSON output (schema v1)
+## Allocation counts
+
+The runner installs a counting global allocator (`apps/benchmark/src/alloc.rs`).
+For every timed sample it records the allocation events (`alloc`,
+`alloc_zeroed`, `realloc`) and the bytes they requested during the call; frees
+are not counted and a `realloc` counts its full new size. Each case reports the
+smallest and largest values across its samples.
+
+- Counts are exact for the call because the runner is single-threaded. They do
+  not depend on machine load, so unlike timings they can be compared across
+  runs and machines that use the same code, toolchain and target.
+- Counting adds two relaxed atomic increments to every allocation inside the
+  timed region. Timings from schema v2 include that cost; do not compare them
+  with schema v1 timings.
+- A `min` different from `max` means calls differ, for example because a cache
+  fills up or a buffer grows during the samples.
+
+## JSON output (schema v2)
 
 ```json
 {
   "schema": "acmeui-bench",
-  "schema_version": 1,
+  "schema_version": 2,
   "package": "acme-benchmark",
   "package_version": "0.2.0",
   "mode": "quick",
@@ -71,6 +92,7 @@ between runs of the same code, the rasterized output changed.
     {"name": "layout/100_nodes",
      "stats": {"samples": 9, "min_ns": 0, "median_ns": 0.0, "p95_ns": 0,
                "mean_ns": 0.0, "max_ns": 0},
+     "alloc": {"events_min": 601, "events_max": 601, "bytes_min": 542928, "bytes_max": 542928},
      "meta": {"layout_results": 100}}
   ]
 }
@@ -161,7 +183,8 @@ suite is to compare medians on the same machine, as described above.
 ## Limitations
 
 - **CPU only.** The rasterizer is the software `acme-render-cpu` backend. The
-  GPU path (`acme-render-wgpu`) is not measured. `frame_build` constructs
+  GPU path (`acme-render-wgpu`) is not measured, so checklist B5 (per-frame GPU
+  scratch and image reuse) has no case here. `frame_build` constructs
   `Frame` values but does not submit them.
 - **Fonts are system fonts.** `text/shape_prepare_4_strings` uses the fonts the
   OS provides, so its numbers depend on the machine. Only compare it on the
@@ -191,6 +214,7 @@ suite is to compare medians on the same machine, as described above.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 4 | 2026-12-14 | Schema v2: per-call allocation events and bytes from a counting global allocator. Cases for checklist B1 (`layout_frame/*`), B3 (`text/layout_*_labels`, `FontSystem::shape_calls`) and B4 (`render_cpu/layer_*`) (ROADMAP 083). |
 | 3 | 2026-11-07 | `text/atlas_pressure_multipage` case (ROADMAP 011). Windows host, `--quick`: median 14.20 ms; 1 page: 2 evictions, 986 drawn; 4 pages: 3 pages open, 0 evictions, 1584 drawn (all non-space glyphs). |
 | 2 | 2026-11-07 | Headless runner. Window path removed. Warm-up and sampled statistics, JSON schema v1, environment record, retained-tree and CPU-render cases added. |
 | 1 | — | Single-run `tracing` output inside a window. |

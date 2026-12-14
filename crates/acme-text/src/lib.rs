@@ -130,6 +130,7 @@ pub struct FontSystem {
     rasterizer: SwashCache,
     diagnostics: FallbackDiagnostics,
     default_family: Option<String>,
+    shape_calls: u64,
 }
 
 impl Default for FontSystem {
@@ -150,6 +151,7 @@ impl FontSystem {
                 ..FallbackDiagnostics::default()
             },
             default_family: None,
+            shape_calls: 0,
         }
     }
 
@@ -185,6 +187,7 @@ impl FontSystem {
                 ..FallbackDiagnostics::default()
             },
             default_family: None,
+            shape_calls: 0,
         }
     }
 
@@ -210,6 +213,15 @@ impl FontSystem {
         &self.diagnostics
     }
 
+    /// Number of shaping runs since this font system was created. Every
+    /// [`shape`](Self::shape) call counts once, including the calls made by
+    /// [`measure`](Self::measure), [`shape_with_ellipsis`](Self::shape_with_ellipsis)
+    /// and text measurement inside layout. A diagnostic for finding repeated
+    /// shaping; it never resets.
+    pub fn shape_calls(&self) -> u64 {
+        self.shape_calls
+    }
+
     pub fn shape(
         &mut self,
         text: &str,
@@ -217,6 +229,7 @@ impl FontSystem {
         constraints: TextConstraints,
         scale: f32,
     ) -> TextLayout {
+        self.shape_calls = self.shape_calls.saturating_add(1);
         let font_size = finite_positive(style.font_size, 16.0);
         let line_height = finite_positive(style.line_height, font_size * 1.25);
         let scale = finite_positive(scale, 1.0);
@@ -598,6 +611,19 @@ mod tests {
         );
         assert!(layout.glyphs.is_empty());
         assert!(layout.width.is_finite());
+    }
+
+    #[test]
+    fn shape_calls_count_every_shaping_run() {
+        let mut fonts = FontSystem::with_fonts([]);
+        assert_eq!(fonts.shape_calls(), 0);
+        let style = TextStyle::default();
+        fonts.shape("a", &style, TextConstraints::default(), 1.0);
+        fonts.measure("b", &style, TextConstraints::default());
+        assert_eq!(fonts.shape_calls(), 2);
+        // Too narrow for the text: the full run, then the ellipsis alone.
+        fonts.shape_with_ellipsis("long text", &style, -1.0, 1.0);
+        assert!(fonts.shape_calls() >= 4);
     }
 
     #[test]

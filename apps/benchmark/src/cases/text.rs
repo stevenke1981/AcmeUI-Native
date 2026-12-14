@@ -10,11 +10,20 @@
 //! are replayed untimed, so the meta compares the two budgets. "refused" is
 //! `FallbackDiagnostics::atlas_full_glyphs`, which also counts the two
 //! zero-size space glyphs of each frame; compare budgets, not absolute values.
+//!
+//! `text/layout_*_labels` and `text/layout_then_paint_*_labels` (checklist B3)
+//! lay out a 400 px column of wrapping labels with `compute_with_text`, then
+//! in the second case shape every label once more, as a renderer does before it
+//! paints. They use only the bundled Noto Sans of the Gallery goldens, so their
+//! shape counts do not depend on the host fonts. `shape_calls_per_frame` is the
+//! `FontSystem::shape_calls` difference over one untimed frame.
 
-use acme_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle};
+use acme_core::NodeId;
+use acme_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length, TextMeasureSpec, TextWrapMode};
+use acme_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle, TextWrap};
 use anyhow::Result;
 
-use crate::harness::{CaseResult, MetaValue, RunConfig, measure};
+use crate::harness::{CaseResult, MetaValue, RunConfig, check_ok, measure};
 
 const SAMPLE_TEXTS: [&str; 4] = [
     "Hello, world! The quick brown fox jumps over the lazy dog.",
@@ -37,6 +46,13 @@ const ROTATION_FRAMES: usize = ROTATION_GROUPS * 2;
 const PRESSURE_PAGE_EDGE: u32 = 256;
 const SINGLE_PAGE: u32 = 1;
 const MULTI_PAGES: u32 = 4;
+
+/// Bundled font shared with the Gallery screenshot goldens (SIL OFL 1.1).
+const NOTO_SANS: &[u8] = include_bytes!("../../../acme-gallery/tests/fonts/NotoSans-Regular.ttf");
+const LABELS: usize = 50;
+const LABEL_FONT_SIZE: f32 = 14.0;
+const LABEL_LINE_HEIGHT: f32 = 20.0;
+const COLUMN_WIDTH: f32 = 400.0;
 
 pub fn run(config: RunConfig) -> Result<Vec<CaseResult>> {
     let mut fonts = FontSystem::new();
@@ -64,7 +80,98 @@ pub fn run(config: RunConfig) -> Result<Vec<CaseResult>> {
             vec![("atlas_len", MetaValue::Count(atlas.len() as u64))],
         )?,
         run_atlas_pressure(config)?,
+        label_case(config, false)?,
+        label_case(config, true)?,
     ])
+}
+
+fn label_text(index: usize) -> String {
+    format!("Label {index}: settings that wrap onto a second line when the column is narrow")
+}
+
+/// A fixed-width column of wrapping text leaves.
+fn label_column() -> LayoutNode {
+    let labels = (0..LABELS)
+        .map(|i| {
+            LayoutNode::text_leaf(
+                NodeId::new(i as u64 + 1),
+                LayoutStyle::default(),
+                TextMeasureSpec {
+                    text: label_text(i),
+                    font_size: LABEL_FONT_SIZE,
+                    line_height: LABEL_LINE_HEIGHT,
+                    wrap: TextWrapMode::Word,
+                    max_lines: None,
+                },
+            )
+        })
+        .collect();
+    LayoutNode::container(
+        NodeId::new(0),
+        LayoutStyle {
+            width: Length::px(COLUMN_WIDTH),
+            ..LayoutStyle::column()
+        },
+        labels,
+    )
+}
+
+/// One frame: layout with text measurement, then optionally the paint pass.
+fn label_frame(
+    engine: &mut LayoutEngine,
+    fonts: &mut FontSystem,
+    root: &LayoutNode,
+    paint: bool,
+) -> Result<usize> {
+    let snapshot = check_ok(
+        engine.compute_with_text(root, (COLUMN_WIDTH, 4000.0), fonts, 1.0),
+        "text layout",
+    )?;
+    let mut glyphs = 0;
+    if paint {
+        let style = TextStyle {
+            font_size: LABEL_FONT_SIZE,
+            line_height: LABEL_LINE_HEIGHT,
+            ..TextStyle::default()
+        };
+        for (i, label) in root.children.iter().enumerate() {
+            let width = snapshot.get(label.id).map_or(COLUMN_WIDTH, |r| r.width);
+            let constraints = TextConstraints {
+                max_width: Some(width),
+                wrap: TextWrap::Word,
+            };
+            glyphs += fonts
+                .shape(&label_text(i), &style, constraints, 1.0)
+                .glyphs
+                .len();
+        }
+    }
+    Ok(snapshot.len() + glyphs)
+}
+
+fn label_case(config: RunConfig, paint: bool) -> Result<CaseResult> {
+    let mut fonts = FontSystem::with_fonts([NOTO_SANS.to_vec()]);
+    let mut engine = LayoutEngine::new();
+    let root = label_column();
+    let before = fonts.shape_calls();
+    label_frame(&mut engine, &mut fonts, &root, paint)?;
+    let shape_calls = fonts.shape_calls() - before;
+    let samples = measure(config, || {
+        label_frame(&mut engine, &mut fonts, &root, paint)
+    })?;
+    let name = if paint {
+        format!("text/layout_then_paint_{LABELS}_labels")
+    } else {
+        format!("text/layout_{LABELS}_labels")
+    };
+    CaseResult::from_samples(
+        name,
+        &samples,
+        vec![
+            ("labels", MetaValue::Count(LABELS as u64)),
+            ("shape_calls_per_frame", MetaValue::Count(shape_calls)),
+        ],
+    )
 }
 
 /// Times the multi-page rotation and records the counters of both page budgets.

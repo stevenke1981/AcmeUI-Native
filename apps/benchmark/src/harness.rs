@@ -5,6 +5,7 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Result, anyhow};
 
+use crate::alloc::AllocCount;
 use crate::stats::{Stats, summarize};
 
 /// Warm-up and sample counts for one run.
@@ -34,11 +35,42 @@ pub enum MetaValue {
     Text(String),
 }
 
+/// Allocation events and requested bytes per timed call: the smallest and
+/// largest values seen across the samples.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct AllocRange {
+    pub events_min: u64,
+    pub events_max: u64,
+    pub bytes_min: u64,
+    pub bytes_max: u64,
+}
+
+impl AllocRange {
+    fn of(calls: &[AllocCount]) -> Self {
+        let events = calls.iter().map(|c| c.events);
+        let bytes = calls.iter().map(|c| c.bytes);
+        Self {
+            events_min: events.clone().min().unwrap_or(0),
+            events_max: events.max().unwrap_or(0),
+            bytes_min: bytes.clone().min().unwrap_or(0),
+            bytes_max: bytes.max().unwrap_or(0),
+        }
+    }
+}
+
+/// Timed samples of one case and the allocations of each timed call.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Samples {
+    pub ns: Vec<u64>,
+    pub alloc: AllocRange,
+}
+
 /// One finished benchmark case.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseResult {
     pub name: String,
     pub stats: Stats,
+    pub alloc: AllocRange,
     pub meta: Vec<(&'static str, MetaValue)>,
 }
 
@@ -46,30 +78,43 @@ impl CaseResult {
     /// Build a result from raw samples. Fails when no sample was recorded.
     pub fn from_samples(
         name: impl Into<String>,
-        samples: &[u64],
+        samples: &Samples,
         meta: Vec<(&'static str, MetaValue)>,
     ) -> Result<Self> {
         let name = name.into();
-        let stats = summarize(samples).ok_or_else(|| anyhow!("{name}: no samples recorded"))?;
-        Ok(Self { name, stats, meta })
+        let stats = summarize(&samples.ns).ok_or_else(|| anyhow!("{name}: no samples recorded"))?;
+        Ok(Self {
+            name,
+            stats,
+            alloc: samples.alloc,
+            meta,
+        })
     }
 }
 
 /// Run `op` untimed `warmup` times, then time `samples` runs. Each timed run
 /// covers the call and the drop of nothing else: the returned value is dropped
-/// after the clock stops. The first error aborts the case.
-pub fn measure<T>(config: RunConfig, mut op: impl FnMut() -> Result<T>) -> Result<Vec<u64>> {
+/// after the clock stops. Allocations are counted over the same span, so they
+/// cover the call but not the drop. The first error aborts the case.
+pub fn measure<T>(config: RunConfig, mut op: impl FnMut() -> Result<T>) -> Result<Samples> {
     for _ in 0..config.warmup {
         black_box(op()?);
     }
-    let mut samples = Vec::with_capacity(config.samples);
+    let mut ns = Vec::with_capacity(config.samples);
+    let mut calls = Vec::with_capacity(config.samples);
     for _ in 0..config.samples {
+        let allocated = AllocCount::now();
         let start = Instant::now();
         let value = op()?;
-        samples.push(saturating_nanos(start.elapsed()));
+        let elapsed = start.elapsed();
+        calls.push(AllocCount::now().since(allocated));
+        ns.push(saturating_nanos(elapsed));
         black_box(value);
     }
-    Ok(samples)
+    Ok(Samples {
+        ns,
+        alloc: AllocRange::of(&calls),
+    })
 }
 
 /// Convert a foreign `Result` (the engines use `Debug` errors) into `anyhow`.
@@ -97,8 +142,43 @@ mod tests {
             Ok(calls)
         })
         .expect("measure");
-        assert_eq!(samples.len(), 4);
+        assert_eq!(samples.ns.len(), 4);
         assert_eq!(calls, 7, "warm-up runs are untimed but still executed");
+    }
+
+    #[test]
+    fn measure_records_the_allocations_of_each_call() {
+        let config = RunConfig {
+            warmup: 1,
+            samples: 3,
+        };
+        let samples = measure(config, || Ok(vec![0u8; 2048])).expect("measure");
+        assert!(samples.alloc.events_min >= 1, "{:?}", samples.alloc);
+        assert!(samples.alloc.bytes_min >= 2048, "{:?}", samples.alloc);
+        assert!(samples.alloc.events_min <= samples.alloc.events_max);
+    }
+
+    #[test]
+    fn alloc_range_spans_the_calls() {
+        let range = AllocRange::of(&[
+            AllocCount {
+                events: 3,
+                bytes: 40,
+            },
+            AllocCount {
+                events: 1,
+                bytes: 90,
+            },
+        ]);
+        assert_eq!(
+            range,
+            AllocRange {
+                events_min: 1,
+                events_max: 3,
+                bytes_min: 40,
+                bytes_max: 90
+            }
+        );
     }
 
     #[test]
@@ -113,6 +193,10 @@ mod tests {
 
     #[test]
     fn from_samples_rejects_an_empty_case() {
-        assert!(CaseResult::from_samples("empty", &[], Vec::new()).is_err());
+        let empty = Samples {
+            ns: Vec::new(),
+            alloc: AllocRange::default(),
+        };
+        assert!(CaseResult::from_samples("empty", &empty, Vec::new()).is_err());
     }
 }
