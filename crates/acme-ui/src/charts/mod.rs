@@ -59,6 +59,9 @@ pub use treemap::*;
 pub use waterfall::*;
 
 #[cfg(test)]
+mod builder_tests;
+
+#[cfg(test)]
 mod contrast_tests;
 
 #[cfg(test)]
