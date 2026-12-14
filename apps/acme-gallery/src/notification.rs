@@ -21,6 +21,52 @@ pub(super) fn desktop_notification_deadline(now: Instant) -> Option<Instant> {
 }
 
 impl Gallery {
+    /// Record where the shown desktop notification is painted.
+    pub(super) fn update_notification_rect(
+        &mut self,
+        description: &WidgetNode<GalleryMessage>,
+        root: &LayoutNode,
+        snapshot: &acme_layout::LayoutSnapshot,
+    ) {
+        self.notification_rect = (self.selected_category == 4 && self.notification_visible)
+            .then(|| {
+                let (_, node) =
+                    overlay_preview::find_preview_node(description, root, "gallery_notification")?;
+                let r = snapshot.get(node.id)?;
+                Some([r.x, r.y, r.width, r.height])
+            })
+            .flatten();
+    }
+
+    /// Pause the countdown while the pointer (window coordinates, `None`
+    /// once it leaves the window) is over the notification, and resume it
+    /// with the time that was left once the pointer moves away.
+    pub(super) fn notification_hover(&mut self, pointer: Option<(f32, f32)>, now: Instant) -> bool {
+        let [cx, cy, cw, ch] = self.viewport_clip;
+        let over = pointer
+            .zip(self.notification_rect)
+            .is_some_and(|((x, y), [rx, ry, rw, rh])| {
+                let page_y = y + self.scroll;
+                (cx..cx + cw).contains(&x)
+                    && (cy..cy + ch).contains(&y)
+                    && (rx..rx + rw).contains(&x)
+                    && (ry..ry + rh).contains(&page_y)
+            });
+        match (over, self.notification_deadline, self.notification_paused) {
+            (true, Some(at), _) => {
+                self.notification_paused = Some(at.saturating_duration_since(now));
+                self.notification_deadline = None;
+                true
+            }
+            (false, None, Some(left)) => {
+                self.notification_deadline = Some(now + left);
+                self.notification_paused = None;
+                true
+            }
+            _ => false,
+        }
+    }
+
     /// Dismiss the shown notification once its deadline passes.
     pub(super) fn expire_desktop_notification(&mut self, now: Instant) -> bool {
         // Closing clears the deadline, so a pending one means it is shown.
@@ -45,8 +91,15 @@ impl Gallery {
             .gap(8.0)
             .child(content)
             .child(label(format!(
-                "Actions: {} · Closes: {} · Expired: {}",
-                self.notification_actions, self.notification_closes, self.notification_expired
+                "Actions: {} · Closes: {} · Expired: {}{}",
+                self.notification_actions,
+                self.notification_closes,
+                self.notification_expired,
+                if self.notification_paused.is_some() {
+                    " · Countdown paused"
+                } else {
+                    ""
+                }
             )))
             .build()
     }

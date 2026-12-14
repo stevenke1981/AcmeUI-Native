@@ -229,3 +229,135 @@ fn the_background_tick_dismisses_an_overdue_notification() {
     assert!(!g.notification_visible);
     assert_eq!(g.notification_expired, 1);
 }
+
+fn move_to(g: &mut Gallery, x: f32, y: f32) -> bool {
+    g.event(PlatformEvent::PointerMoved {
+        window: WindowId(1),
+        x,
+        y,
+    })
+}
+
+/// Centre of the shown notification, in window coordinates.
+fn over_notification(g: &Gallery) -> (f32, f32) {
+    let [x, y, w, h] = g.notification_rect.expect("shown notification");
+    (x + w / 2.0, y + h / 2.0 - g.scroll)
+}
+
+/// ROADMAP 110: the pointer over the notification pauses its countdown, and
+/// leaving resumes it with the time that was left.
+#[test]
+fn hovering_pauses_the_countdown_and_leaving_resumes_it() {
+    use std::time::Duration;
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click(&mut g, GalleryMessage::NotificationClose);
+    click(&mut g, GalleryMessage::NotificationShow);
+    // Move off the card the Show button turned into, then let the countdown start.
+    let (cx, cy, _, _) = (g.viewport_clip[0] + 4.0, g.viewport_clip[1] + 4.0, 0, 0);
+    move_to(&mut g, cx, cy);
+    g.notification_deadline = Some(std::time::Instant::now() + Duration::from_secs(5));
+    frame(&mut g);
+
+    let (x, y) = over_notification(&g);
+    assert!(move_to(&mut g, x, y), "pausing repaints the status line");
+    assert_eq!(g.notification_deadline, None, "no deadline while paused");
+    let left = g.notification_paused.expect("paused");
+    assert!(
+        left > Duration::from_secs(4) && left <= Duration::from_secs(5),
+        "{left:?}"
+    );
+    assert_eq!(
+        g.background_poll_interval(),
+        None,
+        "no polling while paused"
+    );
+    frame(&mut g);
+    assert!(
+        status(&g).ends_with(" · Countdown paused"),
+        "{}",
+        status(&g)
+    );
+    let far = std::time::Instant::now() + Duration::from_secs(60);
+    assert!(
+        !g.expire_desktop_notification(far),
+        "a paused notification stays"
+    );
+    assert!(g.notification_visible);
+    assert!(
+        !move_to(&mut g, x + 1.0, y),
+        "moving within the card changes nothing"
+    );
+
+    let before = std::time::Instant::now();
+    assert!(move_to(&mut g, cx, cy), "leaving resumes");
+    let deadline = g.notification_deadline.expect("resumed");
+    assert!(deadline >= before + left && deadline <= std::time::Instant::now() + left);
+    assert_eq!(g.notification_paused, None);
+    assert!(!g.expire_desktop_notification(deadline - Duration::from_millis(1)));
+    assert!(g.expire_desktop_notification(deadline));
+    assert_eq!(status(&g), "Actions: 0 · Closes: 1 · Expired: 1");
+}
+
+#[test]
+fn leaving_the_window_resumes_and_closing_while_paused_cancels() {
+    use std::time::Duration;
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click(&mut g, GalleryMessage::NotificationClose);
+    click(&mut g, GalleryMessage::NotificationShow);
+    g.notification_deadline = Some(std::time::Instant::now() + Duration::from_secs(5));
+    frame(&mut g);
+    let (x, y) = over_notification(&g);
+    move_to(&mut g, x, y);
+    assert!(g.notification_paused.is_some());
+    assert!(g.event(PlatformEvent::PointerLeft {
+        window: WindowId(1)
+    }));
+    assert!(
+        g.notification_deadline.is_some(),
+        "leaving the window resumes"
+    );
+
+    move_to(&mut g, x, y);
+    assert!(g.notification_paused.is_some());
+    click(&mut g, GalleryMessage::NotificationClose);
+    assert_eq!(
+        (g.notification_deadline, g.notification_paused),
+        (None, None)
+    );
+    let far = std::time::Instant::now() + Duration::from_secs(60);
+    assert!(!g.expire_desktop_notification(far));
+    assert_eq!(status(&g), "Actions: 0 · Closes: 2 · Expired: 0");
+}
+
+#[test]
+fn the_pause_follows_the_scrolled_card_and_only_the_overlay_page() {
+    use std::time::Duration;
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click(&mut g, GalleryMessage::NotificationClose);
+    click(&mut g, GalleryMessage::NotificationShow);
+    g.notification_deadline = Some(std::time::Instant::now() + Duration::from_secs(5));
+    // The card sits near the top; scrolling 120 px keeps it in view while
+    // moving it more than half its height.
+    g.scroll = 120.0_f32.min(g.max_scroll);
+    frame(&mut g);
+    let (x, wy) = over_notification(&g);
+    assert!(g.scroll > 100.0, "the card is scrolled into view");
+    move_to(&mut g, x, wy);
+    assert!(g.notification_paused.is_some(), "the scrolled position is");
+    move_to(&mut g, 2.0, 2.0);
+
+    g.selected_category = 3;
+    frame(&mut g);
+    assert_eq!(
+        g.notification_rect, None,
+        "other pages have no notification"
+    );
+    move_to(&mut g, x, wy);
+    assert_eq!(g.notification_paused, None);
+}

@@ -23,6 +23,10 @@ impl Gallery {
         self.update_tour_spotlight(&layout.description, &layout.root, &layout.snapshot);
     }
 
+    pub(super) fn update_frame_notification_rect(&mut self, layout: &FrameLayout) {
+        self.update_notification_rect(&layout.description, &layout.root, &layout.snapshot);
+    }
+
     pub(super) fn build_frame_layout(
         &mut self,
         context: &FrameContext,
