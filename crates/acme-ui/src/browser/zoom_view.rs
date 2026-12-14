@@ -72,15 +72,17 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
         // Zoom controls row
         if b.show_controls {
             let zoom_pct = format!("{}%", (b.zoom_level * 100.0).round() as i32);
+            let out_key = format!("{}_zoom_out", b.id.as_str());
+            let in_key = format!("{}_zoom_in", b.id.as_str());
 
             let zoom_out_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
-                crate::button("zoom-out", "−")
+                crate::button(out_key.as_str(), "−")
                     .with_accessible_name("Zoom out")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .on_click(msg.clone())
             } else {
-                crate::button("zoom-out", "−")
+                crate::button(out_key.as_str(), "−")
                     .with_accessible_name("Zoom out")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
@@ -88,13 +90,13 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
             };
 
             let zoom_in_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
-                crate::button("zoom-in", "+")
+                crate::button(in_key.as_str(), "+")
                     .with_accessible_name("Zoom in")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .on_click(msg.clone())
             } else {
-                crate::button("zoom-in", "+")
+                crate::button(in_key.as_str(), "+")
                     .with_accessible_name("Zoom in")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
@@ -186,5 +188,26 @@ mod tests {
             panic!("expected Label for zoom level");
         };
         assert_eq!(lbl.text, "150%");
+    }
+
+    fn all_keys(node: &WidgetNode<TestMsg>, out: &mut Vec<String>) {
+        if let Some(key) = node.key() {
+            out.push(key.as_str().to_string());
+        }
+        for child in node.children() {
+            all_keys(child, out);
+        }
+    }
+
+    /// ROADMAP 120: the zoom button keys carry the view id.
+    #[test]
+    fn zoom_keys_carry_the_id() {
+        let node: WidgetNode<TestMsg> = zoom_view("z").show_controls(true).into();
+        let mut keys = Vec::new();
+        all_keys(&node, &mut keys);
+        assert!(
+            keys.iter().any(|k| k == "z_zoom_out") && keys.iter().any(|k| k == "z_zoom_in"),
+            "{keys:?}"
+        );
     }
 }

@@ -8,22 +8,6 @@ use std::path::{Path, PathBuf};
 /// is by name, so `inputs::form_field` counts as shown through the
 /// same-named `layout::form_field`; `.name(` method calls do not count.
 const NOT_YET_IN_GALLERY: &[&str] = &[
-    "browser/audio_player::audio_player",
-    "browser/carousel::carousel",
-    "browser/carousel::carousel_slide",
-    "browser/code_viewer::code_viewer",
-    "browser/document_viewer::document_viewer",
-    "browser/embed::embed",
-    "browser/lightbox::lightbox",
-    "browser/map_view::map_view",
-    "browser/media_grid::media_grid",
-    "browser/pdf_viewer::pdf_viewer",
-    "browser/rich_text::rich_text",
-    "browser/url_preview::url_preview",
-    "browser/video_player::video_player",
-    "browser/web_frame::web_frame",
-    "browser/web_preview::web_preview",
-    "browser/zoom_view::zoom_view",
     "desktop/command_bar::command_bar",
     "desktop/status_tray::status_tray",
     "foundations/watermark::watermark",
@@ -80,6 +64,18 @@ fn calls(source: &str, name: &str) -> bool {
 /// that the Gallery does not show. They are kept apart from
 /// `NOT_YET_IN_GALLERY` because they draw no real component yet.
 const PLACEHOLDERS_NOT_SHOWN: &[&str] = &[
+    "browser/audio_player::audio_player",
+    "browser/code_viewer::code_viewer",
+    "browser/document_viewer::document_viewer",
+    "browser/embed::embed",
+    "browser/map_view::map_view",
+    "browser/media_grid::media_grid",
+    "browser/pdf_viewer::pdf_viewer",
+    "browser/rich_text::rich_text",
+    "browser/url_preview::url_preview",
+    "browser/video_player::video_player",
+    "browser/web_frame::web_frame",
+    "browser/web_preview::web_preview",
     "charts/box_plot::box_plot",
     "charts/bubble_chart::bubble_chart",
     "charts/candlestick_chart::candlestick_chart",

@@ -59,13 +59,14 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
         }
 
         // Close button
+        let close_key = format!("{}_close", b.id.as_str());
         let close_btn: WidgetNode<M> = if let Some(msg) = b.on_close {
-            crate::button("lightbox-close", "✕")
+            crate::button(close_key.as_str(), "✕")
                 .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg)
         } else {
-            crate::button("lightbox-close", "✕")
+            crate::button(close_key.as_str(), "✕")
                 .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .into()
@@ -85,7 +86,10 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
             .build();
 
         // Build content column
+        // A column, keyed by the lightbox: a stack laid out at zero height,
+        // so later content drew over the open lightbox.
         let mut col = crate::column::<M>()
+            .key(b.id)
             .gap(8.0)
             .child(top_bar)
             .child(media_card);
@@ -95,7 +99,7 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
         }
 
         // Wrap in a Stack for overlay effect
-        crate::stack::<M>().key(b.id).child(col.build()).build()
+        col.build()
     }
 }
 
@@ -116,9 +120,39 @@ mod tests {
             .open(true)
             .caption("A beautiful view")
             .into();
-        let layout = node.to_layout(NodeId::new(1));
-        // Stack with one child (Column)
-        assert_eq!(layout.children.len(), 1);
+        // ROADMAP 120: the open lightbox lays out at the height of its bar,
+        // media card and caption. As a stack it laid out at zero height.
+        let ctx = acme_layout::WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 22.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
+        assert_eq!(layout.children.len(), 3, "bar, media card, caption");
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = acme_layout::LayoutEngine::new()
+            .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
+            .unwrap();
+        let root = snapshot.get(layout.id).unwrap();
+        let parts: f32 = layout
+            .children
+            .iter()
+            .map(|child| snapshot.get(child.id).unwrap().height)
+            .sum();
+        assert!(root.height >= parts && parts > 60.0, "{root:?} vs {parts}");
+    }
+
+    /// ROADMAP 120: the close button key carries the lightbox id.
+    #[test]
+    fn the_close_key_carries_the_id() {
+        let node: WidgetNode<TestMsg> = lightbox("lb", "Photo").open(true).into();
+        let bar = &node.children()[0];
+        assert_eq!(
+            bar.children()[1].key().map(|k| k.as_str()),
+            Some("lb_close")
+        );
     }
 
     #[test]

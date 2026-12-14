@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 120
+
+- acme-ui: twelve browser components that only render a card with a label carry `Placeholder:` module docs, checked by `source_guards`. They are `audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame` and `web_preview`.
+- acme-ui: an open `lightbox` lays out as a keyed column instead of a zero-height stack, so later content no longer draws over it. `carousel`, `lightbox` and `zoom_view` button keys carry their id instead of fixed strings.
+- Showcase Gallery: an Overlay "Catalog — media and browser components (static previews)" section shows `carousel`, `lightbox` and `zoom_view`. 14 real gaps remain, with 24 placeholders listed apart.
+
 ## Unreleased - ROADMAP 119
 
 - acme-ui: each `button_group` item button reports whether it is selected, so assistive technology can read and change the selection. Before, the selected item was only drawn in a different card.
