@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 098 — Toasts announce themselves; Gallery snackbar exported (2026-12-14)
+
+Source: [report](../team/roadmap-098/REPORT.md).
+
+- [x] Toast messages carry `LivePoliteness`: Assertive for Danger and Warning, Polite otherwise.
+- [x] The Gallery snackbar subtree is exported with overlay IDs. Its controls resolve only to snackbar hit regions, page IDs only to page regions, and focus follows when the snackbar closes.
+- [ ] Whether Narrator or NVDA announce the live message when it appears — `NOT_RUN` (E1).
+- [ ] The toast dismiss button's accessible name is "✕".
+
 ## ROADMAP 097 — Action sheet selection and image gallery columns (2026-12-14)
 
 Source: [report](../team/roadmap-097/REPORT.md).
@@ -62,7 +71,8 @@ Source: [report](../team/roadmap-094/REPORT.md).
 
 - [x] `acme-ui-gallery` exports its widget tree only after assistive technology asks for it. The first request redraws in `acme-platform`.
 - [x] Click and Activate go through `activate(hit index)`, Focus only lands on exported nodes, and ScrollIntoView moves the page scroll. The page body is exported with `translate(0, -scroll)`.
-- [ ] Overlay previews, the snackbar and the Mobile search are painted from their own hosts and are not in the exported tree yet.
+- [x] The snackbar is exported (ROADMAP 098). The Mobile search was already in the tree as a named `TextInput`.
+- [ ] Overlay page popover panels are exported only as unbounded page nodes and cannot be activated; their hit regions use the popup layout's IDs.
 - [x] Assistive-technology focus is outlined: done in ROADMAP 096. Keyboard focus itself stays per demo.
 
 ## ROADMAP 093 — Label text reaches platform names (2026-12-14)
