@@ -96,9 +96,14 @@ pub(super) fn foundations_catalog_entries(
     ]
 }
 
-pub(super) fn foundations_catalog(theme: &Theme) -> WidgetNode<GalleryMessage> {
-    let mut list = column().key("foundations_catalog").gap(16.0);
-    for (name, node) in foundations_catalog_entries(theme) {
+/// A keyed column of catalog entries, each under a muted caption and keyed
+/// `catalog_<name>`.
+pub(super) fn catalog(
+    key: &str,
+    entries: Vec<(&'static str, WidgetNode<GalleryMessage>)>,
+) -> WidgetNode<GalleryMessage> {
+    let mut list = column().key(key).gap(16.0);
+    for (name, node) in entries {
         list = list.child(
             column()
                 .key(format!("catalog_{name}").as_str())
@@ -113,4 +118,8 @@ pub(super) fn foundations_catalog(theme: &Theme) -> WidgetNode<GalleryMessage> {
         );
     }
     list.build()
+}
+
+pub(super) fn foundations_catalog(theme: &Theme) -> WidgetNode<GalleryMessage> {
+    catalog("foundations_catalog", foundations_catalog_entries(theme))
 }

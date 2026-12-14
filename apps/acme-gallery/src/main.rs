@@ -1149,6 +1149,10 @@ impl Gallery {
             )
             .child(self.page_section("Sidebar — typed activation", self.sidebar_examples()))
             .child(self.page_section("Sidenav — typed sections", self.sidenav_examples()))
+            .child(self.page_section(
+                "Catalog — layout components",
+                layout_catalog::layout_catalog(),
+            ))
             .build()
     }
 
@@ -3924,6 +3928,7 @@ mod component_inventory_tests;
 mod foundations_catalog;
 #[cfg(test)]
 mod foundations_catalog_tests;
+mod layout_catalog;
 #[cfg(test)]
 mod qr_code_tests;
 #[cfg(test)]
