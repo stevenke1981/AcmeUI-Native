@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 084 — CPU layer buffer reuse and damage regions (2026-12-14)
+
+Source: [report](../team/roadmap-084/REPORT.md), [full run](../team/roadmap-084/evidence/full-run-after.json).
+
+- [x] `acme-render-cpu` keeps transparent layer buffers in a pool across frames and records a conservative damage rectangle per layer; `EndLayer` composites and clears only that rectangle. The pool shrinks to the frame's deepest nesting and is dropped on resize; the layer budget check is unchanged.
+- [x] Steady-state layer frames allocate nothing: `layer_small_40x40` 2 allocations / 3.34 MB → 0 and 4.28 → 0.68 ms; `layer_nested_3_small_40x40` 4 / 10.0 MB → 0 and 11.94 → 0.85 ms; render checksums unchanged.
+- [x] 1,200 random scenes (nested layers, clips, quads, meshes, images, text, three scales) match the whole-frame oracle on one reused renderer; CPU goldens and Gallery screenshot goldens unchanged. Three mutations (no clear, no parent damage, narrow damage) fail.
+
 ## ROADMAP 083 — Benchmark allocation counts and B-series cases (2026-12-14)
 
 Source: [report](../team/roadmap-083/REPORT.md), [full run](../team/roadmap-083/evidence/full-run-1.json).
@@ -41,7 +49,7 @@ Source: [report](../team/roadmap-083/REPORT.md), [full run](../team/roadmap-083/
 - [x] B1 cases `layout_frame/{noop,paint_only,leaf_resize,keyed_reorder}_500_nodes`: each call allocates 4,149 times and 2.96 MB in all four, the same as a fresh layout.
 - [x] B3 cases `text/layout_50_labels` and `text/layout_then_paint_50_labels` with the bundled Noto Sans; `FontSystem::shape_calls` shows 200 shaping runs for 50 labels in layout (4 each) and 250 with the paint pass.
 - [x] B4 cases `render_cpu/layer_*`: one 40x40 layer allocates 3.34 MB (the whole 1100x760 framebuffer), three nested layers 10.0 MB.
-- [ ] Fixes for B1, B3 and B4 are still open; B5 needs a GPU and is not measured.
+- [ ] Fixes for B1 and B3 are still open (B4 done in ROADMAP 084); B5 needs a GPU and is not measured.
 
 ## ROADMAP 082 — Split the acme-gallery content painter (2026-12-14)
 
@@ -189,7 +197,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
-- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4 (measured in ROADMAP 083; fixes still open), B5 (GPU, not measurable by the headless runner), B6, C1, C4 (payload), D5, E1. E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3 (measured in ROADMAP 083; fixes still open), B4 done in ROADMAP 084 (pooled layer buffers with damage regions), B5 (GPU, not measurable by the headless runner), B6, C1, C4 (payload), D5, E1. E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)
