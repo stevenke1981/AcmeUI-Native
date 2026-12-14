@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 096 — Assistive-technology focus ring (2026-12-14)
+
+Source: [report](../team/roadmap-096/REPORT.md).
+
+- [x] A 2 px ring in `colors.ring`, with corner radius `radii.md + 2`, surrounds the AT-focused control. It follows the scroll, is clipped to the viewport, and pointer or key input releases it.
+- [ ] The ring is drawn only for controls with a hit region; other focused nodes (text) get none.
+
 ## ROADMAP 095 — Linux AT-SPI adapter (2026-12-14)
 
 Source: [report](../team/roadmap-095/REPORT.md).
@@ -48,7 +55,7 @@ Source: [report](../team/roadmap-094/REPORT.md).
 - [x] `acme-ui-gallery` exports its widget tree only after assistive technology asks for it. The first request redraws in `acme-platform`.
 - [x] Click and Activate go through `activate(hit index)`, Focus only lands on exported nodes, and ScrollIntoView moves the page scroll. The page body is exported with `translate(0, -scroll)`.
 - [ ] Overlay previews, the snackbar and the Mobile search are painted from their own hosts and are not in the exported tree yet.
-- [ ] Keyboard focus in the showcase Gallery is per demo; a shared focus ring for assistive-technology focus is not drawn.
+- [x] Assistive-technology focus is outlined: done in ROADMAP 096. Keyboard focus itself stays per demo.
 
 ## ROADMAP 093 — Label text reaches platform names (2026-12-14)
 
