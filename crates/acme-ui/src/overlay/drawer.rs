@@ -87,7 +87,7 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
             return crate::card::<M>()
                 .key(self.id)
                 .variant(crate::CardVariant::Muted)
-                .child(crate::label::<M>("☰"))
+                .child(crate::label_builder::<M>("☰").decorative().build())
                 .padding(4.0)
                 .build();
         }

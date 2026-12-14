@@ -97,7 +97,7 @@ impl<M: Clone + 'static> From<SelectBuilder<M>> for WidgetNode<M> {
         let trigger = row::<M>()
             .gap(4.0)
             .child(label::<M>(trigger_text))
-            .child(label::<M>("▾"));
+            .child(crate::label_builder::<M>("▾").decorative().build());
 
         // Build the dropdown with all options
         let mut dropdown = card::<M>().variant(CardVariant::Outlined);

@@ -57,6 +57,7 @@ impl<M: Clone + 'static> From<DragRegionBuilder<M>> for WidgetNode<M> {
             label_builder::<M>("⋯")
                 .font_size(14.0)
                 .color(acme_theme::Theme::light().colors.muted_foreground)
+                .decorative()
                 .build(),
         );
 

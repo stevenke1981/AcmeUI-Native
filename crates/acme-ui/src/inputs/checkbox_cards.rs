@@ -154,6 +154,8 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     .gap(4.0)
                     .child(
                         crate::button(format!("{prefix}:option:{}", option.value), title)
+                            .with_accessible_name(option.title.clone())
+                            .with_accessibility_toggled(is_checked)
                             .variant(variant)
                             .full_width(true)
                             .on_click(toggle(&option.value)),

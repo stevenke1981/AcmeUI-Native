@@ -87,6 +87,8 @@ impl<M: Clone + 'static> From<SliderMarksBuilder<M>> for WidgetNode<M> {
                 format!("{id_str}_mark_{idx}").as_str(),
                 format!("{prefix}{}", mark.label),
             )
+            .with_accessible_name(mark.label.clone())
+            .with_accessibility_toggled(active)
             .variant(if active {
                 crate::ButtonVariant::Primary
             } else {

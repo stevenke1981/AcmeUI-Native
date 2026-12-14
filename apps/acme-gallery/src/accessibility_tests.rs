@@ -707,3 +707,27 @@ fn a_focused_passive_node_in_an_open_panel_is_outlined_at_the_panel() {
     let [x, y, w, h] = outset(rect);
     assert_eq!(rings, [[x, y - scroll, w, h]]);
 }
+
+/// ROADMAP 104: no clickable node on any page is named only by glyphs. A
+/// screen reader would otherwise read "black down-pointing triangle" for a
+/// combobox toggle; glyphs chosen at run time slip past source scans.
+#[test]
+fn no_clickable_node_on_any_page_is_named_only_by_glyphs() {
+    let (mut g, _) = exported();
+    let mut offenders = Vec::new();
+    for (category, info) in CATEGORIES.iter().enumerate() {
+        g.selected_category = category;
+        frame(&mut g);
+        let tree = g.accessibility_tree_update().expect("tree");
+        for (_, node) in &tree.nodes {
+            if !node.supports_action(Action::Click) {
+                continue;
+            }
+            let name = node.label().unwrap_or_default();
+            if !name.trim().is_empty() && !name.chars().any(char::is_alphanumeric) {
+                offenders.push(format!("{}: {:?} {name:?}", info.name, node.role()));
+            }
+        }
+    }
+    assert!(offenders.is_empty(), "{offenders:#?}");
+}

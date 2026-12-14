@@ -65,7 +65,7 @@ impl<M: Clone + 'static> From<DateRangePickerBuilder<M>> for WidgetNode<M> {
 
         let mut row = crate::row::<M>().key(b.id).gap(8.0).padding(8.0);
         row = row.child(crate::label(format!("📅 {start_display}")));
-        row = row.child(crate::label("→"));
+        row = row.child(crate::label_builder::<M>("→").decorative().build());
         row = row.child(crate::label(format!("📅 {end_display}")));
 
         if let Some(msg) = b.on_apply {

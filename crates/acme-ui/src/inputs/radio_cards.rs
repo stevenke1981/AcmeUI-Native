@@ -117,6 +117,8 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                 };
                 card.key(format!("{prefix}:card:{}", option.value)).child(
                     crate::button(format!("{prefix}:option:{}", option.value), title)
+                        .with_accessible_name(option.title.clone())
+                        .with_accessibility_toggled(is_selected)
                         .variant(variant)
                         .full_width(true)
                         .on_click(select(&option.value)),
