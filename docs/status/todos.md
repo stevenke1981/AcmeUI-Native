@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 085 — Allocation budgets as the benchmark CI gate (2026-12-14)
+
+Source: [report](../team/roadmap-085/REPORT.md).
+
+- [x] `apps/benchmark/src/budget.rs`: one budget per case (release baseline of allocations and bytes per call, + 10 %, zero stays zero); the two host-font text cases are not gated, with the reason. Missing or stale entries fail.
+- [x] `--check-budgets` prints the table and exits non-zero on a failure. The CPU evidence workflow runs it on the release quick suite; the `quick_suite` test passes it, so Windows, macOS and Ubuntu CI check it too.
+- [x] Mutation: disabling layer buffer reuse (undoing ROADMAP 084) fails three cases and exits 1. Timings stay ungated; BENCHMARKS.md explains why.
+
 ## ROADMAP 084 — CPU layer buffer reuse and damage regions (2026-12-14)
 
 Source: [report](../team/roadmap-084/REPORT.md), [full run](../team/roadmap-084/evidence/full-run-after.json).
@@ -197,7 +205,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
-- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3 (measured in ROADMAP 083; fixes still open), B4 done in ROADMAP 084 (pooled layer buffers with damage regions), B5 (GPU, not measurable by the headless runner), B6, C1, C4 (payload), D5, E1. E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3 (measured in ROADMAP 083; fixes still open), B4 done in ROADMAP 084 (pooled layer buffers with damage regions), B6 done in ROADMAP 085 (allocation budgets gate CI; timings not gated), B5 (GPU, not measurable by the headless runner), C1, C4 (payload), D5, E1. E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)

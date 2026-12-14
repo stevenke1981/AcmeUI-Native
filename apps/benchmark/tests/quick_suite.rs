@@ -35,19 +35,22 @@ const EXPECTED_NAMES: [&str; 23] = [
 
 const QUICK_SAMPLES: f64 = 9.0;
 
+/// Also runs the allocation budget gate, so every CI platform checks it.
 #[test]
-fn quick_suite_writes_schema_v2_json() {
+fn quick_suite_writes_schema_v2_json_within_allocation_budgets() {
     let out_path = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join("bench-quick-test.json");
     let _ = fs::remove_file(&out_path);
     let out_arg = out_path.to_str().expect("UTF-8 temp path");
 
-    let output = run_benchmark(&["--quick", "--json", out_arg]);
+    let output = run_benchmark(&["--quick", "--json", out_arg, "--check-budgets"]);
+    let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
         output.status.success(),
-        "exit {:?}\nstderr:\n{}",
+        "exit {:?}\nstdout:\n{stdout}\nstderr:\n{}",
         output.status.code(),
         String::from_utf8_lossy(&output.stderr)
     );
+    assert!(stdout.contains("allocation budgets: PASS"), "{stdout}");
 
     let text = fs::read_to_string(&out_path).expect("JSON file must be written");
     let document = parse(&text).unwrap_or_else(|error| panic!("invalid JSON: {error}"));

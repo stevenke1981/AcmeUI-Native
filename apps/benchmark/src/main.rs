@@ -3,6 +3,7 @@
 //! Methodology and comparison rules: `docs/guides/BENCHMARKS.md`.
 
 mod alloc;
+mod budget;
 mod cases;
 mod environment;
 mod harness;
@@ -11,7 +12,7 @@ mod options;
 mod report;
 mod stats;
 
-use anyhow::{Result, anyhow};
+use anyhow::{Result, anyhow, bail};
 
 use environment::Environment;
 use harness::RunConfig;
@@ -53,6 +54,15 @@ fn main() -> Result<()> {
     if let Some(path) = &options.json {
         report::write_json(path, &report)?;
         println!("json: {}", path.display());
+    }
+    if options.check_budgets {
+        if cfg!(debug_assertions) {
+            eprintln!("warning: budgets are release-build baselines; debug counts may differ.");
+        }
+        let failures = budget::print(&budget::check(&report.cases, budget::BUDGETS));
+        if failures > 0 {
+            bail!("{failures} allocation budget check(s) failed; see apps/benchmark/src/budget.rs");
+        }
     }
     Ok(())
 }

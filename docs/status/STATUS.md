@@ -58,7 +58,7 @@ Human checklists (both still **NOT YET MANUALLY VALIDATED**):
 ## Not Validated
 
 - GPU screenshot goldens and text drawn with system fonts (Gallery CPU goldens with a bundled Latin font run in CI since ROADMAP 079)
-- Performance baseline thresholds (clean build, warm incremental, frame prep)
+- Performance timing thresholds (clean build, warm incremental, frame prep); CI gates only per-case allocation budgets (ROADMAP 085)
 - `cargo-deny` / `cargo-audit` beyond the CI `audit` job (`cargo deny check bans licenses sources`, `cargo audit`)
 - Manual platform acceptance beyond the automated Windows/Ubuntu/macOS CI matrix
 - Compatibility below the declared Rust 1.88 MSRV (not supported or claimed)

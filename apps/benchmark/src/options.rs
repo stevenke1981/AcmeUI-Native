@@ -3,11 +3,13 @@
 use std::path::PathBuf;
 
 pub const USAGE: &str = "\
-Usage: acme-benchmark [--quick] [--json PATH] [--help]
+Usage: acme-benchmark [--quick] [--json PATH] [--check-budgets] [--help]
 
-  --quick       small warm-up and sample counts (smoke run, noisy numbers)
-  --json PATH   also write machine-readable results (schema v1) to PATH
-  --help        show this message
+  --quick           small warm-up and sample counts (smoke run, noisy numbers)
+  --json PATH       also write machine-readable results (schema v2) to PATH
+  --check-budgets   exit with an error when a case allocates more than its
+                    budget in src/budget.rs (timings are never gated)
+  --help            show this message
 
 The benchmark is headless: no window and no GPU device are created.
 ";
@@ -16,6 +18,7 @@ The benchmark is headless: no window and no GPU device are created.
 pub struct Options {
     pub quick: bool,
     pub json: Option<PathBuf>,
+    pub check_budgets: bool,
     pub help: bool,
 }
 
@@ -33,6 +36,7 @@ where
                 let path = args.next().ok_or("--json needs a PATH")?;
                 options.json = Some(non_empty_path(&path)?);
             }
+            "--check-budgets" => options.check_budgets = true,
             "--help" | "-h" => options.help = true,
             "--window" => {
                 return Err("--window was removed: the benchmark runs headless only".into());
@@ -74,6 +78,13 @@ mod tests {
         let parsed = parse(args(&["--quick", "--json", "out/bench.json"])).expect("valid");
         assert!(parsed.quick);
         assert_eq!(parsed.json, Some(PathBuf::from("out/bench.json")));
+    }
+
+    #[test]
+    fn check_budgets_flag_is_parsed() {
+        let parsed = parse(args(&["--quick", "--check-budgets"])).expect("valid");
+        assert!(parsed.quick && parsed.check_budgets);
+        assert!(!parse(args(&[])).expect("valid").check_budgets);
     }
 
     #[test]
