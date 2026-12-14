@@ -47,3 +47,53 @@ impl Gallery {
             .build()
     }
 }
+
+/// Action labels of the sheet demo, in `on_select` index order.
+pub(super) const SHEET_ACTIONS: [&str; 3] = ["Share · 分享", "Archive · 封存", "Delete · 刪除"];
+
+impl Gallery {
+    pub(super) fn action_sheet_examples(&self) -> WidgetNode<GalleryMessage> {
+        let picked = self
+            .action_sheet_pick
+            .and_then(|index| SHEET_ACTIONS.get(index))
+            .copied()
+            .unwrap_or("none");
+        column()
+            .key("gallery_action_sheet_demo")
+            .gap(8.0)
+            .child(
+                column().width(320.0).child(
+                    acme_ui::mobile::action_sheet("gallery_action_sheet")
+                        .title("Photo · 相片")
+                        .action(acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[0]))
+                        .action(acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[1]).disabled(true))
+                        .action(
+                            acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[2]).destructive(true),
+                        )
+                        .on_select(GalleryMessage::ActionSheetPick)
+                        .build(),
+                ),
+            )
+            .child(label(format!("Sheet: {picked}")))
+            .build()
+    }
+}
+
+/// Five placeholder thumbnails wrapping after two columns.
+pub(super) fn image_gallery_example() -> WidgetNode<GalleryMessage> {
+    [
+        "Harbour · 港口",
+        "Forest · 森林",
+        "Night · 夜景",
+        "Market · 市場",
+        "Rain · 雨天",
+    ]
+    .into_iter()
+    .fold(
+        acme_ui::browser::image_gallery("gallery_images")
+            .columns(2)
+            .thumbnail_size(140.0),
+        |gallery, name| gallery.image(acme_ui::browser::GalleryImage::new(name).caption(name)),
+    )
+    .build()
+}

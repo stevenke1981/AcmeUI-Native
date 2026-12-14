@@ -192,6 +192,7 @@ enum GalleryMessage {
     MobileNotificationDismiss,
     MobileNotificationShow,
     MobileActionPress(bool),
+    ActionSheetPick(usize),
     MobileListItemTap(usize),
     MobileListItemReverse,
     MobileListItemDetails,
@@ -336,6 +337,7 @@ struct Gallery {
     banner_action: &'static str,
     notification: NotificationDemo,
     action_status: &'static str,
+    action_sheet_pick: Option<usize>,
     list_focus: Option<usize>,
     last_list_tap: Option<usize>,
     list_reverse: bool,
@@ -442,6 +444,7 @@ impl Gallery {
             banner_action: "none",
             notification: NotificationDemo::new(),
             action_status: "none",
+            action_sheet_pick: None,
             list_focus: None,
             last_list_tap: None,
             list_reverse: false,
@@ -1523,6 +1526,8 @@ impl Gallery {
             .child(self.page_section("Floating Action Buttons — mini, normal, extended", self.fab_examples()))
             .child(self.page_section("Mobile Sheet Handles", self.sheet_handle_examples()))
             .child(self.page_section("Mobile Actions — normal, destructive and disabled", self.action_examples()))
+            .child(self.page_section("Action Sheet — typed selection", self.action_sheet_examples()))
+            .child(self.page_section("Image Gallery — two columns", action_examples::image_gallery_example()))
             .child(self.page_section(
                 "Mobile List Items — content and navigation", self.list_item_examples(),
             ))
@@ -2326,6 +2331,10 @@ impl Gallery {
                     2 => "create",
                     _ => "star",
                 };
+                true
+            }
+            GalleryMessage::ActionSheetPick(index) => {
+                self.action_sheet_pick = Some(index);
                 true
             }
             GalleryMessage::MobileActionPress(destructive) => {

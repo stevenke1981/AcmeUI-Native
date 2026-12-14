@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 097
+
+- `action_sheet` wires `on_select`: an enabled action sends `on_select(index)`, where `index` counts every added action. Disabled actions render as disabled buttons and send nothing. Destructive actions use the `Danger` button variant; they used `Primary` before. Before this change no action sent a message.
+- `image_gallery` honours `columns`: thumbnails wrap into rows of `columns`. They used to share a single row.
+- The showcase Gallery's Mobile page shows both components.
+
 ## Unreleased - ROADMAP 096
 
 - The showcase Gallery outlines the control that assistive technology focused, in the theme's ring colour with the medium radius plus the 2 px gap. Page controls move with the scroll and are clipped to the viewport. A pointer press or key press releases that focus and its ring.

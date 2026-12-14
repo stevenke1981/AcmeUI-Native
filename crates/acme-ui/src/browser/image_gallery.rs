@@ -105,10 +105,14 @@ impl<M: Clone + 'static> ImageGalleryBuilder<M> {
         let header = format!("Image Gallery — {} images", self.images.len());
         col = col.child(crate::label_with_size::<M>(header, 14.0));
 
-        // Gallery grid
-        let mut grid = crate::row::<M>()
+        // Gallery grid: rows of `columns` thumbnails.
+        let mut grid = crate::column::<M>()
             .key(format!("{id_prefix}_grid").as_str())
             .gap(self.gap);
+        let mut row = crate::row::<M>()
+            .key(format!("{id_prefix}_row_0").as_str())
+            .gap(self.gap);
+        let mut in_row = 0;
 
         for (i, img) in self.images.iter().enumerate() {
             let thumb_height = self.thumbnail_size / img.aspect_ratio;
@@ -145,7 +149,19 @@ impl<M: Clone + 'static> ImageGalleryBuilder<M> {
                 );
             }
 
-            grid = grid.child(thumb_col.build());
+            if in_row == self.columns {
+                grid = grid.child(row.build());
+                let next = i / self.columns;
+                row = crate::row::<M>()
+                    .key(format!("{id_prefix}_row_{next}").as_str())
+                    .gap(self.gap);
+                in_row = 0;
+            }
+            row = row.child(thumb_col.build());
+            in_row += 1;
+        }
+        if in_row > 0 {
+            grid = grid.child(row.build());
         }
 
         col = col.child(grid.build());
@@ -202,10 +218,60 @@ mod tests {
         };
         // header + grid = 2
         assert_eq!(col.children.len(), 2);
-        let WidgetNode::Row(grid) = &col.children[1] else {
-            panic!("expected Row for grid")
+        assert_eq!(row_sizes(&col.children[1]), vec![2]);
+    }
+
+    /// Thumbnails per grid row.
+    fn row_sizes(grid: &WidgetNode<TestMsg>) -> Vec<usize> {
+        let WidgetNode::Column(grid) = grid else {
+            panic!("expected the grid column")
         };
-        assert_eq!(grid.children.len(), 2);
+        grid.children
+            .iter()
+            .map(|row| match row {
+                WidgetNode::Row(row) => row.children.len(),
+                other => panic!("expected a Row, got {other:?}"),
+            })
+            .collect()
+    }
+
+    fn photos(count: usize, columns: usize) -> WidgetNode<TestMsg> {
+        (0..count)
+            .fold(image_gallery("gal").columns(columns), |g, i| {
+                g.image(GalleryImage::new(format!("Photo {i}")))
+            })
+            .build()
+    }
+
+    #[test]
+    fn thumbnails_wrap_after_the_column_count() {
+        let grid = |node: &WidgetNode<TestMsg>| match node {
+            WidgetNode::Column(col) => row_sizes(&col.children[1]),
+            _ => panic!("expected Column"),
+        };
+        assert_eq!(grid(&photos(5, 2)), vec![2, 2, 1]);
+        assert_eq!(grid(&photos(4, 4)), vec![4]);
+        assert_eq!(grid(&photos(3, 1)), vec![1, 1, 1]);
+        assert_eq!(grid(&photos(0, 3)), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn a_wrapped_thumbnail_starts_the_next_row_in_real_layout() {
+        let node = photos(3, 2);
+        let layout = node.to_layout_with_context(NodeId::new(1), &test_context());
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (800.0, 600.0))
+            .unwrap();
+        let grid = &layout.children[1];
+        let thumb = |row: usize, i: usize| {
+            snapshot
+                .get(grid.children[row].children[i].id)
+                .expect("thumbnail rect")
+        };
+        let (first, second, third) = (thumb(0, 0), thumb(0, 1), thumb(1, 0));
+        assert!(second.x > first.x && second.y == first.y);
+        assert_eq!(third.x, first.x);
+        assert!(third.y >= first.y + first.height);
     }
 
     #[test]
@@ -217,10 +283,13 @@ mod tests {
         let WidgetNode::Column(col) = &node else {
             panic!("expected Column")
         };
-        let WidgetNode::Row(grid) = &col.children[1] else {
+        let WidgetNode::Column(grid) = &col.children[1] else {
+            panic!("expected the grid column")
+        };
+        let WidgetNode::Row(row) = &grid.children[0] else {
             panic!("expected Row")
         };
-        let WidgetNode::Column(thumb_col) = &grid.children[0] else {
+        let WidgetNode::Column(thumb_col) = &row.children[0] else {
             panic!("expected Column")
         };
         // sized container only, no caption

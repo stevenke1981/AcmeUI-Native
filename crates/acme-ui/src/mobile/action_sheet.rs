@@ -3,6 +3,10 @@
 //!
 //! Renders as a Card with action rows. Each action shows a label
 //! and optional icon. A cancel button is optionally rendered at the bottom.
+//!
+//! Clicking an enabled action sends `on_select(index)`, where `index` counts
+//! every added action, disabled ones included. Disabled actions are disabled
+//! buttons and send nothing; destructive actions use the Danger variant.
 
 use crate::WidgetNode;
 use crate::style::{ColorToken, Styled};
@@ -26,7 +30,7 @@ impl ActionItem {
         }
     }
 
-    /// Mark this action as destructive (red styling).
+    /// Mark this action as destructive (the theme's danger styling).
     pub fn destructive(mut self, value: bool) -> Self {
         self.destructive = value;
         self
@@ -108,16 +112,17 @@ impl<M: Clone + 'static> ActionSheetBuilder<M> {
             );
         }
 
-        // Action rows — use label as button since Button takes key+label
         for (i, action) in self.actions.iter().enumerate() {
             let btn_key = format!("{}_action_{}", self.id.as_str(), i);
-            let btn = crate::button(btn_key.as_str(), &action.label);
-            let btn = if action.destructive {
-                btn.primary()
-            } else {
-                btn
-            };
-            col = col.child(btn);
+            let mut btn = crate::button(btn_key.as_str(), &action.label).disabled(action.disabled);
+            if action.destructive {
+                btn = btn.variant(crate::ButtonVariant::Danger);
+            }
+            // A disabled button never activates, so it sends nothing.
+            col = col.child(match self.on_select {
+                Some(on_select) => btn.on_click(on_select(i)),
+                None => btn.into(),
+            });
         }
 
         // Cancel button (separated)
@@ -226,5 +231,107 @@ mod tests {
     fn action_sheet_cancel_label_custom() {
         let a = action_sheet::<TestMsg>("as").cancel_label("Close");
         assert_eq!(a.cancel_label, "Close");
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum Pick {
+        Action(usize),
+    }
+
+    fn sheet() -> WidgetNode<Pick> {
+        action_sheet("sheet")
+            .title("Photo")
+            .action(ActionItem::new("Share"))
+            .action(ActionItem::new("Archive").disabled(true))
+            .action(ActionItem::new("Delete").destructive(true))
+            .on_select(Pick::Action)
+            .build()
+    }
+
+    /// The sheet's buttons in order: (label, variant, disabled, message).
+    fn buttons(node: &WidgetNode<Pick>) -> Vec<(String, crate::ButtonVariant, bool, Option<Pick>)> {
+        fn walk(
+            node: &WidgetNode<Pick>,
+            out: &mut Vec<(String, crate::ButtonVariant, bool, Option<Pick>)>,
+        ) {
+            match node {
+                WidgetNode::Button(b) => out.push((
+                    b.label.clone(),
+                    b.variant,
+                    b.disabled,
+                    b.activate().cloned(),
+                )),
+                other => other.children().iter().for_each(|c| walk(c, out)),
+            }
+        }
+        let mut out = Vec::new();
+        walk(node, &mut out);
+        out
+    }
+
+    #[test]
+    fn enabled_actions_send_their_index_and_disabled_ones_send_nothing() {
+        let rows = buttons(&sheet());
+        let labels: Vec<_> = rows.iter().map(|r| r.0.as_str()).collect();
+        assert_eq!(labels, ["Share", "Archive", "Delete", "Cancel"]);
+        assert_eq!(rows[0].3, Some(Pick::Action(0)));
+        assert_eq!((rows[1].2, rows[1].3.clone()), (true, None));
+        assert_eq!(
+            rows[2].3,
+            Some(Pick::Action(2)),
+            "indices count disabled actions"
+        );
+        assert_eq!(rows[3].3, None, "cancel has no selection message");
+    }
+
+    #[test]
+    fn destructive_actions_use_the_danger_variant() {
+        let rows = buttons(&sheet());
+        assert_eq!(rows[2].1, crate::ButtonVariant::Danger);
+        assert_eq!(rows[0].1, crate::ButtonVariant::Secondary);
+    }
+
+    #[test]
+    fn without_on_select_actions_send_nothing() {
+        let node: WidgetNode<Pick> = action_sheet("sheet")
+            .action(ActionItem::new("Share"))
+            .build();
+        assert_eq!(buttons(&node)[0].3, None);
+    }
+
+    #[test]
+    fn clicking_an_action_in_real_layout_sends_its_index() {
+        use acme_core::{ClickDetector, Point, Rect};
+        use acme_widgets::hit_bridge::build_hit_layer_with_context;
+
+        let node = sheet();
+        let ctx = test_context();
+        let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = LayoutEngine::new()
+            .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
+            .expect("layout");
+        let hits = build_hit_layer_with_context(
+            &node,
+            &layout,
+            &ctx,
+            &snapshot,
+            Rect::new(0.0, 0.0, 400.0, 600.0),
+        );
+        let column = &layout.children[0];
+        let click = |child: usize| {
+            let rect = snapshot
+                .get(column.children[child].id)
+                .expect("button rect");
+            let point = Point::new(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+            let mut detector = ClickDetector::default();
+            hits.handle_pointer_button(&mut detector, 0, true, point, 0.0);
+            hits.handle_pointer_button(&mut detector, 0, false, point, 0.1)
+                .messages
+        };
+        // Children: title, Share, Archive, Delete, Cancel.
+        assert_eq!(click(1), vec![Pick::Action(0)]);
+        assert!(click(2).is_empty(), "disabled");
+        assert_eq!(click(3), vec![Pick::Action(2)]);
     }
 }
