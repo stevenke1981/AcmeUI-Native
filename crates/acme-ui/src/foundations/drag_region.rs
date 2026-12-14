@@ -3,6 +3,7 @@
 //! Renders as a column with explicit height wrapping a muted Card that shows
 //! a subtle drag indicator "⋯" and optional child content.
 
+use crate::style::Styled;
 use crate::*;
 
 /// Builder for a DragRegion component.
@@ -56,7 +57,7 @@ impl<M: Clone + 'static> From<DragRegionBuilder<M>> for WidgetNode<M> {
         let mut inner = card::<M>().variant(CardVariant::Muted).child(
             label_builder::<M>("⋯")
                 .font_size(14.0)
-                .color(acme_theme::Theme::light().colors.muted_foreground)
+                .text_color(crate::style::ColorToken::MutedForeground)
                 .decorative()
                 .build(),
         );

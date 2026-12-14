@@ -74,6 +74,8 @@ mod frame;
 mod fullscreen;
 mod modal;
 mod notification;
+mod theme_token_text;
+use theme_token_text::theme_token_text_examples;
 mod overlay_preview;
 mod page_header;
 mod tour;
@@ -709,6 +711,10 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section(
+                "Theme-token text — link and diff",
+                theme_token_text_examples(),
+            ))
             .child(
                 self.page_section(
                     "ProgressRing, decorative pattern & LiveRegion",
@@ -3875,6 +3881,8 @@ mod mobile_card_tests;
 
 #[cfg(test)]
 mod shell_contrast_tests;
+#[cfg(test)]
+mod theme_token_text_tests;
 
 #[cfg(test)]
 mod mobile_progress_tests;

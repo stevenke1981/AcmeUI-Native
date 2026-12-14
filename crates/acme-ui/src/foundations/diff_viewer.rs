@@ -5,6 +5,7 @@
 //! - "+" / "-" / " " prefix with semantic color
 //! - The line text
 
+use crate::style::{ColorToken, Styled};
 use crate::*;
 
 /// The kind of a diff line.
@@ -83,13 +84,13 @@ impl<M: Clone + 'static> DiffViewerBuilder<M> {
 
 impl<M: Clone + 'static> From<DiffViewerBuilder<M>> for WidgetNode<M> {
     fn from(b: DiffViewerBuilder<M>) -> Self {
-        let theme = acme_theme::Theme::light();
+        // Colours are theme tokens, resolved against the active theme when painted.
         let mut col = column::<M>().key(b.id).gap(0.0);
 
         for line in &b.lines {
             let (prefix, fg_color) = match line.kind {
-                DiffLineKind::Added => ("+", Some(theme.colors.success)),
-                DiffLineKind::Removed => ("-", Some(theme.colors.danger)),
+                DiffLineKind::Added => ("+", Some(ColorToken::Success)),
+                DiffLineKind::Removed => ("-", Some(ColorToken::Danger)),
                 DiffLineKind::Unchanged => (" ", None),
             };
 
@@ -102,7 +103,7 @@ impl<M: Clone + 'static> From<DiffViewerBuilder<M>> for WidgetNode<M> {
                 row_builder = row_builder.child(
                     label_builder::<M>(&n.to_string())
                         .font_size(11.0)
-                        .color(theme.colors.muted_foreground)
+                        .text_color(ColorToken::MutedForeground)
                         .build(),
                 );
             }
@@ -110,7 +111,7 @@ impl<M: Clone + 'static> From<DiffViewerBuilder<M>> for WidgetNode<M> {
             // Prefix marker with semantic color
             let mut prefix_label = label_builder::<M>(prefix).font_size(12.0);
             if let Some(c) = fg_color {
-                prefix_label = prefix_label.color(c);
+                prefix_label = prefix_label.text_color(c);
             }
             row_builder = row_builder.child(prefix_label.build());
 
