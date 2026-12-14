@@ -106,8 +106,8 @@ impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
             .key(b.id)
             .gap(4.0)
             .child(label::<M>(value_text))
-            .child(button::<M>(dec_key.as_str(), "−"))
-            .child(button::<M>(inc_key.as_str(), "+"))
+            .child(button::<M>(dec_key.as_str(), "−").with_accessible_name("Decrease"))
+            .child(button::<M>(inc_key.as_str(), "+").with_accessible_name("Increase"))
             .build()
     }
 }

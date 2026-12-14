@@ -80,6 +80,7 @@ impl<M: Clone + 'static> From<MobileCarouselBuilder<M>> for WidgetNode<M> {
         let at_end = len == 0 || active + 1 >= len;
 
         let prev_btn = button::<M>(format!("{id_str}_prev").as_str(), "‹")
+            .with_accessible_name("Previous slide")
             .variant(ButtonVariant::Ghost)
             .disabled(at_start);
         let prev_node: WidgetNode<M> = match b.on_prev {
@@ -88,6 +89,7 @@ impl<M: Clone + 'static> From<MobileCarouselBuilder<M>> for WidgetNode<M> {
         };
 
         let next_btn = button::<M>(format!("{id_str}_next").as_str(), "›")
+            .with_accessible_name("Next slide")
             .variant(ButtonVariant::Ghost)
             .disabled(at_end);
         let next_node: WidgetNode<M> = match b.on_next {
@@ -122,6 +124,12 @@ impl<M: Clone + 'static> From<MobileCarouselBuilder<M>> for WidgetNode<M> {
                     format!("{id_str}_dot_{i}").as_str(),
                     if is_active { "●" } else { "○" },
                 )
+                // The filled dot is the only cue for the current slide.
+                .with_accessible_name(if is_active {
+                    format!("Slide {}, current", i + 1)
+                } else {
+                    format!("Slide {}", i + 1)
+                })
                 .variant(if is_active {
                     ButtonVariant::Primary
                 } else {

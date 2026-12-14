@@ -1098,7 +1098,11 @@ fn node_label<M>(node: &WidgetNode<M>, slot: Slot<'_>, label_override: Option<&s
         (Slot::Tab { label, .. } | Slot::NavItem { label, .. }, _) => label.to_string(),
         (Slot::SubmenuParent { label, .. }, _) => label.to_owned(),
         (_, WidgetNode::Label(l)) => l.text.clone(),
-        (_, WidgetNode::Button(b)) => b.navigation_label().unwrap_or(&b.label).to_owned(),
+        (_, WidgetNode::Button(b)) => b
+            .accessible_name()
+            .or_else(|| b.navigation_label())
+            .unwrap_or(&b.label)
+            .to_owned(),
         (_, WidgetNode::Canvas(c)) => c.accessible_label.clone().unwrap_or_default(),
         (_, WidgetNode::TextInput(input)) => text_input_name(input).to_string(),
         (_, WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c))
@@ -1482,6 +1486,32 @@ mod tests {
             assert_eq!(node.is_disabled(), disabled, "{label}");
             assert_eq!(node.supports_action(Action::Click), !disabled, "{label}");
         }
+    }
+
+    #[test]
+    fn an_accessible_name_replaces_the_painted_glyph() {
+        let tree = column::<TestMsg>()
+            .child(
+                button("close", "✕")
+                    .with_accessible_name("Close")
+                    .on_click(TestMsg {}),
+            )
+            .child(
+                button("nav", "▸ ✉")
+                    .with_navigation_item("Mail", false)
+                    .with_accessible_name("Open mail")
+                    .on_click(TestMsg {}),
+            )
+            .child(button("plain", "✕").on_click(TestMsg {}))
+            .build();
+        let update = build_tree_update(&tree, &LayoutSnapshot::default(), None, None);
+        let labels: Vec<_> = update
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.role() == Role::Button)
+            .filter_map(|(_, node)| node.label())
+            .collect();
+        assert_eq!(labels, ["Close", "Open mail", "✕"]);
     }
 
     #[test]

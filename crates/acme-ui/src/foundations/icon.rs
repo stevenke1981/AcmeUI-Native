@@ -59,6 +59,36 @@ impl IconName {
             Self::Calendar => "📅",
         }
     }
+
+    /// A short English name for assistive technology, used when a control
+    /// paints only this icon.
+    pub fn accessible_name(&self) -> &'static str {
+        match self {
+            Self::Check => "Check",
+            Self::Close => "Close",
+            Self::Menu => "Menu",
+            Self::ChevronDown => "Expand",
+            Self::ChevronLeft => "Previous",
+            Self::ChevronRight => "Next",
+            Self::Info => "Information",
+            Self::Warning => "Warning",
+            Self::Error => "Error",
+            Self::Success => "Success",
+            Self::Search => "Search",
+            Self::Plus => "Add",
+            Self::Minus => "Remove",
+            Self::Settings => "Settings",
+            Self::User => "User",
+            Self::Eye => "Show",
+            Self::EyeOff => "Hide",
+            Self::Star => "Star",
+            Self::Folder => "Folder",
+            Self::Clock => "Clock",
+            Self::ArrowUp => "Up",
+            Self::ArrowDown => "Down",
+            Self::Calendar => "Calendar",
+        }
+    }
 }
 
 /// Builder for an icon widget.

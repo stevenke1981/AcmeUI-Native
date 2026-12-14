@@ -95,7 +95,10 @@ impl<M: Clone + 'static> TagBuilder<M> {
         };
         let mut r = crate::row().gap(gap).child(crate::label(&self.label));
         if self.removable {
-            r = r.child(crate::button("tag-close", "✕"));
+            r = r.child(
+                crate::button("tag-close", "✕")
+                    .with_accessible_name(format!("Remove {}", self.label)),
+            );
         }
         r.build()
     }

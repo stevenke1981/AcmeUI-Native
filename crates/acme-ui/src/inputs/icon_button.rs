@@ -89,6 +89,7 @@ impl<M: Clone + 'static> From<IconButtonBuilder<M>> for WidgetNode<M> {
         let label = b.icon.char();
         let btn_size = control_size_to_button_size(b.size);
         let btn = button::<M>(b.id, label)
+            .with_accessible_name(b.icon.accessible_name())
             .variant(b.variant)
             .size(btn_size)
             .disabled(b.disabled);

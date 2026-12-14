@@ -75,11 +75,13 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
 
             let zoom_out_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
                 crate::button("zoom-out", "−")
+                    .with_accessible_name("Zoom out")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .on_click(msg.clone())
             } else {
                 crate::button("zoom-out", "−")
+                    .with_accessible_name("Zoom out")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .into()
@@ -87,11 +89,13 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
 
             let zoom_in_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
                 crate::button("zoom-in", "+")
+                    .with_accessible_name("Zoom in")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .on_click(msg.clone())
             } else {
                 crate::button("zoom-in", "+")
+                    .with_accessible_name("Zoom in")
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Small)
                     .into()

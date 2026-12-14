@@ -123,8 +123,14 @@ impl<M: Clone + 'static> From<TransferBuilder<M>> for WidgetNode<M> {
 
         let middle = column::<M>()
             .gap(8.0)
-            .child(button::<M>(format!("{}-to", b.id.as_str()).as_str(), "▶"))
-            .child(button::<M>(format!("{}-from", b.id.as_str()).as_str(), "◀"));
+            .child(
+                button::<M>(format!("{}-to", b.id.as_str()).as_str(), "▶")
+                    .with_accessible_name("Move to target"),
+            )
+            .child(
+                button::<M>(format!("{}-from", b.id.as_str()).as_str(), "◀")
+                    .with_accessible_name("Move to source"),
+            );
 
         let target_panel =
             render_item_list::<M>(&b.target, &b.target_selected, "Target", b.target.len());

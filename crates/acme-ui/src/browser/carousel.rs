@@ -92,10 +92,12 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         let prev_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_change {
                 crate::button("carousel-prev", "◀")
+                    .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
                 crate::button("carousel-prev", "◀")
+                    .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
             })
@@ -107,10 +109,12 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         let next_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_change {
                 crate::button("carousel-next", "▶")
+                    .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
                 crate::button("carousel-next", "▶")
+                    .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
             })

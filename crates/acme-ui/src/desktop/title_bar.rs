@@ -78,13 +78,25 @@ impl<M: Clone + 'static> From<TitleBarBuilder<M>> for WidgetNode<M> {
         if b.show_controls {
             let mut buttons_row = row::<M>().gap(4.0);
             if let Some(msg) = b.on_minimize {
-                buttons_row = buttons_row.child(button("minimize", "─").on_click(msg));
+                buttons_row = buttons_row.child(
+                    button("minimize", "─")
+                        .with_accessible_name("Minimize")
+                        .on_click(msg),
+                );
             }
             if let Some(msg) = b.on_maximize {
-                buttons_row = buttons_row.child(button("maximize", "□").on_click(msg));
+                buttons_row = buttons_row.child(
+                    button("maximize", "□")
+                        .with_accessible_name("Maximize")
+                        .on_click(msg),
+                );
             }
             if let Some(msg) = b.on_close {
-                buttons_row = buttons_row.child(button("close", "✕").on_click(msg));
+                buttons_row = buttons_row.child(
+                    button("close", "✕")
+                        .with_accessible_name("Close")
+                        .on_click(msg),
+                );
             }
             title_row = title_row.child(buttons_row.build());
         }

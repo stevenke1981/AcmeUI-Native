@@ -114,6 +114,12 @@ impl<M: Clone + 'static> From<FloatButtonBuilder<M>> for WidgetNode<M> {
             0.0
         };
         let label = b.label.filter(|text| !text.is_empty());
+        // The label names the action even when only the icon is painted.
+        let name = match (&label, b.icon) {
+            (Some(label), _) => label.clone(),
+            (None, Some(icon)) => icon.accessible_name().to_owned(),
+            (None, None) => crate::IconName::Plus.accessible_name().to_owned(),
+        };
         let text = match (b.icon, label) {
             (Some(icon), Some(label)) if extended => format!("{} {label}", icon.char()),
             (Some(icon), _) => icon.char().to_owned(),
@@ -123,6 +129,7 @@ impl<M: Clone + 'static> From<FloatButtonBuilder<M>> for WidgetNode<M> {
         // A typed Button gives hosts one actionable/focusable descendant.
         // Keep the outer instance key stable when size/content changes.
         let mut button = crate::button(format!("{}__action", b.id.as_str()), text)
+            .with_accessible_name(name)
             .primary()
             .h(Length::px(height))
             .min_w(Length::px(height))
