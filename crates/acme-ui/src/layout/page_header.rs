@@ -3,6 +3,7 @@
 //! V2 design: renders as a Column with the title (large label), an optional
 //! description (smaller muted label), and an optional Row of action buttons.
 
+use crate::style::Styled;
 use acme_core::WidgetKey;
 
 /// A single action button descriptor for the page header.
@@ -93,7 +94,7 @@ impl<M: Clone + 'static> From<PageHeaderBuilder<M>> for crate::WidgetNode<M> {
             col = col.child(
                 crate::label_builder(desc)
                     .font_size(theme.typography.body)
-                    .color(theme.colors.muted_foreground)
+                    .text_color(crate::style::ColorToken::MutedForeground)
                     .build(),
             );
         }

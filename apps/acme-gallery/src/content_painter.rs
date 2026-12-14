@@ -311,7 +311,13 @@ fn paint_card_surface(
     let colors = theme.colors;
     if let Some(rect) = snapshot.get(layout.id) {
         let y = rect.y - scroll_y;
-        let (bg, border) = if let Some(custom_bg) = c.background_color {
+        // A theme token (`Styled::bg`) follows the active theme, then a fixed colour.
+        let (bg, border) = if let Some(custom_bg) = c
+            .style
+            .background
+            .map(|token| token.resolve(theme))
+            .or(c.background_color)
+        {
             (custom_bg, colors.border)
         } else {
             match c.variant {
