@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 122
+
+- Showcase Gallery: the Layout desktop catalog shows an interactive `command_bar`, whose actions report the last one to Gallery state, and the native catalog adds `native_template`. 8 real gaps remain.
+- Found, not changed: button `leading_icon` and `trailing_icon` are stored but never painted, and `command_bar` uses fixed keys. Both are API decisions.
+
 ## Unreleased - ROADMAP 121
 
 - Showcase Gallery: a Design System "Catalog — native platform adaptation and templates" section shows `native_button_for` for six platform profiles side by side, `native_button`, `default_template` and `native_template_for`. A test checks each button's height against its profile. 10 real gaps remain.
