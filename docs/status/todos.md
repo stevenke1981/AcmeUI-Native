@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 119 — Selection inputs; button_group exposes its selection (2026-12-15)
+
+Source: [report](../team/roadmap-119/REPORT.md).
+
+- [x] 7 selection and transfer inputs are shown; `button_group` is interactive Gallery state.
+- [x] `button_group` items report selected. In a real window, UIA SelectionItem.Select moved the selection.
+- [ ] Single-choice item sets (`button_group`, `taskbar`) read as TabItems: a role decision if radio buttons are preferred.
+
 ## ROADMAP 118 — A desktop catalog; taskbar keys and active state (2026-12-15)
 
 Source: [report](../team/roadmap-118/REPORT.md).
@@ -93,7 +101,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
-- [ ] Show the remaining constructors: 42 after ROADMAP 118 in browser, inputs, `command_bar`, `status_tray`, `backdrop` and `watermark`. The 12 placeholder charts are listed apart.
+- [ ] Show the remaining constructors: 30 after ROADMAP 119 in browser, `command_bar`, `status_tray`, `backdrop` and `watermark`. The 12 placeholder charts are listed apart.
 - [ ] Inline `code` paints, and exposes, literal backticks.
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)

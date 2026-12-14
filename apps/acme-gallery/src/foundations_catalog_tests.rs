@@ -138,3 +138,36 @@ fn every_desktop_catalog_entry_is_laid_out_and_painted() {
     assert_eq!(names.len(), 10);
     check_catalog(3, &names);
 }
+
+/// ROADMAP 119.
+#[test]
+fn every_second_inputs_catalog_entry_is_laid_out_and_painted() {
+    let names = names(Gallery::new().inputs_catalog_more_entries());
+    assert_eq!(names.len(), 7);
+    check_catalog(2, &names);
+}
+
+/// ROADMAP 119: the button group selection is Gallery state.
+#[test]
+fn the_button_group_selects_and_reports_its_item() {
+    let mut g = Gallery::new();
+    g.selected_category = 2;
+    assert!(g.dispatch_message(GalleryMessage::ButtonGroupSelect(2)));
+    assert_eq!(g.button_group_selected, 2);
+    let entries = g.inputs_catalog_more_entries();
+    let (_, node) = entries.iter().find(|(n, _)| *n == "button_group").unwrap();
+    fn texts(n: &WidgetNode<GalleryMessage>, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            texts(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    texts(node, &mut out);
+    assert!(
+        out.iter().any(|t| t == "Button group selected: 2"),
+        "{out:?}"
+    );
+}
