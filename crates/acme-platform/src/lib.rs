@@ -2,12 +2,14 @@
 #![forbid(unsafe_op_in_unsafe_fn)]
 #![allow(clippy::items_after_test_module)]
 
+mod accessibility;
 mod backend;
 mod clipboard;
 mod keys;
 mod scheduling;
 use scheduling::{BackgroundPoll, FrameRetry};
 mod waker;
+use accessibility::{UserEvent, WindowAccessibility};
 pub use backend::RenderBackendPreference;
 use backend::{CPU_FEATURE_REQUIRED, RendererPlan, plan_renderer, resolve_render_backend_from_env};
 pub use clipboard::Clipboard;
@@ -36,7 +38,7 @@ use winit::{
     application::ApplicationHandler,
     dpi::{LogicalPosition, LogicalSize, PhysicalPosition},
     event::{ElementState, Ime, MouseButton, MouseScrollDelta, WindowEvent},
-    event_loop::{ActiveEventLoop, ControlFlow, EventLoop},
+    event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     window::{Window, WindowId as WinitWindowId},
 };
 
@@ -536,6 +538,38 @@ pub trait Application: 'static {
     fn background_tick(&mut self) -> bool {
         false
     }
+
+    /// Opt in to the platform accessibility adapter (Windows UI Automation and
+    /// macOS NSAccessibility; other targets get a no-op adapter). When `true`,
+    /// each window is created hidden, given an adapter and then shown, and the
+    /// runtime calls [`accessibility_tree`](Self::accessibility_tree) and
+    /// [`accessibility_action`](Self::accessibility_action). Read once, when
+    /// the event loop starts. Default `false`.
+    fn accessibility_enabled(&self) -> bool {
+        false
+    }
+
+    /// The full accessibility tree of `window`, for example from
+    /// `acme_accessibility::AccessibilityAdapter::build_tree_update`. Called
+    /// when assistive technology first asks for the tree and after every
+    /// presented frame while it stays active. `None` leaves the platform tree
+    /// unchanged.
+    fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
+        None
+    }
+
+    /// One assistive-technology request for `window`, delivered on the UI
+    /// thread in arrival order. Route it, for example with
+    /// `acme_accessibility::AccessibilityAdapter::handle_request`, and handle
+    /// the resulting events in order. Return `true` to redraw.
+    fn accessibility_action(
+        &mut self,
+        _window: WindowId,
+        _request: accesskit::ActionRequest,
+    ) -> bool {
+        false
+    }
+
     fn frame(&mut self, context: FrameContext) -> Scene;
 }
 
@@ -558,13 +592,17 @@ pub enum PlatformError {
 /// [`PlatformError::Renderer`] when the loop stopped on an unrecoverable
 /// renderer failure.
 pub fn run<A: Application>(mut app: A) -> Result<(), PlatformError> {
-    let event_loop = EventLoop::<()>::with_user_event()
+    let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|error| PlatformError::EventLoop(error.to_string()))?;
     event_loop.set_control_flow(ControlFlow::Wait);
     let waker = Waker::from_proxy(event_loop.create_proxy());
     app.on_waker(waker);
+    let accessibility = app
+        .accessibility_enabled()
+        .then(|| event_loop.create_proxy());
     let mut runtime = Runtime::new(app);
+    runtime.accessibility = accessibility;
     let loop_result = event_loop.run_app(&mut runtime);
     finish_run(
         runtime.fatal.take(),
@@ -821,6 +859,8 @@ struct WindowState {
     retry: FrameRetry,
     /// Last maximized state reported via `MaximizedChanged`; `None` until the first sync.
     maximized: Option<bool>,
+    /// Platform accessibility adapter, when the application opted in.
+    accessibility: Option<WindowAccessibility>,
 }
 
 struct Runtime<A> {
@@ -830,6 +870,9 @@ struct Runtime<A> {
     background_poll: BackgroundPoll,
     /// First unrecoverable error that stopped the loop; read back by [`run`].
     fatal: Option<PlatformError>,
+    /// Proxy for window accessibility adapters; `None` unless the
+    /// application opted in with [`Application::accessibility_enabled`].
+    accessibility: Option<EventLoopProxy<UserEvent>>,
 }
 
 impl<A> Runtime<A> {
@@ -840,16 +883,34 @@ impl<A> Runtime<A> {
             next_window_id: 0,
             background_poll: BackgroundPoll::default(),
             fatal: None,
+            accessibility: None,
         }
     }
 }
 
-impl<A: Application> ApplicationHandler for Runtime<A> {
-    fn user_event(&mut self, event_loop: &ActiveEventLoop, (): ()) {
-        if self.app.wake() {
-            for state in self.windows.values_mut() {
-                state.dirty = true;
-                state.window.request_redraw();
+impl<A: Application> ApplicationHandler<UserEvent> for Runtime<A> {
+    fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
+        match event {
+            UserEvent::Wake => {
+                if self.app.wake() {
+                    for state in self.windows.values_mut() {
+                        state.dirty = true;
+                        state.window.request_redraw();
+                    }
+                }
+            }
+            UserEvent::AccessKit(event) => {
+                let Some(state) = self.windows.get_mut(&event.window_id) else {
+                    return;
+                };
+                let Some(accessibility) = state.accessibility.as_mut() else {
+                    return;
+                };
+                let scale = state.window.scale_factor();
+                if accessibility.handle(&mut self.app, state.id, scale, event.window_event) {
+                    state.dirty = true;
+                    state.window.request_redraw();
+                }
             }
         }
         process_window_requests(
@@ -857,6 +918,7 @@ impl<A: Application> ApplicationHandler for Runtime<A> {
             &mut self.windows,
             &mut self.next_window_id,
             event_loop,
+            self.accessibility.as_ref(),
         );
     }
 
@@ -897,6 +959,7 @@ impl<A: Application> ApplicationHandler for Runtime<A> {
                 backend_preference,
                 None,
                 &mut self.next_window_id,
+                self.accessibility.as_ref(),
             ) {
                 Ok((winit_id, state)) => {
                     self.windows.insert(winit_id, state);
@@ -928,8 +991,16 @@ impl<A: Application> ApplicationHandler for Runtime<A> {
             windows,
             next_window_id,
             fatal,
+            accessibility,
             ..
         } = self;
+        let accessibility = accessibility.as_ref();
+        // The adapter must see every window event before the application.
+        if let Some(state) = windows.get_mut(&id)
+            && let Some(adapter) = state.accessibility.as_mut()
+        {
+            adapter.process_event(&state.window, &event);
+        }
 
         let mut should_drain_requests = true;
         match event {
@@ -941,7 +1012,13 @@ impl<A: Application> ApplicationHandler for Runtime<A> {
                     // Let requests from the closing source use the normal open-before-close
                     // order. Keep the post-event drain for window_closed on surviving sources.
                     if fatal.is_none() {
-                        process_window_requests(app, windows, next_window_id, event_loop);
+                        process_window_requests(
+                            app,
+                            windows,
+                            next_window_id,
+                            event_loop,
+                            accessibility,
+                        );
                     }
                     if windows.contains_key(&id) {
                         remove_window(app, windows, id, event_loop);
@@ -1021,7 +1098,7 @@ impl<A: Application> ApplicationHandler for Runtime<A> {
             }
         }
         if should_drain_requests && fatal.is_none() && !windows.is_empty() {
-            process_window_requests(app, windows, next_window_id, event_loop);
+            process_window_requests(app, windows, next_window_id, event_loop, accessibility);
         }
     }
 }
@@ -2323,6 +2400,7 @@ fn create_window_state(
     backend_preference: RenderBackendPreference,
     owner: Option<&Window>,
     next_window_id: &mut u64,
+    accessibility: Option<&EventLoopProxy<UserEvent>>,
 ) -> Result<(WinitWindowId, WindowState), String> {
     let mut attrs = Window::default_attributes()
         .with_title(&config.title)
@@ -2345,6 +2423,10 @@ fn create_window_state(
     } else if let Some(position) = owner.and_then(|owner| owner_centered_position(owner, config)) {
         attrs = attrs.with_position(position);
     }
+    // The accessibility adapter must exist before the window is first shown.
+    if accessibility.is_some() {
+        attrs = attrs.with_visible(false);
+    }
     let window = match event_loop.create_window(attrs) {
         Ok(window) => Arc::new(window),
         Err(error) => {
@@ -2352,6 +2434,11 @@ fn create_window_state(
             return Err(format!("window '{}': {error}", config.title));
         }
     };
+    let accessibility =
+        accessibility.map(|proxy| WindowAccessibility::new(event_loop, &window, proxy.clone()));
+    if accessibility.is_some() {
+        window.set_visible(true);
+    }
     window.set_ime_allowed(true);
     let size = window.inner_size();
     let scale = window.scale_factor() as f32;
@@ -2392,6 +2479,7 @@ fn create_window_state(
             dirty: true,
             retry: FrameRetry::default(),
             maximized: None,
+            accessibility,
         },
     ))
 }
@@ -2696,6 +2784,7 @@ fn process_window_requests<A: Application>(
     windows: &mut HashMap<WinitWindowId, WindowState>,
     next_window_id: &mut u64,
     event_loop: &ActiveEventLoop,
+    accessibility: Option<&EventLoopProxy<UserEvent>>,
 ) {
     let window_order: Vec<(WinitWindowId, WindowId)> = windows
         .iter()
@@ -2726,7 +2815,14 @@ fn process_window_requests<A: Application>(
     // Opens run before closes so an owner closed in the same pass still
     // positions and owns its child.
     if !opens.is_empty() {
-        let results = open_requested_windows(app, windows, next_window_id, event_loop, opens);
+        let results = open_requested_windows(
+            app,
+            windows,
+            next_window_id,
+            event_loop,
+            accessibility,
+            opens,
+        );
         notify_window_open_results(app, results);
     }
     for winit_id in closes {
@@ -2740,6 +2836,7 @@ fn open_requested_windows<A: Application>(
     windows: &mut HashMap<WinitWindowId, WindowState>,
     next_window_id: &mut u64,
     event_loop: &ActiveEventLoop,
+    accessibility: Option<&EventLoopProxy<UserEvent>>,
     opens: Vec<OpenWindowRequest>,
 ) -> Vec<(u64, Result<WindowId, String>)> {
     let minimum_size = app.minimum_window_size();
@@ -2769,6 +2866,7 @@ fn open_requested_windows<A: Application>(
             backend_preference,
             owner.as_deref(),
             next_window_id,
+            accessibility,
         );
         let result = created.map(|(winit_id, state)| {
             let id = state.id;
@@ -2933,6 +3031,9 @@ fn handle_redraw(
         _ => {}
     }
     state.dirty = state.retry.after_frame(action, std::time::Instant::now());
+    if let Some(accessibility) = state.accessibility.as_mut() {
+        accessibility.push_tree(app, win_id, f64::from(scale));
+    }
 }
 
 /// Message for [`PlatformError::Renderer`] when a window's renderer requests exit.

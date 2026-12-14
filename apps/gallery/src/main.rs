@@ -40,6 +40,7 @@
 //! widget+layout tree — no magic‑number indexing is used anywhere.
 
 // Module declarations
+mod a11y_actions;
 mod events;
 mod focus;
 mod frame_phases;
@@ -90,6 +91,8 @@ fn layout_root(
     }
 }
 
+#[cfg(test)]
+mod a11y_actions_tests;
 #[cfg(test)]
 mod dpi_tests;
 #[cfg(test)]
@@ -291,6 +294,22 @@ impl Gallery {
 // ── Application Trait ───────────────────────────────────────────────────────
 
 impl Application for Gallery {
+    fn accessibility_enabled(&self) -> bool {
+        true
+    }
+
+    fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
+        self.accessibility.build_tree_update()
+    }
+
+    fn accessibility_action(
+        &mut self,
+        window: WindowId,
+        request: accesskit::ActionRequest,
+    ) -> bool {
+        self.handle_accessibility_request(window, &request)
+    }
+
     fn window_config(&self) -> WindowConfig {
         if let Some(ref sc) = self.screenshot_config {
             return WindowConfig {

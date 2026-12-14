@@ -19,4 +19,5 @@ acme-widgets.workspace = true
 acme-style.workspace = true
 acme-textinput.workspace = true
 acme-accessibility.workspace = true
+accesskit.workspace = true
 pollster.workspace = true
