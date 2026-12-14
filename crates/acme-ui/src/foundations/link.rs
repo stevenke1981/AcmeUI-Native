@@ -4,6 +4,7 @@
 //! or as a Ghost-variant Button when `on_click` is set.
 
 use crate::WidgetNode;
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// Builder for a link widget.
@@ -55,9 +56,6 @@ impl<M: Clone + 'static> LinkBuilder<M> {
     /// - When `on_click` is `None`: produces a `WidgetNode::Label` with
     ///   primary foreground color.
     pub fn build(self) -> WidgetNode<M> {
-        let theme = acme_theme::Theme::light();
-        let primary_color = theme.colors.primary;
-
         match self.on_click {
             Some(msg) => {
                 // Interactive link → Button with Ghost variant
@@ -69,11 +67,12 @@ impl<M: Clone + 'static> LinkBuilder<M> {
             None => {
                 // Static link → Label with primary color
                 let mut lbl = crate::label_builder::<M>(self.text.as_str());
-                if self.disabled {
-                    lbl = lbl.color(theme.colors.disabled_foreground);
+                // Theme tokens, resolved against the active theme when painted.
+                lbl = lbl.text_color(if self.disabled {
+                    ColorToken::DisabledForeground
                 } else {
-                    lbl = lbl.color(primary_color);
-                }
+                    ColorToken::Primary
+                });
                 lbl.build()
             }
         }
@@ -140,7 +139,8 @@ mod tests {
             panic!("expected Label variant when no on_click");
         };
         assert_eq!(l.text, "Home");
-        assert!(l.color.is_some(), "label should have a primary color set");
+        assert_eq!(l.color, None, "no fixed colour");
+        assert_eq!(l.style.text_color, Some(ColorToken::Primary));
     }
 
     #[test]
@@ -149,10 +149,8 @@ mod tests {
         else {
             panic!("expected Label for a static link");
         };
-        assert_eq!(
-            label.color,
-            Some(acme_theme::Theme::light().colors.disabled_foreground)
-        );
+        assert_eq!(label.color, None, "no fixed colour");
+        assert_eq!(label.style.text_color, Some(ColorToken::DisabledForeground));
     }
 
     #[test]

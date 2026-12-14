@@ -187,3 +187,45 @@ fn section_description_uses_muted_foreground_token() {
     walk(&node, &mut found);
     assert!(found, "description label not found");
 }
+
+/// ROADMAP 106: these components colour their text with theme tokens, so the
+/// active theme (dark, high contrast, any pack) applies. A hard-coded
+/// `Theme::light()` would paint light-theme colours in every theme.
+#[test]
+fn token_coloured_components_do_not_read_the_light_theme() {
+    let files = [
+        (
+            "foundations/drag_region.rs",
+            include_str!("../src/foundations/drag_region.rs"),
+        ),
+        (
+            "foundations/diff_viewer.rs",
+            include_str!("../src/foundations/diff_viewer.rs"),
+        ),
+        (
+            "foundations/link.rs",
+            include_str!("../src/foundations/link.rs"),
+        ),
+        (
+            "mobile/search_bar.rs",
+            include_str!("../src/mobile/search_bar.rs"),
+        ),
+    ];
+    for (name, source) in files {
+        let prod = production(source);
+        assert!(
+            !prod.contains("Theme::light()") || name == "mobile/search_bar.rs" && only_radius(prod),
+            "{name}: production code reads Theme::light(); use a ColorToken"
+        );
+        assert!(
+            !prod.contains(".color("),
+            "{name}: production code sets a fixed label colour; use text_color(ColorToken)"
+        );
+    }
+}
+
+/// The search bar still reads the light theme for its corner radius, a shape
+/// value rather than a colour; nothing else may use it.
+fn only_radius(prod: &str) -> bool {
+    prod.matches("theme.").count() == prod.matches("theme.radii.").count()
+}

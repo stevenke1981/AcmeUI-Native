@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 106 — Link, diff, search bar and drag grip text follows the theme (2026-12-15)
+
+Source: [report](../team/roadmap-106/REPORT.md).
+
+- [x] Four components use `ColorToken`s instead of `Theme::light()` colours. The Foundations page shows them, and a Gallery test checks the painted colours in every pack and mode. A source guard keeps those four files off `Theme::light()`.
+- [ ] Downstream painters must resolve label `text_color` tokens, as `hero` and `section` already require.
+
 ## ROADMAP 105 — The Gallery desktop notification dismisses itself (2026-12-15)
 
 Source: [report](../team/roadmap-105/REPORT.md).
@@ -45,7 +52,8 @@ Source: [report](../team/roadmap-105/REPORT.md).
 Source: [report](../team/roadmap-104/REPORT.md).
 
 - [x] `radio_cards`, `checkbox_cards` and `slider_marks` buttons are named by their text and expose a toggle state. The `combobox` toggle is named. Twelve passive glyphs are decorative. A Gallery-wide test rejects clickable nodes named only by glyphs.
-- [ ] Colours from a hard-coded `Theme::light()`: `search_bar` and `drag_region` were found here, and the same pattern appears at 28 sites across acme-ui (badge, alert, banner, link, sparkline, ...). A label colour is a fixed `ThemeColor`, not a token, so the fix needs an API decision: theme tokens resolved at paint time, or a `&Theme` passed into builders. Not changed (AGENTS rule).
+- [x] Hard-coded `Theme::light()` text colours in `search_bar`, `drag_region`, `link` and `diff_viewer` were replaced by theme tokens (ROADMAP 106). No API was needed: label `Styled::text_color(ColorToken)` already resolves against the active theme.
+- [ ] 24 more `Theme::light()` sites remain. Some are themed-builder defaults (badge, alert, banner, watermark); others are canvas or card fills (focus_ring, sparkline, qr_code, status_tray, page_header, sidebar, native). Card fills need a check that painters resolve `style.background` tokens.
 - [ ] Passive (handler-less) radio and checkbox cards keep the glyph inside one label.
 
 ## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)

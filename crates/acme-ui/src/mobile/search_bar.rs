@@ -3,6 +3,7 @@
 //! V2 design: renders as a Row with a search icon label, a text-like input area,
 //! and an optional cancel button. Designed for mobile / compact layouts.
 
+use crate::style::{ColorToken, Styled};
 use acme_core::WidgetKey;
 
 /// Builder for a SearchBar component.
@@ -72,9 +73,10 @@ impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
         let theme = acme_theme::Theme::light();
 
         // Search icon
+        // Colours are theme tokens, resolved against the active theme when
+        // painted; the size is the active theme's body size by default.
         let icon = crate::label_builder("🔍")
-            .font_size(theme.typography.body)
-            .color(theme.colors.muted_foreground)
+            .text_color(ColorToken::MutedForeground)
             .decorative()
             .build();
 
@@ -92,11 +94,10 @@ impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
                     .child(icon)
                     .child(
                         crate::label_builder(&display_text)
-                            .font_size(theme.typography.body)
-                            .color(if b.value.is_empty() {
-                                theme.colors.muted_foreground
+                            .text_color(if b.value.is_empty() {
+                                ColorToken::MutedForeground
                             } else {
-                                theme.colors.foreground
+                                ColorToken::Foreground
                             })
                             .build(),
                     )
