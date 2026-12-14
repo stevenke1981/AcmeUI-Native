@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 110 — Hovering pauses the notification countdown (2026-12-15)
+
+Source: [report](../team/roadmap-110/REPORT.md).
+
+- [x] The pointer over the shown card (in the viewport, with the scroll applied) pauses the countdown. Leaving the card or the window resumes it with the time left; Close cancels it.
+- [ ] Keyboard focus inside the notification does not pause it, and the hover pause has not been checked with a real pointer.
+
 ## ROADMAP 109 — `qr_code` paints a scannable QR code (2026-12-15)
 
 Source: [report](../team/roadmap-109/REPORT.md).
@@ -66,7 +73,7 @@ Source: [report](../team/roadmap-106/REPORT.md).
 Source: [report](../team/roadmap-105/REPORT.md).
 
 - [x] Show sets a deadline from the component's `duration_secs`. Close cancels it, and the background poll dismisses the notification once it passes. The first notification on the page still stays until it is dismissed.
-- [ ] There is no hover-pause of the countdown.
+- [x] Hovering pauses the countdown (ROADMAP 110).
 
 ## ROADMAP 104 — State and decorative glyphs are not read as text (2026-12-15)
 
