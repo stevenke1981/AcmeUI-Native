@@ -783,6 +783,10 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section(
+                "Catalog — display components",
+                foundations_catalog::foundations_catalog(&self.current_theme()),
+            ))
             .build()
     }
 
@@ -3915,6 +3919,11 @@ mod retained_tests;
 #[cfg(test)]
 mod mobile_card_tests;
 
+#[cfg(test)]
+mod component_inventory_tests;
+mod foundations_catalog;
+#[cfg(test)]
+mod foundations_catalog_tests;
 #[cfg(test)]
 mod qr_code_tests;
 #[cfg(test)]

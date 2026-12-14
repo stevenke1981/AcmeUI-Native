@@ -4,6 +4,7 @@
 //! actually occupies layout space) wrapping a muted `Card`.
 
 use crate::WidgetNode;
+use crate::style::Styled;
 
 /// Builder for a skeleton (loading placeholder) widget.
 pub struct SkeletonBuilder<M> {
@@ -36,9 +37,12 @@ impl<M: Clone + 'static> SkeletonBuilder<M> {
     /// muted `Card`, so the skeleton occupies measurable layout space.
     pub fn build(self) -> WidgetNode<M> {
         let h = if self.line { 16.0 } else { self.height };
+        // The empty card has no content height of its own; it fills the
+        // sized column so the placeholder is visible.
         let card = crate::card()
             .padding(0.0)
             .variant(crate::CardVariant::Muted)
+            .flex_1()
             .build();
         crate::column()
             .width(self.width)
@@ -77,6 +81,27 @@ mod tests {
             panic!("expected Card as first child of skeleton Column");
         };
         assert_eq!(card.variant, crate::CardVariant::Muted);
+    }
+
+    /// ROADMAP 112: the muted card fills the sized column; it used to lay
+    /// out with zero height and paint nothing.
+    #[test]
+    fn the_muted_card_fills_the_skeleton() {
+        let node: WidgetNode<TestMsg> = skeleton(160.0, 12.0).build();
+        let ctx = acme_layout::WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 22.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = acme_layout::LayoutEngine::new()
+            .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
+            .unwrap();
+        let card = snapshot.get(layout.children[0].id).unwrap();
+        assert_eq!((card.width, card.height), (160.0, 12.0));
     }
 
     #[test]
