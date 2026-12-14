@@ -365,6 +365,10 @@ struct Gallery {
     notification_visible: bool,
     notification_actions: usize,
     notification_closes: usize,
+    /// When the desktop notification shown by "Show notification" expires,
+    /// from the component's own `duration_secs`.
+    notification_deadline: Option<std::time::Instant>,
+    notification_expired: usize,
     fullscreen_visible: bool,
     fullscreen_closes: usize,
     modal_visible: bool,
@@ -478,6 +482,8 @@ impl Gallery {
             notification_visible: true,
             notification_actions: 0,
             notification_closes: 0,
+            notification_deadline: None,
+            notification_expired: 0,
             fullscreen_visible: true,
             fullscreen_closes: 0,
             modal_visible: true,
@@ -2170,6 +2176,7 @@ impl Gallery {
                     return false;
                 }
                 self.notification_visible = false;
+                self.notification_deadline = None;
                 self.notification_closes = self.notification_closes.saturating_add(1);
                 self.pressed = None;
                 self.hovered = None;
@@ -2180,6 +2187,8 @@ impl Gallery {
                     return false;
                 }
                 self.notification_visible = true;
+                self.notification_deadline =
+                    notification::desktop_notification_deadline(std::time::Instant::now());
                 self.pressed = None;
                 self.hovered = None;
                 true
@@ -2764,6 +2773,10 @@ impl Application for Gallery {
             .poll_interval()
             .into_iter()
             .chain(self.snackbar.poll_interval())
+            .chain(
+                self.notification_deadline
+                    .map(|_| std::time::Duration::from_millis(100)),
+            )
             .chain(self.spinner.poll_interval())
             .min()
     }
@@ -2772,8 +2785,9 @@ impl Application for Gallery {
         let now = std::time::Instant::now();
         let notification_changed = self.notification.expire(now);
         let snackbar_changed = self.snackbar.expire(now);
+        let desktop_changed = self.expire_desktop_notification(now);
         let spinner_changed = self.spinner.tick(now);
-        if notification_changed || snackbar_changed {
+        if notification_changed || snackbar_changed || desktop_changed {
             // Removing a card changes hit indices while a pointer may be held.
             self.reset_hover_press();
             true

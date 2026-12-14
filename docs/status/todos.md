@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 105 — The Gallery desktop notification dismisses itself (2026-12-15)
+
+Source: [report](../team/roadmap-105/REPORT.md).
+
+- [x] Show sets a deadline from the component's `duration_secs`. Close cancels it, and the background poll dismisses the notification once it passes. The first notification on the page still stays until it is dismissed.
+- [ ] There is no hover-pause of the countdown.
+
 ## ROADMAP 104 — State and decorative glyphs are not read as text (2026-12-15)
 
 Source: [report](../team/roadmap-104/REPORT.md).
@@ -1069,7 +1076,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [ ] Tour target highlighting (scroll to + spotlight element)
 - [ ] Affix scroll listener (toggle fixed on scroll position)
 - [x] FloatButton group (expandable multiple FABs) — checked 2026-12-15: provided by `overlay/speed_dial.rs` (ROADMAP 042 and 053), test `speed_dial_closed_shows_only_fab`.
-- [ ] Notification auto-dismiss timer integration (checked 2026-12-15: `notification` stores only `duration_secs`; the Gallery expires `mobile_notification` and `snackbar` on deadlines, but not the overlay notification)
+- [x] Notification auto-dismiss timer integration: the Gallery's desktop notification now expires after its `duration_secs` (ROADMAP 105). The component stays stateless.
 
 ## P8 — MUI (Material UI) alignment (2026-07-22)
 

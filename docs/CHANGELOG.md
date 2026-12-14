@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 105
+
+- Showcase Gallery: a desktop notification shown again with "Show notification" now dismisses itself after the component's `duration_secs`, which defaults to 5 seconds.
+  - The Gallery owns the deadline, as it does for the mobile notification and the snackbar. Close cancels it.
+  - The status line also counts expirations.
+
 ## Unreleased - ROADMAP 104
 
 - acme-ui: choice buttons that paint their state as a glyph are now named by their plain text and expose the choice as a toggle. This covers `radio_cards`, `checkbox_cards` and `slider_marks` (for example "◉ Pro", "☑ Email", "▣ 50").
