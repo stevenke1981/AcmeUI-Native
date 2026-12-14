@@ -79,3 +79,11 @@ fn every_inputs_catalog_entry_is_laid_out_and_painted() {
     assert_eq!(names.len(), 22);
     check_catalog(2, &names);
 }
+
+/// ROADMAP 115.
+#[test]
+fn every_primitives_catalog_entry_is_laid_out_and_painted() {
+    let names = names(primitives_catalog::primitives_catalog_entries());
+    assert_eq!(names.len(), 22);
+    check_catalog(1, &names);
+}

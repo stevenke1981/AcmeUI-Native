@@ -46,8 +46,10 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
     /// Build the accordion widget.
     pub fn build(self) -> WidgetNode<M> {
         let mut col = crate::column().gap(0.0);
-        for section in self.sections {
-            let title_btn = crate::button("accordion-title", &section.title);
+        // Each title gets its own key: one shared key gave every section the
+        // same retained identity.
+        for (index, section) in self.sections.into_iter().enumerate() {
+            let title_btn = crate::button(format!("accordion-title-{index}"), &section.title);
             col = col.child(title_btn);
             if section.open {
                 col = col.child(section.content);
@@ -121,5 +123,30 @@ mod tests {
         };
         // Only the title button, content is hidden
         assert_eq!(c.children.len(), 1);
+    }
+
+    /// ROADMAP 115: section titles carry distinct keys.
+    #[test]
+    fn section_titles_have_distinct_keys() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Msg {}
+        let node: WidgetNode<Msg> = accordion()
+            .section(AccordionSection::new("A", label("a")).open())
+            .section(AccordionSection::new("B", label("b")))
+            .section(AccordionSection::new("C", label("c")))
+            .build();
+        let keys: Vec<&str> = node
+            .children()
+            .iter()
+            .filter_map(|child| child.key().map(|key| key.as_str()))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "accordion-title-0",
+                "accordion-title-1",
+                "accordion-title-2"
+            ]
+        );
     }
 }
