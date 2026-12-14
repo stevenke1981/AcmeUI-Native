@@ -7,6 +7,23 @@
 
 use crate::*;
 
+/// A calendar day picked in a [`DatePickerBuilder`]: the shown year and month
+/// with the clicked day. Displays as `YYYY-MM-DD`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct CalendarDate {
+    pub year: u32,
+    /// 1–12.
+    pub month: u32,
+    /// 1 to the number of days in the month.
+    pub day: u32,
+}
+
+impl std::fmt::Display for CalendarDate {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
+    }
+}
+
 /// Builder for a DatePicker component.
 pub struct DatePickerBuilder<M> {
     pub id: WidgetKey,
@@ -18,7 +35,11 @@ pub struct DatePickerBuilder<M> {
     /// Message sent when the calendar container is clicked.
     pub on_change: Option<M>,
     /// Callback producing a message when a specific day cell (1-31) is clicked.
+    /// It carries only the day; prefer [`on_select_date`](Self::on_select_date).
     pub on_select_day: Option<fn(u32) -> M>,
+    /// Callback producing a message with the full date of the clicked or
+    /// keyboard-activated day cell. Takes precedence over `on_select_day`.
+    pub on_select_date: Option<fn(CalendarDate) -> M>,
     /// Message sent when the ◀ (prev month) button is clicked.
     pub on_prev_month: Option<M>,
     /// Message sent when the ▶ (next month) button is clicked.
@@ -36,6 +57,7 @@ pub fn date_picker<M: Clone + 'static>(id: impl Into<WidgetKey>) -> DatePickerBu
         placeholder: String::new(),
         on_change: None,
         on_select_day: None,
+        on_select_date: None,
         on_prev_month: None,
         on_next_month: None,
     }
@@ -81,6 +103,13 @@ impl<M: Clone + 'static> DatePickerBuilder<M> {
     /// Set a callback invoked with the chosen day (1-31) when a day cell is clicked.
     pub fn on_select_day(mut self, f: fn(u32) -> M) -> Self {
         self.on_select_day = Some(f);
+        self
+    }
+
+    /// Make every day cell a button whose click or keyboard activation sends
+    /// `f(CalendarDate { year, month, day })` for the shown month.
+    pub fn on_select_date(mut self, f: fn(CalendarDate) -> M) -> Self {
+        self.on_select_date = Some(f);
         self
     }
 
@@ -154,7 +183,14 @@ impl<M: Clone + 'static> From<DatePickerBuilder<M>> for WidgetNode<M> {
         if !b.open {
             let display = b
                 .selected_day
-                .map(|d| format!("{:04}-{:02}-{:02}", b.year, b.month, d))
+                .map(|day| {
+                    CalendarDate {
+                        year: b.year,
+                        month: b.month,
+                        day,
+                    }
+                    .to_string()
+                })
                 .unwrap_or_else(|| b.placeholder.clone());
             let card = card::<M>()
                 .key(b.id)
@@ -219,14 +255,23 @@ impl<M: Clone + 'static> From<DatePickerBuilder<M>> for WidgetNode<M> {
         for i in 0..total_cells {
             let cell: WidgetNode<M> = if i as u32 >= offset && day <= dim {
                 let is_selected = b.selected_day == Some(day);
-                let built = if let Some(on_day) = b.on_select_day {
+                let date = CalendarDate {
+                    year: b.year,
+                    month: b.month,
+                    day,
+                };
+                let message = b
+                    .on_select_date
+                    .map(|on_date| on_date(date))
+                    .or_else(|| b.on_select_day.map(|on_day| on_day(day)));
+                let built = if let Some(message) = message {
                     button::<M>(format!("{id_str}-d{day}").as_str(), day.to_string())
                         .variant(if is_selected {
                             ButtonVariant::Primary
                         } else {
                             ButtonVariant::Ghost
                         })
-                        .on_click(on_day(day))
+                        .on_click(message)
                 } else {
                     card::<M>()
                         .key(format!("{id_str}-d{day}").as_str())
@@ -796,5 +841,140 @@ mod tests {
         assert_eq!(day2.key.as_str(), "dp-d2");
         assert_eq!(day2.variant, ButtonVariant::Ghost);
         assert_eq!(day2.activate(), Some(&DayMsg::PickDay(2)));
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum DateMsg {
+        Day(u32),
+        Date(CalendarDate),
+    }
+
+    #[test]
+    fn on_select_date_carries_the_full_date_and_wins_over_on_select_day() {
+        let node: WidgetNode<DateMsg> = date_picker("dp")
+            .year(2024)
+            .month(2)
+            .open(true)
+            .on_select_day(DateMsg::Day)
+            .on_select_date(DateMsg::Date)
+            .into();
+        let mut days = Vec::new();
+        collect_day_buttons(&node, &mut days);
+        assert_eq!(days.len(), 29, "February 2024 is a leap month");
+        for (index, button) in days.iter().enumerate() {
+            let day = index as u32 + 1;
+            assert_eq!(button.key.as_str(), format!("dp-d{day}"));
+            assert_eq!(
+                button.activate(),
+                Some(&DateMsg::Date(CalendarDate {
+                    year: 2024,
+                    month: 2,
+                    day
+                })),
+                "keyboard activation of day {day}"
+            );
+        }
+        assert_eq!(
+            CalendarDate {
+                year: 2024,
+                month: 2,
+                day: 9
+            }
+            .to_string(),
+            "2024-02-09"
+        );
+    }
+
+    fn collect_day_buttons<'a, M>(
+        node: &'a WidgetNode<M>,
+        out: &mut Vec<&'a acme_widgets::Button<M>>,
+    ) {
+        if let WidgetNode::Button(button) = node
+            && button.key.as_str().contains("-d")
+        {
+            out.push(button);
+        }
+        for child in node.children() {
+            collect_day_buttons(child, out);
+        }
+    }
+
+    /// Clicking each day cell in real layout sends that day's date, the same
+    /// message as keyboard activation; filler cells send nothing.
+    #[test]
+    fn clicking_each_day_cell_in_real_layout_sends_its_date() {
+        use acme_core::{ClickDetector, Point, Rect};
+        use acme_layout::{LayoutEngine, WidgetLayoutContext};
+        use acme_widgets::hit_bridge::build_hit_layer_with_context;
+
+        let node: WidgetNode<DateMsg> = date_picker("dp")
+            .year(2026)
+            .month(11)
+            .selected_day(Some(15))
+            .open(true)
+            .on_select_date(DateMsg::Date)
+            .into();
+        let context = WidgetLayoutContext {
+            body_font_size: 14.0,
+            body_line_height: 20.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let layout = node.to_layout_with_context(NodeId::new(1), &context);
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = LayoutEngine::new()
+            .compute_with_text(&layout, (600.0, 600.0), &mut fonts, 1.0)
+            .expect("layout");
+        let hits = build_hit_layer_with_context(
+            &node,
+            &layout,
+            &context,
+            &snapshot,
+            Rect::new(0.0, 0.0, 600.0, 600.0),
+        );
+        let click = |x: f32, y: f32| {
+            let point = Point::new(x, y);
+            let mut detector = ClickDetector::default();
+            hits.handle_pointer_button(&mut detector, 0, true, point, 0.0);
+            hits.handle_pointer_button(&mut detector, 0, false, point, 0.1)
+                .messages
+        };
+
+        let (WidgetNode::Column(outer), Some(grid_layout)) = (&node, layout.children.get(2)) else {
+            panic!("expected the open picker column");
+        };
+        let WidgetNode::Column(grid) = &outer.children[2] else {
+            panic!("expected the day grid");
+        };
+        let mut clicked_days = Vec::new();
+        for (row, row_layout) in grid.children.iter().zip(&grid_layout.children) {
+            let WidgetNode::Row(row) = row else {
+                panic!("expected a week row");
+            };
+            for (cell, cell_layout) in row.children.iter().zip(&row_layout.children) {
+                let rect = snapshot.get(cell_layout.id).expect("cell rect");
+                assert!(rect.width > 0.0 && rect.height > 0.0);
+                let messages = click(rect.x + rect.width / 2.0, rect.y + rect.height / 2.0);
+                match cell {
+                    WidgetNode::Button(button) => {
+                        assert_eq!(messages, vec![button.activate().cloned().unwrap()]);
+                        let [DateMsg::Date(date)] = messages.as_slice() else {
+                            panic!("expected one date message, got {messages:?}");
+                        };
+                        clicked_days.push(*date);
+                    }
+                    _ => assert!(messages.is_empty(), "filler cells send nothing"),
+                }
+            }
+        }
+        let expected: Vec<_> = (1..=30)
+            .map(|day| CalendarDate {
+                year: 2026,
+                month: 11,
+                day,
+            })
+            .collect();
+        assert_eq!(clicked_days, expected);
     }
 }
