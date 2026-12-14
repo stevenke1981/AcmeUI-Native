@@ -28,7 +28,9 @@ use acme_ui::charts::{
 use acme_ui::foundations::{
     LiveRegionPoliteness, live_region, progress_ring, qr_code, visually_hidden,
 };
-use acme_ui::inputs::{SelectOption, SliderMark, combobox, date_picker, slider_marks};
+use acme_ui::inputs::{
+    CalendarDate, SelectOption, SliderMark, combobox, date_picker, slider_marks,
+};
 use acme_ui::mobile::{
     MobileAvatarSize, MobileBannerTone, MobileButtonSize, MobileDrawerSide, mobile_action,
     mobile_avatar, mobile_banner, mobile_button, mobile_card, mobile_carousel, mobile_chip,
@@ -244,7 +246,7 @@ enum GalleryMessage {
     SelectHighContrast,
     LiveRegionAnnounce,
     DatePickerToggle,
-    DatePickerSelectDay(u32),
+    DatePickerSelectDate(CalendarDate),
     DatePickerPrevMonth,
     DatePickerNextMonth,
     ComboboxToggle,
@@ -382,7 +384,8 @@ struct Gallery {
     date_picker_open: bool,
     date_year: u32,
     date_month: u32,
-    date_selected_day: Option<u32>,
+    /// The picked date; it stays picked while other months are browsed.
+    date_selected: Option<CalendarDate>,
     combobox_open: bool,
     combobox_value: &'static str,
     slider_value: f32,
@@ -486,7 +489,11 @@ impl Gallery {
             date_picker_open: false,
             date_year: 2026,
             date_month: 11,
-            date_selected_day: Some(15),
+            date_selected: Some(CalendarDate {
+                year: 2026,
+                month: 11,
+                day: 15,
+            }),
             combobox_open: false,
             combobox_value: "AcmeUI Native",
             slider_value: 50.0,
@@ -879,10 +886,10 @@ impl Gallery {
                                     )
                                     .on_click(GalleryMessage::DatePickerToggle),
                                 )
-                                .child(label(match self.date_selected_day {
-                                    Some(day) => format!(
-                                        "Selected: {:04}-{:02}-{:02}",
-                                        self.date_year, self.date_month, day
+                                .child(label(match self.date_selected {
+                                    Some(date) => format!(
+                                        "Selected: {date} (showing {:04}-{:02})",
+                                        self.date_year, self.date_month
                                     ),
                                     None => format!(
                                         "Browsing: {:04}-{:02}",
@@ -895,10 +902,17 @@ impl Gallery {
                             date_picker::<GalleryMessage>("inputs_date_picker")
                                 .year(self.date_year)
                                 .month(self.date_month)
-                                .selected_day(self.date_selected_day)
+                                .selected_day(
+                                    self.date_selected
+                                        .filter(|date| {
+                                            (date.year, date.month)
+                                                == (self.date_year, self.date_month)
+                                        })
+                                        .map(|date| date.day),
+                                )
                                 .open(self.date_picker_open)
                                 .placeholder("Pick a date")
-                                .on_select_day(GalleryMessage::DatePickerSelectDay)
+                                .on_select_date(GalleryMessage::DatePickerSelectDate)
                                 .on_prev_month(GalleryMessage::DatePickerPrevMonth)
                                 .on_next_month(GalleryMessage::DatePickerNextMonth),
                         )
@@ -2423,8 +2437,8 @@ impl Gallery {
                 self.reset_hover_press();
                 true
             }
-            GalleryMessage::DatePickerSelectDay(day) => {
-                self.date_selected_day = Some(day);
+            GalleryMessage::DatePickerSelectDate(date) => {
+                self.date_selected = Some(date);
                 true
             }
             GalleryMessage::DatePickerPrevMonth => {
@@ -4283,6 +4297,52 @@ mod tests {
             visited.push(g.theme_pack.clone());
         }
         assert!(visited.iter().any(|p| p == "high-contrast"));
+    }
+
+    /// The picked date is a full date: browsing other months keeps it, and
+    /// only its own month highlights the day.
+    #[test]
+    fn date_picker_keeps_the_picked_date_across_months() {
+        fn primary_days(node: &WidgetNode<GalleryMessage>, out: &mut Vec<String>) {
+            if let WidgetNode::Button(b) = node
+                && b.key.as_str().starts_with("inputs_date_picker-d")
+                && b.variant == ButtonVariant::Primary
+            {
+                out.push(b.label.clone());
+            }
+            for child in node.children() {
+                primary_days(child, out);
+            }
+        }
+        let highlighted = |g: &Gallery| {
+            let mut days = Vec::new();
+            primary_days(&g.inputs_page(), &mut days);
+            days
+        };
+        let mut g = Gallery::new();
+        g.selected_category = 2; // Inputs
+        pointer_click_message(&mut g, 1100.0, 900.0, GalleryMessage::DatePickerToggle);
+        let third = CalendarDate {
+            year: 2026,
+            month: 11,
+            day: 3,
+        };
+        pointer_click_message(
+            &mut g,
+            1100.0,
+            900.0,
+            GalleryMessage::DatePickerSelectDate(third),
+        );
+        assert_eq!(g.date_selected, Some(third));
+        assert_eq!(highlighted(&g), vec!["3".to_string()]);
+
+        pointer_click_message(&mut g, 1100.0, 900.0, GalleryMessage::DatePickerNextMonth);
+        assert_eq!((g.date_year, g.date_month), (2026, 12));
+        assert_eq!(g.date_selected, Some(third), "browsing keeps the pick");
+        assert!(highlighted(&g).is_empty(), "December highlights no day");
+
+        pointer_click_message(&mut g, 1100.0, 900.0, GalleryMessage::DatePickerPrevMonth);
+        assert_eq!(highlighted(&g), vec!["3".to_string()]);
     }
 
     #[test]
