@@ -111,12 +111,18 @@ impl<M: Clone> ConfirmDialogBuilder<M> {
 
         let buttons = button_row.build();
 
-        // Content column: message + buttons
-        let content = crate::column::<M>()
-            .child(msg_label)
-            .child(buttons)
-            .gap(16.0)
-            .build();
+        // Content column: title, message, buttons. `Dialog` neither paints
+        // nor lays out its own title, so the title is a label here, as in
+        // `modal`; the dialog still carries it as its accessible name.
+        let mut content = crate::column::<M>().gap(16.0);
+        if !self.title.is_empty() {
+            content = content.child(
+                crate::label_builder::<M>(&self.title)
+                    .font_size(20.0)
+                    .build(),
+            );
+        }
+        let content = content.child(msg_label).child(buttons).build();
 
         let mut dlg = crate::dialog::<M>(self.id.clone(), content)
             .title(self.title)
@@ -174,6 +180,30 @@ mod tests {
     fn confirm_dialog_key_is_stored() {
         let dlg = confirm_dialog::<Msg>("my-dialog");
         assert_eq!(dlg.id.as_str(), "my-dialog");
+    }
+
+    /// ROADMAP 117: the title is the first content label, because `Dialog`
+    /// does not paint its own title; an empty title adds no label.
+    #[test]
+    fn the_title_is_painted_as_the_first_content_label() {
+        let first_text = |node: &WidgetNode<Msg>| {
+            let WidgetNode::Dialog(d) = node else {
+                panic!("expected Dialog");
+            };
+            match &d.content.children()[0] {
+                WidgetNode::Label(l) => l.text.clone(),
+                other => panic!("expected a Label, got {other:?}"),
+            }
+        };
+        let titled = confirm_dialog::<Msg>("cd")
+            .title("Delete draft?")
+            .message("Gone for good.")
+            .build();
+        assert_eq!(first_text(&titled), "Delete draft?");
+        let untitled = confirm_dialog::<Msg>("cd")
+            .message("Gone for good.")
+            .build();
+        assert_eq!(first_text(&untitled), "Gone for good.");
     }
 }
 

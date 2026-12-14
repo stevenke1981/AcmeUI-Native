@@ -4,22 +4,55 @@
 use super::*;
 use acme_ui::layout::{resizable, section};
 use acme_ui::mobile::{bottom_nav, bottom_nav_item, bottom_sheet, pull_to_refresh, search_bar};
-use acme_ui::overlay::hover_card;
+use acme_ui::overlay::{command_palette, confirm_dialog, hover_card};
 
-/// Overlay entries, shown open: (name, node). Left out:
-/// - `backdrop` paints no scrim, and the theme has no scrim token for one.
-/// - `command_palette` and `confirm_dialog` are modal dialogs: open, each
-///   would put a scrim over the whole page and block it, and `Dialog` paints
-///   and exposes no title yet.
+/// A dialog shown open as a modeless inline preview: a modal one would put
+/// a scrim over the whole page and block it.
+fn inline_preview(node: WidgetNode<GalleryMessage>) -> WidgetNode<GalleryMessage> {
+    match node {
+        WidgetNode::Dialog(mut dialog) => {
+            dialog.modal = false;
+            WidgetNode::Dialog(dialog)
+        }
+        other => other,
+    }
+}
+
+/// Overlay entries, shown open: (name, node). `backdrop` is left out: it
+/// paints no scrim, and the theme has no scrim token for one.
 pub(super) fn overlay_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
-    vec![(
-        "hover_card",
-        hover_card("catalog_hover_view")
-            .trigger(label("@meilin"))
-            .content(label("Mei Lin · Design lead"))
-            .open(true)
-            .build(),
-    )]
+    vec![
+        (
+            "command_palette",
+            inline_preview(
+                command_palette("catalog_palette_view")
+                    .open(true)
+                    .command("Open file · 開啟檔案")
+                    .command("Toggle theme · 切換主題")
+                    .build(),
+            ),
+        ),
+        (
+            "confirm_dialog",
+            inline_preview(
+                confirm_dialog("catalog_confirm_view")
+                    .title("Delete draft? · 刪除草稿？")
+                    .message("This cannot be undone.")
+                    .confirm_label("Delete")
+                    .cancel_label("Keep")
+                    .open(true)
+                    .build(),
+            ),
+        ),
+        (
+            "hover_card",
+            hover_card("catalog_hover_view")
+                .trigger(label("@meilin"))
+                .content(label("Mei Lin · Design lead"))
+                .open(true)
+                .build(),
+        ),
+    ]
 }
 
 /// Mobile entries: (name, node).

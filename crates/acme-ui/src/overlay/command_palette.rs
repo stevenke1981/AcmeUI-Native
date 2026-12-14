@@ -64,7 +64,13 @@ impl<M: Clone> CommandPaletteBuilder<M> {
         }
         let cmd_list = list_col.build();
 
+        // `Dialog` does not paint its title, so it is a label here too.
         let content = crate::column::<M>()
+            .child(
+                crate::label_builder::<M>("Command Palette")
+                    .font_size(20.0)
+                    .build(),
+            )
             .child(search_input)
             .child(cmd_list)
             .gap(8.0)
@@ -122,5 +128,18 @@ mod tests {
     fn command_palette_key_is_stored() {
         let p = command_palette::<Msg>("my-palette");
         assert_eq!(p.id.as_str(), "my-palette");
+    }
+
+    /// ROADMAP 117: the "Command Palette" title is a content label.
+    #[test]
+    fn the_title_is_the_first_content_label() {
+        let node: WidgetNode<Msg> = command_palette("cp").open(true).build();
+        let WidgetNode::Dialog(d) = &node else {
+            panic!("expected Dialog");
+        };
+        let WidgetNode::Label(title) = &d.content.children()[0] else {
+            panic!("expected a title Label");
+        };
+        assert_eq!(title.text, "Command Palette");
     }
 }
