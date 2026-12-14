@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 081 — Split the apps/gallery frame (2026-12-14)
+
+Source: [report](../team/roadmap-081/REPORT.md).
+
+- [x] `apps/gallery` `Application::frame` 196 → 9 lines. Six ordered phases in `apps/gallery/src/frame_phases.rs`: layout and accessibility, hit regions, focus, scroll and hover, painting, IME caret. The retained binding stays inside the layout phase.
+- [x] 216 frame states (every page, light and dark, scale 1.0 and 1.5, with cursor, scroll and focus) are byte-identical before and after: Scene, hit regions, focus, hover, scroll, viewport rects, IME caret and accessibility tree. Swapping two phases changed all 216.
+- [ ] `apps/acme-gallery` `render_content_painter` (337 lines) is still one function.
+
 ## ROADMAP 080 — Chart builder contract tests (2026-12-14)
 
 Source: [report](../team/roadmap-080/REPORT.md).
@@ -704,7 +712,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 
 - [x] Reconcile `Styled::w_full()` and related full sizing helpers with fractional `Length::Percent(1.0)`; correct Button.full_width, regressions and Gallery evidence (ROADMAP 035). Engine units unchanged; screen helpers remain parent-relative.
 
-- [x] Decompose acme-gallery `frame()` into named phase helpers (`apps/acme-gallery/src/frame.rs`, 298 → 17 lines; 34 Scenes byte-identical) — ROADMAP 076. `apps/gallery` `frame()` (~180 lines) and `render_content_painter` remain.
+- [x] Decompose acme-gallery `frame()` into named phase helpers (`apps/acme-gallery/src/frame.rs`, 298 → 17 lines; 34 Scenes byte-identical) — ROADMAP 076. `apps/gallery` `frame()` 196 → 9 lines (`apps/gallery/src/frame_phases.rs`, 216 frame states byte-identical) — ROADMAP 081. `apps/acme-gallery` `render_content_painter` (337 lines) remains.
 - [ ] Increase trait abstraction (only 27 IMPLEMENTS edges across 4343 symbols)
 - [x] Add Gallery "Mobile" page for all 15 P3 mobile_* builders — examples/evidence through ROADMAP 029; complete presence and retained-root inventory verified in ROADMAP 030. This does not claim demos or interaction acceptance for the five other legacy mobile composites.
 - [x] Add `#[cfg(test)]` coverage for overlay/layout/chart builder conversions — charts completed in ROADMAP 080 (`charts/builder_tests.rs`: defaults, layout kind, child counts and key stability for all 20 chart builders, no font or GPU); SpeedDial converted action messages, retained toggle and real layout covered in ROADMAP 042; AboutDialog typed Close messages and optional-content identity covered in ROADMAP 043. BottomNavigation indexed typed selection and retained focus eligibility covered in ROADMAP 044. PageHeader action identity/focus through optional descriptions covered in ROADMAP 045. Tour invalid-step bounds, valid typed navigation and keyed-root layout covered in ROADMAP 046. Fullscreen Close messages, passive/hidden controls and body focus through optional header changes covered in ROADMAP 048. Anchor rendered parent/child href messages and retained focus covered in ROADMAP 049. Collapsible current typed toggle/disabled headers and retained focus covered in ROADMAP 050. Notification typed action/Close identity covered in ROADMAP 051. Modal typed Close messages, passive/hidden controls and title/body identity covered in ROADMAP 053. ContextMenu typed item messages, passive/disabled items, separators and anchor identity covered in ROADMAP 054. Other builders remain separate.
