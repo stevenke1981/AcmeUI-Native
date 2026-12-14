@@ -467,3 +467,122 @@ fn page_and_snackbar_ids_resolve_to_their_own_regions() {
         assert_eq!(g.hit_nodes[found], *node);
     }
 }
+
+/// The Overlay page after AT asked for the tree, with `open` applied.
+fn overlay_page(open: &[GalleryMessage]) -> (Gallery, accesskit::TreeUpdate) {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    g.accessibility_tree_update();
+    for message in open {
+        g.dispatch_message(*message);
+        frame(&mut g);
+    }
+    frame(&mut g);
+    let tree = g.accessibility_tree_update().expect("tree");
+    (g, tree)
+}
+
+/// The exported node and hit region of the panel control sending `message`.
+fn panel_control(
+    g: &Gallery,
+    tree: &accesskit::TreeUpdate,
+    message: GalleryMessage,
+) -> (NodeId, accesskit::Rect, [f32; 4]) {
+    let index = g
+        .button_info
+        .iter()
+        .position(|region| region.message == message)
+        .expect("panel control has a hit region");
+    let node = g.hit_nodes[index];
+    assert!(
+        node.get() < 1 << 56,
+        "{message:?} uses a retained ID, not a panel layout ID"
+    );
+    let bounds = find(tree, node).bounds().expect("panel control has bounds");
+    (node, bounds, g.button_info[index].rect)
+}
+
+#[test]
+fn submenu_and_dropdown_panels_export_their_controls_at_the_painted_place() {
+    let (g, tree) = overlay_page(&[
+        GalleryMessage::ContextMenuShow,
+        GalleryMessage::ContextMenuMore,
+    ]);
+    let (_, bounds, [x, y, w, h]) = panel_control(&g, &tree, GalleryMessage::ContextMenuCopyPath);
+    let (x, y, w, h) = (f64::from(x), f64::from(y), f64::from(w), f64::from(h));
+    assert_eq!(
+        (bounds.x0, bounds.y0, bounds.x1, bounds.y1),
+        (x, y, x + w, y + h)
+    );
+
+    let (g, tree) = overlay_page(&[GalleryMessage::DropdownToggle]);
+    for item in 0..3 {
+        panel_control(&g, &tree, GalleryMessage::DropdownSelect(item));
+    }
+}
+
+#[test]
+fn an_accessibility_click_on_a_dropdown_item_selects_it() {
+    let (mut g, tree) = overlay_page(&[GalleryMessage::DropdownToggle]);
+    let (node, _, _) = panel_control(&g, &tree, GalleryMessage::DropdownSelect(1));
+    assert!(g.accessibility_request(&request(Action::Click, node)));
+    assert_eq!(g.dropdown_status, "Export Scene");
+}
+
+#[test]
+fn panel_bounds_go_away_with_the_panel() {
+    let (mut g, _) = overlay_page(&[GalleryMessage::DropdownToggle]);
+    assert!(!g.accessibility.panel_bounds.is_empty());
+    g.dispatch_message(GalleryMessage::DropdownToggle);
+    frame(&mut g);
+    assert!(!g.dropdown_open);
+    assert!(g.accessibility.panel_bounds.is_empty());
+}
+
+/// Pairs of (detached layout ID, retained ID) for nodes at the same place.
+fn zip_ids(detached: &LayoutNode, bound: &LayoutNode, out: &mut Vec<(NodeId, NodeId)>) {
+    out.push((detached.id, bound.id));
+    for (d, b) in detached.children.iter().zip(&bound.children) {
+        zip_ids(d, b, out);
+    }
+}
+
+#[test]
+fn panel_ids_pair_each_detached_layout_node_with_its_retained_widget() {
+    let panel: WidgetNode<GalleryMessage> = column()
+        .key("panel")
+        .child(button("first", "First").on_click(GalleryMessage::DpiInfo))
+        .child(
+            acme_widgets::popover(
+                "nested",
+                button("anchor", "Anchor").on_click(GalleryMessage::DpiInfo),
+            )
+            .content(label("Inside"))
+            .build(),
+        )
+        .child(acme_widgets::tooltip(
+            "tip",
+            button("tipped", "Tipped"),
+            "Hint",
+        ))
+        .build();
+    let context = WidgetLayoutContext {
+        body_font_size: 14.0,
+        body_line_height: 20.0,
+        label_font_size: 13.0,
+        control_height: 36.0,
+        scale_factor: 1.0,
+    };
+    let mut retained = RetainedLayoutState::new();
+    let (bound_layout, used) = retained_layout_root_bound(&panel, &mut retained, &context);
+    assert!(used);
+    let binding = bind_retained(std::slice::from_ref(&panel), &retained.tree);
+    let detached = panel.to_layout_with_context(NodeId::new(1 << 56), &context);
+
+    let mut expected = Vec::new();
+    zip_ids(&detached, &bound_layout, &mut expected);
+    let mut ids = Vec::new();
+    accessibility::panel_ids(&panel, &detached, &binding, &mut ids);
+    assert_eq!(ids, expected);
+}

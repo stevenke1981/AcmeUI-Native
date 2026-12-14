@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 099 — Popover panels reachable by assistive technology (2026-12-14)
+
+Source: [report](../team/roadmap-099/REPORT.md).
+
+- [x] A painted panel maps its detached layout IDs to the widgets' retained IDs. Its hit regions use those IDs, and the exported nodes get the panel rectangles.
+- [ ] With no retained binding (a reconcile fallback frame), panels keep their layout IDs and stay unreachable that frame.
+
 ## ROADMAP 098 — Toasts announce themselves; Gallery snackbar exported (2026-12-14)
 
 Source: [report](../team/roadmap-098/REPORT.md).
@@ -72,7 +79,7 @@ Source: [report](../team/roadmap-094/REPORT.md).
 - [x] `acme-ui-gallery` exports its widget tree only after assistive technology asks for it. The first request redraws in `acme-platform`.
 - [x] Click and Activate go through `activate(hit index)`, Focus only lands on exported nodes, and ScrollIntoView moves the page scroll. The page body is exported with `translate(0, -scroll)`.
 - [x] The snackbar is exported (ROADMAP 098). The Mobile search was already in the tree as a named `TextInput`.
-- [ ] Overlay page popover panels are exported only as unbounded page nodes and cannot be activated; their hit regions use the popup layout's IDs.
+- [x] Overlay page popover panels carry bounds and activate (ROADMAP 099).
 - [x] Assistive-technology focus is outlined: done in ROADMAP 096. Keyboard focus itself stays per demo.
 
 ## ROADMAP 093 — Label text reaches platform names (2026-12-14)

@@ -10,6 +10,12 @@
 //! page IDs. It is exported as a second subtree under the root with
 //! [`OVERLAY_BIT`] set in every ID, and its controls are told apart from page
 //! controls by their overlay messages.
+//!
+//! Popover panels (submenus, the dropdown list) lower only their anchor into
+//! the page, so the page tree holds their widgets without bounds. When a panel
+//! is painted, its layout IDs are mapped back to the widgets' retained IDs: the
+//! panel's hit regions then use those IDs and the exported nodes get the
+//! panel rectangles.
 
 use super::*;
 use acme_accessibility::{AccessibilityAction, AccessibilityAdapter};
@@ -59,6 +65,8 @@ pub(super) struct GalleryAccessibility {
     pub(super) scroll_view: Option<NodeId>,
     /// The visible snackbar, refreshed when it is painted.
     pub(super) overlay: Option<OverlayTree>,
+    /// Page-content rectangles of open popover panel widgets, by retained ID.
+    pub(super) panel_bounds: Vec<(NodeId, acme_layout::LayoutRect)>,
 }
 
 impl Default for GalleryAccessibility {
@@ -69,6 +77,7 @@ impl Default for GalleryAccessibility {
             focus: None,
             scroll_view: None,
             overlay: None,
+            panel_bounds: Vec::new(),
         }
     }
 }
@@ -119,6 +128,18 @@ impl Gallery {
     pub(super) fn accessibility_tree_update(&mut self) -> Option<accesskit::TreeUpdate> {
         self.accessibility.wanted = true;
         let mut tree = self.accessibility.adapter.build_tree_update()?;
+        for (node, rect) in &self.accessibility.panel_bounds {
+            let id = acme_accessibility::to_access_id(*node);
+            if let Some((_, exported)) = tree.nodes.iter_mut().find(|(existing, _)| *existing == id)
+            {
+                exported.set_bounds(accesskit::Rect {
+                    x0: f64::from(rect.x),
+                    y0: f64::from(rect.y),
+                    x1: f64::from(rect.x + rect.width),
+                    y1: f64::from(rect.y + rect.height),
+                });
+            }
+        }
         if let Some(scroll_view) = self.accessibility.scroll_view {
             scroll_page_body(&mut tree, scroll_view, self.scroll);
         }
@@ -270,6 +291,35 @@ fn scroll_page_body(tree: &mut accesskit::TreeUpdate, scroll_view: NodeId, scrol
                 .transform()
                 .map_or(offset, |existing| offset * *existing);
             node.set_transform(transform);
+        }
+    }
+}
+
+/// Map each layout ID of a detached panel to the retained ID of its widget.
+/// Popover and Tooltip lower to their first child's layout node. A subtree
+/// whose layout children do not pair one-to-one with its widget children is
+/// left unmapped rather than guessed.
+pub(super) fn panel_ids(
+    widget: &WidgetNode<GalleryMessage>,
+    layout: &LayoutNode,
+    binding: &acme_widgets::retained_binding::RetainedBinding<'_>,
+    out: &mut Vec<(NodeId, NodeId)>,
+) {
+    let widget = match widget {
+        WidgetNode::Popover(popover) => match popover.children.first() {
+            Some(anchor) => anchor,
+            None => return,
+        },
+        WidgetNode::Tooltip(tooltip) => &*tooltip.child,
+        other => other,
+    };
+    if let Some(id) = binding.id_for(widget) {
+        out.push((layout.id, id));
+    }
+    let children = widget.children();
+    if children.len() == layout.children.len() {
+        for (child, child_layout) in children.iter().zip(&layout.children) {
+            panel_ids(child, child_layout, binding, out);
         }
     }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 099
+
+- Showcase Gallery: popover panels (the context-menu submenu and the dropdown list) are reachable by assistive technology. Their exported controls carry the painted rectangles, and an AT click activates them. Before this change, the controls had no bounds and their hit regions used the detached panel layout IDs, so an AT click found nothing.
+
 ## Unreleased - ROADMAP 098
 
 - `toast` messages are live regions. Danger and Warning tones are assertive; the other tones are polite.
