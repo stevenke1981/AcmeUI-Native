@@ -130,3 +130,11 @@ fn the_dialog_previews_are_modeless_titled_and_named() {
         );
     }
 }
+
+/// ROADMAP 118.
+#[test]
+fn every_desktop_catalog_entry_is_laid_out_and_painted() {
+    let names = names(desktop_catalog::desktop_catalog_entries());
+    assert_eq!(names.len(), 10);
+    check_catalog(3, &names);
+}

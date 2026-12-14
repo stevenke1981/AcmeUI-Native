@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 118 — A desktop catalog; taskbar keys and active state (2026-12-15)
+
+Source: [report](../team/roadmap-118/REPORT.md).
+
+- [x] 10 desktop components are shown on the Layout page.
+- [x] `taskbar` keys carry its id, and its active window item is exposed as selected.
+- [ ] `markdown_view` parses no inline bold, italics or links.
+- [ ] Taskbar items read as TabItems: switch to toggle buttons if preferred.
+
 ## ROADMAP 117 — Dialog titles are shown and named (2026-12-15)
 
 Source: [report](../team/roadmap-117/REPORT.md).
@@ -84,7 +93,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
-- [ ] Show the remaining constructors: 53 after ROADMAP 117 in browser, desktop, inputs, `backdrop` and `watermark`. The 12 placeholder charts are listed apart.
+- [ ] Show the remaining constructors: 42 after ROADMAP 118 in browser, inputs, `command_bar`, `status_tray`, `backdrop` and `watermark`. The 12 placeholder charts are listed apart.
 - [ ] Inline `code` paints, and exposes, literal backticks.
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)

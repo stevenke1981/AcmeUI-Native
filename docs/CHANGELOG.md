@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 118
+
+- acme-ui: `taskbar` button keys carry the taskbar id (`<id>_start`, `<id>_item_<i>`). Before, fixed keys gave two taskbars one retained identity. The active window item is exposed as selected, where before only its colour showed it.
+- Showcase Gallery: a Layout "Catalog — desktop components (static previews)" section shows 10 desktop components; 42 real gaps remain.
+
 ## Unreleased - ROADMAP 117
 
 - acme-accessibility: a Dialog is named by its title for assistive technology. Before, every dialog was unnamed.

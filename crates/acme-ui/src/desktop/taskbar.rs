@@ -87,17 +87,19 @@ impl<M: Clone + 'static> TaskbarBuilder<M> {
 
     /// Build the taskbar widget.
     pub fn build(self) -> WidgetNode<M> {
+        let id = self.id.as_str().to_string();
         let mut row = crate::row::<M>().key(self.id.clone()).gap(4.0);
 
-        // Start button
+        // Start button. Keys carry the taskbar id: fixed keys gave two
+        // taskbars the same retained identity.
         if self.show_start {
-            row = row.child(crate::button("taskbar_start", &self.start_label).primary());
+            row = row.child(crate::button(format!("{id}_start"), &self.start_label).primary());
         }
 
-        // Window items
+        // Window items. The active window is exposed as selected, not only
+        // drawn in the primary colour.
         for (i, item) in self.items.iter().enumerate() {
-            let btn_key = format!("taskbar_item_{i}");
-            let btn = crate::button(btn_key.as_str(), &item.label);
+            let btn = crate::button(format!("{id}_item_{i}"), &item.label).selected(item.active);
             let btn = if item.active { btn.primary() } else { btn };
             row = row.child(btn);
         }
@@ -213,5 +215,30 @@ mod tests {
             .tray_icon(crate::label::<TestMsg>("🔊"))
             .tray_icon(crate::label::<TestMsg>("📶"));
         assert_eq!(t.tray_icons.len(), 2);
+    }
+
+    /// ROADMAP 118: button keys carry the taskbar id, and the active window
+    /// item is exposed as selected.
+    #[test]
+    fn keys_carry_the_id_and_the_active_item_is_selected() {
+        let node: WidgetNode<TestMsg> = taskbar("tb")
+            .item(TaskbarItem::new("Notes").active(true))
+            .item(TaskbarItem::new("Mail"))
+            .build();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected Card");
+        };
+        let buttons: Vec<&acme_widgets::Button<TestMsg>> = card.children[0]
+            .children()
+            .iter()
+            .filter_map(|child| match child {
+                WidgetNode::Button(b) => Some(b),
+                _ => None,
+            })
+            .collect();
+        let keys: Vec<&str> = buttons.iter().map(|b| b.key.as_str()).collect();
+        assert_eq!(keys, ["tb_start", "tb_item_0", "tb_item_1"]);
+        assert_eq!(buttons[1].accessibility_selected(), Some(true));
+        assert_eq!(buttons[2].accessibility_selected(), Some(false));
     }
 }
