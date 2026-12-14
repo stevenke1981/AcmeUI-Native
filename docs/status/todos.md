@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)
+
+Source: [report](../team/roadmap-103/REPORT.md).
+
+- [x] `SetValue` on the Mobile search, the Inputs page `text_field` or the `input_group` replaces that field's text. It is undoable, cancels composition, and does not submit.
+- [ ] Narrator, NVDA and voice input against these fields — `NOT_RUN` (E1).
+
 ## ROADMAP 102 — Editable text_field and input_group in the Gallery (2026-12-14)
 
 Source: [report](../team/roadmap-102/REPORT.md).
