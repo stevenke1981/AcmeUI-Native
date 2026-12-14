@@ -925,6 +925,13 @@ fn walk<M: Clone + 'static>(
     }
     let label = node_label(node, slot, ctx.label_override);
     if !label.is_empty() {
+        // Platform adapters read a `Label` node's text from its value
+        // (AccessKit `label_comes_from_value`); without it, UI Automation and
+        // NSAccessibility report an empty name. The label stays for consumers
+        // that read names directly.
+        if access_node.role() == Role::Label {
+            access_node.set_value(label.clone());
+        }
         access_node.set_label(label);
     }
     apply_widget_state(&mut access_node, node, slot);
@@ -3105,6 +3112,37 @@ mod tests {
         assert_eq!(named("Saved").live(), Some(Live::Assertive));
         let visible = named("Visible").bounds().expect("bounds");
         assert_eq!(visible.y0, 0.0, "hidden labels take no space or gap");
+    }
+
+    /// AccessKit platform adapters name a `Label` from its value, so every
+    /// exported label carries its text there; other roles keep only the label.
+    #[test]
+    fn label_text_is_exported_as_the_value_platform_adapters_read() {
+        let root = acme_widgets::column::<TestMsg>()
+            .child(label("Typography"))
+            .child(
+                acme_widgets::label_builder("Saved")
+                    .live(LivePoliteness::Polite)
+                    .build(),
+            )
+            .child(WidgetNode::from(acme_widgets::button::<TestMsg>(
+                "b", "Save",
+            )))
+            .build();
+        let layout = root.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 200.0))
+            .expect("layout");
+        let nodes = build_tree_update(&root, &snapshot, None, None).nodes;
+        let labels = nodes_with_role(&nodes, Role::Label);
+        let values: Vec<_> = labels.iter().map(|node| node.value()).collect();
+        assert_eq!(values, [Some("Typography"), Some("Saved")]);
+        for node in &labels {
+            assert_eq!(node.label(), node.value(), "label kept for direct readers");
+        }
+        let buttons = nodes_with_role(&nodes, Role::Button);
+        assert_eq!(buttons[0].label(), Some("Save"));
+        assert_eq!(buttons[0].value(), None, "a button is named by its label");
     }
 }
 

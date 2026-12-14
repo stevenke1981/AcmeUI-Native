@@ -4,7 +4,8 @@
 //! the explicit state they need. This makes them testable and reusable.
 
 use acme_widgets::{
-    ButtonVariant, WidgetNode, button, column, label, label_with_size, row, separator,
+    ButtonVariant, WidgetNode, button, column, label, label_builder, label_with_size, row,
+    separator,
 };
 
 use crate::types::*;
@@ -24,15 +25,26 @@ pub fn standard_component_sections() -> Vec<(&'static str, WidgetNode<GalleryMes
     ]
 }
 
-fn anatomy_diagram() -> WidgetNode<GalleryMessage> {
+/// The drawn diagram is decorative; screen readers hear one sentence instead
+/// of box-drawing characters. The sentence has font size 0, so it is not
+/// painted and takes no layout space.
+pub(crate) fn anatomy_diagram() -> WidgetNode<GalleryMessage> {
+    let drawn = |text: &str| label_builder(text).decorative().build();
     column()
         .gap(8.0)
-        .child(label("── Component Anatomy ──"))
-        .child(label("┌─────────────────────┐"))
-        .child(label("│  Container / Root   │"))
-        .child(label("│  ├─ Label / Content  │"))
-        .child(label("│  └─ (children...)    │"))
-        .child(label("└─────────────────────┘"))
+        .child(
+            label_builder(
+                "Component anatomy: a container or root holds a label or content and its children.",
+            )
+            .font_size(0.0)
+            .build(),
+        )
+        .child(drawn("── Component Anatomy ──"))
+        .child(drawn("┌─────────────────────┐"))
+        .child(drawn("│  Container / Root   │"))
+        .child(drawn("│  ├─ Label / Content  │"))
+        .child(drawn("│  └─ (children...)    │"))
+        .child(drawn("└─────────────────────┘"))
         .build()
 }
 
@@ -293,4 +305,32 @@ pub fn table_display_order(sort_col: Option<usize>, sort_asc: bool) -> Vec<usize
         });
     }
     order
+}
+
+#[cfg(test)]
+mod anatomy_tests {
+    use super::*;
+    use acme_core::NodeId;
+    use acme_layout::LayoutEngine;
+
+    #[test]
+    fn the_anatomy_diagram_reads_as_one_sentence() {
+        let diagram = anatomy_diagram();
+        let layout = diagram.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (600.0, 400.0))
+            .expect("layout");
+        let nodes = acme_accessibility::build_tree_update(&diagram, &snapshot, None, None).nodes;
+        let texts: Vec<String> = nodes
+            .iter()
+            .filter(|(_, node)| node.role() == accesskit::Role::Label)
+            .filter_map(|(_, node)| node.value().map(str::to_owned))
+            .collect();
+        assert_eq!(texts.len(), 1, "{texts:?}");
+        assert!(texts[0].starts_with("Component anatomy:"));
+        assert!(!texts[0].contains(['┌', '│', '─']));
+        // The hidden sentence takes no space: the first drawn line starts at 0.
+        let first_drawn = snapshot.get(layout.children[1].id).expect("rect");
+        assert_eq!(first_drawn.y, 0.0);
+    }
 }
