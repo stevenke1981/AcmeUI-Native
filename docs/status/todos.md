@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 097 — Action sheet selection and image gallery columns (2026-12-14)
+
+Source: [report](../team/roadmap-097/REPORT.md).
+
+- [x] Enabled `action_sheet` actions send `on_select(index)`. Disabled actions are disabled buttons, and destructive actions use the `Danger` variant.
+- [x] `image_gallery` wraps its thumbnails after `columns`.
+- [ ] `action_sheet` has no cancel message, so its Cancel button sends nothing. Adding `on_cancel` would expand the public API, so it is left for a decision.
+
 ## ROADMAP 096 — Assistive-technology focus ring (2026-12-14)
 
 Source: [report](../team/roadmap-096/REPORT.md).
@@ -290,7 +298,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [ ] Low-level `Menu` still needs a host-selected child panel. ROADMAP 068 adds its parent indicator and implements cascading child panels in ContextMenu and DropdownMenu.
 - [x] Typed Sidebar items expose undecorated names and selected state (`ROADMAP 067`).
 - [x] ROADMAP 069 resolves the watermark default from theme ink and limits monochrome status ink to fills lacking an AA token.
-- [ ] `action_sheet` and `image_gallery` have only a source-scan guard.
+- [x] `action_sheet` and `image_gallery` have behaviour tests: done in ROADMAP 097, which also fixed the unused `on_select` and `columns`.
 - [x] ROADMAP 068 corrects the decorative pattern label, slice colors and Scatter settings and guards the four remaining text-marker chart docs.
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
