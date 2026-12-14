@@ -37,7 +37,7 @@ unless the case says otherwise.
 
 | Case name | What is timed | Notes |
 |-----------|---------------|-------|
-| `layout/100_nodes`, `layout/500_nodes`, `layout/1000_nodes` | `LayoutEngine::compute` on a balanced tree (fanout 4) at 800x600. | Taffy layout only. Tree built outside the timer. |
+| `layout/100_nodes`, `layout/500_nodes`, `layout/1000_nodes` | `LayoutEngine::compute` on a balanced tree (fanout 4) at 800x600, with a new engine per call so the whole Taffy tree is built and laid out (a view's first frame). | Taffy layout only. Tree built outside the timer. Since ROADMAP 087 a new engine per call; before, one engine that rebuilt its tree every call (the same work). |
 | `reconcile/100_keys_5_rounds_fresh_tree` | Five keyed orderings applied to an empty `RetainedTree`: mount, reverse (reuse), remove 10, re-add and rotate, remove 20 and add 10 new keys. | Includes creating and dropping the tree on each sample. `mounted`, `reused`, `removed` counts are in `meta`. |
 | `retained/widget_to_views_1011_widgets` | `widget_to_views` on a keyed tree: root column, 10 keyed rows, 100 keyed buttons per row. | Widget-to-shadow-view conversion. |
 | `retained/reconcile_steady_1011_widgets` | `reconcile_roots` with the same views every sample (steady state, all nodes reused). | Pre-converted views, so only reconciliation is timed. |
@@ -46,7 +46,7 @@ unless the case says otherwise.
 | `frame_build/1200_quads_100_clipped_50_text` | Building a `Frame` with 1000 solid quads, 200 rounded quads with borders, 100 clipped quads, and 50 empty text runs. | Includes the `Vec` allocations for the frame. |
 | `widget_tree/build_50_rows` | Building a 50-row column of rows, each with a label and a button. | Widget-builder cost. |
 | `text/shape_prepare_4_strings` | `FontSystem::shape` + `prepare` for four mixed Latin, CJK and symbol strings into one persistent 2048x2048 `GlyphAtlas`. | Depends on the system fonts. See limitations. |
-| `layout_frame/noop_500_nodes`, `layout_frame/paint_only_500_nodes`, `layout_frame/leaf_resize_500_nodes`, `layout_frame/keyed_reorder_500_nodes` | `LayoutEngine::compute` on the 500-node tree in the four frame situations of checklist B1: the same tree again; an equal tree in separate memory (what a colour-only widget change converts to); one leaf alternating between 10 and 14 px wide; the root's children alternating between two orders with unchanged `NodeId`s. | The two trees of each situation are built outside the timer and alternate between samples. |
+| `layout_frame/noop_500_nodes`, `layout_frame/paint_only_500_nodes`, `layout_frame/leaf_resize_500_nodes`, `layout_frame/keyed_reorder_500_nodes` | `LayoutEngine::compute` on the 500-node tree in the four frame situations of checklist B1: the same tree again; an equal tree in separate memory (what a colour-only widget change converts to); one leaf alternating between 10 and 14 px wide; the root's children alternating between two orders with unchanged `NodeId`s. | The two trees of each situation are built outside the timer and alternate between samples. One engine for all calls, which retains its Taffy tree since ROADMAP 087. |
 | `text/atlas_pressure_multipage` | 144-frame text rotation into a 256x256 atlas with a 4-page budget (timed); the same workload is replayed untimed with a 1-page budget for counters. | `meta`: pages, page evictions, generation, drawn and refused glyphs for both budgets. Depends on the system fonts. |
 | `text/layout_50_labels` | `compute_with_text` on a 400 px column of 50 wrapping labels. | Uses only the bundled Noto Sans (`apps/acme-gallery/tests/fonts`), so it does not depend on host fonts. `meta.shape_calls_per_frame` and `meta.shape_cache_hits_per_frame` are the `FontSystem::shape_calls` and `shape_cache_hits` differences over the second untimed frame (checklist B3). The first frame fills the shape cache, so timed frames measure steady state with unchanged labels. |
 | `text/layout_then_paint_50_labels` | The same layout, then every label shaped once more, as a renderer does before painting. | Same font and meta. |
@@ -247,6 +247,7 @@ are the only automatic gate.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 7 | 2026-12-14 | `LayoutEngine` retains its Taffy tree (ROADMAP 087): `layout/*_nodes` now use a new engine per call to keep measuring a full build; `layout_frame/*` show the retained cost (no-op 4,149 → 1 allocation). Budgets lowered. |
 | 6 | 2026-12-14 | `meta.shape_cache_hits_per_frame` for the label cases; their budgets were lowered after the `acme-text` shape cache (ROADMAP 086): `text/layout_50_labels` 100,680 → 680 allocations per call. |
 | 5 | 2026-12-14 | `--check-budgets`: per-case allocation budgets (baseline + 10 %, zero stays zero) gate CI in the CPU evidence workflow and the `quick_suite` test (ROADMAP 085, checklist B6). Timings stay ungated. |
 | 4 | 2026-12-14 | Schema v2: per-call allocation events and bytes from a counting global allocator. Cases for checklist B1 (`layout_frame/*`), B3 (`text/layout_*_labels`, `FontSystem::shape_calls`) and B4 (`render_cpu/layer_*`) (ROADMAP 083). |
