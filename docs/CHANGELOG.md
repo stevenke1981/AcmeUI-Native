@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 113
+
+- acme-ui: `image_list` lays its items out `cols` to a row as muted placeholder tiles showing the alt text. Before, each item was a label in a zero-size stack that painted nothing, and `cols` was ignored.
+- Showcase Gallery: a Layout "Catalog — layout components" section shows 15 layout components; the Gallery inventory drops to 117 constructors.
+
 ## Unreleased - ROADMAP 112
 
 - acme-ui: `divider` and `labeled_divider` draw full-width rules in the `Border` token; `divider` used to paint nothing. The `skeleton` card fills its sized column instead of laying out with zero height.
