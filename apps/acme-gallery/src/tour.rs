@@ -1,6 +1,14 @@
-//! A host-controlled inline tour; target spotlight placement is separate.
+//! A host-controlled inline tour. Each step names a target by its widget key;
+//! the Gallery outlines the current step's target (ROADMAP 108).
 use super::*;
 use acme_ui::overlay::{TourStep, tour};
+
+/// The widget each tour step points at: (key, painted text).
+pub(super) const TOUR_TARGETS: [(&str, &str); 3] = [
+    ("gallery_tour_target_search", "Search · 搜尋"),
+    ("gallery_tour_target_filters", "Filters · 篩選"),
+    ("gallery_tour_target_export", "Export · 匯出"),
+];
 
 #[derive(Default)]
 pub(super) struct TourDemo {
@@ -9,6 +17,11 @@ pub(super) struct TourDemo {
 }
 
 impl TourDemo {
+    /// Key of the current step's target, while the tour runs.
+    pub fn target(&self) -> Option<&'static str> {
+        (!self.finished).then(|| TOUR_TARGETS.get(self.current).map(|(key, _)| *key))?
+    }
+
     pub fn apply(&mut self, message: GalleryMessage) -> bool {
         match message {
             GalleryMessage::TourPrevious
@@ -39,19 +52,38 @@ impl Gallery {
                     .on_click(GalleryMessage::TourRestart),
             );
         } else {
+            let mut targets = row().key("gallery_tour_targets").gap(12.0);
+            for (key, text) in TOUR_TARGETS {
+                targets = targets.child(
+                    card()
+                        .key(key)
+                        .variant(CardVariant::Outlined)
+                        .padding(8.0)
+                        .child(label(text))
+                        .build(),
+                );
+            }
+            let [search, filters, export] = TOUR_TARGETS.map(|(key, _)| key);
             examples = examples
                 .child(label("Follow the inline steps; the host owns progress."))
+                .child(targets.build())
                 .child(
                     tour()
                         .key("gallery_tour_control")
-                        .step(TourStep::new("Welcome").description("Start this guided example."))
+                        .step(
+                            TourStep::new("Welcome")
+                                .description("Search finds anything on the page.")
+                                .target(search),
+                        )
                         .step(
                             TourStep::new("Actions")
-                                .description("Previous and Next are separate messages."),
+                                .description("Filters narrow the results.")
+                                .target(filters),
                         )
                         .step(
                             TourStep::new("Ready")
-                                .description("Finish, then restart whenever needed."),
+                                .description("Export what you found, then finish.")
+                                .target(export),
                         )
                         .current(self.tour.current)
                         .on_prev(GalleryMessage::TourPrevious)
@@ -60,5 +92,48 @@ impl Gallery {
                 );
         }
         examples.build()
+    }
+}
+
+impl Gallery {
+    /// Where the current tour step's target is painted, in page coordinates.
+    pub(super) fn update_tour_spotlight(
+        &mut self,
+        description: &WidgetNode<GalleryMessage>,
+        root: &LayoutNode,
+        snapshot: &acme_layout::LayoutSnapshot,
+    ) {
+        self.tour_spotlight = (self.selected_category == 4)
+            .then(|| self.tour.target())
+            .flatten()
+            .and_then(|key| {
+                let (_, node) = overlay_preview::find_preview_node(description, root, key)?;
+                let rect = snapshot.get(node.id)?;
+                Some([rect.x, rect.y, rect.width, rect.height])
+            });
+    }
+
+    /// Outline the tour target with the ring colour, scrolled with the page.
+    pub(super) fn paint_tour_spotlight(&self, painter: &mut Painter<'_>, theme: &Theme) {
+        let Some([x, y, w, h]) = self.tour_spotlight else {
+            return;
+        };
+        let gap = 3.0;
+        let style = acme_core::RectStyle {
+            fill: acme_core::Color::TRANSPARENT,
+            radius: theme.radii.md + gap,
+            border_width: 2.0,
+            border_color: theme_color(theme.colors.ring),
+        };
+        let [cx, cy, cw, ch] = self.viewport_clip;
+        let scroll = self.scroll;
+        painter.with_clip(Rect::new(cx, cy, cw, ch), |painter| {
+            painter.with_offset(0.0, -scroll, |painter| {
+                painter.rect(
+                    Rect::new(x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap),
+                    style,
+                );
+            });
+        });
     }
 }

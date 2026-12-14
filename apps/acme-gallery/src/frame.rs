@@ -19,6 +19,10 @@ pub(super) struct FrameLayout {
 
 impl Gallery {
     /// Build the widget description, reconcile retained IDs and compute layout.
+    pub(super) fn update_frame_tour_spotlight(&mut self, layout: &FrameLayout) {
+        self.update_tour_spotlight(&layout.description, &layout.root, &layout.snapshot);
+    }
+
     pub(super) fn build_frame_layout(
         &mut self,
         context: &FrameContext,
