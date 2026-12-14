@@ -362,6 +362,8 @@ struct Gallery {
     header_description: bool,
     header_saves: usize,
     tour: TourDemo,
+    /// The current tour step's target rectangle, in page coordinates.
+    tour_spotlight: Option<[f32; 4]>,
     about_visible: bool,
     about_closes: usize,
     notification_visible: bool,
@@ -479,6 +481,7 @@ impl Gallery {
             header_description: true,
             header_saves: 0,
             tour: TourDemo::default(),
+            tour_spotlight: None,
             about_visible: true,
             about_closes: 0,
             notification_visible: true,
@@ -2808,12 +2811,14 @@ impl Application for Gallery {
         self.collect_frame_hit_regions(&layout);
         self.update_frame_scroll(&layout);
         self.update_frame_accessibility(&layout);
+        self.update_frame_tour_spotlight(&layout);
 
         let mut painter = Painter::with_clear(theme_color(theme.colors.background));
         self.paint_sidebar(&mut painter, &layout, &theme, context.scale_factor);
         self.paint_toolbar(&mut painter, &layout, &theme, context.scale_factor);
         self.paint_page_content(&mut painter, &layout, &theme, context.scale_factor);
         self.paint_overlay_preview(&mut painter, &layout, &context, &theme);
+        self.paint_tour_spotlight(&mut painter, &theme);
         self.paint_accessibility_focus(&mut painter, &theme);
 
         let mut scene = painter.finish_checked().expect("valid gallery scene");

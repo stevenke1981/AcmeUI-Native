@@ -168,3 +168,103 @@ fn tour_gallery_keeps_themed_clipped_paint_and_hit_slots_for_every_stage() {
         }
     }
 }
+
+fn target_rect(g: &Gallery, key: &str) -> [f32; 4] {
+    let (layout, snapshot) = g.last_frame_layout.as_ref().expect("frame");
+    let desc = g.description();
+    let (_, node) = overlay_preview::find_preview_node(&desc, layout, key).expect("target painted");
+    let r = snapshot.get(node.id).expect("laid out");
+    [r.x, r.y, r.width, r.height]
+}
+
+/// ROADMAP 108: the Gallery outlines the current step's target, and the
+/// outline follows Previous, Next, Finish and Restart.
+#[test]
+fn the_spotlight_follows_each_step_target() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    for (step, (key, _)) in tour::TOUR_TARGETS.iter().enumerate() {
+        assert_eq!(g.tour.current, step);
+        assert_eq!(g.tour_spotlight, Some(target_rect(&g, key)), "step {step}");
+        if step < 2 {
+            assert!(g.tour.apply(GalleryMessage::TourNext));
+            frame(&mut g);
+        }
+    }
+    assert!(g.tour.apply(GalleryMessage::TourPrevious));
+    frame(&mut g);
+    assert_eq!(
+        g.tour_spotlight,
+        Some(target_rect(&g, tour::TOUR_TARGETS[1].0)),
+        "back to step 2"
+    );
+    assert!(g.tour.apply(GalleryMessage::TourNext));
+    assert!(g.tour.apply(GalleryMessage::TourFinish));
+    frame(&mut g);
+    assert_eq!(g.tour_spotlight, None, "no target once finished");
+    assert!(g.tour.apply(GalleryMessage::TourRestart));
+    frame(&mut g);
+    assert_eq!(
+        g.tour_spotlight,
+        Some(target_rect(&g, tour::TOUR_TARGETS[0].0))
+    );
+
+    g.selected_category = 3;
+    frame(&mut g);
+    assert_eq!(g.tour_spotlight, None, "other pages have no tour");
+}
+
+#[test]
+fn the_spotlight_is_painted_around_the_target_in_the_ring_colour() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    for dark in [false, true] {
+        g.dark = dark;
+        g.scroll = 0.0;
+        frame(&mut g);
+        let [x, y, w, h] = g.tour_spotlight.expect("target");
+        g.scroll = (y - 200.0).clamp(0.0, g.max_scroll);
+        let scene = g.frame(FrameContext {
+            window: WindowId(1),
+            logical_width: 1100.0,
+            logical_height: 760.0,
+            scale_factor: 1.0,
+        });
+        let ring = theme_color(g.current_theme().colors.ring);
+        let outlines: Vec<_> = scene
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                acme_core::DrawCommand::Quad(q)
+                    if q.color == acme_core::Color::TRANSPARENT && q.border_color == ring =>
+                {
+                    Some([
+                        q.rect.origin.x.get(),
+                        q.rect.origin.y.get(),
+                        q.rect.size.width.get(),
+                        q.rect.size.height.get(),
+                    ])
+                }
+                _ => None,
+            })
+            .collect();
+        let expected = [x - 3.0, y - 3.0 - g.scroll, w + 6.0, h + 6.0];
+        assert!(
+            outlines
+                .iter()
+                .any(|o| o.iter().zip(expected).all(|(a, b)| (a - b).abs() < 0.01)),
+            "dark={dark}: expected {expected:?} in {outlines:?}"
+        );
+    }
+}
+
+#[test]
+fn the_tour_names_a_target_for_each_running_step_only() {
+    let mut demo = tour::TourDemo::default();
+    assert_eq!(demo.target(), Some(tour::TOUR_TARGETS[0].0));
+    demo.current = 2;
+    assert_eq!(demo.target(), Some(tour::TOUR_TARGETS[2].0));
+    demo.finished = true;
+    assert_eq!(demo.target(), None, "a finished tour points at nothing");
+}
