@@ -1,5 +1,17 @@
 //! Every acme-ui button that paints only a glyph names itself for assistive
 //! technology: a screen reader would otherwise read "✕" or "◀".
+//!
+//! The components span every feature, so the test runs only when all of them
+//! are enabled (`--features full` or `--all-features`).
+#![cfg(all(
+    feature = "foundations",
+    feature = "inputs",
+    feature = "layout",
+    feature = "overlay",
+    feature = "desktop",
+    feature = "mobile",
+    feature = "browser"
+))]
 
 use acme_ui::browser::carousel::{carousel, carousel_slide};
 use acme_ui::browser::lightbox::lightbox;

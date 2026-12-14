@@ -33,6 +33,7 @@
 | `cargo test --workspace` | rebase 前 2,468 passed；rebase 到 `857e908` 後 2,472 passed，0 failed |
 | `cargo test -p acme-ui --features full` | 1,000 passed, 0 failed |
 | workspace Clippy、acme-ui all-features Clippy、`cargo fmt --all -- --check` | PASS |
+| CI 的 minimal feature 步驟（`--no-default-features --features inputs`、`layout`，以及各 feature 的 check） | 第一次 CI 在 ubuntu 失敗：整合測試用到的 module 需要全部 feature。測試檔加上 `#![cfg(all(feature = …))]` 後，本機重現這些步驟：inputs 460 passed、layout 584 passed，各 feature 的 check 都通過；`--features full` 下測試仍會執行 |
 
 ## 限制
 
