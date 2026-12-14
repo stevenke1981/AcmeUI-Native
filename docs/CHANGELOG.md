@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 119
+
+- acme-ui: each `button_group` item button reports whether it is selected, so assistive technology can read and change the selection. Before, the selected item was only drawn in a different card.
+- Showcase Gallery: an Inputs "Catalog — selection and transfer inputs" section shows 7 components, with an interactive `button_group`. Every input constructor is now shown; 30 real gaps remain.
+
 ## Unreleased - ROADMAP 118
 
 - acme-ui: `taskbar` button keys carry the taskbar id (`<id>_start`, `<id>_item_<i>`). Before, fixed keys gave two taskbars one retained identity. The active window item is exposed as selected, where before only its colour showed it.
