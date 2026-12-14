@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 116
+
+- acme-ui: an open `hover_card` lays the card out under its trigger. Before, both sat in a zero-height stack: the card covered the trigger, and later content drew over both.
+- Showcase Gallery: catalog entries for `hover_card`, `bottom_nav`, `bottom_sheet`, `pull_to_refresh`, `search_bar`, `section` and `resizable`; 55 real gaps remain.
+
 ## Unreleased - ROADMAP 115
 
 - acme-ui: `accordion` keys each section title `accordion-title-<index>`. Before, every title shared one key, and so one retained identity.
