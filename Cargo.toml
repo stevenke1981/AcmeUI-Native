@@ -1,5 +1,7 @@
 [workspace]
-resolver = "2"
+# Resolver 3 is resolver 2 that prefers dependency versions supporting
+# `rust-version` (1.88) when locking.
+resolver = "3"
 members = [
 	"crates/acme-core", "crates/acme-platform", "crates/acme-render-wgpu",
 	"crates/acme-layout", "crates/acme-text", "crates/acme-render-cpu", "crates/acme-accessibility",
@@ -33,7 +35,7 @@ arboard = "3"
 accesskit = "0.21"
 # Platform adapter only (acme-platform). No AT-SPI (Linux) adapter: its zbus stack is
 # left out until Linux screen-reader support is planned.
-accesskit_winit = { version = "0.29.2", default-features = false, features = ["rwh_06"] }
+accesskit_winit = { version = "0.29.2", default-features = false, features = ["rwh_06", "accesskit_unix", "async-io"] }
 smallvec = "1"
 slotmap = "1"
 bitflags = "2"
