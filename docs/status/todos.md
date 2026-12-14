@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 088 — VisuallyHidden takes no layout space (2026-12-14)
+
+Source: [report](../team/roadmap-088/REPORT.md).
+
+- [x] Labels with font size ≤ 0 or NaN lay out as `LayoutNode::hidden` in both layout paths; painters already skipped them. VisuallyHidden and LiveRegion text stays in the accessibility tree as a `Label` (live level kept) with 0×0 bounds.
+- [x] Gallery Foundations shows VisuallyHidden between two visible labels.
+- [ ] Screen reader reading the hidden text and announcing the live region — `NOT_RUN`.
+
 ## ROADMAP 087 — Retained Taffy tree in `LayoutEngine` (2026-12-14)
 
 Source: [report](../team/roadmap-087/REPORT.md), [full run](../team/roadmap-087/evidence/full-run-after.json).
@@ -1056,7 +1064,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 
 ### Remaining enhancements
 - [x] Wire LiveRegion politeness into the acme-accessibility tree builder (Label `live` → AccessKit live attribute; screen-reader announcement NOT_RUN)
-- [ ] Give VisuallyHidden an accessibility-tree treatment (today it is only a zero-font-size Label)
+- [x] Give VisuallyHidden an accessibility-tree treatment: exported as a Label, takes no layout space (ROADMAP 088)
 - [x] RadioCards typed selection + arrow-key navigation (ROADMAP 055)
 - [ ] CheckboxCards keyboard navigation (arrow keys)
 - [x] DataList density variants (compact/default/relaxed), both orientations with default compatibility, real layout/retained regressions and Gallery comparisons (ROADMAP 038).

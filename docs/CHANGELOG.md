@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 088
+
+- A label whose font size is zero, negative or NaN lays out as a hidden slot: no size, no gap, no wrap position. `VisuallyHidden` and `LiveRegion` (both font size 0) no longer take a 16 px line and a gap. They are still exported to the accessibility tree with their text and live level.
+
 ## Unreleased - ROADMAP 087
 
 - `LayoutEngine` keeps its Taffy tree between calls and matches nodes by `NodeId`. Unchanged subtrees keep Taffy's layout cache; nodes that left the tree are removed. Snapshots are identical to a new engine's. A repeated frame of 500 nodes drops from 4,149 to 1 allocation and from about 2.5 ms to 0.17 ms. Reuse one engine per view to benefit.
