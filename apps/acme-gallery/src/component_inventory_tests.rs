@@ -14,14 +14,10 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "lib::default_theme",
     "lib::resolve_tone",
     "lib::tone_color",
-    "native::native_button",
-    "native::native_button_for",
     "native::native_layout_context",
     "native::native_theme",
     "overlay/backdrop::backdrop",
-    "template::default_template",
     "template::native_template",
-    "template::native_template_for",
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

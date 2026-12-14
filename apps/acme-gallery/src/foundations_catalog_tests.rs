@@ -179,3 +179,36 @@ fn every_browser_catalog_entry_is_laid_out_and_painted() {
     assert_eq!(names.len(), 3);
     check_catalog(4, &names);
 }
+
+/// ROADMAP 121.
+#[test]
+fn every_native_catalog_entry_is_laid_out_and_painted() {
+    let names = names(native_catalog::native_catalog_entries());
+    assert_eq!(names.len(), 4);
+    check_catalog(0, &names);
+}
+
+/// ROADMAP 121: each platform's button lays out at that platform's control
+/// height, so the profiles really differ on screen.
+#[test]
+fn native_buttons_lay_out_at_their_platform_control_height() {
+    let mut g = Gallery::new();
+    g.selected_category = 0;
+    g.frame(context());
+    let desc = g.description();
+    let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+    let mut heights = Vec::new();
+    for (platform, name) in native_catalog::PLATFORMS {
+        let key = native_catalog::platform_button_key(name);
+        let (_, node) = overlay_preview::find_preview_node(&desc, layout, &key)
+            .unwrap_or_else(|| panic!("{key} is on the page"));
+        let height = snapshot.get(node.id).unwrap().height;
+        let expected = acme_ui::native::NativeProfile::for_platform(platform)
+            .metrics
+            .control_height;
+        assert_eq!(height, expected, "{name}");
+        heights.push(height);
+    }
+    heights.dedup();
+    assert!(heights.len() > 1, "the profiles differ: {heights:?}");
+}

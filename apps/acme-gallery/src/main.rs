@@ -2013,6 +2013,10 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section(
+                "Catalog — native platform adaptation and templates",
+                native_catalog::native_catalog(),
+            ))
             .build()
     }
 
@@ -3977,6 +3981,7 @@ mod foundations_catalog_tests;
 mod inputs_catalog;
 mod inputs_catalog_more;
 mod layout_catalog;
+mod native_catalog;
 mod overlay_mobile_catalog;
 mod primitives_catalog;
 #[cfg(test)]
