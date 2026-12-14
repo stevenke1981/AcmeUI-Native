@@ -128,7 +128,9 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
             card = card.child(btn);
         }
         if let Some(msg) = b.on_close {
-            let close = crate::button("notif_close", "✕").on_click(msg);
+            let close = crate::button("notif_close", "✕")
+                .with_accessible_name("Close")
+                .on_click(msg);
             card = card.child(close);
         }
         card.build()

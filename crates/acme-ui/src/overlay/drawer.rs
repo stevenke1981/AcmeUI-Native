@@ -100,6 +100,7 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
                 .child(title_label)
                 .child(
                     crate::button::<M>(format!("{id_str}_close").as_str(), "✕")
+                        .with_accessible_name("Close")
                         .variant(crate::ButtonVariant::Ghost)
                         .on_click(msg.clone()),
                 )

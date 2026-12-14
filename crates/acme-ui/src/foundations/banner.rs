@@ -101,7 +101,8 @@ impl<M: Clone + 'static> BannerBuilder<M> {
 
         // Optional close button
         if self.dismissible {
-            main_row = main_row.child(crate::button("banner-close", "✕"));
+            main_row =
+                main_row.child(crate::button("banner-close", "✕").with_accessible_name("Dismiss"));
         }
 
         // Wrap in a Card with tone-based background

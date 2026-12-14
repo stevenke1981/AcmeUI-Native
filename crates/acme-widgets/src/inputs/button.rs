@@ -73,6 +73,7 @@ pub struct Button<M> {
     accessibility_toggled: Option<bool>,
     navigation_item: Option<(String, bool)>,
     selected: Option<bool>,
+    accessible_name: Option<String>,
     /// Accumulated GPUI‑inspired style (background, border, rounding, etc.).
     pub style: Style,
 }
@@ -93,6 +94,7 @@ pub fn button<M>(key: impl Into<WidgetKey>, label: impl Into<String>) -> Button<
         accessibility_toggled: None,
         navigation_item: None,
         selected: None,
+        accessible_name: None,
         style: Style::new(),
     }
 }
@@ -140,6 +142,19 @@ impl<M> Button<M> {
     /// Current toggle state, or `None` for an ordinary button.
     pub fn accessibility_toggled(&self) -> Option<bool> {
         self.accessibility_toggled
+    }
+
+    /// Name the button for assistive technology without changing what it
+    /// paints. Icon-only buttons such as "✕" need one: a screen reader would
+    /// otherwise read the glyph.
+    pub fn with_accessible_name(mut self, name: impl Into<String>) -> Self {
+        self.accessible_name = Some(name.into());
+        self
+    }
+
+    /// The name set with [`Button::with_accessible_name`], if any.
+    pub fn accessible_name(&self) -> Option<&str> {
+        self.accessible_name.as_deref()
     }
 
     /// Describe a navigation button independently of its painted decoration.

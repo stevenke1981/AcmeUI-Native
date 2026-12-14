@@ -133,7 +133,14 @@ impl<M: Clone + 'static> From<SpeedDialBuilder<M>> for WidgetNode<M> {
 
         // Main FAB toggle
         let fab_label = if b.open { "✕" } else { "+" };
-        let fab = crate::button("speed_dial_fab", fab_label).primary();
+        let fab_name = if b.open {
+            "Close actions"
+        } else {
+            "Open actions"
+        };
+        let fab = crate::button("speed_dial_fab", fab_label)
+            .with_accessible_name(fab_name)
+            .primary();
         let fab_node = if let Some(msg) = b.on_toggle {
             fab.on_click(msg)
         } else {

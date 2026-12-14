@@ -66,13 +66,18 @@ impl<M: Clone> PaginationBuilder<M> {
             let first_key = format!("{id_prefix}_first");
             let first_disabled = self.current <= 1;
             if let Some(ref msg) = self.on_page_change {
-                let mut b = crate::button(first_key.as_str(), "«");
+                let mut b =
+                    crate::button(first_key.as_str(), "«").with_accessible_name("First page");
                 if first_disabled {
                     b = b.disabled(true);
                 }
                 row = row.child(b.on_click(msg.clone()));
             } else {
-                row = row.child(crate::button(first_key.as_str(), "«").disabled(first_disabled));
+                row = row.child(
+                    crate::button(first_key.as_str(), "«")
+                        .with_accessible_name("First page")
+                        .disabled(first_disabled),
+                );
             }
         }
 
@@ -80,13 +85,17 @@ impl<M: Clone> PaginationBuilder<M> {
         let prev_key = format!("{id_prefix}_prev");
         let prev_disabled = self.current <= 1;
         if let Some(ref msg) = self.on_page_change {
-            let mut b = crate::button(prev_key.as_str(), "◂");
+            let mut b = crate::button(prev_key.as_str(), "◂").with_accessible_name("Previous page");
             if prev_disabled {
                 b = b.disabled(true);
             }
             row = row.child(b.on_click(msg.clone()));
         } else {
-            row = row.child(crate::button(prev_key.as_str(), "◂").disabled(prev_disabled));
+            row = row.child(
+                crate::button(prev_key.as_str(), "◂")
+                    .with_accessible_name("Previous page")
+                    .disabled(prev_disabled),
+            );
         }
 
         // Page labels
@@ -103,13 +112,17 @@ impl<M: Clone> PaginationBuilder<M> {
         let next_key = format!("{id_prefix}_next");
         let next_disabled = self.current >= self.total;
         if let Some(ref msg) = self.on_page_change {
-            let mut b = crate::button(next_key.as_str(), "▸");
+            let mut b = crate::button(next_key.as_str(), "▸").with_accessible_name("Next page");
             if next_disabled {
                 b = b.disabled(true);
             }
             row = row.child(b.on_click(msg.clone()));
         } else {
-            row = row.child(crate::button(next_key.as_str(), "▸").disabled(next_disabled));
+            row = row.child(
+                crate::button(next_key.as_str(), "▸")
+                    .with_accessible_name("Next page")
+                    .disabled(next_disabled),
+            );
         }
 
         // Last page button
@@ -117,13 +130,17 @@ impl<M: Clone> PaginationBuilder<M> {
             let last_key = format!("{id_prefix}_last");
             let last_disabled = self.current >= self.total;
             if let Some(ref msg) = self.on_page_change {
-                let mut b = crate::button(last_key.as_str(), "»");
+                let mut b = crate::button(last_key.as_str(), "»").with_accessible_name("Last page");
                 if last_disabled {
                     b = b.disabled(true);
                 }
                 row = row.child(b.on_click(msg.clone()));
             } else {
-                row = row.child(crate::button(last_key.as_str(), "»").disabled(last_disabled));
+                row = row.child(
+                    crate::button(last_key.as_str(), "»")
+                        .with_accessible_name("Last page")
+                        .disabled(last_disabled),
+                );
             }
         }
 

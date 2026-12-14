@@ -97,7 +97,14 @@ impl<M: Clone + 'static> From<BottomNavigationBuilder<M>> for WidgetNode<M> {
                 icon_str
             };
             let child = if let Some(message) = b.on_select {
-                crate::button(format!("{action_prefix}:action:{i}"), text).on_click(message(i))
+                let button = crate::button(format!("{action_prefix}:action:{i}"), text);
+                // Icon-only actions still need their label for assistive technology.
+                let button = if b.show_labels {
+                    button
+                } else {
+                    button.with_accessible_name(&action.label)
+                };
+                button.on_click(message(i))
             } else {
                 crate::label(text)
             };

@@ -76,9 +76,13 @@ impl<M: Clone + 'static> From<TagInputBuilder<M>> for WidgetNode<M> {
             for (i, tag_text) in b.tags.iter().enumerate() {
                 let close_key = format!("{}_remove_{}", b.id.as_str(), i);
                 let close_btn: WidgetNode<M> = if let Some(ref msg) = b.on_remove {
-                    button(close_key, "✕").on_click(msg.clone())
+                    button(close_key, "✕")
+                        .with_accessible_name(format!("Remove {tag_text}"))
+                        .on_click(msg.clone())
                 } else {
-                    button(close_key, "✕").into()
+                    button(close_key, "✕")
+                        .with_accessible_name(format!("Remove {tag_text}"))
+                        .into()
                 };
 
                 let tag_badge = row::<M>()

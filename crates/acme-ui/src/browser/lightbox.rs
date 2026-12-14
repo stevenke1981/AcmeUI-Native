@@ -61,10 +61,12 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
         // Close button
         let close_btn: WidgetNode<M> = if let Some(msg) = b.on_close {
             crate::button("lightbox-close", "✕")
+                .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg)
         } else {
             crate::button("lightbox-close", "✕")
+                .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .into()
         };

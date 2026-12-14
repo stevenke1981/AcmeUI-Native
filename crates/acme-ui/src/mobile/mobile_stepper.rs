@@ -88,12 +88,14 @@ impl<M: Clone + 'static> From<MobileStepperBuilder<M>> for WidgetNode<M> {
         let step = b.step.max(1);
         let id = b.id.as_str();
         let minus_btn = crate::button(format!("{id}__dec"), "−")
+            .with_accessible_name("Decrease")
             .w(Length::px(44.0))
             .min_w(Length::px(44.0))
             .h(Length::px(44.0))
             .min_h(Length::px(44.0))
             .disabled(b.disabled || clamped <= min);
         let plus_btn = crate::button(format!("{id}__inc"), "+")
+            .with_accessible_name("Increase")
             .w(Length::px(44.0))
             .min_w(Length::px(44.0))
             .h(Length::px(44.0))

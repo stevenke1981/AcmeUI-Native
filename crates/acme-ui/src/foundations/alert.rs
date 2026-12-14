@@ -98,7 +98,8 @@ impl<M: Clone + 'static> AlertBuilder<M> {
             .child(crate::label(&self.title));
 
         if self.dismissible {
-            title_row = title_row.child(crate::button("alert-close", "✕"));
+            title_row =
+                title_row.child(crate::button("alert-close", "✕").with_accessible_name("Dismiss"));
         }
 
         let mut inner = crate::column().gap(4.0).child(title_row.build());

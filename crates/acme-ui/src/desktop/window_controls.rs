@@ -73,6 +73,7 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
 
         if b.show_minimize {
             let btn = button("minimize", "─")
+                .with_accessible_name("Minimize")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Small);
             if let Some(msg) = b.on_minimize.clone() {
@@ -84,6 +85,7 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
 
         if b.show_maximize {
             let btn = button("maximize", "□")
+                .with_accessible_name("Maximize")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Small);
             if let Some(msg) = b.on_maximize.clone() {
@@ -95,6 +97,7 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
 
         if b.show_close {
             let btn = button("close", "✕")
+                .with_accessible_name("Close")
                 .variant(ButtonVariant::Danger)
                 .size(ButtonSize::Small);
             if let Some(msg) = b.on_close.clone() {

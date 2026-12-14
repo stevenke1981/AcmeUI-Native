@@ -211,19 +211,23 @@ impl<M: Clone + 'static> From<DatePickerBuilder<M>> for WidgetNode<M> {
         let next_key = format!("{}-next", b.id.as_str());
         let prev_btn: WidgetNode<M> = if let Some(ref msg) = b.on_prev_month {
             button::<M>(prev_key.as_str(), "◀")
+                .with_accessible_name("Previous month")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg.clone())
         } else {
             button::<M>(prev_key.as_str(), "◀")
+                .with_accessible_name("Previous month")
                 .variant(ButtonVariant::Ghost)
                 .into()
         };
         let next_btn: WidgetNode<M> = if let Some(ref msg) = b.on_next_month {
             button::<M>(next_key.as_str(), "▶")
+                .with_accessible_name("Next month")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg.clone())
         } else {
             button::<M>(next_key.as_str(), "▶")
+                .with_accessible_name("Next month")
                 .variant(ButtonVariant::Ghost)
                 .into()
         };

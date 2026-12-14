@@ -133,6 +133,7 @@ impl<M: Clone> ToastBuilder<M> {
             }
             if self.dismissible {
                 let close = crate::button(format!("{id}__dismiss"), "✕")
+                    .with_accessible_name("Dismiss")
                     .variant(crate::ButtonVariant::Ghost)
                     .w(Length::px(44.0))
                     .h(Length::px(44.0))
