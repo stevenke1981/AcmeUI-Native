@@ -60,6 +60,33 @@ mod tests {
         assert_eq!(l.text, "Skip to content");
     }
 
+    /// Hidden text sits between two visible labels without adding space or a gap.
+    #[test]
+    fn visually_hidden_and_live_region_take_no_space_in_a_row() {
+        use acme_core::NodeId;
+        use acme_layout::LayoutEngine;
+        let hidden: [WidgetNode<Msg>; 2] = [
+            visually_hidden("Description").into(),
+            crate::foundations::live_region("Saved").into(),
+        ];
+        for item in hidden {
+            let row = acme_widgets::row::<Msg>()
+                .gap(8.0)
+                .child(acme_widgets::label("Before"))
+                .child(item)
+                .child(acme_widgets::label("After"))
+                .build();
+            let layout = row.to_layout(NodeId::new(1));
+            let snapshot = LayoutEngine::new()
+                .compute(&layout, (400.0, 100.0))
+                .expect("layout");
+            let rect = |index: usize| *snapshot.get(layout.children[index].id).expect("rect");
+            let (before, middle, after) = (rect(0), rect(1), rect(2));
+            assert_eq!((middle.width, middle.height), (0.0, 0.0));
+            assert_eq!(after.x, before.x + before.width + 8.0, "exactly one gap");
+        }
+    }
+
     #[test]
     fn visually_hidden_zero_font_size() {
         let node: WidgetNode<Msg> = visually_hidden("hidden").into();
