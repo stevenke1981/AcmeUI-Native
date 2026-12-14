@@ -98,3 +98,35 @@ fn every_overlay_mobile_and_extra_layout_entry_is_laid_out_and_painted() {
         &names(overlay_mobile_catalog::layout_extra_catalog_entries()),
     );
 }
+
+/// ROADMAP 117: the two dialog previews are modeless, named by their title
+/// for assistive technology, and show the title as a label.
+#[test]
+fn the_dialog_previews_are_modeless_titled_and_named() {
+    for (name, title) in [
+        ("command_palette", "Command Palette"),
+        ("confirm_dialog", "Delete draft? · 刪除草稿？"),
+    ] {
+        let (_, node) = overlay_mobile_catalog::overlay_catalog_entries()
+            .into_iter()
+            .find(|(entry, _)| *entry == name)
+            .unwrap();
+        let WidgetNode::Dialog(dialog) = &node else {
+            panic!("{name} is a Dialog");
+        };
+        assert!(dialog.open && !dialog.modal, "{name}: open and modeless");
+        let tree = acme_accessibility::build_tree_update(&node, &Default::default(), None, None);
+        let labels = |role: accesskit::Role| -> Vec<String> {
+            tree.nodes
+                .iter()
+                .filter(|(_, n)| n.role() == role)
+                .filter_map(|(_, n)| n.label().map(str::to_string))
+                .collect()
+        };
+        assert_eq!(labels(accesskit::Role::Dialog), [title], "{name} is named");
+        assert!(
+            labels(accesskit::Role::Label).iter().any(|l| l == title),
+            "{name} shows its title"
+        );
+    }
+}

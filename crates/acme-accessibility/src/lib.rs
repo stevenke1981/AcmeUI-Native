@@ -1108,6 +1108,9 @@ fn node_label<M>(node: &WidgetNode<M>, slot: Slot<'_>, label_override: Option<&s
             .to_owned(),
         (_, WidgetNode::Canvas(c)) => c.accessible_label.clone().unwrap_or_default(),
         (_, WidgetNode::TextInput(input)) => text_input_name(input).to_string(),
+        // A dialog is named by its title, so a screen reader announces it
+        // when it opens.
+        (_, WidgetNode::Dialog(dialog)) => dialog.title.clone(),
         (_, WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c))
             if c.activation_message().is_some() =>
         {
@@ -2866,6 +2869,30 @@ mod tests {
 
         assert!(only_node_with_role(&nodes_of(&modal), Role::Dialog).is_modal());
         assert!(!only_node_with_role(&nodes_of(&modeless), Role::Dialog).is_modal());
+    }
+
+    /// ROADMAP 117: an open dialog is named by its title, and an untitled
+    /// one has no name.
+    #[test]
+    fn an_open_dialog_is_named_by_its_title() {
+        let titled = column::<TestMsg>()
+            .child(
+                dialog::<TestMsg>("confirm", label("Sure?"))
+                    .title("Delete draft?")
+                    .open(true),
+            )
+            .build();
+        let untitled = column::<TestMsg>()
+            .child(dialog::<TestMsg>("hint", label("Tip")).open(true))
+            .build();
+        assert_eq!(
+            only_node_with_role(&nodes_of(&titled), Role::Dialog).label(),
+            Some("Delete draft?")
+        );
+        assert_eq!(
+            only_node_with_role(&nodes_of(&untitled), Role::Dialog).label(),
+            None
+        );
     }
 
     #[test]

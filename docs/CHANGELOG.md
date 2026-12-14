@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 117
+
+- acme-accessibility: a Dialog is named by its title for assistive technology. Before, every dialog was unnamed.
+- acme-ui: `confirm_dialog` and `command_palette` show their title as the first content label, as `modal` does. Before, the title was set on `Dialog` alone, which paints no title, so it was invisible.
+- Showcase Gallery: both dialogs join the Overlay catalog as open, modeless inline previews; 53 real gaps remain.
+
 ## Unreleased - ROADMAP 116
 
 - acme-ui: an open `hover_card` lays the card out under its trigger. Before, both sat in a zero-height stack: the card covered the trigger, and later content drew over both.

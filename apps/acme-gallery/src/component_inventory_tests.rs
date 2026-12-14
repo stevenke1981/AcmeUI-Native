@@ -58,8 +58,6 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "native::native_layout_context",
     "native::native_theme",
     "overlay/backdrop::backdrop",
-    "overlay/command_palette::command_palette",
-    "overlay/confirm_dialog::confirm_dialog",
     "template::default_template",
     "template::native_template",
     "template::native_template_for",
