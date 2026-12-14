@@ -38,6 +38,7 @@ pub mod notice;
 pub mod progress;
 pub mod progress_ring;
 pub mod qr_code;
+mod qr_encode;
 pub mod quote;
 pub mod result;
 pub mod skeleton;

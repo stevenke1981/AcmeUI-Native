@@ -1,76 +1,23 @@
-//! Placeholder: this is NOT a QR code. It paints a decorative 21x21 module
-//! pattern (QR-style finder squares plus pseudo-random modules seeded from a
-//! hash of the value). The output is not a valid QR code, encodes nothing and
-//! cannot be scanned; do not use it where scanning is expected.
+//! A scannable QR code (Model 2, byte mode, error-correction level M).
 //!
-//! The API shape aligns with the Ant Design QRCode component so a real
-//! encoder can replace the painting later.
+//! The value is encoded as UTF-8 bytes in the smallest version that fits, up
+//! to version 40 (2,331 bytes). The modules are painted with the darker of the
+//! theme's `foreground` and `surface_elevated` colours on the lighter one, so
+//! the code stays dark-on-light (the polarity scanners expect) in every theme,
+//! inside the four-module quiet zone the standard requires.
+//!
+//! The API shape aligns with the Ant Design QRCode component.
 
+use super::qr_encode::{QrMatrix, encode};
 use crate::WidgetNode;
 use acme_core::{Rect, WidgetKey};
 use acme_widgets::painter_bridge::theme_color;
 use acme_widgets::{canvas, stack};
 
-const QR_MODULES: usize = 21;
+/// Modules of light margin the standard requires around the symbol.
+const QUIET_ZONE: usize = 4;
 
-fn is_finder_dark(r: usize, c: usize) -> Option<bool> {
-    let corners = [(0usize, 0usize), (0, QR_MODULES - 7), (QR_MODULES - 7, 0)];
-    for (top, left) in corners {
-        // 7x7 finder plus 1-module separator ring
-        let r_end = (top + 7).min(QR_MODULES);
-        let c_end = (left + 7).min(QR_MODULES);
-        let sep_r_start = top.saturating_sub(1);
-        let sep_c_start = left.saturating_sub(1);
-        let sep_r_end = (top + 8).min(QR_MODULES);
-        let sep_c_end = (left + 8).min(QR_MODULES);
-
-        if r >= top && r < r_end && c >= left && c < c_end {
-            let lr = r - top;
-            let lc = c - left;
-            let border = lr == 0 || lr == 6 || lc == 0 || lc == 6;
-            let center = (2..=4).contains(&lr) && (2..=4).contains(&lc);
-            return Some(border || center);
-        }
-        if r >= sep_r_start && r < sep_r_end && c >= sep_c_start && c < sep_c_end {
-            return Some(false);
-        }
-    }
-    None
-}
-
-fn qr_matrix(payload: &str) -> [[bool; QR_MODULES]; QR_MODULES] {
-    let mut seed: u64 = 0xcbf29ce484222325;
-    for byte in payload.as_bytes() {
-        seed ^= u64::from(*byte);
-        seed = seed.wrapping_mul(0x100000001b3);
-    }
-
-    let mut grid = [[false; QR_MODULES]; QR_MODULES];
-    for (r, row) in grid.iter_mut().enumerate() {
-        for (c, cell) in row.iter_mut().enumerate() {
-            if let Some(dark) = is_finder_dark(r, c) {
-                *cell = dark;
-            } else if r == 6 || c == 6 {
-                *cell = (r + c).is_multiple_of(2);
-            } else if r == 13 && c == 8 {
-                *cell = true;
-            } else {
-                let coord = ((r as u64) << 8) ^ (c as u64);
-                let mut h = seed ^ coord.wrapping_mul(0x9e3779b97f4a7c15);
-                h ^= h >> 30;
-                h = h.wrapping_mul(0xbf58476d1ce4e5b9);
-                h ^= h >> 27;
-                *cell = (h & 1) == 1;
-            }
-        }
-    }
-    grid
-}
-
-/// Placeholder: builder for a decorative QR-style pattern, not a real QR code.
-///
-/// The output is not a valid QR code and cannot be scanned; do not use it
-/// where scanning is expected.
+/// Builder for a scannable QR code.
 pub struct QRCodeBuilder<M> {
     pub id: WidgetKey,
     pub value: String,
@@ -78,11 +25,10 @@ pub struct QRCodeBuilder<M> {
     _phantom: std::marker::PhantomData<M>,
 }
 
-/// Placeholder: creates a decorative QR-style pattern seeded from `value`.
+/// Creates a QR code that encodes `value`.
 ///
-/// The result is a decorative pattern only: it is not a valid QR code, does
-/// not encode `value` and cannot be scanned. Do not use it where scanning is
-/// expected.
+/// A value longer than 2,331 UTF-8 bytes does not fit in a QR code; the
+/// widget then paints an empty frame and its accessible label says so.
 pub fn qr_code<M: Clone + 'static>(value: impl Into<String>) -> QRCodeBuilder<M> {
     QRCodeBuilder {
         id: WidgetKey::from("qr_code"),
@@ -104,43 +50,76 @@ impl<M: Clone + 'static> QRCodeBuilder<M> {
     }
 }
 
+/// Dark runs of each row, as `(row, first column, length)`.
+fn dark_runs(matrix: &QrMatrix) -> Vec<(usize, usize, usize)> {
+    let mut runs = Vec::new();
+    for row in 0..matrix.size {
+        let mut column = 0;
+        while column < matrix.size {
+            if matrix.dark(row, column) {
+                let start = column;
+                while column < matrix.size && matrix.dark(row, column) {
+                    column += 1;
+                }
+                runs.push((row, start, column - start));
+            } else {
+                column += 1;
+            }
+        }
+    }
+    runs
+}
+
 impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
     fn from(b: QRCodeBuilder<M>) -> Self {
         let size = b.size.max(21.0);
-        let grid = qr_matrix(&b.value);
-        let accessible = format!("Decorative pattern (unscannable): {}", b.value);
+        let matrix = encode(b.value.as_bytes());
+        let accessible = match matrix {
+            Some(_) => format!("QR code: {}", b.value),
+            None => "QR code unavailable: the value is longer than 2,331 bytes".to_string(),
+        };
+        let runs = matrix.as_ref().map(dark_runs).unwrap_or_default();
+        let modules = matrix.as_ref().map_or(21, |m| m.size);
         let canvas_node = canvas::<M>()
             .key(format!("{}_canvas", b.id.as_str()).as_str())
             .size(size, size)
             .accessible_label(accessible)
             .paint(move |painter, rect, theme| {
-                let bg = theme_color(theme.colors.surface_elevated);
-                let fg = theme_color(theme.colors.foreground);
-                let border = theme_color(theme.colors.border);
-
-                painter.rounded_rect_bordered(rect, 6.0, bg, 1.0, border);
+                let (a, b) = (theme.colors.foreground, theme.colors.surface_elevated);
+                let (dark, light) = if a.relative_luminance() <= b.relative_luminance() {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
+                painter.rounded_rect_bordered(
+                    rect,
+                    6.0,
+                    theme_color(light),
+                    1.0,
+                    theme_color(theme.colors.border),
+                );
 
                 let side = rect.size.width.get().min(rect.size.height.get());
-                let quiet = (side * 0.08).max(4.0);
-                let inner_side = (side - quiet * 2.0).max(1.0);
-                let origin_x = rect.origin.x.get() + (rect.size.width.get() - inner_side) * 0.5;
-                let origin_y = rect.origin.y.get() + (rect.size.height.get() - inner_side) * 0.5;
-                let cell = inner_side / QR_MODULES as f32;
-
-                for (r, row) in grid.iter().enumerate() {
-                    for (c, &dark) in row.iter().enumerate() {
-                        if dark {
-                            painter.fill_rect(
-                                Rect::new(
-                                    origin_x + c as f32 * cell,
-                                    origin_y + r as f32 * cell,
-                                    cell,
-                                    cell,
-                                ),
-                                fg,
-                            );
-                        }
-                    }
+                // Whole-pixel modules on whole-pixel origins keep every module
+                // the same width; the remainder widens the quiet zone.
+                let raw = side / (modules + 2 * QUIET_ZONE) as f32;
+                let cell = if raw >= 1.0 { raw.floor() } else { raw };
+                let inner = cell * modules as f32;
+                let origin_x =
+                    (rect.origin.x.get() + (rect.size.width.get() - inner) * 0.5).round();
+                let origin_y =
+                    (rect.origin.y.get() + (rect.size.height.get() - inner) * 0.5).round();
+                let fg = theme_color(dark);
+                for &(row, column, len) in &runs {
+                    painter.fill_rect(
+                        Rect::new(
+                            origin_x + column as f32 * cell,
+                            origin_y + row as f32 * cell,
+                            cell * len as f32,
+                            cell,
+                        ),
+                        fg,
+                    );
                 }
             })
             .build();
@@ -164,15 +143,74 @@ mod tests {
     enum Msg {}
 
     #[test]
-    fn fidelity_pattern_label_describes_the_decorative_output() {
-        let n: WidgetNode<()> = qr_code("example").into();
-        let WidgetNode::Canvas(c) = &n.children()[0] else {
-            panic!("expected Canvas")
+    fn the_label_names_the_encoded_value_or_says_it_does_not_fit() {
+        let label = |value: &str| {
+            let n: WidgetNode<()> = qr_code(value).into();
+            let WidgetNode::Canvas(c) = &n.children()[0] else {
+                panic!("expected Canvas")
+            };
+            c.accessible_label.clone()
         };
+        assert_eq!(label("example").as_deref(), Some("QR code: example"));
         assert_eq!(
-            c.accessible_label.as_deref(),
-            Some("Decorative pattern (unscannable): example")
+            label(&"x".repeat(2332)).as_deref(),
+            Some("QR code unavailable: the value is longer than 2,331 bytes")
         );
+    }
+
+    /// Paint the widget, rasterise its quads to greyscale and decode them.
+    fn scan(value: &str, side: f32, theme: &Theme) -> String {
+        let node: WidgetNode<Msg> = qr_code(value).size(side).into();
+        let WidgetNode::Stack(stack) = &node else {
+            panic!("expected Stack");
+        };
+        let WidgetNode::Canvas(c) = &stack.children[0] else {
+            panic!("expected Canvas child");
+        };
+        let mut painter = Painter::new();
+        paint_canvas_with_theme(c, Rect::new(0.0, 0.0, side, side), theme, &mut painter);
+        let n = side as usize;
+        let grey =
+            |c: acme_core::Color| ((0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0) as u8;
+        let mut pixels = vec![0u8; n * n];
+        for command in painter.finish().commands() {
+            let DrawCommand::Quad(q) = command else {
+                continue;
+            };
+            let (x0, y0) = (q.rect.origin.x.get(), q.rect.origin.y.get());
+            let (x1, y1) = (x0 + q.rect.size.width.get(), y0 + q.rect.size.height.get());
+            let b = q.border_width;
+            for y in 0..n {
+                for x in 0..n {
+                    let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                    if px < x0 || px >= x1 || py < y0 || py >= y1 {
+                        continue;
+                    }
+                    let edge = px < x0 + b || px >= x1 - b || py < y0 + b || py >= y1 - b;
+                    pixels[y * n + x] = grey(if edge { q.border_color } else { q.color });
+                }
+            }
+        }
+        super::super::qr_encode::test_support::decode(n, n, &pixels).2
+    }
+
+    #[test]
+    fn the_painted_code_scans_dark_on_light_in_every_theme() {
+        for name in acme_theme::packs::available_themes() {
+            for mode in [acme_theme::ThemeMode::Light, acme_theme::ThemeMode::Dark] {
+                let theme = acme_theme::packs::theme_by_name(name, mode).expect("pack");
+                for (value, side) in [("https://acme-ui.native", 128.0), ("繁體中文 · 掃描", 96.0)]
+                {
+                    assert_eq!(scan(value, side, &theme), value, "{name} {mode:?}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_long_value_still_scans_at_a_larger_size() {
+        let value = "https://acme-ui.native/docs/components/qr-code?".repeat(8);
+        assert_eq!(scan(&value, 480.0, &Theme::dark()), value);
     }
 
     #[test]

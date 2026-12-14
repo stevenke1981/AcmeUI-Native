@@ -21,3 +21,5 @@ accesskit.workspace = true
 [dev-dependencies]
 acme-render-cpu.workspace = true
 png.workspace = true
+# QR decoder: proves the painted Gallery QR code scans.
+rqrr = { version = "0.10", default-features = false }
