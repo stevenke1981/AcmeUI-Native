@@ -268,3 +268,107 @@ fn the_tour_names_a_target_for_each_running_step_only() {
     demo.finished = true;
     assert_eq!(demo.target(), None, "a finished tour points at nothing");
 }
+
+#[test]
+fn reveal_scroll_moves_only_as_far_as_needed() {
+    let clip = [200.0, 40.0, 900.0, 700.0];
+    // Visible: unchanged.
+    assert_eq!(tour::reveal_scroll(300.0, 500.0, 40.0, clip, 2000.0), 300.0);
+    // Above the viewport: its top lands 16 px below the viewport top.
+    assert_eq!(tour::reveal_scroll(600.0, 500.0, 40.0, clip, 2000.0), 444.0);
+    // Below: its bottom lands 16 px above the viewport bottom.
+    assert_eq!(tour::reveal_scroll(0.0, 900.0, 40.0, clip, 2000.0), 216.0);
+    // Clamped to the scroll range.
+    assert_eq!(tour::reveal_scroll(100.0, 30.0, 40.0, clip, 2000.0), 0.0);
+    assert_eq!(tour::reveal_scroll(0.0, 2900.0, 40.0, clip, 2000.0), 2000.0);
+}
+
+fn short_frame(g: &mut Gallery) {
+    g.frame(FrameContext {
+        window: WindowId(1),
+        logical_width: 1100.0,
+        logical_height: 400.0,
+        scale_factor: 1.0,
+    });
+}
+
+/// ROADMAP 111: in a short window the targets above the tour scroll out of
+/// view while Next is visible; a step change scrolls its target back into
+/// view once, and the user's own scrolling afterwards is left alone.
+#[test]
+fn a_step_change_scrolls_an_off_screen_target_into_view_once() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    short_frame(&mut g);
+    let next = g
+        .button_info
+        .iter()
+        .find(|h| h.message == GalleryMessage::TourNext)
+        .unwrap()
+        .rect;
+    let [_, target_y, _, _] = g.tour_spotlight.expect("target");
+    let top = g.viewport_clip[1];
+    g.scroll = (next[1] - top - 20.0).clamp(0.0, g.max_scroll);
+    short_frame(&mut g);
+    assert!(target_y - g.scroll < top, "the target starts off screen");
+    let (x, y) = (next[0] + next[2] / 2.0, next[1] + next[3] / 2.0 - g.scroll);
+    assert!(y > top, "Next is visible");
+    g.event(PlatformEvent::PointerMoved {
+        window: WindowId(1),
+        x,
+        y,
+    });
+    for pressed in [true, false] {
+        g.event(PlatformEvent::PointerButton {
+            window: WindowId(1),
+            pressed,
+            x,
+            y,
+            button: 0,
+            pointer: 0,
+            shift: false,
+            ctrl: false,
+            alt: false,
+        });
+    }
+    assert_eq!(g.tour.current, 1);
+    short_frame(&mut g);
+    let [_, y, _, _] = g.tour_spotlight.expect("step 2 target");
+    assert!(
+        (y - g.scroll - (top + 16.0)).abs() < 0.01,
+        "the target's top is 16 px into the view: y={y} scroll={}",
+        g.scroll
+    );
+
+    g.scroll = (g.scroll + 200.0).min(g.max_scroll);
+    let expected = g.scroll;
+    short_frame(&mut g);
+    assert_eq!(g.scroll, expected, "a later frame does not snap back");
+}
+
+/// A step changed from the top of the page (as assistive technology can
+/// invoke Next anywhere) scrolls down to its target; Finish does not scroll.
+#[test]
+fn an_off_screen_step_change_scrolls_down_and_finishing_does_not_scroll() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    g.scroll = 0.0;
+    assert!(g.tour.apply(GalleryMessage::TourNext));
+    frame(&mut g);
+    let [_, y, _, h] = g.tour_spotlight.expect("target");
+    let [_, top, _, height] = g.viewport_clip;
+    assert!(
+        (y + h - g.scroll - (top + height - 16.0)).abs() < 0.01,
+        "the target's bottom is 16 px above the view's bottom"
+    );
+
+    g.tour.current = 2;
+    g.scroll = 0.0;
+    assert!(g.tour.apply(GalleryMessage::TourFinish));
+    frame(&mut g);
+    assert_eq!(g.scroll, 0.0, "finishing does not scroll");
+    assert!(g.tour.apply(GalleryMessage::TourRestart));
+    frame(&mut g);
+    assert!(g.scroll > 0.0, "restart reveals the first target");
+}

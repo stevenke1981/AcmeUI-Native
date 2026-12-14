@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
+
+Source: [report](../team/roadmap-111/REPORT.md).
+
+- [x] Previous, Next and Restart scroll once, by the smallest amount that shows the target 16 px inside the viewport. Real window: UIA Invoke Next from the page top brought the target from y=3363 into the window.
+- [ ] The scroll jumps; it is not animated.
+
 ## ROADMAP 110 — Hovering pauses the notification countdown (2026-12-15)
 
 Source: [report](../team/roadmap-110/REPORT.md).
@@ -53,7 +60,8 @@ Source: [report](../team/roadmap-109/REPORT.md).
 Source: [report](../team/roadmap-108/REPORT.md).
 
 - [x] Each step targets a keyed card. The host paints a ring outline around the current target, scrolled and clipped with the page.
-- [ ] There is no scroll-to-target on a step change, and no dimming scrim.
+- [x] A step change scrolls its target into view (ROADMAP 111).
+- [ ] There is no dimming scrim.
 
 ## ROADMAP 107 — Card background tokens follow the theme (2026-12-15)
 
@@ -1110,7 +1118,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 
 ### Remaining enhancements
 - [x] Real QR code rendering: `qr_code` encodes and paints a scannable code (ROADMAP 109).
-- [x] Tour target highlighting: the Gallery outlines the current step's target (ROADMAP 108). The tour does not scroll to a target placed elsewhere on the page.
+- [x] Tour target highlighting: the Gallery outlines the current step's target (ROADMAP 108) and scrolls it into view on a step change (ROADMAP 111).
 - [ ] Affix scroll listener (toggle fixed on scroll position)
 - [x] FloatButton group (expandable multiple FABs) — checked 2026-12-15: provided by `overlay/speed_dial.rs` (ROADMAP 042 and 053), test `speed_dial_closed_shows_only_fab`.
 - [x] Notification auto-dismiss timer integration: the Gallery's desktop notification now expires after its `duration_secs` (ROADMAP 105). The component stays stateless.

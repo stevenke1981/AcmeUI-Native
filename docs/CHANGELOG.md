@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 111
+
+- Showcase Gallery: a tour step change scrolls its target into view once, by the smallest amount that shows it 16 px inside the viewport. The user's own scrolling afterwards is left alone.
+
 ## Unreleased - ROADMAP 110
 
 - Showcase Gallery: the pointer over the desktop notification pauses its countdown. Moving away or leaving the window resumes it with the time that was left, and the status line says "Countdown paused" while paused.
