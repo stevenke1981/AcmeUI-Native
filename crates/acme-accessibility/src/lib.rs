@@ -106,6 +106,18 @@ impl AccessibilityAction {
     }
 }
 
+/// Events for one accessibility action, plus what kept it from being routed
+/// in full.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RoutedAction {
+    /// Events to dispatch in order through the normal event pipeline.
+    pub events: Vec<PlatformEvent>,
+    /// A pointer action (click, activate, expand, collapse) whose target has
+    /// no bounds in the current snapshot or tree. `events` then holds only
+    /// the focus change.
+    pub missing_bounds: Option<NodeId>,
+}
+
 /// Bridges the accessibility tree with one window.
 ///
 /// Holds the last-built [`AccessibilityTree`], its [`LayoutSnapshot`],
@@ -248,8 +260,14 @@ impl AccessibilityAdapter {
     /// call `handle_request` there, and dispatch the returned events in order
     /// through the normal event pipeline.
     pub fn handle_request(&self, request: &ActionRequest) -> Vec<PlatformEvent> {
+        self.handle_request_checked(request).events
+    }
+
+    /// [`handle_request`](Self::handle_request) that also reports a target
+    /// whose bounds are unknown; see [`route_action_checked`](Self::route_action_checked).
+    pub fn handle_request_checked(&self, request: &ActionRequest) -> RoutedAction {
         AccessibilityAction::from_request(request)
-            .map(|action| self.route_action(&action))
+            .map(|action| self.route_action_checked(&action))
             .unwrap_or_default()
     }
 
@@ -258,7 +276,7 @@ impl AccessibilityAdapter {
     /// of landing on its content. Row content (a checkbox, a disclosure arrow,
     /// an icon, a button) sits at the leading edge or the centre, and the end
     /// of a row is usually empty. Every other node is pressed at its centre.
-    fn press_point(&self, id: NodeId) -> (f32, f32) {
+    fn press_point(&self, id: NodeId) -> Option<(f32, f32)> {
         let tree_item_bounds = self.tree.as_ref().and_then(|tree| {
             let target = to_access_id(id);
             let (_, node) = tree.nodes.iter().find(|(node_id, _)| *node_id == target)?;
@@ -269,9 +287,9 @@ impl AccessibilityAdapter {
         match tree_item_bounds {
             Some(b) => {
                 let inset = TREE_ITEM_PRESS_INSET.min((b.x1 - b.x0) / 2.0);
-                ((b.x1 - inset) as f32, ((b.y0 + b.y1) * 0.5) as f32)
+                Some(((b.x1 - inset) as f32, ((b.y0 + b.y1) * 0.5) as f32))
             }
-            None => self.resolve_node_center(id).unwrap_or((0.0, 0.0)),
+            None => self.resolve_node_center(id),
         }
     }
 
@@ -285,8 +303,9 @@ impl AccessibilityAdapter {
     ///
     /// `Click` and `Activate` resolve the target node's bounding‑box center
     /// from the stored [`LayoutSnapshot`] (populated during [`update`](Self::update)).  If
-    /// the snapshot is missing or the node is absent, coordinates fall back
-    /// to `(0, 0)`.
+    /// the target has no bounds there or in the tree, only the focus event
+    /// is returned: no pointer press is sent to a made-up point. Use
+    /// [`route_action_checked`](Self::route_action_checked) to observe that case.
     ///
     /// `SetValue` emits a [`PlatformEvent::ImeCommit`] because there is no
     /// dedicated value‑set variant in the current event set — the framework
@@ -297,6 +316,41 @@ impl AccessibilityAdapter {
     /// that the framework layer can handle to bring the target node into the
     /// visible viewport.
     pub fn route_action(&self, action: &AccessibilityAction) -> Vec<PlatformEvent> {
+        self.route_action_checked(action).events
+    }
+
+    /// [`route_action`](Self::route_action) that also reports when a pointer
+    /// action's target has no bounds. The events then hold only the focus
+    /// change, and [`RoutedAction::missing_bounds`] names the target so the
+    /// host can log it or activate it another way (for example
+    /// `activation_message`).
+    pub fn route_action_checked(&self, action: &AccessibilityAction) -> RoutedAction {
+        let pointer_target = match action {
+            AccessibilityAction::Click(id)
+            | AccessibilityAction::Activate(id)
+            | AccessibilityAction::Expand(id)
+            | AccessibilityAction::Collapse(id) => Some(*id),
+            _ => None,
+        };
+        if let Some(id) = pointer_target
+            && self.press_point(id).is_none()
+        {
+            return RoutedAction {
+                events: vec![PlatformEvent::FocusChanged {
+                    window: WindowId(self.window_id),
+                    gained: true,
+                    node_id: id.get(),
+                }],
+                missing_bounds: Some(id),
+            };
+        }
+        RoutedAction {
+            events: self.route_resolved_action(action),
+            missing_bounds: None,
+        }
+    }
+
+    fn route_resolved_action(&self, action: &AccessibilityAction) -> Vec<PlatformEvent> {
         match action {
             AccessibilityAction::Focus(id) => vec![PlatformEvent::FocusChanged {
                 window: WindowId(self.window_id),
@@ -304,7 +358,9 @@ impl AccessibilityAdapter {
                 node_id: id.get(),
             }],
             AccessibilityAction::Click(id) | AccessibilityAction::Activate(id) => {
-                let (cx, cy) = self.press_point(*id);
+                let Some((cx, cy)) = self.press_point(*id) else {
+                    return Vec::new();
+                };
                 vec![
                     // Emit FocusChanged first so the target widget receives
                     // keyboard focus before the click event.
@@ -339,7 +395,9 @@ impl AccessibilityAdapter {
                     acme_platform::PlatformKey::ArrowLeft
                 };
                 let window = WindowId(self.window_id);
-                let (cx, cy) = self.press_point(*id);
+                let Some((cx, cy)) = self.press_point(*id) else {
+                    return Vec::new();
+                };
                 let key_event = |pressed| PlatformEvent::Key {
                     window,
                     key,
@@ -1744,7 +1802,7 @@ mod tests {
 
     #[test]
     fn adapter_routes_click_action() {
-        let adapter = AccessibilityAdapter::new(3);
+        let adapter = adapter_with_bounds(3, NodeId::new(5));
         let action = AccessibilityAction::Click(NodeId::new(5));
         let events = adapter.route_action(&action);
         assert_eq!(
@@ -1811,7 +1869,7 @@ mod tests {
 
     #[test]
     fn adapter_activate_produces_focus_then_pointer() {
-        let adapter = AccessibilityAdapter::new(1);
+        let adapter = adapter_with_bounds(1, NodeId::new(4));
         let action = AccessibilityAction::Activate(NodeId::new(4));
         let events = adapter.route_action(&action);
         assert_eq!(
@@ -1940,6 +1998,13 @@ mod tests {
         snapshot
     }
 
+    /// An adapter whose snapshot holds bounds for `id`.
+    fn adapter_with_bounds(window: u64, id: NodeId) -> AccessibilityAdapter {
+        let mut adapter = AccessibilityAdapter::new(window);
+        adapter.snapshot = Some(snapshot_with_rect(id, 0.0, 0.0, 40.0, 20.0));
+        adapter
+    }
+
     #[test]
     fn click_resolves_node_center_from_snapshot() {
         let mut adapter = AccessibilityAdapter::new(1);
@@ -1981,45 +2046,55 @@ mod tests {
         }
     }
 
+    /// Without bounds, a pointer action focuses its target and reports it; it
+    /// never presses at a made-up point such as (0, 0), where another control
+    /// may sit.
     #[test]
-    fn click_falls_back_to_zero_without_snapshot() {
-        let adapter = AccessibilityAdapter::new(1);
-        let action = AccessibilityAction::Click(NodeId::new(5));
-        let events = adapter.route_action(&action);
-        assert_eq!(events.len(), 2);
-
-        match &events[1] {
-            PlatformEvent::PointerButton { x, y, .. } => {
-                assert!((*x - 0.0).abs() < 0.001, "fallback x should be 0, got {x}");
-                assert!((*y - 0.0).abs() < 0.001, "fallback y should be 0, got {y}");
+    fn pointer_actions_without_bounds_focus_only_and_report_the_target() {
+        let id = NodeId::new(5);
+        let mut with_other = AccessibilityAdapter::new(1);
+        with_other.snapshot = Some(snapshot_with_rect(NodeId::new(6), 0.0, 0.0, 40.0, 40.0));
+        for adapter in [AccessibilityAdapter::new(1), with_other] {
+            for action in [
+                AccessibilityAction::Click(id),
+                AccessibilityAction::Activate(id),
+                AccessibilityAction::Expand(id),
+                AccessibilityAction::Collapse(id),
+            ] {
+                let routed = adapter.route_action_checked(&action);
+                assert_eq!(routed.missing_bounds, Some(id), "{action:?}");
+                assert_eq!(
+                    routed.events,
+                    vec![PlatformEvent::FocusChanged {
+                        window: WindowId(1),
+                        gained: true,
+                        node_id: id.get(),
+                    }],
+                    "{action:?}"
+                );
+                assert_eq!(adapter.route_action(&action), routed.events);
             }
-            other => panic!("expected PointerButton, got {other:?}"),
         }
     }
 
     #[test]
-    fn click_falls_back_to_zero_for_missing_node_in_snapshot() {
+    fn resolved_and_non_pointer_actions_report_no_missing_bounds() {
         let mut adapter = AccessibilityAdapter::new(1);
-        let snap = snapshot_with_rect(NodeId::new(1), 0.0, 0.0, 100.0, 100.0);
-        adapter.snapshot = Some(snap);
-        // Query a different node than what is in the snapshot.
-        let action = AccessibilityAction::Click(NodeId::new(99));
-        let events = adapter.route_action(&action);
-        assert_eq!(events.len(), 2);
-
-        match &events[1] {
-            PlatformEvent::PointerButton { x, y, .. } => {
-                assert!(
-                    (*x - 0.0).abs() < 0.001,
-                    "missing node: x should be 0, got {x}"
-                );
-                assert!(
-                    (*y - 0.0).abs() < 0.001,
-                    "missing node: y should be 0, got {y}"
-                );
-            }
-            other => panic!("expected PointerButton, got {other:?}"),
+        let id = NodeId::new(7);
+        adapter.snapshot = Some(snapshot_with_rect(id, 10.0, 20.0, 80.0, 40.0));
+        for action in [
+            AccessibilityAction::Click(id),
+            AccessibilityAction::Focus(NodeId::new(99)),
+            AccessibilityAction::ScrollIntoView(NodeId::new(99)),
+        ] {
+            let routed = adapter.route_action_checked(&action);
+            assert_eq!(routed.missing_bounds, None, "{action:?}");
+            assert_eq!(routed.events, adapter.route_action(&action));
         }
+        assert_eq!(
+            adapter.route_action(&AccessibilityAction::Click(id)).len(),
+            2
+        );
     }
 
     #[test]
@@ -2051,14 +2126,14 @@ mod tests {
 
     #[test]
     fn click_produces_exactly_two_events() {
-        let adapter = AccessibilityAdapter::new(1);
+        let adapter = adapter_with_bounds(1, NodeId::new(1));
         let events = adapter.route_action(&AccessibilityAction::Click(NodeId::new(1)));
         assert_eq!(events.len(), 2, "Click must produce exactly two events");
     }
 
     #[test]
     fn activate_produces_exactly_two_events() {
-        let adapter = AccessibilityAdapter::new(1);
+        let adapter = adapter_with_bounds(1, NodeId::new(1));
         let events = adapter.route_action(&AccessibilityAction::Activate(NodeId::new(1)));
         assert_eq!(events.len(), 2, "Activate must produce exactly two events");
     }

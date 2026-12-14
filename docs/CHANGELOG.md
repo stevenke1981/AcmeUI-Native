@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 091
+
+- `AccessibilityAdapter` no longer presses at `(0, 0)` when a Click, Activate, Expand or Collapse target has no bounds. That press could hit whatever control sits in the top-left corner. Such a request now yields only the focus change.
+- New `route_action_checked` and `handle_request_checked` return `RoutedAction { events, missing_bounds }`, so a host can log the target or activate it another way.
+
 ## Unreleased - ROADMAP 090
 
 - `text_field` and `input_group` embed the foundation `TextInput` keyed `{key}__input`, as `mobile_search` does, instead of a Label that only looked like an input ([ADR 0007](adr/0007-text-entry-components.md)).
