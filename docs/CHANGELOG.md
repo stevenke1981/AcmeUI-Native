@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 107
+
+- acme-widgets: the `painter_bridge` card fill now resolves the card's `Styled::bg` token against the active theme first, then the fixed `background_color`, then the variant surface. Before, a `card(..).bg(token)` compiled but was ignored. The Gallery painters do the same.
+- acme-ui: `focus_ring` fills with the `Ring` token, and `page_header` descriptions use `MutedForeground`. Neither reads `Theme::light()` colours any more.
+
 ## Unreleased - ROADMAP 106
 
 - acme-ui: text in the static `link`, `diff_viewer`, `search_bar` and `drag_region` now takes its colour from the active theme, so dark mode and other theme packs recolour it. These components used to read colours from `Theme::light()`. They now set theme tokens through the existing `Styled::text_color`, as `hero` and `section` already do.

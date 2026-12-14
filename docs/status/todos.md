@@ -33,6 +33,12 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 107 — Card background tokens follow the theme (2026-12-15)
+
+Source: [report](../team/roadmap-107/REPORT.md).
+
+- [x] `painter_bridge` and the Gallery painters resolve a card's `Styled::bg` token before its fixed colour. `focus_ring` and `page_header` use tokens. The Gallery test checks the painted ring fill and the description colour in every pack and mode.
+
 ## ROADMAP 106 — Link, diff, search bar and drag grip text follows the theme (2026-12-15)
 
 Source: [report](../team/roadmap-106/REPORT.md).
@@ -53,7 +59,8 @@ Source: [report](../team/roadmap-104/REPORT.md).
 
 - [x] `radio_cards`, `checkbox_cards` and `slider_marks` buttons are named by their text and expose a toggle state. The `combobox` toggle is named. Twelve passive glyphs are decorative. A Gallery-wide test rejects clickable nodes named only by glyphs.
 - [x] Hard-coded `Theme::light()` text colours in `search_bar`, `drag_region`, `link` and `diff_viewer` were replaced by theme tokens (ROADMAP 106). No API was needed: label `Styled::text_color(ColorToken)` already resolves against the active theme.
-- [ ] 24 more `Theme::light()` sites remain. Some are themed-builder defaults (badge, alert, banner, watermark); others are canvas or card fills (focus_ring, sparkline, qr_code, status_tray, page_header, sidebar, native). Card fills need a check that painters resolve `style.background` tokens.
+- [x] Card fills resolve `style.background` tokens in every painter. `focus_ring` and `page_header` were converted (ROADMAP 107). The sparkline, qr_code and sidebar uses are test-only; native.rs and lib.rs select the theme.
+- [ ] `status_tray` foreground is a computed contrast colour with no single token. badge, alert, banner and watermark already have themed builders with a light default. Both need an API decision.
 - [ ] Passive (handler-less) radio and checkbox cards keep the glyph inside one label.
 
 ## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)
