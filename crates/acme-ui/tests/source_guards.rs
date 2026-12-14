@@ -77,6 +77,10 @@ fn muted_labels_use_theme_tokens_not_color_literals() {
 fn placeholder_components_declare_placeholder_in_module_doc() {
     let files = [
         (
+            "inputs/textarea.rs",
+            include_str!("../src/inputs/textarea.rs"),
+        ),
+        (
             "foundations/qr_code.rs",
             include_str!("../src/foundations/qr_code.rs"),
         ),

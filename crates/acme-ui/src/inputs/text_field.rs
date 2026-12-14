@@ -1,10 +1,17 @@
-//! TextField — multi-variant text input (outlined/filled/standard).
+//! TextField — a labelled text input with helper or error text.
 //! Aligns with MUI TextField component.
+//!
+//! The field is a [`TextInput`](crate::TextInput) keyed `{key}__input`. The
+//! host owns its editing state (focus, caret, IME, clipboard) by that key, as
+//! for `mobile_search`; see ADR 0007.
 
 use crate::WidgetNode;
 use acme_core::WidgetKey;
+use acme_layout::Length;
+use acme_widgets::style::prelude::*;
 
-/// TextField variant.
+/// TextField variant. All three variants currently share the outlined
+/// input chrome.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum TextFieldVariant {
     #[default]
@@ -32,6 +39,10 @@ pub struct TextFieldBuilder<M> {
     pub size: TextFieldSize,
     pub disabled: bool,
     pub required: bool,
+    /// Controlled value; update it from the host's text-input state.
+    pub value: String,
+    pub readonly: bool,
+    /// Input-change marker message carried by the inner `TextInput`.
     pub on_change: Option<M>,
 }
 
@@ -47,6 +58,8 @@ pub fn text_field<M: Clone + 'static>() -> TextFieldBuilder<M> {
         size: TextFieldSize::default(),
         disabled: false,
         required: false,
+        value: String::new(),
+        readonly: false,
         on_change: None,
     }
 }
@@ -97,6 +110,18 @@ impl<M: Clone + 'static> TextFieldBuilder<M> {
         self
     }
 
+    /// Set the current text. The host owns editing state for `{key}__input`.
+    pub fn value(mut self, value: impl Into<String>) -> Self {
+        self.value = value.into();
+        self
+    }
+
+    /// A read-only field can be focused and selected but not edited.
+    pub fn readonly(mut self, value: bool) -> Self {
+        self.readonly = value;
+        self
+    }
+
     pub fn on_change(mut self, msg: M) -> Self {
         self.on_change = Some(msg);
         self
@@ -105,21 +130,44 @@ impl<M: Clone + 'static> TextFieldBuilder<M> {
 
 impl<M: Clone + 'static> From<TextFieldBuilder<M>> for WidgetNode<M> {
     fn from(b: TextFieldBuilder<M>) -> Self {
-        let mut col = crate::column::<M>().key(b.id).gap(4.0);
+        let mut input = crate::text_input(format!("{}__input", b.id.as_str()))
+            .value(b.value)
+            .disabled(b.disabled)
+            .readonly(b.readonly);
+        if let Some(placeholder) = b.placeholder {
+            input = input.placeholder(placeholder);
+        }
+        if b.size == TextFieldSize::Small {
+            input = input.min_h(Length::px(32.0));
+        }
+        // This is an input-change marker, never a submit action.
+        input.message = b.on_change;
 
+        let mut col = crate::column::<M>().key(b.id).gap(4.0);
         if let Some(label) = b.label {
             let suffix = if b.required { " *" } else { "" };
-            col = col.child(crate::label(format!("{label}{suffix}")));
+            // The input carries the label as its accessible name.
+            col = col.child(
+                crate::label_builder(format!("{label}{suffix}"))
+                    .decorative()
+                    .build(),
+            );
+            input = input.label(label);
         }
-
-        let placeholder = b.placeholder.unwrap_or_default();
-        let input = crate::label(format!("[ {placeholder} ]"));
-        col = col.child(input);
-
         if let Some(err) = b.error {
-            col = col.child(crate::label(format!("⚠ {err}")));
+            // Read as the input's description; the visible text is decorative.
+            input = input.invalid(true).validation(err.clone());
+            col = col.child(input).child(
+                crate::label_builder(format!("⚠ {err}"))
+                    .decorative()
+                    .build(),
+            );
         } else if let Some(helper) = b.helper_text {
-            col = col.child(crate::label(helper));
+            col = col
+                .child(input.description(helper.clone()))
+                .child(crate::label(helper));
+        } else {
+            col = col.child(input);
         }
         col.build()
     }
@@ -171,6 +219,93 @@ mod tests {
     fn text_field_default_variant_outlined() {
         let b = text_field::<Msg>();
         assert_eq!(b.variant, TextFieldVariant::Outlined);
+    }
+
+    fn parts(node: &WidgetNode<Msg>) -> (Vec<&acme_widgets::Label>, &acme_widgets::TextInput<Msg>) {
+        let WidgetNode::Column(c) = node else {
+            panic!("expected Column");
+        };
+        let labels = c
+            .children
+            .iter()
+            .filter_map(|child| match child {
+                WidgetNode::Label(l) => Some(l),
+                _ => None,
+            })
+            .collect();
+        let input = c
+            .children
+            .iter()
+            .find_map(|child| match child {
+                WidgetNode::TextInput(t) => Some(t),
+                _ => None,
+            })
+            .expect("a TextInput child");
+        (labels, input)
+    }
+
+    #[test]
+    fn text_field_builds_a_real_text_input() {
+        let node: WidgetNode<Msg> = text_field()
+            .key("email")
+            .label("Email")
+            .required(true)
+            .placeholder("name@example.com")
+            .value("ada@")
+            .helper_text("We never share")
+            .readonly(true)
+            .on_change(Msg::Changed)
+            .into();
+        let (labels, input) = parts(&node);
+        assert_eq!(input.key.as_str(), "email__input");
+        assert_eq!(input.label.as_deref(), Some("Email"));
+        assert_eq!(input.placeholder.as_deref(), Some("name@example.com"));
+        assert_eq!(input.value, "ada@");
+        assert_eq!(input.description.as_deref(), Some("We never share"));
+        assert!(input.readonly && !input.disabled && !input.invalid);
+        assert_eq!(input.message, Some(Msg::Changed));
+        assert_eq!(labels[0].text, "Email *");
+        assert!(labels[0].decorative, "the input already carries the name");
+        assert_eq!(labels[1].text, "We never share");
+        assert!(!labels[1].decorative, "helper text is read");
+    }
+
+    #[test]
+    fn text_field_error_marks_the_input_invalid() {
+        let node: WidgetNode<Msg> = text_field().error("Must be a number").disabled(true).into();
+        let (labels, input) = parts(&node);
+        assert!(input.invalid && input.disabled);
+        assert_eq!(
+            input.validation_message.as_deref(),
+            Some("Must be a number")
+        );
+        assert_eq!(labels[0].text, "⚠ Must be a number");
+        assert!(labels[0].decorative);
+    }
+
+    #[test]
+    fn text_field_input_is_focusable_and_small_is_shorter() {
+        use acme_core::NodeId;
+        use acme_widgets::view_bridge::widget_to_views;
+        let node: WidgetNode<Msg> = text_field().key("f").into();
+        let views = widget_to_views(std::slice::from_ref(&node));
+        let input_view = &views[0].children[0];
+        assert_eq!(input_view.kind, "text_input");
+        assert!(input_view.focusable);
+
+        let height = |size| {
+            let node: WidgetNode<Msg> = text_field().size(size).into();
+            let layout = node.to_layout(NodeId::new(1));
+            let snapshot = acme_layout::LayoutEngine::new()
+                .compute(&layout, (300.0, 200.0))
+                .expect("layout");
+            snapshot
+                .get(layout.children[0].id)
+                .expect("input rect")
+                .height
+        };
+        assert_eq!(height(TextFieldSize::Small), 32.0);
+        assert!(height(TextFieldSize::Medium) > 32.0);
     }
 
     #[test]
