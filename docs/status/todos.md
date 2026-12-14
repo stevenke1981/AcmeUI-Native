@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 101 — Screen readers scroll to text; the focus ring outlines any node (2026-12-14)
+
+Source: [report](../team/roadmap-101/REPORT.md).
+
+- [x] Nodes with bounds advertise `ScrollIntoView`. The Gallery resolves it, and the AT focus ring, through hit regions, then popover panel rectangles, then page layout rectangles.
+- [ ] Text advertises no `Focus`, so UIA `SetFocus` cannot put focus on it; the ring on text only appears when AT sends Focus itself.
+- [ ] Narrator and NVDA scrolling while they read — `NOT_RUN` (E1).
+
 ## ROADMAP 100 — Glyph-only buttons carry accessible names (2026-12-14)
 
 Source: [report](../team/roadmap-100/REPORT.md).
@@ -70,7 +78,7 @@ Source: [report](../team/roadmap-097/REPORT.md).
 Source: [report](../team/roadmap-096/REPORT.md).
 
 - [x] A 2 px ring in `colors.ring`, with corner radius `radii.md + 2`, surrounds the AT-focused control. It follows the scroll, is clipped to the viewport, and pointer or key input releases it.
-- [ ] The ring is drawn only for controls with a hit region; other focused nodes (text) get none.
+- [x] The ring and `ScrollIntoView` also work for text and other nodes without a hit region (ROADMAP 101).
 
 ## ROADMAP 095 — Linux AT-SPI adapter (2026-12-14)
 
@@ -356,12 +364,17 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 ## ROADMAP 060 — Readable selected category (2026-11-17)
 
 - [x] `Theme::selected_item_colors()` and a 7th `wcag_report` row; minimum retunes (solarized light accent_foreground; gruvbox accent light/dark); both Gallery shells paint the selected category from it with a fixed-gutter `▸`; selected ≥ 4.5:1 in all 24 pack-modes; [report](../team/roadmap-060/REPORT.md), [GUI](../team/roadmap-060/GUI.md).
-- [ ] 062: solarized light secondary button text nearly invisible; solarized unselected text 3.64/4.11 (pinned floors); accent < 3:1 vs background in 19/24 pack-modes while charts use it as a graphic; ring < 3:1 in dracula light and gruvbox dark. `apps/gallery` real window and screen reader — NOT_RUN.
+- [x] 062 retuned these, as checked in ROADMAP 101:
+  - solarized foreground went from 3.64/4.11 to 5.27/5.43;
+  - `roadmap_062_every_pack_meets_aa_gate` gates the ring and the status colours at 3:1 and the button pairs at AA;
+  - `charts/contrast_tests.rs` rejects chart marks painted with accent;
+  - `gallery_unselected_and_hovered_category_text_meets_aa_all_packs` holds in every pack.
+- [ ] `apps/gallery` real window and screen reader — NOT_RUN.
 
 ## ROADMAP 059 — Layout keyboard hosts polish (2026-11-16)
 
 - [x] Snackbar release, Ctrl/Alt/Meta and auto-repeat guards, disabled-parent guard, keyboard-owner frame drawn with the `ring` token (Gallery and shared painter), zh-TW status labels, reveal margin 80 and minimal child reveal; [report](../team/roadmap-059/REPORT.md), [GUI](../team/roadmap-059/GUI.md).
-- [ ] Ring contrast < 3:1 in dracula light and gruvbox dark (062); Inputs hosts Snackbar/frame; `focus_ring` light-theme colour; dropdown-close scroll clamp. 注音 IME, screen reader — NOT_RUN.
+- [ ] (The ring contrast was resolved in 062; see ROADMAP 101.) Inputs hosts Snackbar/frame; `focus_ring` light-theme colour; dropdown-close scroll clamp. 注音 IME, screen reader — NOT_RUN.
 
 ## ROADMAP 058 — CheckboxCards typed toggling and roving keyboard focus (2026-11-16)
 

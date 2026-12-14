@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 101
+
+- acme-accessibility: every exported node with bounds advertises `ScrollIntoView`, so on Windows it exposes UIA ScrollItemPattern. Screen readers can bring text below a scrolled viewport into view. Text still does not advertise `Focus`.
+- Showcase Gallery: `ScrollIntoView` and the assistive-technology focus ring also work for nodes without a hit region. They fall back to the open popover panel rectangles and to each page node's layout rectangle, recorded every frame while assistive technology is active.
+
 ## Unreleased - ROADMAP 100
 
 - `Button::with_accessible_name` / `Button::accessible_name`: a name for assistive technology that does not change what is painted. The accessibility bridge prefers it over the navigation label and the painted label.
