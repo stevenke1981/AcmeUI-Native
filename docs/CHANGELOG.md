@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 100
+
+- `Button::with_accessible_name` / `Button::accessible_name`: a name for assistive technology that does not change what is painted. The accessibility bridge prefers it over the navigation label and the painted label.
+- `IconName::accessible_name`: a short English name for controls that paint only an icon.
+- acme-ui: 27 components whose buttons paint only a glyph now name them. Examples: the close, dismiss and remove buttons (with the tag text), previous and next, first and last page, the steppers, zoom, the window controls, the transfer arrows, `icon_button`, `float_button`, the speed-dial toggle, carousel dots and icon-only bottom navigation. Screen readers no longer read "✕" or "◀".
+
 ## Unreleased - ROADMAP 099
 
 - Showcase Gallery: popover panels (the context-menu submenu and the dropdown list) are reachable by assistive technology. Their exported controls carry the painted rectangles, and an AT click activates them. Before this change, the controls had no bounds and their hit regions used the detached panel layout IDs, so an AT click found nothing.

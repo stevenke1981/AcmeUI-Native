@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 100 — Glyph-only buttons carry accessible names (2026-12-14)
+
+Source: [report](../team/roadmap-100/REPORT.md).
+
+- [x] `Button::with_accessible_name` and `IconName::accessible_name`. Every glyph-only button in acme-ui (27 components) has a name, and an integration test walks each component to keep it that way.
+- [ ] The names are English constants, not localized yet.
+- [ ] Passive glyph labels (radio dots, the `input_group` trailing "✕", a modal "✕" without `on_close`) are still read as the glyph.
+
 ## ROADMAP 099 — Popover panels reachable by assistive technology (2026-12-14)
 
 Source: [report](../team/roadmap-099/REPORT.md).
@@ -47,7 +55,7 @@ Source: [report](../team/roadmap-098/REPORT.md).
 - [x] Toast messages carry `LivePoliteness`: Assertive for Danger and Warning, Polite otherwise.
 - [x] The Gallery snackbar subtree is exported with overlay IDs. Its controls resolve only to snackbar hit regions, page IDs only to page regions, and focus follows when the snackbar closes.
 - [ ] Whether Narrator or NVDA announce the live message when it appears — `NOT_RUN` (E1).
-- [ ] The toast dismiss button's accessible name is "✕".
+- [x] The toast dismiss button is named "Dismiss" (ROADMAP 100).
 
 ## ROADMAP 097 — Action sheet selection and image gallery columns (2026-12-14)
 
