@@ -83,8 +83,13 @@ impl<M: Clone + 'static> From<ComboboxBuilder<M>> for WidgetNode<M> {
         let input_key = format!("{id_str}_input");
         let toggle_key = format!("{id_str}_toggle");
         let toggle_glyph = if b.open { "▴" } else { "▾" };
-        let toggle_btn =
-            button::<M>(toggle_key.as_str(), toggle_glyph).variant(ButtonVariant::Ghost);
+        let toggle_btn = button::<M>(toggle_key.as_str(), toggle_glyph)
+            .with_accessible_name(if b.open {
+                "Hide options"
+            } else {
+                "Show options"
+            })
+            .variant(ButtonVariant::Ghost);
         let toggle_node: WidgetNode<M> = match b.on_toggle {
             Some(msg) => toggle_btn.on_click(msg),
             None => toggle_btn.into(),

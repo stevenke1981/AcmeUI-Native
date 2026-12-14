@@ -77,7 +77,7 @@ impl<M: Clone + 'static> From<MobileDrawerBuilder<M>> for WidgetNode<M> {
                 .key(format!("{id_str}_handle").as_str())
                 .variant(CardVariant::Muted)
                 .padding(4.0)
-                .child(label::<M>("☰"))
+                .child(crate::label_builder::<M>("☰").decorative().build())
                 .build();
             return stack::<M>().key(b.id).child(closed_handle).build();
         }

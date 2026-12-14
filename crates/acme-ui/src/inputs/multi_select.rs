@@ -106,7 +106,7 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
                 let tag = row::<M>()
                     .gap(2.0)
                     .child(label::<M>(*label_text))
-                    .child(label::<M>("✕"));
+                    .child(crate::label_builder::<M>("✕").decorative().build());
                 tag_row = tag_row.child(tag);
             }
         }

@@ -57,7 +57,7 @@ impl<M: Clone + 'static> From<SearchInputBuilder<M>> for WidgetNode<M> {
         row::<M>()
             .key(b.id)
             .gap(4.0)
-            .child(label::<M>("⌕"))
+            .child(crate::label_builder::<M>("⌕").decorative().build())
             .child(
                 text_input::<M>(input_key.as_str())
                     .value(b.value.as_str())

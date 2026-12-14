@@ -62,7 +62,7 @@ fn parse_line<M: Clone + 'static>(line: &str, nodes: &mut Vec<WidgetNode<M>>) {
         let text = trimmed.trim_start_matches("- ");
         nodes.push(
             row::<M>()
-                .child(label::<M>("•"))
+                .child(crate::label_builder::<M>("•").decorative().build())
                 .child(label::<M>(text))
                 .build(),
         );

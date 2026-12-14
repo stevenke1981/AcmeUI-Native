@@ -66,7 +66,7 @@ impl<M: Clone + 'static> FullscreenBuilder<M> {
                     .with_accessible_name("Close")
                     .on_click(message)
             } else {
-                crate::label::<M>("✕")
+                crate::label_builder::<M>("✕").decorative().build()
             };
             let header = crate::row::<M>()
                 .key(format!("{}_header", self.id.as_str()))

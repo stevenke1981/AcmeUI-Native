@@ -127,7 +127,7 @@ impl<M: Clone + 'static> ModalBuilder<M> {
                     .with_accessible_name("Close")
                     .on_click(message)
             } else {
-                crate::label::<M>("✕")
+                crate::label_builder::<M>("✕").decorative().build()
             };
             header = header.child(close);
         }

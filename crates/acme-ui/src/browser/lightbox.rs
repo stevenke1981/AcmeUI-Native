@@ -53,7 +53,7 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
             return crate::card::<M>()
                 .key(b.id)
                 .variant(CardVariant::Muted)
-                .child(crate::label::<M>("📷"))
+                .child(crate::label_builder::<M>("📷").decorative().build())
                 .padding(4.0)
                 .build();
         }

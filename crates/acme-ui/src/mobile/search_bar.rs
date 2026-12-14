@@ -75,6 +75,7 @@ impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
         let icon = crate::label_builder("🔍")
             .font_size(theme.typography.body)
             .color(theme.colors.muted_foreground)
+            .decorative()
             .build();
 
         // Input area — a Card styled as an input field

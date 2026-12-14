@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 104
+
+- acme-ui: choice buttons that paint their state as a glyph are now named by their plain text and expose the choice as a toggle. This covers `radio_cards`, `checkbox_cards` and `slider_marks` (for example "◉ Pro", "☑ Email", "▣ 50").
+- acme-ui: the `combobox` toggle is named "Show options" or "Hide options".
+- acme-ui: twelve passive glyphs that decorate nearby text are now decorative labels: the select arrow, search icons, markdown bullet, drawer handles, the passive modal and fullscreen "✕", the drag grip, the date-range arrow, the multi-select chip "✕" and the lightbox placeholder.
+- Showcase Gallery: a new test checks that no clickable node on any page is named only by glyphs.
+
 ## Unreleased - ROADMAP 103
 
 - Showcase Gallery: assistive technology `SetValue` (UIA ValuePattern) now edits the exported text fields. Before this, the fields advertised `SetValue` but the Gallery refused every request.
