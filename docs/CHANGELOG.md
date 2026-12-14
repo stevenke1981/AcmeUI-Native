@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 092
+
+- Runtime windows can expose their accessibility tree to the platform: Windows UI Automation and macOS NSAccessibility through `accesskit_winit` 0.29; other targets get a no-op adapter ([ADR 0008](adr/0008-platform-accessibility-adapter.md)).
+- New `Application` methods, all with defaults:
+  - `accessibility_enabled` (default `false`)
+  - `accessibility_tree`, called when assistive technology asks and after each presented frame while it is active
+  - `accessibility_action`, which receives requests on the UI thread in arrival order
+- The runtime scales the tree's root from logical to physical pixels. Apps that do not opt in keep the old window creation path.
+- The original Gallery opts in. Click and Activate move keyboard focus to the target and use Enter activation.
+
 ## Unreleased - ROADMAP 091
 
 - `AccessibilityAdapter` no longer presses at `(0, 0)` when a Click, Activate, Expand or Collapse target has no bounds. That press could hit whatever control sits in the top-left corner. Such a request now yields only the focus change.

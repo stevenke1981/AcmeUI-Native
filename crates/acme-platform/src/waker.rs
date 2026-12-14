@@ -1,3 +1,4 @@
+use crate::accessibility::UserEvent;
 use crate::{Application, WindowConfig, WindowId};
 
 /// Cross-thread handle for waking the platform event loop.
@@ -11,13 +12,13 @@ pub struct Waker {
 
 #[derive(Clone, Debug)]
 enum WakerInner {
-    Proxy(winit::event_loop::EventLoopProxy<()>),
+    Proxy(winit::event_loop::EventLoopProxy<UserEvent>),
     #[cfg(test)]
     Disconnected,
 }
 
 impl Waker {
-    pub(crate) fn from_proxy(proxy: winit::event_loop::EventLoopProxy<()>) -> Self {
+    pub(crate) fn from_proxy(proxy: winit::event_loop::EventLoopProxy<UserEvent>) -> Self {
         Self {
             inner: WakerInner::Proxy(proxy),
         }
@@ -36,7 +37,7 @@ impl Waker {
     pub fn wake(&self) {
         match &self.inner {
             WakerInner::Proxy(proxy) => {
-                let _ = proxy.send_event(());
+                let _ = proxy.send_event(UserEvent::Wake);
             }
             #[cfg(test)]
             WakerInner::Disconnected => {}
@@ -240,7 +241,7 @@ mod tests {
             use winit::event_loop::EventLoop;
             use winit::platform::windows::EventLoopBuilderExtWindows;
 
-            if let Ok(event_loop) = EventLoop::<()>::with_user_event()
+            if let Ok(event_loop) = EventLoop::<UserEvent>::with_user_event()
                 .with_any_thread(true)
                 .build()
             {
