@@ -9,6 +9,9 @@
 use super::*;
 use acme_accessibility::{AccessibilityAction, AccessibilityAdapter};
 
+/// Width of the assistive-technology focus ring, and its gap to the control.
+const FOCUS_RING_WIDTH: f32 = 2.0;
+
 pub(super) struct GalleryAccessibility {
     pub(super) adapter: AccessibilityAdapter,
     /// Assistive technology has asked for the tree.
@@ -31,6 +34,22 @@ impl Default for GalleryAccessibility {
 }
 
 impl GalleryAccessibility {
+    /// The user took over with a pointer press or a key: assistive-technology
+    /// focus and its ring go away. Returns whether a ring was showing.
+    pub(super) fn release_on_input(&mut self, event: &PlatformEvent) -> bool {
+        let input = matches!(
+            event,
+            PlatformEvent::PointerButton { pressed: true, .. }
+                | PlatformEvent::Key { pressed: true, .. }
+        );
+        if !input || self.focus.is_none() {
+            return false;
+        }
+        self.focus = None;
+        self.adapter.clear_widget_focus();
+        true
+    }
+
     fn contains(&self, node: NodeId) -> bool {
         let id = acme_accessibility::to_access_id(node);
         self.adapter
@@ -91,6 +110,40 @@ impl Gallery {
             AccessibilityAction::SetValue(..)
             | AccessibilityAction::Expand(_)
             | AccessibilityAction::Collapse(_) => false,
+        }
+    }
+
+    /// Outline the control assistive technology focused, in the theme's ring
+    /// colour, where it is painted: page controls move with the scroll and
+    /// are clipped to the viewport.
+    pub(super) fn paint_accessibility_focus(&self, painter: &mut Painter<'_>, theme: &Theme) {
+        let Some(index) = self
+            .accessibility
+            .focus
+            .and_then(|node| self.hit_index_of(node))
+        else {
+            return;
+        };
+        let region = &self.button_info[index];
+        let [x, y, w, h] = region.rect;
+        let gap = FOCUS_RING_WIDTH;
+        let ring = Rect::new(x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap);
+        let style = acme_core::RectStyle {
+            fill: acme_core::Color::TRANSPARENT,
+            radius: theme.radii.md + gap,
+            border_width: FOCUS_RING_WIDTH,
+            border_color: theme_color(theme.colors.ring),
+        };
+        if region.scrolled {
+            let [cx, cy, cw, ch] = self.viewport_clip;
+            let scroll = self.scroll;
+            painter.with_clip(Rect::new(cx, cy, cw, ch), |painter| {
+                painter.with_offset(0.0, -scroll, |painter| {
+                    painter.rect(ring, style);
+                });
+            });
+        } else {
+            painter.rect(ring, style);
         }
     }
 
