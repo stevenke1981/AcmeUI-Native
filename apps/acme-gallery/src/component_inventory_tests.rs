@@ -24,18 +24,6 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "browser/web_frame::web_frame",
     "browser/web_preview::web_preview",
     "browser/zoom_view::zoom_view",
-    "charts/box_plot::box_plot",
-    "charts/bubble_chart::bubble_chart",
-    "charts/candlestick_chart::candlestick_chart",
-    "charts/funnel_chart::funnel_chart",
-    "charts/heatmap::heatmap",
-    "charts/histogram::histogram",
-    "charts/parallel_coordinates::parallel_coordinates",
-    "charts/radar_chart::radar_chart",
-    "charts/radial_bar::radial_bar",
-    "charts/timeline_chart::timeline_chart",
-    "charts/treemap::treemap",
-    "charts/waterfall::waterfall",
     "desktop/command_bar::command_bar",
     "desktop/dock::dock",
     "desktop/dock::dock_panel",
@@ -49,29 +37,6 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "desktop/taskbar::taskbar",
     "desktop/title_bar::title_bar",
     "desktop/window_controls::window_controls",
-    "foundations/accordion::accordion",
-    "foundations/aspect_ratio::aspect_ratio",
-    "foundations/button_hint::button_hint",
-    "foundations/drag_region::drag_region",
-    "foundations/drop_zone::drop_zone",
-    "foundations/flex::flex",
-    "foundations/flex::h_flex",
-    "foundations/flex::v_flex",
-    "foundations/hero::hero",
-    "foundations/icon::icon",
-    "foundations/line_numbers::line_numbers",
-    "foundations/list::list",
-    "foundations/list::list_item",
-    "foundations/media_card::media_card",
-    "foundations/skeleton_shape::skeleton_shape",
-    "foundations/spacer::spacer",
-    "foundations/spinner::spinner",
-    "foundations/tag::tag",
-    "foundations/text_block::text_block",
-    "foundations/thumbnail::thumbnail",
-    "foundations/typography::paragraph",
-    "foundations/typography::text",
-    "foundations/typography::title",
     "foundations/watermark::watermark",
     "inputs/autocomplete::autocomplete",
     "inputs/autocomplete::autocomplete_option",
@@ -144,6 +109,80 @@ fn calls(source: &str, name: &str) -> bool {
     })
 }
 
+/// ROADMAP 115: placeholder constructors (module doc starts `Placeholder:`)
+/// that the Gallery does not show. They are kept apart from
+/// `NOT_YET_IN_GALLERY` because they draw no real component yet.
+const PLACEHOLDERS_NOT_SHOWN: &[&str] = &[
+    "charts/box_plot::box_plot",
+    "charts/bubble_chart::bubble_chart",
+    "charts/candlestick_chart::candlestick_chart",
+    "charts/funnel_chart::funnel_chart",
+    "charts/heatmap::heatmap",
+    "charts/histogram::histogram",
+    "charts/parallel_coordinates::parallel_coordinates",
+    "charts/radar_chart::radar_chart",
+    "charts/radial_bar::radial_bar",
+    "charts/timeline_chart::timeline_chart",
+    "charts/treemap::treemap",
+    "charts/waterfall::waterfall",
+];
+
+/// The first line of a source file's `//!` module doc.
+fn module_doc(source: &str) -> &str {
+    source
+        .lines()
+        .find_map(|line| line.strip_prefix("//!"))
+        .unwrap_or("")
+        .trim()
+}
+
+/// ROADMAP 115: every placeholder constructor is either listed as not shown
+/// or shown under a "placeholder" caption, and every listed placeholder is
+/// still a placeholder.
+#[test]
+fn placeholders_are_listed_or_captioned_as_placeholders() {
+    let ui = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../crates/acme-ui/src");
+    let mut files = Vec::new();
+    rust_files(&ui, &mut files);
+    let captioned: Vec<&str> = super::foundations_catalog::PLACEHOLDER_ENTRIES
+        .iter()
+        .map(|(name, _)| *name)
+        .collect();
+    let mut unmarked = Vec::new();
+    let mut seen = Vec::new();
+    for file in &files {
+        let source = std::fs::read_to_string(file).expect("acme-ui source");
+        if !module_doc(&source).starts_with("Placeholder:") {
+            continue;
+        }
+        let module = file
+            .strip_prefix(&ui)
+            .unwrap()
+            .with_extension("")
+            .to_string_lossy()
+            .replace('\\', "/");
+        for name in public_constructors(&source) {
+            let entry = format!("{module}::{name}");
+            if !PLACEHOLDERS_NOT_SHOWN.contains(&entry.as_str())
+                && !captioned.contains(&name.as_str())
+            {
+                unmarked.push(entry.clone());
+            }
+            seen.push(entry);
+        }
+    }
+    assert!(
+        unmarked.is_empty(),
+        "placeholders shown without a placeholder caption: {unmarked:?}"
+    );
+    for listed in PLACEHOLDERS_NOT_SHOWN {
+        assert!(
+            seen.iter().any(|s| s == listed),
+            "{listed} is no longer a placeholder"
+        );
+    }
+}
+
 #[test]
 fn the_gallery_inventory_matches_the_known_gaps() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -174,7 +213,11 @@ fn the_gallery_inventory_matches_the_known_gaps() {
         }
     }
     missing.sort();
-    let mut known: Vec<String> = NOT_YET_IN_GALLERY.iter().map(|s| s.to_string()).collect();
+    let mut known: Vec<String> = NOT_YET_IN_GALLERY
+        .iter()
+        .chain(PLACEHOLDERS_NOT_SHOWN)
+        .map(|s| s.to_string())
+        .collect();
     known.sort();
     let newly_shown: Vec<_> = known.iter().filter(|k| !missing.contains(k)).collect();
     let newly_missing: Vec<_> = missing.iter().filter(|m| !known.contains(m)).collect();

@@ -96,6 +96,19 @@ pub(super) fn foundations_catalog_entries(
     ]
 }
 
+/// Catalog entries whose component is still a placeholder (its module doc
+/// starts `Placeholder:`), with what it lacks; their caption says so.
+pub(super) const PLACEHOLDER_ENTRIES: &[(&str, &str)] =
+    &[("textarea", "read-only display, not an editor")];
+
+/// The caption for a catalog entry: its name, plus a placeholder note.
+pub(super) fn caption(name: &str) -> String {
+    match PLACEHOLDER_ENTRIES.iter().find(|(entry, _)| *entry == name) {
+        Some((_, note)) => format!("{name} · placeholder: {note}"),
+        None => name.to_string(),
+    }
+}
+
 /// A keyed column of catalog entries, each under a muted caption and keyed
 /// `catalog_<name>`.
 pub(super) fn catalog(
@@ -109,7 +122,7 @@ pub(super) fn catalog(
                 .key(format!("catalog_{name}").as_str())
                 .gap(6.0)
                 .child(
-                    acme_widgets::label_builder(name)
+                    acme_widgets::label_builder(caption(name))
                         .text_color(acme_widgets::style::ColorToken::MutedForeground)
                         .build(),
                 )

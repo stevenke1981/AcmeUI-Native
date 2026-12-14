@@ -787,6 +787,10 @@ impl Gallery {
                 "Catalog — display components",
                 foundations_catalog::foundations_catalog(&self.current_theme()),
             ))
+            .child(self.page_section(
+                "Catalog — primitives, typography and lists",
+                primitives_catalog::primitives_catalog(),
+            ))
             .build()
     }
 
@@ -3934,6 +3938,7 @@ mod foundations_catalog;
 mod foundations_catalog_tests;
 mod inputs_catalog;
 mod layout_catalog;
+mod primitives_catalog;
 #[cfg(test)]
 mod qr_code_tests;
 #[cfg(test)]
