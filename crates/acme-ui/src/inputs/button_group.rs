@@ -111,7 +111,8 @@ impl<M: Clone + 'static> From<ButtonGroupBuilder<M>> for WidgetNode<M> {
             };
 
             // Build a Button (handles label rendering & click message).
-            let btn = button::<M>(btn_key.as_str(), item.label.as_str());
+            // The selected item is exposed, not only drawn in another card.
+            let btn = button::<M>(btn_key.as_str(), item.label.as_str()).selected(is_selected);
             let btn_node = btn.on_click(item.on_click.clone());
 
             // Wrap in a Card for the visual container variant and border radius.
@@ -251,5 +252,25 @@ mod tests {
             .item("A", TestMsg::ClickA)
             .item("B", TestMsg::ClickB);
         assert_eq!(bg.selected, 0, "default selected index should be 0");
+    }
+
+    /// ROADMAP 119: only the selected item's button reports selected.
+    #[test]
+    fn the_selected_item_is_exposed_as_selected() {
+        let node: WidgetNode<TestMsg> = button_group("bg")
+            .item("A", TestMsg::ClickA)
+            .item("B", TestMsg::ClickB)
+            .item("C", TestMsg::ClickC)
+            .selected(1)
+            .into();
+        let states: Vec<Option<bool>> = node
+            .children()
+            .iter()
+            .map(|card| match &card.children()[0] {
+                WidgetNode::Button(b) => b.accessibility_selected(),
+                other => panic!("expected Button, got {other:?}"),
+            })
+            .collect();
+        assert_eq!(states, [Some(false), Some(true), Some(false)]);
     }
 }

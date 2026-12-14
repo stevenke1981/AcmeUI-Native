@@ -186,6 +186,7 @@ enum GalleryMessage {
     MobileChipToggle,
     MobileChipTap,
     MobileChipDismiss,
+    ButtonGroupSelect(usize),
     MobileChipRestore,
     MobileBannerAction,
     MobileBannerDismiss,
@@ -331,6 +332,7 @@ struct Gallery {
     max_scroll: f32,
     button_info: Vec<HitRegion>,
     last_mobile_press: Option<MobileButtonSize>,
+    button_group_selected: usize,
     mobile_checked: bool,
     mobile_value: i64,
     mobile_selected: usize,
@@ -451,6 +453,7 @@ impl Gallery {
             max_scroll: 0.0,
             button_info: Vec::new(),
             last_mobile_press: None,
+            button_group_selected: 0,
             mobile_checked: false,
             mobile_value: 2,
             mobile_selected: 0,
@@ -1019,6 +1022,13 @@ impl Gallery {
             .child(self.page_section(
                 "Catalog — input components (static previews)",
                 inputs_catalog::inputs_catalog(),
+            ))
+            .child(self.page_section(
+                "Catalog — selection and transfer inputs",
+                foundations_catalog::catalog(
+                    "inputs_catalog_more",
+                    self.inputs_catalog_more_entries(),
+                ),
             ))
             .build()
     }
@@ -2472,6 +2482,10 @@ impl Gallery {
             }
             GalleryMessage::MobileChipTap => {
                 self.chip_action = "tag tapped";
+                true
+            }
+            GalleryMessage::ButtonGroupSelect(index) => {
+                self.button_group_selected = index;
                 true
             }
             GalleryMessage::MobileChipDismiss => {
@@ -3956,6 +3970,7 @@ mod foundations_catalog;
 #[cfg(test)]
 mod foundations_catalog_tests;
 mod inputs_catalog;
+mod inputs_catalog_more;
 mod layout_catalog;
 mod overlay_mobile_catalog;
 mod primitives_catalog;
