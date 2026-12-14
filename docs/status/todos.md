@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 104 — State and decorative glyphs are not read as text (2026-12-15)
+
+Source: [report](../team/roadmap-104/REPORT.md).
+
+- [x] `radio_cards`, `checkbox_cards` and `slider_marks` buttons are named by their text and expose a toggle state. The `combobox` toggle is named. Twelve passive glyphs are decorative. A Gallery-wide test rejects clickable nodes named only by glyphs.
+- [ ] `search_bar` and `drag_region` hard-code `Theme::light()` colours (AGENTS rule) — found here, not changed.
+- [ ] Passive (handler-less) radio and checkbox cards keep the glyph inside one label.
+
 ## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)
 
 Source: [report](../team/roadmap-103/REPORT.md).
@@ -62,7 +70,8 @@ Source: [report](../team/roadmap-100/REPORT.md).
 
 - [x] `Button::with_accessible_name` and `IconName::accessible_name`. Every glyph-only button in acme-ui (27 components) has a name, and an integration test walks each component to keep it that way.
 - [ ] The names are English constants, not localized yet.
-- [ ] Passive glyph labels (radio dots, the `input_group` trailing "✕", a modal "✕" without `on_close`) are still read as the glyph.
+- [x] Passive glyph labels: the modal and fullscreen "✕" without `on_close` and other decorative glyphs are decorative (ROADMAP 104). The `input_group` "✕" is caller-supplied.
+- [ ] The passive `radio()` dot, carousel dots and rating stars carry the only state, so they still read as glyphs. They need role and state APIs.
 
 ## ROADMAP 099 — Popover panels reachable by assistive technology (2026-12-14)
 
