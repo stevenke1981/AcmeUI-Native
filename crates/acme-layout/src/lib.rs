@@ -1,13 +1,16 @@
 //! Framework-owned facade over Taffy.
 #![forbid(unsafe_op_in_unsafe_fn)]
 
+mod retained;
+
 use acme_core::NodeId;
 use acme_text::{FontSystem, TextConstraints, TextStyle, TextWrap};
+use retained::{Measure, RetainedTree};
 use std::collections::HashMap;
 use taffy::prelude::{
     AvailableSpace, Dimension, Display, FlexDirection, Size, Style, TaffyTree, length, percent,
 };
-use taffy::style::{Overflow as TaffyOverflow, Position};
+use taffy::style::Overflow as TaffyOverflow;
 
 /// Controls how text wraps when measured during layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -316,6 +319,14 @@ pub struct LayoutSnapshot {
     text_align: HashMap<NodeId, TextAlign>,
 }
 impl LayoutSnapshot {
+    /// An empty snapshot with room for `nodes` rectangles.
+    fn with_capacity(nodes: usize) -> Self {
+        Self {
+            rects: HashMap::with_capacity(nodes),
+            ..Self::default()
+        }
+    }
+
     /// Insert a rect for the given node (used by tests and incremental updates).
     pub fn insert(&mut self, id: NodeId, rect: LayoutRect) {
         self.rects.insert(id, rect);
@@ -369,11 +380,19 @@ impl std::fmt::Display for LayoutError {
 }
 impl std::error::Error for LayoutError {}
 
+/// Computes [`LayoutSnapshot`]s from [`LayoutNode`] trees.
+///
+/// The engine keeps its Taffy tree between calls and matches nodes by
+/// [`NodeId`]. Subtrees whose styles, text specs and children did not change
+/// keep their cached layout, so reuse one engine for every frame of a view.
+/// The snapshot is the same as a new engine would compute.
 #[derive(Default)]
-pub struct LayoutEngine;
+pub struct LayoutEngine {
+    retained: RetainedTree,
+}
 impl LayoutEngine {
     pub fn new() -> Self {
-        Self
+        Self::default()
     }
     pub fn compute(
         &mut self,
@@ -387,9 +406,8 @@ impl LayoutEngine {
         {
             return Err(LayoutError::InvalidViewport);
         }
-        let mut tree: TaffyTree<NodeContext> = TaffyTree::new();
-        let mut ids = HashMap::new();
-        let root_node = build(&mut tree, root, &mut ids, false)?;
+        let root_node = self.retained.sync(root, Measure::None)?;
+        let tree = self.retained.tree_mut();
         tree.compute_layout(
             root_node,
             Size {
@@ -398,8 +416,8 @@ impl LayoutEngine {
             },
         )
         .map_err(|e| LayoutError::Engine(e.to_string()))?;
-        let mut out = LayoutSnapshot::default();
-        collect(&tree, root, root_node, (0.0, 0.0), &mut out)?;
+        let mut out = LayoutSnapshot::with_capacity(self.retained.len());
+        collect(self.retained.tree(), root, root_node, (0.0, 0.0), &mut out)?;
         Ok(out)
     }
 
@@ -426,9 +444,8 @@ impl LayoutEngine {
         {
             return Err(LayoutError::InvalidViewport);
         }
-        let mut tree: TaffyTree<NodeContext> = TaffyTree::new();
-        let mut ids = HashMap::new();
-        let root_node = build(&mut tree, root, &mut ids, false)?;
+        let root_node = self.retained.sync(root, Measure::Text)?;
+        let tree = self.retained.tree_mut();
 
         tree.compute_layout_with_measure(
             root_node,
@@ -473,50 +490,12 @@ impl LayoutEngine {
         )
         .map_err(|e| LayoutError::Engine(e.to_string()))?;
 
-        let mut out = LayoutSnapshot::default();
-        collect(&tree, root, root_node, (0.0, 0.0), &mut out)?;
+        let mut out = LayoutSnapshot::with_capacity(self.retained.len());
+        collect(self.retained.tree(), root, root_node, (0.0, 0.0), &mut out)?;
         Ok(out)
     }
 }
 
-fn build(
-    tree: &mut TaffyTree<NodeContext>,
-    node: &LayoutNode,
-    ids: &mut HashMap<NodeId, ()>,
-    absolute: bool,
-) -> Result<taffy::NodeId, LayoutError> {
-    if ids.insert(node.id, ()).is_some() {
-        return Err(LayoutError::DuplicateId(node.id));
-    }
-    // Text leaf nodes: store the measure spec as context so
-    // `compute_with_text` can intrinsically size them.
-    if node.children.is_empty()
-        && let Some(spec) = &node.measure
-    {
-        let mut style = to_taffy(&node.style);
-        if absolute {
-            style.position = Position::Absolute;
-        }
-        return tree
-            .new_leaf_with_context(style, Some(spec.clone()))
-            .map_err(|e| LayoutError::Engine(e.to_string()));
-    }
-    let mut children = Vec::with_capacity(node.children.len());
-    for child in &node.children {
-        children.push(build(
-            tree,
-            child,
-            ids,
-            node.style.kind == LayoutKind::Stack,
-        )?);
-    }
-    let mut style = to_taffy(&node.style);
-    if absolute {
-        style.position = Position::Absolute;
-    }
-    tree.new_with_children(style, &children)
-        .map_err(|e| LayoutError::Engine(e.to_string()))
-}
 fn collect(
     tree: &TaffyTree<NodeContext>,
     node: &LayoutNode,
@@ -541,12 +520,13 @@ fn collect(
     if let Some(alignment) = node.style.text_align {
         out.set_text_align(node.id, Some(alignment));
     }
-    let children = tree
-        .children(tid)
-        .map_err(|e| LayoutError::Engine(e.to_string()))?;
     let mut max_x = 0.0f32;
     let mut max_y = 0.0f32;
-    for (child, ctid) in node.children.iter().zip(children) {
+    // Indexed reads: `TaffyTree::children` would copy the list for every node.
+    for (index, child) in node.children.iter().enumerate() {
+        let ctid = tree
+            .child_at_index(tid, index)
+            .map_err(|e| LayoutError::Engine(e.to_string()))?;
         collect(tree, child, ctid, (x, y), out)?;
         let cl = tree
             .layout(ctid)
@@ -747,6 +727,9 @@ pub fn measure_text(
         font_size: style.font_size,
     }
 }
+
+#[cfg(test)]
+mod retained_tests;
 
 #[cfg(test)]
 mod tests {

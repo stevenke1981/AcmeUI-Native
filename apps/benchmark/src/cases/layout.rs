@@ -1,9 +1,11 @@
 //! Layout cases: `LayoutEngine::compute` on balanced trees of 100, 500 and
-//! 1000 nodes at an 800x600 viewport. Tree construction is outside the timing.
+//! 1000 nodes at an 800x600 viewport, with a new engine for every call, so each
+//! call builds and lays out the whole Taffy tree (the first frame of a view).
+//! Tree construction is outside the timing.
 //!
 //! `layout_frame/*` repeat one frame's layout on the 500-node tree in the four
-//! situations of checklist B1. `compute` builds a new Taffy tree on every call,
-//! so their allocation counts show what each situation costs:
+//! situations of checklist B1 with one engine, which keeps its Taffy tree and
+//! the layout of unchanged subtrees between calls (ROADMAP 087):
 //!
 //! - `noop`: the same tree again.
 //! - `paint_only`: an equal tree in separate memory, as a widget tree that only
@@ -85,10 +87,10 @@ fn first_leaf(node: &mut LayoutNode) -> &mut LayoutNode {
 
 fn layout_case(config: RunConfig, count: usize) -> Result<CaseResult> {
     let root = build_layout_tree(count);
-    let mut engine = LayoutEngine::new();
-    let results = check_ok(engine.compute(&root, VIEWPORT), "layout")?.len();
+    let results = check_ok(LayoutEngine::new().compute(&root, VIEWPORT), "layout")?.len();
+    // A new engine per call: nothing is retained, so the whole tree is built.
     let samples = measure(config, || {
-        check_ok(engine.compute(&root, VIEWPORT), "layout")
+        check_ok(LayoutEngine::new().compute(&root, VIEWPORT), "layout")
     })?;
     CaseResult::from_samples(
         format!("layout/{count}_nodes"),

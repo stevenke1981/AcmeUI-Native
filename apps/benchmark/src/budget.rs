@@ -33,24 +33,20 @@ const fn baseline(events: u64, bytes: u64) -> Budget {
 
 /// One entry per case in the suite; a case without an entry fails the check.
 /// Baselines: ROADMAP 084 release runs, identical on Windows x86_64 and Linux CI;
-/// the text label cases were lowered by the shape cache in ROADMAP 086.
+/// lowered by the shape cache (ROADMAP 086) and the retained layout tree (087).
 pub const BUDGETS: &[(&str, Budget)] = &[
-    ("layout/100_nodes", baseline(601, 542_928)),
-    ("layout/500_nodes", baseline(4_149, 2_958_384)),
-    ("layout/1000_nodes", baseline(5_803, 5_005_144)),
-    ("layout_frame/noop_500_nodes", baseline(4_149, 2_958_384)),
-    (
-        "layout_frame/paint_only_500_nodes",
-        baseline(4_149, 2_958_384),
-    ),
+    // ROADMAP 087: a new engine per call builds the whole tree (first frame).
+    ("layout/100_nodes", baseline(535, 557_176)),
+    ("layout/500_nodes", baseline(3_670, 3_108_616)),
+    ("layout/1000_nodes", baseline(5_131, 5_305_216)),
+    // ROADMAP 087: the engine retains its Taffy tree; each was 4,149 / 2.96 MB.
+    ("layout_frame/noop_500_nodes", baseline(1, 25_616)),
+    ("layout_frame/paint_only_500_nodes", baseline(1, 25_616)),
     (
         "layout_frame/leaf_resize_500_nodes",
-        baseline(4_149, 2_958_384),
+        baseline(2_289, 1_078_096),
     ),
-    (
-        "layout_frame/keyed_reorder_500_nodes",
-        baseline(4_149, 2_958_384),
-    ),
+    ("layout_frame/keyed_reorder_500_nodes", baseline(3, 26_536)),
     // Bytes vary between 131,612 and 158,508 per call; the maximum is used.
     (
         "reconcile/100_keys_5_rounds_fresh_tree",
@@ -76,10 +72,10 @@ pub const BUDGETS: &[(&str, Budget)] = &[
     ("widget_tree/build_50_rows", baseline(356, 167_828)),
     ("text/shape_prepare_4_strings", HOST_FONTS),
     ("text/atlas_pressure_multipage", HOST_FONTS),
-    // ROADMAP 086: shape cache; was 100,680 allocations and 33.8 MB per call.
-    ("text/layout_50_labels", baseline(680, 1_169_144)),
-    // ROADMAP 086: shape cache; was 125,831 allocations and 42.2 MB per call.
-    ("text/layout_then_paint_50_labels", baseline(831, 1_420_374)),
+    // ROADMAP 086 shape cache (was 100,680 allocations, 33.8 MB), then 087.
+    ("text/layout_50_labels", baseline(607, 1_007_896)),
+    // ROADMAP 086 shape cache (was 125,831 allocations, 42.2 MB), then 087.
+    ("text/layout_then_paint_50_labels", baseline(758, 1_259_126)),
     ("render_cpu/2000_quads_scale_1.0", baseline(0, 0)),
     ("render_cpu/2000_quads_scale_2.0", baseline(0, 0)),
     // ROADMAP 084: pooled layer buffers; a steady layer frame allocates nothing.

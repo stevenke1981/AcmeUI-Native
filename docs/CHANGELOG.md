@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 087
+
+- `LayoutEngine` keeps its Taffy tree between calls and matches nodes by `NodeId`. Unchanged subtrees keep Taffy's layout cache; nodes that left the tree are removed. Snapshots are identical to a new engine's. A repeated frame of 500 nodes drops from 4,149 to 1 allocation and from about 2.5 ms to 0.17 ms. Reuse one engine per view to benefit.
+- Text leaves are still re-measured on every `compute_with_text` call, because the `FontSystem`, its default family or the scale can change between calls; their shaping is cached since ROADMAP 086.
+- `LayoutEngine` is now a struct with a private field instead of a unit struct: code that wrote `LayoutEngine` as a value must use `LayoutEngine::new()` or `LayoutEngine::default()` (no such use in this repository).
+- A first layout (new engine) is about 5–9 % slower on the benchmark's balanced trees, from maintaining the `NodeId` map.
+
 ## Unreleased - ROADMAP 086
 
 - `acme-text` keeps a bounded cache of shaped layouts in `FontSystem`. Repeated `shape` and `measure` calls with the same text, style, width, wrap mode and scale reuse the layout instead of shaping again. New `FontSystem::shape_cache_hits()`. A steady frame of 50 labels drops from 100,680 to 680 allocations.
