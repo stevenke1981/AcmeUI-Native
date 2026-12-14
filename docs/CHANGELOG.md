@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 106
+
+- acme-ui: text in the static `link`, `diff_viewer`, `search_bar` and `drag_region` now takes its colour from the active theme, so dark mode and other theme packs recolour it. These components used to read colours from `Theme::light()`. They now set theme tokens through the existing `Styled::text_color`, as `hero` and `section` already do.
+- Showcase Gallery: the Foundations page shows link and diff text whose colour follows the theme.
+
 ## Unreleased - ROADMAP 105
 
 - Showcase Gallery: a desktop notification shown again with "Show notification" now dismisses itself after the component's `duration_secs`, which defaults to 5 seconds.
