@@ -922,6 +922,9 @@ fn walk<M: Clone + 'static>(
     let mut access_node = AccessNode::new(role_of(node, slot));
     if let Some(rect) = layout.and_then(|layout_id| ctx.snapshot.get(layout_id)) {
         access_node.set_bounds(structure::rect_of(*rect));
+        // Anything painted can be scrolled to: screen readers ask for it while
+        // reading text that sits outside a scrolled viewport.
+        access_node.add_action(Action::ScrollIntoView);
     }
     let label = node_label(node, slot, ctx.label_override);
     if !label.is_empty() {
@@ -1512,6 +1515,41 @@ mod tests {
             .filter_map(|(_, node)| node.label())
             .collect();
         assert_eq!(labels, ["Close", "Open mail", "✕"]);
+    }
+
+    #[test]
+    fn painted_nodes_can_be_scrolled_into_view_but_text_is_not_focusable() {
+        let tree = column::<TestMsg>()
+            .child(label("Read me"))
+            .child(button("go", "Go").on_click(TestMsg {}))
+            .build();
+        let layout = tree.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (200.0, 200.0))
+            .expect("layout");
+        let update = build_tree_update(&tree, &snapshot, None, None);
+        let by_name = |name: &str| {
+            update
+                .nodes
+                .iter()
+                .map(|(_, node)| node)
+                .find(|node| node.label() == Some(name) || node.value() == Some(name))
+                .unwrap_or_else(|| panic!("{name}"))
+        };
+        let text = by_name("Read me");
+        assert!(text.bounds().is_some());
+        assert!(text.supports_action(Action::ScrollIntoView));
+        assert!(!text.supports_action(Action::Focus));
+        assert!(by_name("Go").supports_action(Action::ScrollIntoView));
+
+        let unlaid = build_tree_update(&tree, &LayoutSnapshot::default(), None, None);
+        assert!(
+            unlaid
+                .nodes
+                .iter()
+                .all(|(_, node)| !node.supports_action(Action::ScrollIntoView)),
+            "nothing to scroll to without bounds"
+        );
     }
 
     #[test]

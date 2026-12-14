@@ -586,3 +586,124 @@ fn panel_ids_pair_each_detached_layout_node_with_its_retained_widget() {
     accessibility::panel_ids(&panel, &detached, &binding, &mut ids);
     assert_eq!(ids, expected);
 }
+
+/// Exported text nodes (no hit region) with their tree bounds.
+fn text_nodes(g: &Gallery, tree: &accesskit::TreeUpdate) -> Vec<(NodeId, [f32; 4])> {
+    tree.nodes
+        .iter()
+        .filter(|(_, node)| node.role() == accesskit::Role::Label)
+        .filter_map(|(id, node)| {
+            let b = node.bounds()?;
+            let id = NodeId::new(id.0);
+            let rect = [
+                b.x0 as f32,
+                b.y0 as f32,
+                (b.x1 - b.x0) as f32,
+                (b.y1 - b.y0) as f32,
+            ];
+            g.hit_index_of(id).is_none().then_some((id, rect))
+        })
+        .collect()
+}
+
+#[test]
+fn page_bounds_agree_with_hit_regions() {
+    let (mut g, _) = exported();
+    frame(&mut g);
+    assert!(!g.button_info.is_empty());
+    let mut ids: Vec<_> = g
+        .accessibility
+        .page_bounds
+        .iter()
+        .map(|(id, _, _)| *id)
+        .collect();
+    let count = ids.len();
+    ids.sort_by_key(|id| id.get());
+    ids.dedup();
+    assert_eq!(ids.len(), count, "one entry per node, refreshed each frame");
+    let scroll_view = g.accessibility.scroll_view.expect("scroll view");
+    assert!(
+        g.accessibility
+            .page_bounds
+            .iter()
+            .any(|(id, _, scrolled)| *id == scroll_view && !scrolled),
+        "the viewport itself does not scroll"
+    );
+    for (region, node) in g.button_info.iter().zip(&g.hit_nodes) {
+        let (_, rect, scrolled) = g
+            .accessibility
+            .page_bounds
+            .iter()
+            .find(|(id, _, _)| id == node)
+            .unwrap_or_else(|| panic!("{:?} has page bounds", region.message));
+        assert_eq!(
+            (*rect, *scrolled),
+            (region.rect, region.scrolled),
+            "{:?}",
+            region.message
+        );
+    }
+}
+
+#[test]
+fn a_focused_text_node_is_outlined_where_it_is_exported() {
+    let (mut g, tree) = exported();
+    let [_, top, _, height] = g.viewport_clip;
+    let (node, rect) = text_nodes(&g, &tree)
+        .into_iter()
+        .find(|(_, [_, y, _, h])| *y > top && y + h < top + height)
+        .expect("a visible page text");
+    assert!(g.accessibility_request(&request(Action::Focus, node)));
+    let rings = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    };
+    assert_eq!(rings, [outset(rect)]);
+}
+
+#[test]
+fn scroll_into_view_brings_page_text_into_the_viewport() {
+    let (mut g, tree) = exported();
+    let [_, top, _, height] = g.viewport_clip;
+    let (node, [_, y, _, h]) = text_nodes(&g, &tree)
+        .into_iter()
+        .filter(|(_, [_, y, _, h])| y + h > top + height)
+        .next_back()
+        .expect("page text below the viewport");
+    assert!(g.accessibility_request(&request(Action::ScrollIntoView, node)));
+    let painted = y - g.scroll;
+    assert!(
+        painted >= top - 0.5 && painted + h <= top + height + 0.5,
+        "{painted}"
+    );
+}
+
+#[test]
+fn a_focused_passive_node_in_an_open_panel_is_outlined_at_the_panel() {
+    let (mut g, tree) = overlay_page(&[GalleryMessage::DropdownToggle]);
+    let (node, rect) = g
+        .accessibility
+        .panel_bounds
+        .iter()
+        .find(|(id, _)| {
+            g.hit_index_of(*id).is_none()
+                && tree
+                    .nodes
+                    .iter()
+                    .any(|(exported, _)| exported.0 == id.get())
+        })
+        .map(|(id, r)| (*id, [r.x, r.y, r.width, r.height]))
+        .expect("a passive panel node");
+    // The panel opens below the viewport; AT scrolls it into view first.
+    assert!(g.accessibility_request(&request(Action::ScrollIntoView, node)));
+    frame(&mut g);
+    assert!(g.dropdown_open, "scrolling keeps the panel open");
+    assert!(g.accessibility_request(&request(Action::Focus, node)));
+    let scroll = g.scroll;
+    let rings = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    };
+    let [x, y, w, h] = outset(rect);
+    assert_eq!(rings, [[x, y - scroll, w, h]]);
+}
