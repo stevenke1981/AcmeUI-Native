@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 095 — Linux AT-SPI adapter (2026-12-14)
+
+Source: [report](../team/roadmap-095/REPORT.md).
+
+- [x] `accesskit_winit` builds `accesskit_unix` with `async-io` on Linux and the BSDs. On Windows and macOS the dependency tree is unchanged.
+- [x] `resolver = "3"` keeps locking within `rust-version` 1.88. `uuid` 1.29.3 needs 1.89, so it is locked to 1.26.1.
+- [ ] Linux real window with Orca (`at-spi2` bus) — `NOT_RUN`: no Linux desktop or WSL distribution on the build host.
+
 ## ROADMAP 094 — Showcase Gallery accessibility opt-in (2026-12-14)
 
 Source: [report](../team/roadmap-094/REPORT.md).
@@ -56,7 +64,7 @@ Source: [ADR 0008](../adr/0008-platform-accessibility-adapter.md), [report](../t
 - [x] `acme-platform` creates an `accesskit_winit` adapter per window for apps that opt in (`Application::accessibility_enabled`), before the window is first shown; requests reach `Application::accessibility_action` on the UI thread in order; trees are sent on request and after each frame while active, root scaled to physical pixels.
 - [x] Original Gallery opts in. Checked through Windows UI Automation (autogui): named Buttons with focus state, physical bounds at 150 % scale, and a UIA Invoke on the theme button toggles the theme and moves focus.
 - [ ] Narrator / NVDA / VoiceOver reading and navigating the Gallery, with sign-off — `NOT_RUN`.
-- [ ] Linux AT-SPI adapter (`accesskit_unix`) is not enabled.
+- [x] Linux AT-SPI adapter (`accesskit_unix`) enabled in ROADMAP 095; Orca sign-off is part of E1.
 - [x] Text/Label nodes show an empty UIA Name: fixed in ROADMAP 093 (Label text exported as the value).
 - [x] `acme-gallery` (the newer Gallery) opts in: done in ROADMAP 094.
 

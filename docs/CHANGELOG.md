@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 095
+
+- Linux (and the BSDs) build AccessKit's AT-SPI adapter (`accesskit_winit` features `accesskit_unix` and `async-io`), so Gallery trees reach Orca over D-Bus instead of a no-op adapter. The zbus stack is a dependency only on those targets.
+- The workspace uses `resolver = "3"`, so locking prefers dependency versions that support `rust-version` 1.88. `uuid` is locked to 1.26.1; 1.29 needs Rust 1.89.
+
 ## Unreleased - ROADMAP 094
 
 - The showcase Gallery (`apps/acme-gallery`, package `acme-ui-gallery`) opts in to platform accessibility. It builds its tree only once assistive technology asks for one. Click and Activate run the same activation as a pointer click. Focus lands only on exported nodes and is forgotten when the node leaves the tree. ScrollIntoView scrolls page controls into the viewport, and the page body is exported under the Gallery's scroll offset.
