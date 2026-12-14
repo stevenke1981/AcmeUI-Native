@@ -153,9 +153,12 @@ fn label_case(config: RunConfig, paint: bool) -> Result<CaseResult> {
     let mut fonts = FontSystem::with_fonts([NOTO_SANS.to_vec()]);
     let mut engine = LayoutEngine::new();
     let root = label_column();
-    let before = fonts.shape_calls();
+    // The first frame fills the shape cache; the timed frames reuse it.
     label_frame(&mut engine, &mut fonts, &root, paint)?;
-    let shape_calls = fonts.shape_calls() - before;
+    let (calls_before, hits_before) = (fonts.shape_calls(), fonts.shape_cache_hits());
+    label_frame(&mut engine, &mut fonts, &root, paint)?;
+    let shape_calls = fonts.shape_calls() - calls_before;
+    let cache_hits = fonts.shape_cache_hits() - hits_before;
     let samples = measure(config, || {
         label_frame(&mut engine, &mut fonts, &root, paint)
     })?;
@@ -170,6 +173,7 @@ fn label_case(config: RunConfig, paint: bool) -> Result<CaseResult> {
         vec![
             ("labels", MetaValue::Count(LABELS as u64)),
             ("shape_calls_per_frame", MetaValue::Count(shape_calls)),
+            ("shape_cache_hits_per_frame", MetaValue::Count(cache_hits)),
         ],
     )
 }

@@ -175,6 +175,9 @@ fn check_case(bench: &Json) {
             50.0
         };
         assert!(calls >= floor, "{name}: {calls} shape calls");
+        // Unchanged labels: every call of a later frame reuses the shape cache.
+        let hits = number_field(meta, "shape_cache_hits_per_frame");
+        assert_eq!(hits, calls, "{name}: {hits} of {calls} calls hit the cache");
     }
     if name.starts_with("render_cpu/") {
         let checksum = text_field(meta, "checksum_fnv1a64");

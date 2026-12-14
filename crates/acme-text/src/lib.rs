@@ -2,6 +2,7 @@
 #![forbid(unsafe_op_in_unsafe_fn)]
 
 mod atlas;
+mod shape_cache;
 
 use std::collections::HashSet;
 
@@ -12,6 +13,7 @@ use cosmic_text::{
 
 use atlas::RasterizedGlyph;
 pub use atlas::{AtlasFormat, AtlasUpload, GlyphAtlas, GlyphAtlasConfig};
+use shape_cache::{ShapeCache, ShapeKey};
 
 /// A renderer-neutral text style expressed in logical pixels.
 #[derive(Clone, Debug, PartialEq)]
@@ -131,6 +133,13 @@ pub struct FontSystem {
     diagnostics: FallbackDiagnostics,
     default_family: Option<String>,
     shape_calls: u64,
+    shape_cache: ShapeCache,
+}
+
+/// Where a shaping result lives: in the cache, or owned when too large to keep.
+enum Shaped {
+    Cached(u64),
+    Owned(TextLayout),
 }
 
 impl Default for FontSystem {
@@ -152,6 +161,7 @@ impl FontSystem {
             },
             default_family: None,
             shape_calls: 0,
+            shape_cache: ShapeCache::default(),
         }
     }
 
@@ -188,6 +198,7 @@ impl FontSystem {
             },
             default_family: None,
             shape_calls: 0,
+            shape_cache: ShapeCache::default(),
         }
     }
 
@@ -198,10 +209,15 @@ impl FontSystem {
     /// Pass `None`, a blank name, or `sans-serif` to restore system defaults.
     /// Recompute cached layout and shaped text when changing this setting.
     pub fn set_default_family(&mut self, family: Option<&str>) {
-        self.default_family = family
+        let family = family
             .map(str::trim)
             .filter(|family| !matches!(*family, "" | "sans-serif"))
             .map(str::to_owned);
+        if family != self.default_family {
+            // Cached layouts were shaped with the old family.
+            self.shape_cache.clear();
+            self.default_family = family;
+        }
     }
 
     /// The configured default family, if the system default was overridden.
@@ -213,13 +229,21 @@ impl FontSystem {
         &self.diagnostics
     }
 
-    /// Number of shaping runs since this font system was created. Every
+    /// Number of shaping requests since this font system was created. Every
     /// [`shape`](Self::shape) call counts once, including the calls made by
     /// [`measure`](Self::measure), [`shape_with_ellipsis`](Self::shape_with_ellipsis)
     /// and text measurement inside layout. A diagnostic for finding repeated
     /// shaping; it never resets.
     pub fn shape_calls(&self) -> u64 {
         self.shape_calls
+    }
+
+    /// How many of the [`shape_calls`](Self::shape_calls) reused a cached
+    /// layout instead of shaping again. Text, style, width, wrap mode and scale
+    /// must all match; the cache is bounded and drops its least recently used
+    /// layouts. It never resets.
+    pub fn shape_cache_hits(&self) -> u64 {
+        self.shape_cache.hits()
     }
 
     pub fn shape(
@@ -229,16 +253,64 @@ impl FontSystem {
         constraints: TextConstraints,
         scale: f32,
     ) -> TextLayout {
+        match self.shape_inner(text, style, constraints, scale) {
+            Shaped::Cached(hash) => self
+                .shape_cache
+                .layout(hash)
+                .expect("shape_inner returned a cached slot")
+                .clone(),
+            Shaped::Owned(layout) => layout,
+        }
+    }
+
+    /// Shape through the cache. Diagnostics describe this run, hit or miss.
+    fn shape_inner(
+        &mut self,
+        text: &str,
+        style: &TextStyle,
+        constraints: TextConstraints,
+        scale: f32,
+    ) -> Shaped {
         self.shape_calls = self.shape_calls.saturating_add(1);
         let font_size = finite_positive(style.font_size, 16.0);
-        let line_height = finite_positive(style.line_height, font_size * 1.25);
-        let scale = finite_positive(scale, 1.0);
+        let key = ShapeKey {
+            text,
+            family: &style.family,
+            font_size,
+            line_height: finite_positive(style.line_height, font_size * 1.25),
+            bold: style.bold,
+            italic: style.italic,
+            max_width: constraints
+                .max_width
+                .filter(|value| value.is_finite() && *value >= 0.0),
+            wrap: constraints.wrap,
+            scale: finite_positive(scale, 1.0),
+        };
+        let hash = key.hash64();
+        if let Some(fonts_used) = self.shape_cache.touch(&key, hash) {
+            self.record_fonts_used(fonts_used);
+            return Shaped::Cached(hash);
+        }
+        let (layout, fonts_used) = self.shape_uncached(&key, style);
+        self.record_fonts_used(fonts_used);
+        match self.shape_cache.insert(key, hash, layout, fonts_used) {
+            Ok(()) => Shaped::Cached(hash),
+            Err(layout) => Shaped::Owned(layout),
+        }
+    }
+
+    fn record_fonts_used(&mut self, fonts_used: usize) {
+        self.diagnostics.distinct_fonts_used = fonts_used;
+        self.diagnostics.used_multiple_fonts = fonts_used > 1;
+    }
+
+    /// Run the shaper. `key` holds the normalized inputs; returns the layout and
+    /// the number of distinct fonts it used.
+    fn shape_uncached(&mut self, key: &ShapeKey<'_>, style: &TextStyle) -> (TextLayout, usize) {
         if self.inner.db().faces().next().is_none() {
             // The shaper panics when no face exists; a host with no fonts gets
             // an empty layout instead.
-            self.diagnostics.distinct_fonts_used = 0;
-            self.diagnostics.used_multiple_fonts = false;
-            return TextLayout {
+            let layout = TextLayout {
                 width: 0.0,
                 height: 0.0,
                 line_count: 0,
@@ -246,16 +318,17 @@ impl FontSystem {
                 glyphs: Vec::new(),
                 raster_glyphs: Vec::new(),
             };
+            return (layout, 0);
         }
-        let width = constraints
-            .max_width
-            .filter(|value| value.is_finite() && *value >= 0.0);
-        let mut buffer = Buffer::new(&mut self.inner, Metrics::new(font_size, line_height));
-        buffer.set_size(&mut self.inner, width, None);
-        buffer.set_wrap(&mut self.inner, map_wrap(constraints.wrap));
+        let mut buffer = Buffer::new(
+            &mut self.inner,
+            Metrics::new(key.font_size, key.line_height),
+        );
+        buffer.set_size(&mut self.inner, key.max_width, None);
+        buffer.set_wrap(&mut self.inner, map_wrap(key.wrap));
 
         let attrs = style_attrs(style, self.default_family.as_deref());
-        buffer.set_text(&mut self.inner, text, &attrs, Shaping::Advanced);
+        buffer.set_text(&mut self.inner, key.text, &attrs, Shaping::Advanced);
 
         let mut glyphs = Vec::new();
         let mut raster_glyphs = Vec::new();
@@ -276,7 +349,8 @@ impl FontSystem {
                 // Prepared text is drawn relative to the first baseline. The
                 // shaper's glyph coordinates are local to each visual line;
                 // physical() takes its offset in physical pixels.
-                let physical = glyph.physical((0.0, (run.line_y - baseline) * scale), scale);
+                let physical =
+                    glyph.physical((0.0, (run.line_y - baseline) * key.scale), key.scale);
                 glyphs.push(ShapedGlyph {
                     line: run.line_i,
                     byte_range: glyph.start..glyph.end,
@@ -291,16 +365,15 @@ impl FontSystem {
                 });
             }
         }
-        self.diagnostics.distinct_fonts_used = fonts.len();
-        self.diagnostics.used_multiple_fonts = fonts.len() > 1;
-        TextLayout {
+        let layout = TextLayout {
             width: measured_width,
             height: measured_height,
             line_count,
             baseline,
             glyphs,
             raster_glyphs,
-        }
+        };
+        (layout, fonts.len())
     }
 
     /// Shape the first line of `text`, adding an ellipsis if it exceeds `width`.
@@ -356,12 +429,20 @@ impl FontSystem {
         style: &TextStyle,
         constraints: TextConstraints,
     ) -> TextMeasurement {
-        let layout = self.shape(text, style, constraints, 1.0);
-        TextMeasurement {
+        let measured = |layout: &TextLayout| TextMeasurement {
             width: layout.width,
             height: layout.height,
             line_count: layout.line_count,
             baseline: layout.baseline,
+        };
+        // A cache hit is read in place, without copying its glyphs.
+        match self.shape_inner(text, style, constraints, 1.0) {
+            Shaped::Cached(hash) => measured(
+                self.shape_cache
+                    .layout(hash)
+                    .expect("shape_inner returned a cached slot"),
+            ),
+            Shaped::Owned(layout) => measured(&layout),
         }
     }
 
@@ -624,6 +705,210 @@ mod tests {
         // Too narrow for the text: the full run, then the ellipsis alone.
         fonts.shape_with_ellipsis("long text", &style, -1.0, 1.0);
         assert!(fonts.shape_calls() >= 4);
+    }
+
+    /// Small deterministic generator (xorshift64*).
+    struct Rng(u64);
+
+    impl Rng {
+        fn pick<T: Copy>(&mut self, items: &[T]) -> T {
+            self.0 ^= self.0 >> 12;
+            self.0 ^= self.0 << 25;
+            self.0 ^= self.0 >> 27;
+            items[(self.0.wrapping_mul(0x2545_f491_4f6c_dd1d) >> 33) as usize % items.len()]
+        }
+    }
+
+    fn snapshot(layout: &TextLayout) -> String {
+        format!("{layout:?}")
+    }
+
+    const INDICES: [usize; 66] = {
+        let mut indices = [0; 66];
+        let mut i = 0;
+        while i < 66 {
+            indices[i] = i;
+            i += 1;
+        }
+        indices
+    };
+
+    #[test]
+    fn cached_layouts_match_fresh_shaping() {
+        // Host fonts: bold, italic and the generic families resolve to real
+        // faces where the host has them. Small pools make repeats likely.
+        let mut fonts = FontSystem::new();
+        let mut rng = Rng(0x00c0_ffee_1234_5678);
+        let texts = [
+            "Label",
+            "Two words here",
+            "第一行\n第二行",
+            "",
+            "wrap me please now",
+        ];
+        // Six random calls, each with variants that change exactly one input,
+        // repeated in random order: a key that ignores an input returns the
+        // neighbour's layout and fails the comparison.
+        let bases: Vec<_> = (0..6)
+            .map(|i| {
+                let style = TextStyle {
+                    font_size: rng.pick(&[12.0, 16.0, 16.5, f32::NAN]),
+                    line_height: rng.pick(&[0.0, 20.0, 24.0]),
+                    family: rng.pick(&["sans-serif", "serif", "monospace", ""]).into(),
+                    bold: rng.pick(&[false, true]),
+                    italic: rng.pick(&[false, true]),
+                };
+                let constraints = TextConstraints {
+                    max_width: rng.pick(&[
+                        None,
+                        Some(40.0),
+                        Some(80.5),
+                        Some(f32::NAN),
+                        Some(-1.0),
+                    ]),
+                    wrap: rng.pick(&[
+                        TextWrap::None,
+                        TextWrap::Word,
+                        TextWrap::Glyph,
+                        TextWrap::WordOrGlyph,
+                    ]),
+                };
+                let text = texts[i % texts.len()];
+                let scale = rng.pick(&[1.0, 1.25, 2.0]);
+                let measure = rng.pick(&[false, false, true]);
+                (text, style, constraints, scale, measure)
+            })
+            .collect();
+        let mut specs = Vec::new();
+        for (i, base) in bases.into_iter().enumerate() {
+            let (text, style, constraints, scale, measure) = base.clone();
+            let with_style = |change: &dyn Fn(&mut TextStyle)| {
+                let mut style = style.clone();
+                change(&mut style);
+                (text, style, constraints, scale, measure)
+            };
+            let with_constraints = |max_width, wrap| {
+                (
+                    text,
+                    style.clone(),
+                    TextConstraints { max_width, wrap },
+                    scale,
+                    measure,
+                )
+            };
+            specs.extend([
+                base.clone(),
+                (
+                    texts[(i + 1) % texts.len()],
+                    style.clone(),
+                    constraints,
+                    scale,
+                    measure,
+                ),
+                with_style(&|s| {
+                    s.family = if s.family == "serif" {
+                        "monospace".into()
+                    } else {
+                        "serif".into()
+                    }
+                }),
+                with_style(&|s| s.font_size = if s.font_size == 12.0 { 16.0 } else { 12.0 }),
+                with_style(&|s| s.line_height += 4.0),
+                with_style(&|s| s.bold = !s.bold),
+                with_style(&|s| s.italic = !s.italic),
+                // A narrow width wraps; no width, or no wrap mode, does not.
+                with_constraints(Some(30.0), TextWrap::Glyph),
+                with_constraints(None, TextWrap::Glyph),
+                with_constraints(Some(30.0), TextWrap::None),
+                // measure() always shapes at scale 1, so vary scale on a shape call.
+                (
+                    text,
+                    style.clone(),
+                    constraints,
+                    if scale == 1.0 { 2.0 } else { 1.0 },
+                    false,
+                ),
+            ]);
+        }
+        assert_eq!(specs.len(), INDICES.len());
+        for step in 0..900 {
+            if step % 97 == 0 {
+                fonts.set_default_family(rng.pick(&[None, Some("serif"), Some("monospace")]));
+            }
+            let (text, style, constraints, scale, measure) = specs[rng.pick(&INDICES)].clone();
+
+            let cached = if measure {
+                let m = fonts.measure(text, &style, constraints);
+                format!("{} {} {} {}", m.width, m.height, m.line_count, m.baseline)
+            } else {
+                snapshot(&fonts.shape(text, &style, constraints, scale))
+            };
+            let fonts_used = fonts.diagnostics().distinct_fonts_used;
+
+            // The oracle: the same inputs shaped again, bypassing the cache.
+            let font_size = finite_positive(style.font_size, 16.0);
+            let key = ShapeKey {
+                text,
+                family: &style.family,
+                font_size,
+                line_height: finite_positive(style.line_height, font_size * 1.25),
+                bold: style.bold,
+                italic: style.italic,
+                max_width: constraints
+                    .max_width
+                    .filter(|value| value.is_finite() && *value >= 0.0),
+                wrap: constraints.wrap,
+                scale: if measure { 1.0 } else { scale },
+            };
+            let (fresh, fresh_fonts) = fonts.shape_uncached(&key, &style);
+            let fresh = if measure {
+                format!(
+                    "{} {} {} {}",
+                    fresh.width, fresh.height, fresh.line_count, fresh.baseline
+                )
+            } else {
+                snapshot(&fresh)
+            };
+            assert_eq!(cached, fresh, "step {step}: {key:?}");
+            assert_eq!(fonts_used, fresh_fonts, "step {step}: diagnostics");
+        }
+        assert_eq!(fonts.shape_calls(), 900);
+        assert!(
+            fonts.shape_cache_hits() > 200,
+            "{} hits",
+            fonts.shape_cache_hits()
+        );
+    }
+
+    #[test]
+    fn repeated_text_is_shaped_once() {
+        let mut fonts = FontSystem::new();
+        let style = TextStyle::default();
+        let constraints = TextConstraints::default();
+        let first = fonts.shape("Cached", &style, constraints, 1.0);
+        let second = fonts.shape("Cached", &style, constraints, 1.0);
+        assert_eq!(snapshot(&first), snapshot(&second));
+        assert_eq!((fonts.shape_calls(), fonts.shape_cache_hits()), (2, 1));
+        // measure() shapes at scale 1.0, so it reuses the same entry.
+        let measured = fonts.measure("Cached", &style, constraints);
+        assert_eq!(measured.width, first.width);
+        assert_eq!(fonts.shape_cache_hits(), 2);
+        // A different scale is a different layout.
+        fonts.shape("Cached", &style, constraints, 2.0);
+        assert_eq!(fonts.shape_cache_hits(), 2);
+    }
+
+    #[test]
+    fn changing_the_default_family_drops_cached_layouts() {
+        let mut fonts = FontSystem::new();
+        let style = TextStyle::default();
+        fonts.shape("Family", &style, TextConstraints::default(), 1.0);
+        fonts.set_default_family(Some("sans-serif"));
+        fonts.shape("Family", &style, TextConstraints::default(), 1.0);
+        assert_eq!(fonts.shape_cache_hits(), 1, "no change keeps the cache");
+        fonts.set_default_family(Some("monospace"));
+        fonts.shape("Family", &style, TextConstraints::default(), 1.0);
+        assert_eq!(fonts.shape_cache_hits(), 1, "a new family shapes again");
     }
 
     #[test]
