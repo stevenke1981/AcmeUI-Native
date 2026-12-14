@@ -2,6 +2,7 @@
 //! Aligns with MUI Image List component.
 
 use crate::WidgetNode;
+use crate::style::Styled;
 use acme_core::WidgetKey;
 
 /// Image list variant.
@@ -95,12 +96,22 @@ impl<M: Clone + 'static> ImageListBuilder<M> {
 
 impl<M: Clone + 'static> From<ImageListBuilder<M>> for WidgetNode<M> {
     fn from(b: ImageListBuilder<M>) -> Self {
+        // Placeholder tiles: images are not loaded yet, so each cell is a
+        // muted card showing the alt text, laid out `cols` to a row.
         let mut grid = crate::column::<M>().key(b.id).gap(b.gap).padding(b.gap);
-        for item in &b.items {
-            let cell = crate::stack::<M>()
-                .child(crate::label(format!("[{}]", item.alt)))
-                .build();
-            grid = grid.child(cell);
+        for chunk in b.items.chunks(b.cols as usize) {
+            let mut row = crate::row::<M>().gap(b.gap);
+            for item in chunk {
+                row = row.child(
+                    crate::card::<M>()
+                        .variant(crate::CardVariant::Muted)
+                        .padding(8.0)
+                        .flex_1()
+                        .child(crate::label(item.alt.clone()))
+                        .build(),
+                );
+            }
+            grid = grid.child(row.build());
         }
         grid.build()
     }
@@ -121,9 +132,12 @@ mod tests {
         assert!(matches!(node, WidgetNode::Column(_)));
     }
 
+    /// ROADMAP 113: items are laid out `cols` to a row as visible tiles;
+    /// they used to stack in one column inside zero-size stacks.
     #[test]
-    fn image_list_child_count_matches_items() {
+    fn items_fill_rows_of_cols_visible_tiles() {
         let node: WidgetNode<Msg> = image_list()
+            .cols(2)
             .item(ImageItem::new("a.png", "A"))
             .item(ImageItem::new("b.png", "B"))
             .item(ImageItem::new("c.png", "C"))
@@ -131,7 +145,27 @@ mod tests {
         let WidgetNode::Column(c) = &node else {
             panic!("expected Column");
         };
-        assert_eq!(c.children.len(), 3);
+        let per_row: Vec<usize> = c.children.iter().map(|r| r.children().len()).collect();
+        assert_eq!(per_row, [2, 1]);
+
+        let ctx = acme_layout::WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 22.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = acme_layout::LayoutEngine::new()
+            .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
+            .unwrap();
+        for row in &layout.children {
+            for tile in &row.children {
+                let r = snapshot.get(tile.id).unwrap();
+                assert!(r.width > 20.0 && r.height > 10.0, "a visible tile: {r:?}");
+            }
+        }
     }
 
     #[test]

@@ -12,29 +12,23 @@ fn context() -> FrameContext {
     }
 }
 
-#[test]
-fn every_catalog_entry_is_laid_out_and_painted() {
+/// Each named entry on `category`'s page is laid out and, scrolled into
+/// view, paints more than its caption inside its own rectangle.
+fn check_catalog(category: usize, names: &[&str]) {
     let mut g = Gallery::new();
-    g.selected_category = 1;
-    let names: Vec<&str> = foundations_catalog::foundations_catalog_entries(&g.current_theme())
-        .into_iter()
-        .map(|(name, _)| name)
-        .collect();
-    assert!(names.len() >= 20);
+    g.selected_category = category;
     for dark in [false, true] {
         g.dark = dark;
         g.scroll = 0.0;
         g.frame(context());
-        for name in &names {
+        for name in names {
             let desc = g.description();
             let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
             let key = format!("catalog_{name}");
             let (_, node) = overlay_preview::find_preview_node(&desc, layout, &key)
-                .unwrap_or_else(|| panic!("{key} is on the Foundations page"));
+                .unwrap_or_else(|| panic!("{key} is on page {category}"));
             let r = *snapshot.get(node.id).unwrap();
             assert!(r.width > 0.0 && r.height > 0.0, "{key}: {r:?}");
-            // Scroll the entry into view and look for its own paint below
-            // the caption.
             g.scroll = (r.y - 200.0).clamp(0.0, g.max_scroll);
             let scene = g.frame(context());
             let (top, bottom) = (r.y - g.scroll, r.y + r.height - g.scroll);
@@ -56,4 +50,24 @@ fn every_catalog_entry_is_laid_out_and_painted() {
             );
         }
     }
+}
+
+fn names(entries: Vec<(&'static str, WidgetNode<GalleryMessage>)>) -> Vec<&'static str> {
+    entries.into_iter().map(|(name, _)| name).collect()
+}
+
+#[test]
+fn every_foundations_catalog_entry_is_laid_out_and_painted() {
+    let theme = Gallery::new().current_theme();
+    let names = names(foundations_catalog::foundations_catalog_entries(&theme));
+    assert!(names.len() >= 20);
+    check_catalog(1, &names);
+}
+
+/// ROADMAP 113.
+#[test]
+fn every_layout_catalog_entry_is_laid_out_and_painted() {
+    let names = names(layout_catalog::layout_catalog_entries());
+    assert_eq!(names.len(), 15);
+    check_catalog(3, &names);
 }

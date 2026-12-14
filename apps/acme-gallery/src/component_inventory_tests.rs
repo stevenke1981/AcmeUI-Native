@@ -4,7 +4,9 @@
 //! gap only shrinks deliberately.
 use std::path::{Path, PathBuf};
 
-/// `acme-ui` constructors with no call in `apps/acme-gallery/src`.
+/// `acme-ui` constructors with no call in `apps/acme-gallery/src`. Matching
+/// is by name, so `inputs::form_field` counts as shown through the
+/// same-named `layout::form_field`.
 const NOT_YET_IN_GALLERY: &[&str] = &[
     "browser/audio_player::audio_player",
     "browser/carousel::carousel",
@@ -78,7 +80,6 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "inputs/color_picker::color_swatch",
     "inputs/date_range_picker::date_range_picker",
     "inputs/file_upload::file_upload",
-    "inputs/form_field::form_field",
     "inputs/form_message::form_message",
     "inputs/icon_button::icon_button",
     "inputs/input_otp::input_otp",
@@ -105,23 +106,7 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "inputs/transfer::transfer_item",
     "inputs/tree_select::tree_select",
     "inputs/tree_select::tree_select_node",
-    "layout/affix::affix",
-    "layout/app_bar::app_bar",
-    "layout/breadcrumb::breadcrumb",
-    "layout/form::form",
-    "layout/form::form_field",
-    "layout/grid::grid",
-    "layout/image_list::image_list",
-    "layout/inset::inset",
-    "layout/masonry::masonry",
-    "layout/pagination::pagination",
     "layout/resizable::resizable",
-    "layout/scroll_area::scroll_area",
-    "layout/settings_page::settings_page",
-    "layout/split_panel::split_panel",
-    "layout/status_bar::status_bar",
-    "layout/stepper::stepper",
-    "layout/tabs::tabs",
     "lib::default_theme",
     "lib::resolve_tone",
     "lib::tone_color",
