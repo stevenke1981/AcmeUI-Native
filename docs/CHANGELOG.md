@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 086
+
+- `acme-text` keeps a bounded cache of shaped layouts in `FontSystem`. Repeated `shape` and `measure` calls with the same text, style, width, wrap mode and scale reuse the layout instead of shaping again. New `FontSystem::shape_cache_hits()`. A steady frame of 50 labels drops from 100,680 to 680 allocations.
+
 ## Unreleased - ROADMAP 085
 
 - `acme-benchmark --check-budgets` fails when a case allocates more than its budget (baseline + 10 %, zero stays zero). CI runs it in the CPU evidence workflow and through `cargo test` on every platform. Timings are not gated.

@@ -32,7 +32,8 @@ const fn baseline(events: u64, bytes: u64) -> Budget {
 }
 
 /// One entry per case in the suite; a case without an entry fails the check.
-/// Baselines: ROADMAP 084 release runs, identical on Windows x86_64 and Linux CI.
+/// Baselines: ROADMAP 084 release runs, identical on Windows x86_64 and Linux CI;
+/// the text label cases were lowered by the shape cache in ROADMAP 086.
 pub const BUDGETS: &[(&str, Budget)] = &[
     ("layout/100_nodes", baseline(601, 542_928)),
     ("layout/500_nodes", baseline(4_149, 2_958_384)),
@@ -75,11 +76,10 @@ pub const BUDGETS: &[(&str, Budget)] = &[
     ("widget_tree/build_50_rows", baseline(356, 167_828)),
     ("text/shape_prepare_4_strings", HOST_FONTS),
     ("text/atlas_pressure_multipage", HOST_FONTS),
-    ("text/layout_50_labels", baseline(100_680, 33_802_984)),
-    (
-        "text/layout_then_paint_50_labels",
-        baseline(125_831, 42_212_674),
-    ),
+    // ROADMAP 086: shape cache; was 100,680 allocations and 33.8 MB per call.
+    ("text/layout_50_labels", baseline(680, 1_169_144)),
+    // ROADMAP 086: shape cache; was 125,831 allocations and 42.2 MB per call.
+    ("text/layout_then_paint_50_labels", baseline(831, 1_420_374)),
     ("render_cpu/2000_quads_scale_1.0", baseline(0, 0)),
     ("render_cpu/2000_quads_scale_2.0", baseline(0, 0)),
     // ROADMAP 084: pooled layer buffers; a steady layer frame allocates nothing.
