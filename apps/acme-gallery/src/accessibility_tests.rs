@@ -206,3 +206,142 @@ fn unsupported_actions_and_non_controls_change_nothing() {
     assert!(!g.accessibility_request(&request(Action::Expand, target)));
     assert_eq!(g.selected_category, category);
 }
+
+fn render(g: &mut Gallery) -> acme_core::Scene {
+    g.frame(FrameContext {
+        window: WindowId(1),
+        logical_width: 1100.0,
+        logical_height: 760.0,
+        scale_factor: 1.0,
+    })
+}
+
+/// Outlined quads in the theme's ring colour.
+fn rings(g: &Gallery, scene: &acme_core::Scene) -> Vec<[f32; 4]> {
+    let ring = acme_widgets::painter_bridge::theme_color(g.current_theme().colors.ring);
+    scene
+        .commands()
+        .iter()
+        .filter_map(|command| match command {
+            DrawCommand::Quad(quad)
+                if quad.border_width == 2.0
+                    && quad.border_color == ring
+                    && quad.color == acme_core::Color::TRANSPARENT =>
+            {
+                let r = quad.rect;
+                Some([
+                    r.origin.x.get(),
+                    r.origin.y.get(),
+                    r.size.width.get(),
+                    r.size.height.get(),
+                ])
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+fn press(x: f32, y: f32) -> PlatformEvent {
+    PlatformEvent::PointerButton {
+        window: WindowId(1),
+        pressed: true,
+        x,
+        y,
+        button: 0,
+        pointer: 0,
+        shift: false,
+        ctrl: false,
+        alt: false,
+    }
+}
+
+fn outset([x, y, w, h]: [f32; 4]) -> [f32; 4] {
+    [x - 2.0, y - 2.0, w + 4.0, h + 4.0]
+}
+
+#[test]
+fn assistive_focus_is_outlined_in_the_ring_colour() {
+    let (mut g, _) = exported();
+    let before = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    }
+    .len();
+    let index = g
+        .button_info
+        .iter()
+        .position(|region| region.message == GalleryMessage::SelectCategory(2))
+        .expect("sidebar item");
+    let rect = g.button_info[index].rect;
+    assert!(g.accessibility_request(&request(Action::Focus, g.hit_nodes[index])));
+    let after = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    };
+    assert_eq!(after.len(), before + 1);
+    assert!(after.contains(&outset(rect)), "{after:?}");
+}
+
+#[test]
+fn a_page_control_ring_moves_with_the_scroll() {
+    let (mut g, _) = exported();
+    let [_, top, _, height] = g.viewport_clip;
+    let index = g
+        .button_info
+        .iter()
+        .position(|region| region.scrolled && region.rect[1] > top + 40.0)
+        .expect("a page control");
+    let rect = g.button_info[index].rect;
+    g.scroll = 30.0_f32.min(g.max_scroll);
+    assert!(g.scroll > 0.0);
+    assert!(rect[1] - g.scroll + rect[3] < top + height, "still visible");
+    assert!(g.accessibility_request(&request(Action::Focus, g.hit_nodes[index])));
+    let scroll = g.scroll;
+    let rings = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    };
+    let [x, y, w, h] = outset(rect);
+    assert!(rings.contains(&[x, y - scroll, w, h]), "{rings:?}");
+}
+
+#[test]
+fn pointer_and_key_input_release_the_assistive_focus() {
+    let (mut g, _) = exported();
+    let target = node_of(&g, GalleryMessage::SelectCategory(2));
+    let baseline = {
+        let scene = render(&mut g);
+        rings(&g, &scene)
+    }
+    .len();
+
+    for input in [
+        press(1.0, 1.0),
+        PlatformEvent::Key {
+            window: WindowId(1),
+            key: acme_platform::PlatformKey::Tab,
+            pressed: true,
+            shift: false,
+            ctrl: false,
+            alt: false,
+            meta: false,
+            repeat: false,
+            text: None,
+            character: None,
+        },
+    ] {
+        assert!(g.accessibility_request(&request(Action::Focus, target)));
+        assert!(g.event(input), "the ring goes away, so redraw");
+        assert_eq!(g.accessibility.focus, None);
+        assert_eq!(
+            {
+                let scene = render(&mut g);
+                rings(&g, &scene)
+            }
+            .len(),
+            baseline
+        );
+    }
+    // Input with no assistive focus leaves the redraw decision to the page.
+    assert!(!g.accessibility.release_on_input(&press(1.0, 1.0)));
+}

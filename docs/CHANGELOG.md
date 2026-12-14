@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 096
+
+- The showcase Gallery outlines the control that assistive technology focused, in the theme's ring colour with the medium radius plus the 2 px gap. Page controls move with the scroll and are clipped to the viewport. A pointer press or key press releases that focus and its ring.
+
 ## Unreleased - ROADMAP 095
 
 - Linux (and the BSDs) build AccessKit's AT-SPI adapter (`accesskit_winit` features `accesskit_unix` and `async-io`), so Gallery trees reach Orca over D-Bus instead of a no-op adapter. The zbus stack is a dependency only on those targets.

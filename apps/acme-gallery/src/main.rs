@@ -2565,33 +2565,9 @@ fn combobox_option_message(value: String) -> GalleryMessage {
     }
 }
 
-impl Application for Gallery {
-    fn accessibility_enabled(&self) -> bool {
-        true
-    }
-
-    fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
-        self.accessibility_tree_update()
-    }
-
-    fn accessibility_action(
-        &mut self,
-        _window: WindowId,
-        request: accesskit::ActionRequest,
-    ) -> bool {
-        self.accessibility_request(&request)
-    }
-
-    fn window_config(&self) -> WindowConfig {
-        WindowConfig {
-            title: "AcmeUI Gallery".into(),
-            width: 1100.0,
-            height: 700.0,
-            ..WindowConfig::default()
-        }
-    }
-
-    fn event(&mut self, event: PlatformEvent) -> bool {
+impl Gallery {
+    /// Route one platform event to the page demos and the shell.
+    fn route_event(&mut self, event: PlatformEvent) -> bool {
         let overlay_pointer = match &event {
             PlatformEvent::PointerMoved { x, y, .. }
             | PlatformEvent::PointerButton { x, y, .. } => self.snackbar.covers(*x, *y),
@@ -2705,6 +2681,38 @@ impl Application for Gallery {
             _ => false,
         }
     }
+}
+
+impl Application for Gallery {
+    fn accessibility_enabled(&self) -> bool {
+        true
+    }
+
+    fn accessibility_tree(&mut self, _window: WindowId) -> Option<accesskit::TreeUpdate> {
+        self.accessibility_tree_update()
+    }
+
+    fn accessibility_action(
+        &mut self,
+        _window: WindowId,
+        request: accesskit::ActionRequest,
+    ) -> bool {
+        self.accessibility_request(&request)
+    }
+
+    fn window_config(&self) -> WindowConfig {
+        WindowConfig {
+            title: "AcmeUI Gallery".into(),
+            width: 1100.0,
+            height: 700.0,
+            ..WindowConfig::default()
+        }
+    }
+
+    fn event(&mut self, event: PlatformEvent) -> bool {
+        let released = self.accessibility.release_on_input(&event);
+        self.route_event(event) || released
+    }
 
     fn ime_cursor_area(&self, _window: WindowId) -> Option<[f32; 4]> {
         self.search.caret
@@ -2749,6 +2757,7 @@ impl Application for Gallery {
         self.paint_toolbar(&mut painter, &layout, &theme, context.scale_factor);
         self.paint_page_content(&mut painter, &layout, &theme, context.scale_factor);
         self.paint_overlay_preview(&mut painter, &layout, &context, &theme);
+        self.paint_accessibility_focus(&mut painter, &theme);
 
         let mut scene = painter.finish_checked().expect("valid gallery scene");
         self.paint_scene_overlays(&mut scene, &layout, &context, &theme);
