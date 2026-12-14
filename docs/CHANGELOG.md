@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 103
+
+- Showcase Gallery: assistive technology `SetValue` (UIA ValuePattern) now edits the exported text fields. Before this, the fields advertised `SetValue` but the Gallery refused every request.
+  - Each `EditHost` records the layout node of the input it paints, which is the exported node.
+  - A `SetValue` replaces the whole text through the edit engine, as one undoable edit. It cancels any composition first, and an empty value clears the field.
+
 ## Unreleased - ROADMAP 102
 
 - Showcase Gallery:

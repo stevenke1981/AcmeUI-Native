@@ -191,11 +191,15 @@ impl Gallery {
                 true
             }
             AccessibilityAction::ScrollIntoView(node) => self.scroll_into_view(node),
-            // Text entry (the Mobile search) is owned by its own host; trees
-            // and tables expose no expandable rows here.
-            AccessibilityAction::SetValue(..)
-            | AccessibilityAction::Expand(_)
-            | AccessibilityAction::Collapse(_) => false,
+            // Text fields are edited by their own host; it replaces the text.
+            AccessibilityAction::SetValue(node, value) => {
+                [&mut self.search, &mut self.name_field, &mut self.url_field]
+                    .into_iter()
+                    .find(|host| host.input_node == Some(node))
+                    .is_some_and(|host| host.set_value(&value))
+            }
+            // Trees and tables expose no expandable rows here.
+            AccessibilityAction::Expand(_) | AccessibilityAction::Collapse(_) => false,
         }
     }
 

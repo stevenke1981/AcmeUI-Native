@@ -253,3 +253,115 @@ fn leaving_the_page_forgets_the_fields() {
     );
     assert!(!g.name_field.is_focused());
 }
+
+fn set_value(g: &mut Gallery, node: NodeId, value: &str) -> bool {
+    g.accessibility_request(&accesskit::ActionRequest {
+        action: accesskit::Action::SetValue,
+        target: acme_accessibility::to_access_id(node),
+        data: Some(accesskit::ActionData::Value(value.into())),
+    })
+}
+
+/// The Inputs page with its AT tree built.
+fn inputs_with_tree() -> (Gallery, accesskit::TreeUpdate) {
+    let mut g = inputs();
+    g.accessibility_tree_update();
+    frame(&mut g);
+    let tree = g.accessibility_tree_update().expect("tree");
+    (g, tree)
+}
+
+#[test]
+fn assistive_set_value_replaces_the_text_of_the_exported_field() {
+    let (mut g, tree) = inputs_with_tree();
+    let node = g.name_field.input_node.expect("painted input");
+    let exported = tree
+        .nodes
+        .iter()
+        .find(|(id, _)| *id == acme_accessibility::to_access_id(node))
+        .map(|(_, node)| node)
+        .expect("the host's input is the exported field");
+    assert_eq!(exported.role(), accesskit::Role::TextInput);
+    assert!(exported.supports_action(accesskit::Action::SetValue));
+
+    tab(&mut g, false);
+    type_text(&mut g, "Ada");
+    assert!(set_value(&mut g, node, "Grace 霍"));
+    assert_eq!(g.name_field.input.text, "Grace 霍");
+    assert!(g.url_field.input.text.is_empty(), "only the targeted field");
+    frame(&mut g);
+    assert_eq!(
+        text_input_value(&g.inputs_page(), "gallery_name__input").as_deref(),
+        Some("Grace 霍")
+    );
+    assert!(!set_value(&mut g, node, "Grace 霍"), "no change, no redraw");
+
+    // The replacement is one undoable edit.
+    g.event(PlatformEvent::Key {
+        window: WindowId(1),
+        key: PlatformKey::Other,
+        pressed: true,
+        shift: false,
+        ctrl: true,
+        alt: false,
+        meta: false,
+        repeat: false,
+        text: Some("z".into()),
+        character: None,
+    });
+    assert_eq!(g.name_field.input.text, "Ada");
+
+    assert!(set_value(&mut g, node, ""));
+    assert!(g.name_field.input.text.is_empty(), "an empty value clears");
+}
+
+#[test]
+fn set_value_cancels_composition_and_ignores_other_nodes() {
+    let (mut g, _) = inputs_with_tree();
+    tab(&mut g, false);
+    g.event(PlatformEvent::ImePreedit {
+        window: WindowId(1),
+        text: "ㄅㄆ".into(),
+        cursor: acme_core::PreeditCursor::Hidden,
+    });
+    assert!(!g.name_field.input.preedit.is_empty());
+    let node = g.name_field.input_node.expect("painted input");
+    assert!(set_value(&mut g, node, "林"));
+    assert!(g.name_field.input.preedit.is_empty());
+    assert_eq!(g.name_field.input.text, "林");
+
+    // Clearing goes through Backspace, which the IME owns while composing.
+    g.event(PlatformEvent::ImePreedit {
+        window: WindowId(1),
+        text: "ㄇ".into(),
+        cursor: acme_core::PreeditCursor::Hidden,
+    });
+    assert!(set_value(&mut g, node, ""));
+    assert!(g.name_field.input.preedit.is_empty());
+    assert!(g.name_field.input.text.is_empty());
+
+    let open = g
+        .button_info
+        .iter()
+        .zip(&g.hit_nodes)
+        .find(|(region, _)| region.message == GalleryMessage::UrlFieldOpen)
+        .map(|(_, node)| *node)
+        .expect("Open button");
+    assert!(!set_value(&mut g, open, "x"), "a button takes no value");
+    assert!(g.url_field.input.text.is_empty());
+}
+
+#[test]
+fn set_value_reaches_the_mobile_search_and_not_fields_of_other_pages() {
+    let mut g = Gallery::new();
+    g.selected_category = 7;
+    frame(&mut g);
+    assert!(
+        g.name_field.input_node.is_none(),
+        "Inputs fields are not painted"
+    );
+    let node = g.search.input_node.expect("painted search");
+    assert!(set_value(&mut g, node, "地圖"));
+    assert_eq!(g.search.input.text, "地圖");
+    assert_eq!(g.search.submitted, "—", "setting a value does not submit");
+}
