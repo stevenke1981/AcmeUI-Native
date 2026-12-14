@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 080 — Chart builder contract tests (2026-12-14)
+
+Source: [report](../team/roadmap-080/REPORT.md).
+
+- [x] `crates/acme-ui/src/charts/builder_tests.rs`: 9 tests over all 8 painted and 12 placeholder chart builders. They check defaults, size setters, layout kind (`Leaf` canvases, `Column` Pie/Donut, `Stack` Donut ring), widget and layout child counts (one legend row per slice, including zero-weight slices), and that keys are unique, repeatable, derived from the id and independent of data. No font, layout computation, paint or GPU.
+- [x] Mutation check: changing the legend key or the Gauge default size fails 6 of the 9 tests.
+- [ ] Placeholder charts take no id and carry no key, so their retained identity is positional (recorded, not changed).
+
 ## ROADMAP 079 — Gallery screenshot goldens in CI (2026-12-14)
 
 Source: [report](../team/roadmap-079/REPORT.md).
@@ -156,7 +164,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] Ctrl+X preserves the selection on a missing clipboard or failed write (`ROADMAP 067`).
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
-- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C4 (payload), D5, E1, E5 (charts). E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
+- [ ] Still open from the 2026-11-10 checklist: A3 (AccessKit platform adapter, `(0,0)` fallback), B1/B3/B4/B5 (need an allocation counter and layered/scroll benchmark scenes first), B6, C1, C4 (payload), D5, E1. E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
 - [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)
@@ -699,7 +707,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] Decompose acme-gallery `frame()` into named phase helpers (`apps/acme-gallery/src/frame.rs`, 298 → 17 lines; 34 Scenes byte-identical) — ROADMAP 076. `apps/gallery` `frame()` (~180 lines) and `render_content_painter` remain.
 - [ ] Increase trait abstraction (only 27 IMPLEMENTS edges across 4343 symbols)
 - [x] Add Gallery "Mobile" page for all 15 P3 mobile_* builders — examples/evidence through ROADMAP 029; complete presence and retained-root inventory verified in ROADMAP 030. This does not claim demos or interaction acceptance for the five other legacy mobile composites.
-- [ ] Add `#[cfg(test)]` coverage for overlay/layout/chart builder conversions — SpeedDial converted action messages, retained toggle and real layout covered in ROADMAP 042; AboutDialog typed Close messages and optional-content identity covered in ROADMAP 043. BottomNavigation indexed typed selection and retained focus eligibility covered in ROADMAP 044. PageHeader action identity/focus through optional descriptions covered in ROADMAP 045. Tour invalid-step bounds, valid typed navigation and keyed-root layout covered in ROADMAP 046. Fullscreen Close messages, passive/hidden controls and body focus through optional header changes covered in ROADMAP 048. Anchor rendered parent/child href messages and retained focus covered in ROADMAP 049. Collapsible current typed toggle/disabled headers and retained focus covered in ROADMAP 050. Notification typed action/Close identity covered in ROADMAP 051. Modal typed Close messages, passive/hidden controls and title/body identity covered in ROADMAP 053. ContextMenu typed item messages, passive/disabled items, separators and anchor identity covered in ROADMAP 054. Other builders remain separate.
+- [x] Add `#[cfg(test)]` coverage for overlay/layout/chart builder conversions — charts completed in ROADMAP 080 (`charts/builder_tests.rs`: defaults, layout kind, child counts and key stability for all 20 chart builders, no font or GPU); SpeedDial converted action messages, retained toggle and real layout covered in ROADMAP 042; AboutDialog typed Close messages and optional-content identity covered in ROADMAP 043. BottomNavigation indexed typed selection and retained focus eligibility covered in ROADMAP 044. PageHeader action identity/focus through optional descriptions covered in ROADMAP 045. Tour invalid-step bounds, valid typed navigation and keyed-root layout covered in ROADMAP 046. Fullscreen Close messages, passive/hidden controls and body focus through optional header changes covered in ROADMAP 048. Anchor rendered parent/child href messages and retained focus covered in ROADMAP 049. Collapsible current typed toggle/disabled headers and retained focus covered in ROADMAP 050. Notification typed action/Close identity covered in ROADMAP 051. Modal typed Close messages, passive/hidden controls and title/body identity covered in ROADMAP 053. ContextMenu typed item messages, passive/disabled items, separators and anchor identity covered in ROADMAP 054. Other builders remain separate.
 - [ ] Evaluate extracting `acme-gesture` crate for swipe/drag/long-press recognition
 - [x] Document public component-module inventory in both READMEs (200 after ROADMAP 034; counted from eight category mod.rs declarations, excluding test/support modules; does not imply interactive completeness). Historical pre-SwipeActions count was 199.
 
