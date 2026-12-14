@@ -4,6 +4,7 @@
 //! - When focused: adds 2px padding with the theme's ring color as background
 //! - When not focused: returns the child or empty Card with no visible effect
 
+use crate::style::Styled;
 use crate::*;
 
 /// Builder for a FocusRing component.
@@ -41,8 +42,8 @@ impl<M: Clone + 'static> From<FocusRingBuilder<M>> for WidgetNode<M> {
         let mut wrapper = card::<M>().key(b.id);
 
         if b.focused {
-            let theme = acme_theme::Theme::light();
-            wrapper = wrapper.padding(2.0).background_color(theme.colors.ring);
+            // The ring token follows the active theme when painted.
+            wrapper = wrapper.padding(2.0).bg(crate::style::ColorToken::Ring);
         }
 
         if let Some(child) = b.child {
@@ -93,9 +94,11 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card variant");
         };
-        assert!(
-            c.background_color.is_some(),
-            "focused ring must set background_color"
+        assert_eq!(c.background_color, None, "no fixed colour");
+        assert_eq!(
+            c.style.background,
+            Some(crate::style::ColorToken::Ring),
+            "the focused ring fills with the ring token"
         );
         assert_eq!(c.padding.top, 2.0);
         assert_eq!(c.children.len(), 1);
@@ -111,8 +114,8 @@ mod tests {
             panic!("expected Card variant");
         };
         assert!(
-            c.background_color.is_none(),
-            "unfocused ring must not set background_color"
+            c.background_color.is_none() && c.style.background.is_none(),
+            "unfocused ring must not set a background"
         );
         assert_eq!(c.padding.top, 0.0);
     }

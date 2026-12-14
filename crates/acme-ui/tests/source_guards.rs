@@ -210,22 +210,31 @@ fn token_coloured_components_do_not_read_the_light_theme() {
             "mobile/search_bar.rs",
             include_str!("../src/mobile/search_bar.rs"),
         ),
+        (
+            "foundations/focus_ring.rs",
+            include_str!("../src/foundations/focus_ring.rs"),
+        ),
+        (
+            "layout/page_header.rs",
+            include_str!("../src/layout/page_header.rs"),
+        ),
     ];
     for (name, source) in files {
         let prod = production(source);
         assert!(
-            !prod.contains("Theme::light()") || name == "mobile/search_bar.rs" && only_radius(prod),
+            !prod.contains("Theme::light()") || only_shape_and_size(prod),
             "{name}: production code reads Theme::light(); use a ColorToken"
         );
         assert!(
-            !prod.contains(".color("),
-            "{name}: production code sets a fixed label colour; use text_color(ColorToken)"
+            !prod.contains(".color(") && !prod.contains(".background_color("),
+            "{name}: production code sets a fixed colour; use text_color or bg with a ColorToken"
         );
     }
 }
 
-/// The search bar still reads the light theme for its corner radius, a shape
-/// value rather than a colour; nothing else may use it.
-fn only_radius(prod: &str) -> bool {
-    prod.matches("theme.").count() == prod.matches("theme.radii.").count()
+/// The light theme may still supply corner radii and type sizes, which are
+/// shape and size values rather than colours; nothing else may come from it.
+fn only_shape_and_size(prod: &str) -> bool {
+    prod.matches("theme.").count()
+        == prod.matches("theme.radii.").count() + prod.matches("theme.typography.").count()
 }

@@ -57,6 +57,7 @@ fn token_text_is_painted_in_the_active_theme() {
                 rect("token_link_disabled"),
                 rect("token_diff"),
             );
+            let (ring, header) = (rect("token_ring"), rect("token_header"));
             gallery.scroll = (link.y - 200.0).clamp(0.0, gallery.max_scroll);
             let scene = render(&mut gallery);
             let theme = gallery.current_theme();
@@ -71,6 +72,29 @@ fn token_text_is_painted_in_the_active_theme() {
                 text_colors(&scene, disabled, gallery.scroll),
                 [theme_color(c.disabled_foreground)],
                 "{context} disabled link"
+            );
+            let ring_fills: Vec<_> = scene
+                .commands()
+                .iter()
+                .filter_map(|command| match command {
+                    DrawCommand::Quad(q)
+                        if (ring.x..ring.x + ring.width).contains(&q.rect.origin.x.get())
+                            && (ring.y..ring.y + ring.height)
+                                .contains(&(q.rect.origin.y.get() + gallery.scroll)) =>
+                    {
+                        Some(q.color)
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert!(
+                ring_fills.contains(&theme_color(c.ring)),
+                "{context} focus ring fill {ring_fills:?}"
+            );
+            let header_colors = text_colors(&scene, header, gallery.scroll);
+            assert!(
+                header_colors.contains(&theme_color(c.muted_foreground)),
+                "{context} page header description {header_colors:?}"
             );
             let diff_colors = text_colors(&scene, diff, gallery.scroll);
             assert!(

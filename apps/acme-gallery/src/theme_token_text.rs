@@ -2,7 +2,9 @@
 //! the theme pack or dark mode recolours them.
 use super::*;
 use acme_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
+use acme_ui::foundations::focus_ring::focus_ring;
 use acme_ui::foundations::link::link;
+use acme_ui::layout::page_header::page_header;
 
 pub(super) fn theme_token_text_examples() -> WidgetNode<GalleryMessage> {
     column()
@@ -42,6 +44,25 @@ pub(super) fn theme_token_text_examples() -> WidgetNode<GalleryMessage> {
                             "let theme = Theme::light();",
                             DiffLineKind::Removed,
                         )),
+                )
+                .build(),
+        )
+        .child(
+            row()
+                .key("token_ring")
+                .child(
+                    focus_ring::<GalleryMessage>("token_ring_view")
+                        .focused(true)
+                        .child(label("Focused · 已聚焦")),
+                )
+                .build(),
+        )
+        .child(
+            row()
+                .key("token_header")
+                .child(
+                    page_header::<GalleryMessage>("token_header_view", "Reports")
+                        .description("Monthly figures · 每月數據"),
                 )
                 .build(),
         )

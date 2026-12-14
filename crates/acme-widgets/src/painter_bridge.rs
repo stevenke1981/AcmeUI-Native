@@ -633,10 +633,17 @@ fn paint_tree_inner<M>(
                 && let Some(rect) = node_logical_rect(snapshot, layout.id)
                 && has_area(rect)
             {
-                let bg = card.background_color.unwrap_or(match card.variant {
-                    CardVariant::Muted => theme.colors.muted,
-                    _ => theme.colors.surface,
-                });
+                // A theme token (`Styled::bg`) follows the active theme; a fixed
+                // `background_color` comes next, then the variant's surface.
+                let bg = card
+                    .style
+                    .background
+                    .map(|token| token.resolve(theme))
+                    .or(card.background_color)
+                    .unwrap_or(match card.variant {
+                        CardVariant::Muted => theme.colors.muted,
+                        _ => theme.colors.surface,
+                    });
                 let (border_width, border_color) = match card.variant {
                     // Interactive marks the keyboard-owner / focused card: draw the
                     // focus ring token, 2px unless the card styles its own width.
@@ -994,6 +1001,67 @@ mod tests {
         };
         let logical = layout_rect_to_logical(lr);
         assert_eq!(logical, Rect::new(0.0, 12.0, 0.0, 24.0));
+    }
+
+    #[test]
+    fn a_card_background_token_follows_the_theme_and_wins_over_a_fixed_colour() {
+        use crate::card;
+        use acme_style::{ColorToken, Styled};
+        for theme in [Theme::light(), Theme::dark()] {
+            let root = column::<()>()
+                .child(
+                    card::<()>()
+                        .key("token")
+                        .padding(8.0)
+                        .bg(ColorToken::Ring)
+                        .build(),
+                )
+                .child(
+                    card::<()>()
+                        .key("both")
+                        .padding(8.0)
+                        .background_color(theme.colors.danger)
+                        .bg(ColorToken::Success)
+                        .build(),
+                )
+                .child(
+                    card::<()>()
+                        .key("fixed")
+                        .padding(8.0)
+                        .background_color(theme.colors.info)
+                        .build(),
+                )
+                .build();
+            let layout = root.to_layout(NodeId::new(1));
+            let snapshot = LayoutEngine::new()
+                .compute(&layout, (400.0, 300.0))
+                .unwrap();
+            let mut painter = Painter::new();
+            paint_widget_tree_overlays_or_primitives(
+                &root,
+                &layout,
+                &snapshot,
+                &theme,
+                &mut painter,
+            );
+            let fills: Vec<_> = painter
+                .finish()
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    DrawCommand::Quad(q) => Some(q.color),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(
+                fills,
+                [
+                    theme_color(theme.colors.ring),
+                    theme_color(theme.colors.success),
+                    theme_color(theme.colors.info)
+                ]
+            );
+        }
     }
 
     #[test]
