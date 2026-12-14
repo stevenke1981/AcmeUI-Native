@@ -439,5 +439,7 @@ impl Gallery {
             &mut self.atlas,
         );
         self.paint_snackbar(scene, context, theme);
+        // The snackbar subtree changed with this paint; focus may have left it.
+        self.accessibility.sync_focus();
     }
 }

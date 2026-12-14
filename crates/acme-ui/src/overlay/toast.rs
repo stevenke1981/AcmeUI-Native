@@ -96,6 +96,12 @@ impl<M: Clone> ToastBuilder<M> {
             )
             .child(
                 crate::label_builder(self.message)
+                    // Screen readers announce the message when it appears:
+                    // danger and warning interrupt, other tones wait.
+                    .live(match self.tone {
+                        Tone::Danger | Tone::Warning => acme_widgets::LivePoliteness::Assertive,
+                        _ => acme_widgets::LivePoliteness::Polite,
+                    })
                     .wrap(crate::LabelWrap::Character)
                     .min_w(Length::px(0.0))
                     .flex_1()
@@ -196,5 +202,46 @@ mod tests {
     fn toast_default_tone() {
         let t = toast::<Msg>("Hi");
         assert_eq!(t.tone, Tone::Neutral);
+    }
+
+    /// (text, live politeness) of every label in the toast.
+    fn labels(node: &WidgetNode<Msg>) -> Vec<(String, Option<acme_widgets::LivePoliteness>)> {
+        let mut out = Vec::new();
+        fn walk(
+            node: &WidgetNode<Msg>,
+            out: &mut Vec<(String, Option<acme_widgets::LivePoliteness>)>,
+        ) {
+            if let WidgetNode::Label(label) = node {
+                out.push((label.text.clone(), label.live));
+            }
+            node.children().iter().for_each(|child| walk(child, out));
+        }
+        walk(node, &mut out);
+        out
+    }
+
+    #[test]
+    fn the_message_is_a_live_region_whose_urgency_follows_the_tone() {
+        use acme_widgets::LivePoliteness::{Assertive, Polite};
+        for (tone, live) in [
+            (Tone::Neutral, Polite),
+            (Tone::Primary, Polite),
+            (Tone::Success, Polite),
+            (Tone::Info, Polite),
+            (Tone::Warning, Assertive),
+            (Tone::Danger, Assertive),
+        ] {
+            let node: WidgetNode<Msg> = toast::<Msg>("Saved").tone(tone).build();
+            let labels = labels(&node);
+            assert!(
+                labels.contains(&("Saved".to_string(), Some(live))),
+                "{tone:?}: {labels:?}"
+            );
+            assert_eq!(
+                labels.iter().filter(|(_, live)| live.is_some()).count(),
+                1,
+                "only the message is announced, not the icon"
+            );
+        }
     }
 }
