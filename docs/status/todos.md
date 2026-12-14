@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 112 — Component inventory and a Foundations catalog (2026-12-15)
+
+Source: [report](../team/roadmap-112/REPORT.md).
+
+- [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
+- [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
+- [ ] Show the remaining 134 constructors: browser, charts, desktop, inputs, layout, mobile, overlay, and the rest of foundations.
+- [ ] Inline `code` paints, and exposes, literal backticks.
+
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
 
 Source: [report](../team/roadmap-111/REPORT.md).

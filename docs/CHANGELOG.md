@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 112
+
+- acme-ui: `divider` and `labeled_divider` draw full-width rules in the `Border` token; `divider` used to paint nothing. The `skeleton` card fills its sized column instead of laying out with zero height.
+- Showcase Gallery: a Foundations "Catalog — display components" section shows 23 display components. A Gallery test keeps an inventory of the 134 acme-ui constructors still without Gallery evidence.
+
 ## Unreleased - ROADMAP 111
 
 - Showcase Gallery: a tour step change scrolls its target into view once, by the smallest amount that shows it 16 px inside the viewport. The user's own scrolling afterwards is left alone.
