@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 114
+
+- acme-ui: the `password_input` eye toggle is named "Show password", exposes whether the password is shown as its toggled state, follows `disabled`, and sends `on_toggle_visibility`. Before, it was named only "👁" and was never wired.
+- Showcase Gallery: an Inputs "Catalog — input components (static previews)" section shows 22 input components. The inventory no longer counts `.name(` method calls; it now lists 98 constructors.
+
 ## Unreleased - ROADMAP 113
 
 - acme-ui: `image_list` lays its items out `cols` to a row as muted placeholder tiles showing the alt text. Before, each item was a label in a zero-size stack that painted nothing, and `cols` was ignored.
