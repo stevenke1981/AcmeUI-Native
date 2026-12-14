@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 /// `acme-ui` constructors with no call in `apps/acme-gallery/src`. Matching
 /// is by name, so `inputs::form_field` counts as shown through the
-/// same-named `layout::form_field`.
+/// same-named `layout::form_field`; `.name(` method calls do not count.
 const NOT_YET_IN_GALLERY: &[&str] = &[
     "browser/audio_player::audio_player",
     "browser/carousel::carousel",
@@ -58,6 +58,7 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "foundations/flex::h_flex",
     "foundations/flex::v_flex",
     "foundations/hero::hero",
+    "foundations/icon::icon",
     "foundations/line_numbers::line_numbers",
     "foundations/list::list",
     "foundations/list::list_item",
@@ -65,48 +66,27 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "foundations/skeleton_shape::skeleton_shape",
     "foundations/spacer::spacer",
     "foundations/spinner::spinner",
+    "foundations/tag::tag",
     "foundations/text_block::text_block",
     "foundations/thumbnail::thumbnail",
     "foundations/typography::paragraph",
     "foundations/typography::text",
+    "foundations/typography::title",
     "foundations/watermark::watermark",
     "inputs/autocomplete::autocomplete",
     "inputs/autocomplete::autocomplete_option",
     "inputs/button_group::button_group",
     "inputs/cascader::cascader",
     "inputs/cascader::cascader_option",
-    "inputs/checkbox::checkbox",
-    "inputs/color_picker::color_picker",
-    "inputs/color_picker::color_swatch",
-    "inputs/date_range_picker::date_range_picker",
-    "inputs/file_upload::file_upload",
-    "inputs/form_message::form_message",
-    "inputs/icon_button::icon_button",
-    "inputs/input_otp::input_otp",
     "inputs/mentions::mentions",
     "inputs/multi_select::multi_select",
     "inputs/multi_select::multi_select_option",
-    "inputs/number_input::number_input",
-    "inputs/password_input::password_input",
-    "inputs/pin_input::pin_input",
-    "inputs/radio::radio",
-    "inputs/radio::radio_group",
-    "inputs/range_slider::range_slider",
-    "inputs/rating::rating",
-    "inputs/search_input::search_input",
-    "inputs/select::select",
-    "inputs/slider::slider",
-    "inputs/switch::switch",
-    "inputs/tag_input::tag_input",
-    "inputs/textarea::textarea",
-    "inputs/time_picker::time_picker",
-    "inputs/toggle_button::toggle_button",
-    "inputs/toggle_group::toggle_group",
     "inputs/transfer::transfer",
     "inputs/transfer::transfer_item",
     "inputs/tree_select::tree_select",
     "inputs/tree_select::tree_select_node",
     "layout/resizable::resizable",
+    "layout/section::section",
     "lib::default_theme",
     "lib::resolve_tone",
     "lib::tone_color",
@@ -119,6 +99,7 @@ const NOT_YET_IN_GALLERY: &[&str] = &[
     "native::native_button_for",
     "native::native_layout_context",
     "native::native_theme",
+    "overlay/backdrop::backdrop",
     "overlay/command_palette::command_palette",
     "overlay/confirm_dialog::confirm_dialog",
     "overlay/hover_card::hover_card",
@@ -151,12 +132,14 @@ fn public_constructors(source: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether `source` calls `name(` or `name::<` as a whole identifier.
+/// Whether `source` calls `name(` or `name::<` as a whole identifier, as a
+/// free function: a `.name(` method call (such as `form_message().text(..)`)
+/// does not count as showing the `name` constructor.
 fn calls(source: &str, name: &str) -> bool {
     source.match_indices(name).any(|(at, _)| {
         let before = source[..at].chars().next_back();
         let after = &source[at + name.len()..];
-        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_')
+        !before.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.')
             && (after.starts_with('(') || after.starts_with("::<"))
     })
 }

@@ -98,11 +98,22 @@ impl<M: Clone + 'static> From<PasswordInputBuilder<M>> for WidgetNode<M> {
             input = input.password(true);
         }
 
+        // The eye glyph alone reads as "👁" to a screen reader: name the
+        // toggle and expose whether the password is shown as its state.
+        let toggle = button::<M>(toggle_key.as_str(), "\u{1f441}")
+            .disabled(b.disabled)
+            .with_accessible_name("Show password")
+            .with_accessibility_toggled(b.visible);
+        let toggle = match b.on_toggle_visibility {
+            Some(msg) => toggle.on_click(msg),
+            None => toggle.into(),
+        };
+
         row::<M>()
             .key(b.id)
             .gap(4.0)
             .child(input)
-            .child(button::<M>(toggle_key.as_str(), "\u{1f441}"))
+            .child(toggle)
             .build()
     }
 }
@@ -202,5 +213,34 @@ mod tests {
         assert_eq!(p.size, crate::ControlSize::Lg);
         assert!(p.on_change.is_some());
         assert!(p.on_toggle_visibility.is_some());
+    }
+
+    /// ROADMAP 114: the eye toggle is named, reports whether the password is
+    /// shown, and sends `on_toggle_visibility` when clicked.
+    #[test]
+    fn the_visibility_toggle_is_named_stateful_and_wired() {
+        for visible in [false, true] {
+            let node: WidgetNode<TestMsg> = password_input("pw")
+                .visible(visible)
+                .on_toggle_visibility(TestMsg::Toggled)
+                .into();
+            let WidgetNode::Row(row) = &node else {
+                panic!("expected Row");
+            };
+            let WidgetNode::Button(toggle) = &row.children[1] else {
+                panic!("expected the toggle Button, got {:?}", row.children[1]);
+            };
+            assert_eq!(toggle.accessible_name(), Some("Show password"));
+            assert_eq!(toggle.accessibility_toggled(), Some(visible));
+            assert_eq!(toggle.activate(), Some(&TestMsg::Toggled));
+        }
+        let unwired: WidgetNode<TestMsg> = password_input("pw").into();
+        let WidgetNode::Row(row) = &unwired else {
+            panic!("expected Row");
+        };
+        let WidgetNode::Button(toggle) = &row.children[1] else {
+            panic!("expected Button");
+        };
+        assert_eq!(toggle.activate(), None);
     }
 }

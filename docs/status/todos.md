@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 114 — An Inputs catalog of 22 input components (2026-12-15)
+
+Source: [report](../team/roadmap-114/REPORT.md).
+
+- [x] 22 input components as static previews, laid out and painted in light and dark. The `password_input` eye toggle is named, stateful and wired.
+- [ ] `toggle_group` items read "▢ Left" and `date_range_picker` fields read "📅 2026-12-01": glyph prefixes that need the state API decision.
+
 ## ROADMAP 113 — A Layout catalog of 15 layout components (2026-12-15)
 
 Source: [report](../team/roadmap-113/REPORT.md).
@@ -46,7 +53,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
-- [ ] Show the remaining constructors (117 after ROADMAP 113): browser, charts, desktop, inputs, mobile, overlay, and the rest of foundations.
+- [ ] Show the remaining constructors (98 after ROADMAP 114): browser, charts, desktop, mobile, overlay, `button_group`, and the rest of foundations.
 - [ ] Inline `code` paints, and exposes, literal backticks.
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
