@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 120 — Browser placeholders marked; lightbox and keys fixed (2026-12-15)
+
+Source: [report](../team/roadmap-120/REPORT.md).
+
+- [x] Twelve browser stubs carry `Placeholder:` docs, enforced by `source_guards`.
+- [x] The open `lightbox` lays out at its height.
+- [x] `carousel`, `lightbox` and `zoom_view` keys carry their id.
+- [ ] `carousel` prev/next and `zoom_view` in/out each send one shared message: an API decision.
+
 ## ROADMAP 119 — Selection inputs; button_group exposes its selection (2026-12-15)
 
 Source: [report](../team/roadmap-119/REPORT.md).
@@ -101,7 +110,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
-- [ ] Show the remaining constructors: 30 after ROADMAP 119 in browser, `command_bar`, `status_tray`, `backdrop` and `watermark`. The 12 placeholder charts are listed apart.
+- [ ] Show the remaining constructors: 14 after ROADMAP 120, among them `command_bar`, `status_tray`, `backdrop` and `watermark`. 24 placeholders (12 charts, 12 browser) are listed apart.
 - [ ] Inline `code` paints, and exposes, literal backticks.
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
