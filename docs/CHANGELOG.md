@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 089
+
+- `DatePicker` reports the full picked date: new `CalendarDate { year, month, day }` (displays as `YYYY-MM-DD`) and `on_select_date(fn(CalendarDate) -> M)`. Each day cell's click and keyboard activation send that cell's date. It takes precedence over `on_select_day`, which carries only the day and is kept.
+- `DatePickerBuilder` gains the public field `on_select_date`; code that builds it with a struct literal must add the field (no such code in this repository).
+
 ## Unreleased - ROADMAP 088
 
 - A label whose font size is zero, negative or NaN lays out as a hidden slot: no size, no gap, no wrap position. `VisuallyHidden` and `LiveRegion` (both font size 0) no longer take a 16 px line and a gap. They are still exported to the accessibility tree with their text and live level.
