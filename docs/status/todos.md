@@ -38,7 +38,7 @@
 Source: [report](../team/roadmap-104/REPORT.md).
 
 - [x] `radio_cards`, `checkbox_cards` and `slider_marks` buttons are named by their text and expose a toggle state. The `combobox` toggle is named. Twelve passive glyphs are decorative. A Gallery-wide test rejects clickable nodes named only by glyphs.
-- [ ] `search_bar` and `drag_region` hard-code `Theme::light()` colours (AGENTS rule) — found here, not changed.
+- [ ] Colours from a hard-coded `Theme::light()`: `search_bar` and `drag_region` were found here, and the same pattern appears at 28 sites across acme-ui (badge, alert, banner, link, sparkline, ...). A label colour is a fixed `ThemeColor`, not a token, so the fix needs an API decision: theme tokens resolved at paint time, or a `&Theme` passed into builders. Not changed (AGENTS rule).
 - [ ] Passive (handler-less) radio and checkbox cards keep the glyph inside one label.
 
 ## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)
@@ -894,9 +894,9 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] FloatingActionButton (FAB) — circular elevated button, mini/normal/extended; existing float_button builder, retained/layout/typed actions and native CPU Gallery evidence (ROADMAP 032). Viewport anchoring is host-owned; manual hardware acceptance remains NOT_RUN.
 - [x] Snackbar — existing overlay::toast with wrapping message, optional independent action/dismiss, and Gallery bottom placement/auto-dismiss (ROADMAP 033). Stateless builder; host owns visibility/deadlines. Manual hardware acceptance remains NOT_RUN.
 - [x] SwipeActions — controlled swipe-to-reveal Delete/Archive on list content, threshold state and native CPU Gallery pointer/keyboard tests (ROADMAP 034). Actions require separate activation; host owns pointer routing. Continuous translation/animation and manual hardware acceptance remain open.
-- [ ] MobileTabBar — top scrollable tab strip with badge support
-- [ ] MobileDrawer — side navigation drawer with overlay scrim
-- [ ] MobileCarousel — horizontal paging with dot indicators
+- [ ] MobileTabBar — top scrollable tab strip with badge support (checked 2026-12-15: `mobile_tab_bar.rs` is a plain row of buttons, with no scrolling or badges)
+- [x] MobileDrawer — side navigation drawer with overlay scrim — checked 2026-12-15: `mobile/mobile_drawer.rs`, test `mobile_drawer_scrim_fills_stack_and_dispatches_close_on_click`.
+- [x] MobileCarousel — horizontal paging with dot indicators — checked 2026-12-15: button paging and clickable dots, test `mobile_carousel_renders_active_slide_and_controls`. There is no swipe paging.
 - [ ] MobileRefreshIndicator — pull-to-refresh spinner overlay (extend pull_to_refresh)
 
 ## P5 — Architecture & quality improvements (CBM audit)
@@ -986,7 +986,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [ ] Add async search to Combobox (command-style filtering)
 - [x] Add same-month range mode to Calendar (inclusive visual range highlight), with validation, retained identity, equal weekday/day slots and Gallery pointer/theme/scale/clip/CPU evidence (ROADMAP 054). Cross-month selection and date-cell input remain separate.
 - [ ] Add drag-and-drop reordering to Data Table
-- [ ] Add keyboard navigation to Sidebar and Navigation Menu
+- [x] Add keyboard navigation to Sidebar and Navigation Menu — checked 2026-12-15: ROADMAP 056 and 057, tests `sidebar_navigate_wraps_and_skips_disabled` and `navigation_menu_navigate_wraps_skips_disabled_and_handles_empty_unknown`.
 
 ## P7 — Ant Design alignment (2026-07-22)
 
@@ -1068,8 +1068,8 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [ ] Real QR code rendering (currently placeholder)
 - [ ] Tour target highlighting (scroll to + spotlight element)
 - [ ] Affix scroll listener (toggle fixed on scroll position)
-- [ ] FloatButton group (expandable multiple FABs)
-- [ ] Notification auto-dismiss timer integration
+- [x] FloatButton group (expandable multiple FABs) — checked 2026-12-15: provided by `overlay/speed_dial.rs` (ROADMAP 042 and 053), test `speed_dial_closed_shows_only_fab`.
+- [ ] Notification auto-dismiss timer integration (checked 2026-12-15: `notification` stores only `duration_secs`; the Gallery expires `mobile_notification` and `snackbar` on deadlines, but not the overlay notification)
 
 ## P8 — MUI (Material UI) alignment (2026-07-22)
 
@@ -1202,7 +1202,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] Wire LiveRegion politeness into the acme-accessibility tree builder (Label `live` → AccessKit live attribute; screen-reader announcement NOT_RUN)
 - [x] Give VisuallyHidden an accessibility-tree treatment: exported as a Label, takes no layout space (ROADMAP 088)
 - [x] RadioCards typed selection + arrow-key navigation (ROADMAP 055)
-- [ ] CheckboxCards keyboard navigation (arrow keys)
+- [x] CheckboxCards keyboard navigation (arrow keys) — checked 2026-12-15: `navigate_focus` (ROADMAP 058), test `checkbox_cards_navigate_focus_wraps_and_handles_none_and_empty`.
 - [x] DataList density variants (compact/default/relaxed), both orientations with default compatibility, real layout/retained regressions and Gallery comparisons (ROADMAP 038).
 - [ ] Code syntax highlighting integration
 - [ ] Inset clip variants (rounded corners matching parent)
@@ -1245,8 +1245,8 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 ### Remaining enhancements
 - [x] CopyButton real clipboard write — ROADMAP 077: the Overlay Gallery Foundations demo writes through a host-owned seam over `acme_platform::Clipboard`; the widget stays a pure message emitter. Real-window paste into another app NOT_RUN.
 - [ ] Indicator ping animation (wire to acme-animation tween)
-- [ ] ProgressRing SVG-style arc rendering (currently glyph approximation)
-- [ ] InputGroup real input focus management
+- [x] ProgressRing SVG-style arc rendering — checked 2026-12-15: `painter.ring` and `arc_segments`, test `progress_ring_canvas_paints_track_and_arc_commands`.
+- [x] InputGroup real input focus management — checked 2026-12-15: a keyed `TextInput`, test `input_group_input_is_a_flexible_text_input_between_its_addons`. Gallery editing and Tab order came in ROADMAP 102.
 - [ ] SliderMarks drag interaction on marks
 
 ## P11 — Brand theme packs (2026-07-22)
@@ -1309,7 +1309,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] `.gitignore` updated to commit `.qwen/skills/` (was fully ignored)
 
 ### Remaining enhancements
-- [ ] High-contrast accessibility theme variants
+- [x] High-contrast accessibility theme variants — checked 2026-12-15: `HighContrastPack` light and dark, test `high_contrast_pack_name_and_variants_validate`. Line 1286 asks for a high-contrast variant of every pack, which remains open.
 - [ ] Theme pack JSON import/export (user-defined themes)
 - [x] Gallery: render every registered theme pack's accent/surface/text/background swatches in Design System, live light/dark with layout/identity/paint tests and native CPU captures (ROADMAP 039).
 - [ ] Skill: add runnable copy-paste examples per component category
