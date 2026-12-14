@@ -441,17 +441,19 @@ impl Gallery {
             snapshot,
             ..
         } = layout;
-        self.search.paint(
-            scene,
-            description,
-            root,
-            snapshot,
-            theme,
-            context.scale_factor,
-            self.scroll,
-            &mut self.fonts,
-            &mut self.atlas,
-        );
+        for host in [&mut self.search, &mut self.name_field, &mut self.url_field] {
+            host.paint(
+                scene,
+                description,
+                root,
+                snapshot,
+                theme,
+                context.scale_factor,
+                self.scroll,
+                &mut self.fonts,
+                &mut self.atlas,
+            );
+        }
         self.paint_snackbar(scene, context, theme);
         // The snackbar subtree changed with this paint; focus may have left it.
         self.accessibility.sync_focus();

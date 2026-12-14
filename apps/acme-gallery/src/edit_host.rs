@@ -1,5 +1,7 @@
-//! Private Gallery host for the single Mobile search example.
-//! Editing and grapheme boundaries remain owned by acme-textinput.
+//! Private Gallery host for one editable `TextInput` and its action buttons
+//! (the Mobile search, the Inputs text field and input group). It finds the
+//! widgets by key; editing and grapheme boundaries remain owned by
+//! acme-textinput (ADR 0007).
 use super::*;
 use acme_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
 use acme_platform::{Clipboard, PlatformKey};
@@ -8,39 +10,68 @@ use acme_textinput::{
     scroll_caret_into_view,
 };
 
-#[derive(Clone, Copy, Debug, PartialEq)]
-enum Focus {
-    Input,
+/// What an action button next to the input does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum EditAction {
     Submit,
     Clear,
 }
 
-pub(super) struct SearchDemo {
+/// The focused part of a host: the input, or the action button at an index.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Focus {
+    Input,
+    Action(usize),
+}
+
+pub(super) struct EditHost {
     pub input: TextInputState,
     pub submitted: String,
     /// Layout coordinates before the Gallery scroll offset.
     pub rect: Option<[f32; 4]>,
     pub caret: Option<[f32; 4]>,
     focus: Option<Focus>,
-    submit_rect: Option<[f32; 4]>,
-    clear_rect: Option<[f32; 4]>,
+    input_key: &'static str,
+    placeholder: &'static str,
+    /// Action buttons in Tab order, found by key.
+    actions: Vec<(&'static str, EditAction)>,
+    action_rects: Vec<Option<[f32; 4]>>,
     clip: [f32; 4],
     clipboard: Option<Clipboard>,
 }
 
-impl SearchDemo {
-    pub fn new() -> Self {
+impl EditHost {
+    pub fn new(
+        input_key: &'static str,
+        placeholder: &'static str,
+        actions: Vec<(&'static str, EditAction)>,
+    ) -> Self {
+        let action_rects = vec![None; actions.len()];
         Self {
             input: TextInputState::new(),
             submitted: "—".into(),
             rect: None,
             caret: None,
             focus: None,
-            submit_rect: None,
-            clear_rect: None,
+            input_key,
+            placeholder,
+            actions,
+            action_rects,
             clip: [0.0; 4],
             clipboard: None,
         }
+    }
+
+    /// The Mobile search: Enter or Search submits, Clear empties the query.
+    pub fn mobile_search() -> Self {
+        Self::new(
+            "gallery_search__input",
+            "Search · 搜尋",
+            vec![
+                ("gallery_search__submit", EditAction::Submit),
+                ("gallery_search__clear", EditAction::Clear),
+            ],
+        )
     }
 
     fn focus(&mut self, focus: Option<Focus>) {
@@ -56,14 +87,54 @@ impl SearchDemo {
         self.focus(None);
     }
 
-    pub fn reveal_scroll(&self, scroll: f32) -> f32 {
-        let rect = match self.focus {
-            Some(Focus::Input) => self.rect,
-            Some(Focus::Submit) => self.submit_rect,
-            Some(Focus::Clear) => self.clear_rect,
-            None => None,
+    /// Whether the input or one of its actions has keyboard focus.
+    pub fn is_focused(&self) -> bool {
+        self.focus.is_some()
+    }
+
+    /// Forget the painted geometry, as when the page goes away.
+    pub fn leave(&mut self) {
+        self.blur();
+        self.rect = None;
+        self.action_rects.iter_mut().for_each(|rect| *rect = None);
+    }
+
+    fn focus_rect(&self, focus: Focus) -> Option<[f32; 4]> {
+        match focus {
+            Focus::Input => self.rect,
+            Focus::Action(index) => self.action_rects.get(index).copied().flatten(),
+        }
+    }
+
+    /// Tab order inside the host: the input, then each painted action.
+    fn stops(&self) -> Vec<Focus> {
+        std::iter::once(Focus::Input)
+            .chain((0..self.actions.len()).map(Focus::Action))
+            .filter(|focus| self.focus_rect(*focus).is_some())
+            .collect()
+    }
+
+    /// Move focus one Tab stop. From outside the host, Tab enters at the
+    /// input and Shift+Tab at the last action. Returns `false` when focus
+    /// leaves the host (it is then blurred).
+    pub fn tab(&mut self, shift: bool) -> bool {
+        let stops = self.stops();
+        let next = match self
+            .focus
+            .and_then(|focus| stops.iter().position(|s| *s == focus))
+        {
+            None if shift => stops.last().copied(),
+            None => stops.first().copied(),
+            Some(0) if shift => None,
+            Some(index) if shift => Some(stops[index - 1]),
+            Some(index) => stops.get(index + 1).copied(),
         };
-        let Some(r) = rect else {
+        self.focus(next);
+        next.is_some()
+    }
+
+    pub fn reveal_scroll(&self, scroll: f32) -> f32 {
+        let Some(r) = self.focus.and_then(|focus| self.focus_rect(focus)) else {
             return scroll;
         };
         if r[1] - scroll < self.clip[1] {
@@ -72,6 +143,13 @@ impl SearchDemo {
             r[1] + r[3] - self.clip[1] - self.clip[3]
         } else {
             scroll
+        }
+    }
+
+    fn act(&mut self, action: EditAction) -> bool {
+        match action {
+            EditAction::Submit => self.submit(),
+            EditAction::Clear => self.clear(),
         }
     }
 
@@ -112,37 +190,17 @@ impl SearchDemo {
                 y,
                 ..
             } => {
-                let target = [
-                    (self.rect, Focus::Input),
-                    (self.submit_rect, Focus::Submit),
-                    (self.clear_rect, Focus::Clear),
-                ]
-                .into_iter()
-                .find_map(|(rect, focus)| {
-                    rect.filter(|r| {
-                        contains([r[0], r[1] - scroll, r[2], r[3]], *x, *y)
-                            && contains(self.clip, *x, *y)
-                    })
-                    .map(|_| focus)
-                });
+                let target = std::iter::once(Focus::Input)
+                    .chain((0..self.actions.len()).map(Focus::Action))
+                    .find(|focus| {
+                        self.focus_rect(*focus).is_some_and(|r| {
+                            contains([r[0], r[1] - scroll, r[2], r[3]], *x, *y)
+                                && contains(self.clip, *x, *y)
+                        })
+                    });
                 self.focus(target);
                 // Gallery still owns pointer press/release activation.
                 None
-            }
-            PlatformEvent::Key {
-                key: PlatformKey::Tab,
-                pressed: true,
-                shift,
-                ..
-            } if self.rect.is_some() => {
-                let next = match (self.focus, shift) {
-                    (None, false) | (Some(Focus::Submit), true) => Some(Focus::Input),
-                    (Some(Focus::Input), false) | (Some(Focus::Clear), true) => Some(Focus::Submit),
-                    (Some(Focus::Submit), false) | (None, true) => Some(Focus::Clear),
-                    (Some(Focus::Input), true) | (Some(Focus::Clear), false) => None,
-                };
-                self.focus(next);
-                Some(true)
             }
             PlatformEvent::Key {
                 key,
@@ -160,8 +218,8 @@ impl SearchDemo {
                 if *key == PlatformKey::Enter || (*key == PlatformKey::Space && !self.input.focused)
                 {
                     return Some(match self.focus {
-                        Some(Focus::Input | Focus::Submit) => self.submit(),
-                        Some(Focus::Clear) => self.clear(),
+                        Some(Focus::Input) => self.submit(),
+                        Some(Focus::Action(index)) => self.act(self.actions[index].1),
                         None => false,
                     });
                 }
@@ -244,9 +302,10 @@ impl SearchDemo {
         fonts: &mut FontSystem,
         atlas: &mut GlyphAtlas,
     ) {
-        self.rect = find_rect(widget, layout, snapshot, "gallery_search__input");
-        self.submit_rect = find_rect(widget, layout, snapshot, "gallery_search__submit");
-        self.clear_rect = find_rect(widget, layout, snapshot, "gallery_search__clear");
+        self.rect = find_rect(widget, layout, snapshot, self.input_key);
+        for (rect, (key, _)) in self.action_rects.iter_mut().zip(&self.actions) {
+            *rect = find_rect(widget, layout, snapshot, key);
+        }
         let Some(rect) = self.rect else {
             self.blur();
             return;
@@ -268,7 +327,7 @@ impl SearchDemo {
             scale,
             (rect[2] - 2.0 * theme.spacing.px2).max(0.0),
         );
-        self.input.placeholder = "Search · 搜尋".into();
+        self.input.placeholder = self.placeholder.into();
         scene.push(DrawCommand::PushClip(Rect::new(
             clip[0], clip[1], clip[2], clip[3],
         )));
@@ -284,8 +343,7 @@ impl SearchDemo {
             Some(clip),
         );
         if let Some(action) = match self.focus {
-            Some(Focus::Submit) => self.submit_rect,
-            Some(Focus::Clear) => self.clear_rect,
+            Some(focus @ Focus::Action(_)) => self.focus_rect(focus),
             _ => None,
         } {
             let c = theme.colors.ring;
