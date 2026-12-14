@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - ROADMAP 090
+
+- `text_field` and `input_group` embed the foundation `TextInput` keyed `{key}__input`, as `mobile_search` does, instead of a Label that only looked like an input ([ADR 0007](adr/0007-text-entry-components.md)).
+  - New builder methods: `value` and `readonly` on both, plus `disabled` and `on_input` on `input_group`. `text_field`'s `disabled` and `on_change` now reach the input.
+  - The `text_field` label becomes the input's accessible name. An error marks the input invalid, with the message as its description. The visible copies are decorative.
+  - `TextFieldSize::Small` gives a 32 px input.
+  - `input_group` fills its parent's width.
+  - Hosts own editing by the input key.
+- `textarea` is documented as a read-only multi-line display (`Placeholder:`): `acme-textinput` edits a single line, and `on_input` is never sent.
+- The builders gain public fields (`value`, `readonly`, `disabled`, `on_input`), which breaks code that builds them with a struct literal. No code in this repository does that.
+
 ## Unreleased - ROADMAP 089
 
 - `DatePicker` reports the full picked date: new `CalendarDate { year, month, day }` (displays as `YYYY-MM-DD`) and `on_select_date(fn(CalendarDate) -> M)`. Each day cell's click and keyboard activation send that cell's date. It takes precedence over `on_select_day`, which carries only the day and is kept.
