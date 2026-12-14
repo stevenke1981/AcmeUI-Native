@@ -372,6 +372,10 @@ struct Gallery {
     /// When the desktop notification shown by "Show notification" expires,
     /// from the component's own `duration_secs`.
     notification_deadline: Option<std::time::Instant>,
+    /// Time left on the countdown while the pointer pauses it.
+    notification_paused: Option<std::time::Duration>,
+    /// The shown desktop notification's rectangle, in page coordinates.
+    notification_rect: Option<[f32; 4]>,
     notification_expired: usize,
     fullscreen_visible: bool,
     fullscreen_closes: usize,
@@ -488,6 +492,8 @@ impl Gallery {
             notification_actions: 0,
             notification_closes: 0,
             notification_deadline: None,
+            notification_paused: None,
+            notification_rect: None,
             notification_expired: 0,
             fullscreen_visible: true,
             fullscreen_closes: 0,
@@ -2186,6 +2192,7 @@ impl Gallery {
                 }
                 self.notification_visible = false;
                 self.notification_deadline = None;
+                self.notification_paused = None;
                 self.notification_closes = self.notification_closes.saturating_add(1);
                 self.pressed = None;
                 self.hovered = None;
@@ -2196,6 +2203,7 @@ impl Gallery {
                     return false;
                 }
                 self.notification_visible = true;
+                self.notification_paused = None;
                 self.notification_deadline =
                     notification::desktop_notification_deadline(std::time::Instant::now());
                 self.pressed = None;
@@ -2612,8 +2620,24 @@ fn combobox_option_message(value: String) -> GalleryMessage {
 }
 
 impl Gallery {
-    /// Route one platform event to the page demos and the shell.
+    /// Route one platform event: the notification hover pause sees every
+    /// pointer move, then the page demos and the shell.
     fn route_event(&mut self, event: PlatformEvent) -> bool {
+        let now = std::time::Instant::now();
+        let paused = match &event {
+            PlatformEvent::PointerMoved { x, y, .. } => {
+                self.notification_hover(Some((*x, *y)), now)
+            }
+            PlatformEvent::PointerLeft { .. } | PlatformEvent::CursorLeft { .. } => {
+                self.notification_hover(None, now)
+            }
+            _ => false,
+        };
+        self.route_page_event(event) || paused
+    }
+
+    /// Route one platform event to the page demos and the shell.
+    fn route_page_event(&mut self, event: PlatformEvent) -> bool {
         let overlay_pointer = match &event {
             PlatformEvent::PointerMoved { x, y, .. }
             | PlatformEvent::PointerButton { x, y, .. } => self.snackbar.covers(*x, *y),
@@ -2812,6 +2836,7 @@ impl Application for Gallery {
         self.update_frame_scroll(&layout);
         self.update_frame_accessibility(&layout);
         self.update_frame_tour_spotlight(&layout);
+        self.update_frame_notification_rect(&layout);
 
         let mut painter = Painter::with_clear(theme_color(theme.colors.background));
         self.paint_sidebar(&mut painter, &layout, &theme, context.scale_factor);

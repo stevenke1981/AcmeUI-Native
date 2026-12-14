@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 110
+
+- Showcase Gallery: the pointer over the desktop notification pauses its countdown. Moving away or leaving the window resumes it with the time that was left, and the status line says "Countdown paused" while paused.
+
 ## Unreleased - ROADMAP 109
 
 - acme-ui: `qr_code` paints a scannable QR code (Model 2, byte mode, level M, versions 1 to 40, up to 2,331 UTF-8 bytes) instead of a decorative pattern. Modules are whole pixels inside the four-module quiet zone, dark on light in every theme. The accessible label is `QR code: {value}`. The builder API is unchanged.
