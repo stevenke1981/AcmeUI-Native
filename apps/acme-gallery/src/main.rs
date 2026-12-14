@@ -1012,6 +1012,10 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section(
+                "Catalog — input components (static previews)",
+                inputs_catalog::inputs_catalog(),
+            ))
             .build()
     }
 
@@ -3928,6 +3932,7 @@ mod component_inventory_tests;
 mod foundations_catalog;
 #[cfg(test)]
 mod foundations_catalog_tests;
+mod inputs_catalog;
 mod layout_catalog;
 #[cfg(test)]
 mod qr_code_tests;
