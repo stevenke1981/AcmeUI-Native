@@ -8,7 +8,9 @@ use acme_widgets::retained_binding::bind_retained;
 use acme_widgets::view_bridge::widget_to_views;
 use acme_widgets::{TreeNode, WidgetNode, button, column, label, row, tree};
 
-use crate::{AccessibilityAction, AccessibilityAdapter, from_access_id, to_access_id};
+use crate::{
+    AccessibilityAction, AccessibilityAdapter, RoutedAction, from_access_id, to_access_id,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 struct Msg;
@@ -99,6 +101,14 @@ fn handle_request_composes_mapping_and_routing() {
         adapter
             .handle_request(&request(Action::Blur, 9, None))
             .is_empty()
+    );
+    // The checked form reports a click target that has no bounds.
+    let click = adapter.handle_request_checked(&request(Action::Click, 9, None));
+    assert_eq!(click.missing_bounds, Some(id(9)));
+    assert_eq!(click.events.len(), 1, "focus only, no pointer press");
+    assert_eq!(
+        adapter.handle_request_checked(&request(Action::Blur, 9, None)),
+        RoutedAction::default()
     );
 }
 
