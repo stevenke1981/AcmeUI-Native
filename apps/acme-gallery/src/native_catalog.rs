@@ -3,7 +3,7 @@
 //! profile so the differences are visible side by side.
 use super::*;
 use acme_ui::native::{NativePlatform, NativeProfile, native_button, native_button_for};
-use acme_ui::{default_template, native_template_for};
+use acme_ui::{default_template, native_template, native_template_for};
 
 /// The platforms whose button profile is shown, in display order.
 pub(super) const PLATFORMS: [(NativePlatform, &str); 6] = [
@@ -43,6 +43,13 @@ pub(super) fn native_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
             "default_template",
             default_template("Inbox · 收件匣")
                 .subtitle("Default shell")
+                .child(label("3 unread messages"))
+                .build(),
+        ),
+        (
+            "native_template",
+            native_template("Inbox · 收件匣")
+                .subtitle("This platform's shell")
                 .child(label("3 unread messages"))
                 .build(),
         ),

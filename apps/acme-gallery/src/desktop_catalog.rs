@@ -1,17 +1,59 @@
 //! ROADMAP 118: desktop components from `acme_ui::desktop` that had no
 //! Gallery evidence, shown on the Layout page as static previews through
 //! [`super::foundations_catalog::catalog`]. Left out: `status_tray` (its
-//! foreground is an open owner decision) and `command_bar` (every action
-//! needs a message).
+//! foreground is an open owner decision). ROADMAP 122 adds `command_bar`,
+//! whose actions report to Gallery state.
 use super::*;
 use acme_ui::desktop::{
-    Orientation, TaskbarItem, dock, dock_panel, image_view, markdown_view, menubar,
+    Orientation, TaskbarItem, command_bar, dock, dock_panel, image_view, markdown_view, menubar,
     navigation_view, property_grid, resize_handle, taskbar, title_bar, window_controls,
 };
 
 /// The desktop catalog entries in display order: (name, node).
-pub(super) fn desktop_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
+/// The labels of the command bar actions, in order.
+pub(super) const COMMAND_BAR_ACTIONS: [&str; 3] = ["Find · 尋找", "Filter · 篩選", "Save · 儲存"];
+
+/// The text that reports the last command bar action.
+pub(super) fn command_bar_status(last: Option<usize>) -> String {
+    match last {
+        Some(index) => format!("Command bar last action: {}", COMMAND_BAR_ACTIONS[index]),
+        None => "Command bar last action: none".to_string(),
+    }
+}
+
+/// The desktop catalog entries in display order: (name, node).
+/// `command_bar_last` is the index of the last command bar action.
+pub(super) fn desktop_catalog_entries(
+    command_bar_last: Option<usize>,
+) -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
+    let bar: WidgetNode<GalleryMessage> = command_bar()
+        .search_placeholder("Search commands · 搜尋指令")
+        .action(
+            "search",
+            COMMAND_BAR_ACTIONS[0],
+            GalleryMessage::CommandBarAction(0),
+        )
+        .action(
+            "filter",
+            COMMAND_BAR_ACTIONS[1],
+            GalleryMessage::CommandBarAction(1),
+        )
+        .separator()
+        .action(
+            "save",
+            COMMAND_BAR_ACTIONS[2],
+            GalleryMessage::CommandBarAction(2),
+        )
+        .into();
     vec![
+        (
+            "command_bar",
+            column()
+                .gap(4.0)
+                .child(bar)
+                .child(label(command_bar_status(command_bar_last)))
+                .build(),
+        ),
         (
             "title_bar",
             title_bar("catalog_title_bar_view", "Untitled — Notes · 筆記").into(),
@@ -90,6 +132,9 @@ pub(super) fn desktop_catalog_entries() -> Vec<(&'static str, WidgetNode<Gallery
     ]
 }
 
-pub(super) fn desktop_catalog() -> WidgetNode<GalleryMessage> {
-    super::foundations_catalog::catalog("desktop_catalog", desktop_catalog_entries())
+pub(super) fn desktop_catalog(command_bar_last: Option<usize>) -> WidgetNode<GalleryMessage> {
+    super::foundations_catalog::catalog(
+        "desktop_catalog",
+        desktop_catalog_entries(command_bar_last),
+    )
 }

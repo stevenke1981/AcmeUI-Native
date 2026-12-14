@@ -187,6 +187,7 @@ enum GalleryMessage {
     MobileChipTap,
     MobileChipDismiss,
     ButtonGroupSelect(usize),
+    CommandBarAction(usize),
     MobileChipRestore,
     MobileBannerAction,
     MobileBannerDismiss,
@@ -333,6 +334,7 @@ struct Gallery {
     button_info: Vec<HitRegion>,
     last_mobile_press: Option<MobileButtonSize>,
     button_group_selected: usize,
+    command_bar_last: Option<usize>,
     mobile_checked: bool,
     mobile_value: i64,
     mobile_selected: usize,
@@ -454,6 +456,7 @@ impl Gallery {
             button_info: Vec::new(),
             last_mobile_press: None,
             button_group_selected: 0,
+            command_bar_last: None,
             mobile_checked: false,
             mobile_value: 2,
             mobile_selected: 0,
@@ -1173,7 +1176,7 @@ impl Gallery {
             ))
             .child(self.page_section(
                 "Catalog — desktop components (static previews)",
-                desktop_catalog::desktop_catalog(),
+                desktop_catalog::desktop_catalog(self.command_bar_last),
             ))
             .build()
     }
@@ -2494,6 +2497,10 @@ impl Gallery {
             }
             GalleryMessage::ButtonGroupSelect(index) => {
                 self.button_group_selected = index;
+                true
+            }
+            GalleryMessage::CommandBarAction(index) => {
+                self.command_bar_last = Some(index);
                 true
             }
             GalleryMessage::MobileChipDismiss => {
