@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 093 — Label text reaches platform names (2026-12-14)
+
+Source: [report](../team/roadmap-093/REPORT.md).
+
+- [x] `Label` access nodes set `value` to their text (AccessKit `label_comes_from_value`); the label is kept. Real window: UIA Text elements are named ("AcmeUI", "Typography", "Anatomy", ...).
+- [x] Gallery Anatomy box-drawing lines are decorative; one font-size-0 sentence describes the diagram (takes no space since ROADMAP 088).
+
 ## ROADMAP 092 — AccessKit platform adapter (2026-12-14)
 
 Source: [ADR 0008](../adr/0008-platform-accessibility-adapter.md), [report](../team/roadmap-092/REPORT.md).
@@ -41,7 +48,7 @@ Source: [ADR 0008](../adr/0008-platform-accessibility-adapter.md), [report](../t
 - [x] Original Gallery opts in. Checked through Windows UI Automation (autogui): named Buttons with focus state, physical bounds at 150 % scale, and a UIA Invoke on the theme button toggles the theme and moves focus.
 - [ ] Narrator / NVDA / VoiceOver reading and navigating the Gallery, with sign-off — `NOT_RUN`.
 - [ ] Linux AT-SPI adapter (`accesskit_unix`) is not enabled.
-- [ ] Text/Label nodes show an empty UIA Name (their text is not mapped to the platform name); investigate in `acme-accessibility`.
+- [x] Text/Label nodes show an empty UIA Name: fixed in ROADMAP 093 (Label text exported as the value).
 - [ ] `acme-gallery` (the newer Gallery) does not opt in yet; it has no `AccessibilityAdapter`.
 
 ## ROADMAP 091 — No made-up press point for accessibility actions (2026-12-14)

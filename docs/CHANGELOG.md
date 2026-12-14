@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 093
+
+- Exported `Label` nodes carry their text as the AccessKit value as well as the label. AccessKit platform adapters name a Label from its value, so UI Automation showed every text element with an empty name.
+- The original Gallery's Anatomy diagram draws its box lines as decorative labels and gives screen readers one hidden sentence instead.
+
 ## Unreleased - ROADMAP 092
 
 - Runtime windows can expose their accessibility tree to the platform: Windows UI Automation and macOS NSAccessibility through `accesskit_winit` 0.29; other targets get a no-op adapter ([ADR 0008](adr/0008-platform-accessibility-adapter.md)).
