@@ -134,8 +134,8 @@ fn the_dialog_previews_are_modeless_titled_and_named() {
 /// ROADMAP 118.
 #[test]
 fn every_desktop_catalog_entry_is_laid_out_and_painted() {
-    let names = names(desktop_catalog::desktop_catalog_entries());
-    assert_eq!(names.len(), 10);
+    let names = names(desktop_catalog::desktop_catalog_entries(None));
+    assert_eq!(names.len(), 11);
     check_catalog(3, &names);
 }
 
@@ -184,7 +184,7 @@ fn every_browser_catalog_entry_is_laid_out_and_painted() {
 #[test]
 fn every_native_catalog_entry_is_laid_out_and_painted() {
     let names = names(native_catalog::native_catalog_entries());
-    assert_eq!(names.len(), 4);
+    assert_eq!(names.len(), 5);
     check_catalog(0, &names);
 }
 
@@ -211,4 +211,30 @@ fn native_buttons_lay_out_at_their_platform_control_height() {
     }
     heights.dedup();
     assert!(heights.len() > 1, "the profiles differ: {heights:?}");
+}
+
+/// ROADMAP 122: a command bar action reaches Gallery state and the status
+/// label reports it.
+#[test]
+fn the_command_bar_action_is_reported() {
+    let mut g = Gallery::new();
+    assert!(g.dispatch_message(GalleryMessage::CommandBarAction(1)));
+    assert_eq!(g.command_bar_last, Some(1));
+    let entries = desktop_catalog::desktop_catalog_entries(g.command_bar_last);
+    let (_, node) = entries.iter().find(|(n, _)| *n == "command_bar").unwrap();
+    fn texts(n: &WidgetNode<GalleryMessage>, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            texts(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    texts(node, &mut out);
+    assert!(
+        out.iter()
+            .any(|t| t == "Command bar last action: Filter · 篩選"),
+        "{out:?}"
+    );
 }
