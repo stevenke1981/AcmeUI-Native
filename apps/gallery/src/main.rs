@@ -5,6 +5,7 @@
 //!
 //!   ┌───────────────────────────────────────────────────────────────┐
 //!   │  Application::frame()  — pipeline orchestration               │
+//!   │  frame_phases.rs — FrameLayout + ordered frame phases         │
 //!   ├───────────────────────────────────────────────────────────────┤
 //!   │  render/frame.rs — pipeline helpers (build_theme, ...)        │  Layer 4
 //!   │  render/frame.rs — RenderCtx + standalone render functions    │   Frame Rendering
@@ -41,6 +42,7 @@
 // Module declarations
 mod events;
 mod focus;
+mod frame_phases;
 mod helpers;
 mod pages;
 mod render;
@@ -537,184 +539,12 @@ impl Application for Gallery {
 
     /// Frame pipeline: build tree → theme → layout → hit-test → render scene.
     fn frame(&mut self, context: FrameContext) -> Scene {
-        let width = context.logical_width;
-        let height = context.logical_height;
-        self.last_scale_factor = context.scale_factor;
-
-        // ── Frame 0: Advance atlas LRU frame counter ──
-        self.atlas.begin_frame();
-
-        // ── Layer 1: Build widget tree ──
-        let description = self.description();
-
-        // ── Layer 1: Reconcile into the retained tree and bind stable IDs ──
-        let reconciled = self.retained.reconcile(&description).is_ok();
-        let binding = if reconciled {
-            let binding = bind_retained(std::slice::from_ref(&description), self.retained.tree());
-            // A partial binding would give layout and accessibility different
-            // synthetic IDs, so keep both on sequential IDs for this frame.
-            self.retained
-                .accept_binding(binding.mismatches())
-                .then_some(binding)
-        } else {
-            None
-        };
-
-        // ── Layer 1: Build Theme ──
-        let theme = build_theme(self.dark);
-
-        // ── Layer 2: Build layout context from theme ──
-        let layout_context = build_layout_context(&theme, context.scale_factor);
-
-        // ── Layer 2: Convert to layout tree with context ──
-        let mut root = layout_root(&description, binding.as_ref(), &layout_context);
-
-        // ── Layer 2: Apply sizes, gaps, scroll flags ──
-        apply_gallery_styles(&mut root, width, height);
-
-        // ── Layer 2: Compute layout snapshot ──
-        let snapshot = self
-            .layout
-            .compute_with_text(
-                &root,
-                (width, height),
-                &mut self.fonts,
-                context.scale_factor,
-            )
-            .expect("finite Gallery viewport");
-
-        // ── Layer 3: Accessibility ──
-        match &binding {
-            Some(binding) => {
-                self.accessibility
-                    .update_with_binding(&description, &snapshot, binding)
-            }
-            None => self.accessibility.update(&description, &snapshot),
-        }
-
-        // ── Layer 3: Extract structural IDs ──
-        let ids = extract_gallery_ids(&root);
-
-        // ── Layer 3: Collect hit regions ──
-        let mut button_info = Vec::new();
-        collect_hit_regions(&description, &root, &snapshot, false, &mut button_info);
-        self.tree_viewport_rect = [0.0; 4];
-        self.table_viewport_rect = [0.0; 4];
-        self.vlist_viewport_rect = [0.0; 4];
-        collect_data_widget_hits(
-            &description,
-            &root,
-            &snapshot,
-            self.table_sort_col,
-            self.table_sort_asc,
-            &mut button_info,
-            &mut self.tree_viewport_rect,
-            &mut self.table_viewport_rect,
-            &mut self.vlist_viewport_rect,
-        );
-        // ── Layer 3: A press only survives while its page and hit list do ──
-        let page = (self.selected_category, self.selected_page);
-        if self.hit_page != Some(page) || !same_hit_list(&self.button_info, &button_info) {
-            self.pressed = None;
-            let _ = self.click_detector.cancel();
-        }
-        self.hit_page = Some(page);
-        self.button_info = button_info;
-
-        // ── Layer 3: Keyboard focus follows its target across rebuilds ──
-        let (focused, focused_target) =
-            resolve_focus(&self.button_info, self.focused_target, self.focused);
-        self.focused = focused;
-        self.focused_target = focused_target;
-        // Synthetic regions (tree/table rows) have no accessibility node, so
-        // clear the adapter focus instead of leaving it on the previous widget.
-        // Only report a node the accessibility tree actually contains; on the
-        // sequential fallback path tree/table rows have IDs that it lacks, and
-        // AccessKit panics on a focus ID outside its node list.
-        let tree_has = |node: NodeId| {
-            self.accessibility.tree_ref().is_some_and(|tree| {
-                let id = acme_accessibility::to_access_id(node);
-                tree.nodes.iter().any(|(existing, _)| *existing == id)
-            })
-        };
-        match focused_target
-            .map(|target| target.node)
-            .filter(|node| !is_synthetic(*node) && tree_has(*node))
-        {
-            Some(node) => self.accessibility.focus_widget(node),
-            None => self.accessibility.clear_widget_focus(),
-        }
-
-        // ── Layer 3: Scroll metrics + HitTestLayer ──
-        let (max_scroll, clamped_scroll, scroll_clip) =
-            compute_scroll_state(&snapshot, ids.scroll_view, self.scroll);
-        self.max_scroll = max_scroll;
-        self.scroll = clamped_scroll;
-        self.scroll_clip_rect = scroll_clip;
-        self.sync_hit_layer();
-
-        // ── Layer 3: Hover is the region under the pointer on this frame's list ──
-        self.hovered = self
-            .hit_layer
-            .hit_test(Point::new(self.cursor.0, self.cursor.1))
-            .map(|hit| hit.tag as usize);
-
-        // ── Layer 4: Build scene ──
-        let mut scene = Scene::with_clear(Color::rgba(
-            theme.colors.background.red,
-            theme.colors.background.green,
-            theme.colors.background.blue,
-            theme.colors.background.alpha,
-        ));
-
-        // ── Layer 4: Create render context (bundles all per-frame state) ──
-        let toolbar_labels = compute_toolbar_labels(self.dark, self.density, self.show_focus_rings);
-        let mut ctx = RenderCtx {
-            scene: &mut scene,
-            fonts: &mut self.fonts,
-            atlas: &mut self.atlas,
-            snapshot: &snapshot,
-            ids: &ids,
-            description: &description,
-            root: &root,
-            theme: &theme,
-            scale: context.scale_factor,
-            hovered: self.hovered,
-            pressed: self.pressed,
-            focused: self.focused,
-            show_focus_rings: self.show_focus_rings,
-            selected_category: self.selected_category,
-            selected_page: self.selected_page,
-            scroll: self.scroll,
-            toolbar_labels: &toolbar_labels,
-            text_input_rect: &mut self.text_input_rect,
-            text_input: &mut self.text_input,
-            ime_caret_window_rect: &mut self.ime_caret_window_rect,
-            ime_text: &mut self.ime_text,
-        };
-
-        // ── Layer 4: Render sidebar ──
-        render_sidebar(&mut ctx);
-
-        // ── Layer 4: Render toolbar ──
-        render_toolbar(&mut ctx);
-
-        // ── Layer 4: Render page content ──
-        render_page_content(&mut ctx);
-
-        // ── Layer 4: Render text input overlay ──
-        render_text_input_overlay(&mut ctx);
-
-        // IME caret cache must be refreshed after text-input overlay updates
-        // the text_input_rect and font system.
-        self.ime_caret_window_rect = compute_ime_caret_rect(
-            &self.text_input,
-            self.text_input_rect,
-            self.dark,
-            &mut self.fonts,
-            self.last_scale_factor,
-        );
-
+        let frame = self.build_frame_layout(&context);
+        self.collect_frame_hits(&frame);
+        self.sync_frame_focus();
+        self.update_frame_scroll(&frame);
+        let scene = self.paint_frame(&frame, context.scale_factor);
+        self.refresh_ime_caret();
         scene
     }
 }

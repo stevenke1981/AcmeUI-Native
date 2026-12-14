@@ -42,4 +42,4 @@ pub use text::add_text;
 
 // ── Layer 1: Geometry and layout ──
 pub use geometry::{point_in_rect, rect_from_array, rect_style, scrolled_hit_rect};
-pub use layout::{apply_gallery_styles, extract_gallery_ids};
+pub use layout::{GalleryNodeIds, apply_gallery_styles, extract_gallery_ids};
