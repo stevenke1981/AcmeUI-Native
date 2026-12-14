@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 094
+
+- The showcase Gallery (`apps/acme-gallery`, package `acme-ui-gallery`) opts in to platform accessibility. It builds its tree only once assistive technology asks for one. Click and Activate run the same activation as a pointer click. Focus lands only on exported nodes and is forgotten when the node leaves the tree. ScrollIntoView scrolls page controls into the viewport, and the page body is exported under the Gallery's scroll offset.
+- `acme-platform`: an application that returns no tree for the first assistive-technology request gets a redraw, so its next frame sends the tree.
+
 ## Unreleased - ROADMAP 093
 
 - Exported `Label` nodes carry their text as the AccessKit value as well as the label. AccessKit platform adapters name a Label from its value, so UI Automation showed every text element with an empty name.

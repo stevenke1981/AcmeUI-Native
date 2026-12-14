@@ -13,6 +13,8 @@ pub(super) struct FrameLayout {
     snapshot: acme_layout::LayoutSnapshot,
     ids: GalleryNodeIds,
     layout_context: WidgetLayoutContext,
+    /// Whether `root` uses retained IDs (see [`retained_layout_root_bound`]).
+    retained_ids: bool,
 }
 
 impl Gallery {
@@ -38,7 +40,8 @@ impl Gallery {
         };
 
         // 4. Reconcile and use stable IDs for layout, rendering and hit regions.
-        let mut root = retained_layout_root(&description, &mut self.retained, &layout_context);
+        let (mut root, retained_ids) =
+            retained_layout_root_bound(&description, &mut self.retained, &layout_context);
 
         // 5. Apply sizes
         apply_gallery_styles(&mut root, width, height);
@@ -71,7 +74,33 @@ impl Gallery {
             snapshot,
             ids,
             layout_context,
+            retained_ids,
         }
+    }
+
+    /// Export this frame's accessibility tree with the layout's IDs. Skipped
+    /// until assistive technology has asked for a tree.
+    pub(super) fn update_frame_accessibility(&mut self, layout: &FrameLayout) {
+        if !self.accessibility.wanted {
+            return;
+        }
+        let FrameLayout {
+            description,
+            snapshot,
+            ids,
+            retained_ids,
+            ..
+        } = layout;
+        self.accessibility.scroll_view = Some(ids.scroll_view);
+        let adapter = &mut self.accessibility.adapter;
+        if *retained_ids {
+            // The retained tree is unchanged since this frame's reconcile.
+            let binding = bind_retained(std::slice::from_ref(description), &self.retained.tree);
+            adapter.update_with_binding(description, snapshot, &binding);
+        } else {
+            adapter.update(description, snapshot);
+        }
+        self.accessibility.sync_focus();
     }
 
     /// Refresh the button/hit-node tables used by pointer routing.
@@ -370,6 +399,7 @@ impl Gallery {
             snapshot,
             ids,
             layout_context,
+            ..
         } = layout;
         self.sync_overlay_preview(
             description,

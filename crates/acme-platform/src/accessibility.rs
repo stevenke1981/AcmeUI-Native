@@ -56,15 +56,22 @@ impl WindowAccessibility {
     /// Send the application's current tree while assistive technology is
     /// active. Called after each presented frame. `scale` is the window's
     /// scale factor: applications lay out in logical pixels, platform
-    /// adapters expect physical ones.
-    pub(crate) fn push_tree(&mut self, app: &mut dyn Application, window: WindowId, scale: f64) {
+    /// adapters expect physical ones. Returns whether a tree was sent.
+    pub(crate) fn push_tree(
+        &mut self,
+        app: &mut dyn Application,
+        window: WindowId,
+        scale: f64,
+    ) -> bool {
         if !self.active {
-            return;
+            return false;
         }
-        if let Some(mut tree) = app.accessibility_tree(window) {
-            self.root = scale_root(&mut tree, self.root, scale);
-            self.adapter.update_if_active(|| tree);
-        }
+        let Some(mut tree) = app.accessibility_tree(window) else {
+            return false;
+        };
+        self.root = scale_root(&mut tree, self.root, scale);
+        self.adapter.update_if_active(|| tree);
+        true
     }
 
     /// Handle one adapter event on the UI thread. Returns `true` when the
@@ -77,10 +84,9 @@ impl WindowAccessibility {
         event: accesskit_winit::WindowEvent,
     ) -> bool {
         match apply_event(&mut self.active, app, window, event) {
-            Outcome::SendTree => {
-                self.push_tree(app, window, scale);
-                false
-            }
+            // An application may build its tree only once assistive
+            // technology asks: redraw so the next frame sends it.
+            Outcome::SendTree => !self.push_tree(app, window, scale),
             Outcome::Redraw(redraw) => redraw,
         }
     }

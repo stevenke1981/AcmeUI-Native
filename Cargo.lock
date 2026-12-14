@@ -260,6 +260,8 @@ dependencies = [
 name = "acme-ui-gallery"
 version = "0.2.0"
 dependencies = [
+ "accesskit",
+ "acme-accessibility",
  "acme-core",
  "acme-layout",
  "acme-platform",

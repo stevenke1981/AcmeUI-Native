@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 094 — Showcase Gallery accessibility opt-in (2026-12-14)
+
+Source: [report](../team/roadmap-094/REPORT.md).
+
+- [x] `acme-ui-gallery` exports its widget tree only after assistive technology asks for it. The first request redraws in `acme-platform`.
+- [x] Click and Activate go through `activate(hit index)`, Focus only lands on exported nodes, and ScrollIntoView moves the page scroll. The page body is exported with `translate(0, -scroll)`.
+- [ ] Overlay previews, the snackbar and the Mobile search are painted from their own hosts and are not in the exported tree yet.
+- [ ] Keyboard focus in the showcase Gallery is per demo; a shared focus ring for assistive-technology focus is not drawn.
+
 ## ROADMAP 093 — Label text reaches platform names (2026-12-14)
 
 Source: [report](../team/roadmap-093/REPORT.md).
@@ -49,7 +58,7 @@ Source: [ADR 0008](../adr/0008-platform-accessibility-adapter.md), [report](../t
 - [ ] Narrator / NVDA / VoiceOver reading and navigating the Gallery, with sign-off — `NOT_RUN`.
 - [ ] Linux AT-SPI adapter (`accesskit_unix`) is not enabled.
 - [x] Text/Label nodes show an empty UIA Name: fixed in ROADMAP 093 (Label text exported as the value).
-- [ ] `acme-gallery` (the newer Gallery) does not opt in yet; it has no `AccessibilityAdapter`.
+- [x] `acme-gallery` (the newer Gallery) opts in: done in ROADMAP 094.
 
 ## ROADMAP 091 — No made-up press point for accessibility actions (2026-12-14)
 
