@@ -399,8 +399,12 @@ impl Gallery {
             snapshot,
             ids,
             layout_context,
+            retained_ids,
             ..
         } = layout;
+        // Popover panels map their layout IDs to retained ones for the tree.
+        let binding = (self.accessibility.wanted && *retained_ids)
+            .then(|| bind_retained(std::slice::from_ref(description), &self.retained.tree));
         self.sync_overlay_preview(
             description,
             root,
@@ -410,6 +414,7 @@ impl Gallery {
             context,
             theme,
             painter,
+            binding.as_ref(),
         );
     }
 

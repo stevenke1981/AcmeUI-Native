@@ -53,8 +53,10 @@ impl Gallery {
         frame: &FrameContext,
         theme: &Theme,
         painter: &mut Painter<'_>,
+        binding: Option<&acme_widgets::retained_binding::RetainedBinding<'_>>,
     ) {
         self.preview_hits = None;
+        self.accessibility.panel_bounds.clear();
         let modal = self.modal_visible && self.modal_dismissible;
         if self.selected_category != 4 || (!self.context_menu_open && !self.dropdown_open && !modal)
         {
@@ -120,6 +122,7 @@ impl Gallery {
                 frame.scale_factor,
                 theme,
                 painter,
+                binding,
             );
             let scroll = scroll_view("preview_scroll").child(panel.clone()).build();
             let root = LayoutNode::container(
@@ -150,6 +153,7 @@ impl Gallery {
         scale: f32,
         theme: &Theme,
         painter: &mut Painter<'_>,
+        binding: Option<&acme_widgets::retained_binding::RetainedBinding<'_>>,
     ) {
         if let WidgetNode::Popover(popup) = widget {
             if let Some((child_layout, child_snapshot)) =
@@ -165,6 +169,21 @@ impl Gallery {
                     &mut self.button_info,
                     Some(&mut self.hit_nodes),
                 );
+                if let Some(binding) = binding {
+                    // Give the panel's controls the IDs the exported tree uses.
+                    let mut ids = Vec::new();
+                    accessibility::panel_ids(child, &child_layout, binding, &mut ids);
+                    for hit in &mut self.hit_nodes[index..] {
+                        if let Some((_, retained)) = ids.iter().find(|(layout, _)| layout == hit) {
+                            *hit = *retained;
+                        }
+                    }
+                    self.accessibility
+                        .panel_bounds
+                        .extend(ids.iter().filter_map(|(layout, retained)| {
+                            Some((*retained, *child_snapshot.get(*layout)?))
+                        }));
+                }
                 let clip = self.viewport_clip;
                 painter.with_clip(Rect::new(clip[0], clip[1], clip[2], clip[3]), |painter| {
                     render_content_painter(
@@ -191,6 +210,7 @@ impl Gallery {
                     scale,
                     theme,
                     painter,
+                    binding,
                 );
             }
         } else {
@@ -203,6 +223,7 @@ impl Gallery {
                     scale,
                     theme,
                     painter,
+                    binding,
                 );
             }
         }
