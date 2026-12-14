@@ -62,7 +62,13 @@ impl<M: Clone> HoverCardBuilder<M> {
             .padding(8.0)
             .build();
 
-        crate::stack::<M>().child(trigger).child(card).build()
+        // The card sits under its trigger. A stack laid out at zero height,
+        // so the card covered the trigger and later siblings drew over both.
+        crate::column::<M>()
+            .gap(4.0)
+            .child(trigger)
+            .child(card)
+            .build()
     }
 }
 
@@ -96,7 +102,7 @@ mod tests {
     }
 
     #[test]
-    fn hover_card_open_renders_stack() {
+    fn hover_card_open_renders_column() {
         let node: WidgetNode<Msg> = hover_card("hc2")
             .trigger(crate::label("Hover me"))
             .content(
@@ -107,18 +113,18 @@ mod tests {
             .open(true)
             .build();
         // Open: Stack containing trigger + Card
-        assert!(matches!(node, WidgetNode::Stack(_)));
+        assert!(matches!(node, WidgetNode::Column(_)));
     }
 
     #[test]
-    fn hover_card_open_stack_has_two_children() {
+    fn hover_card_open_column_has_two_children() {
         let node: WidgetNode<Msg> = hover_card("hc3")
             .trigger(crate::label("Trigger"))
             .content(crate::card::<Msg>().child(crate::label("Content")).build())
             .open(true)
             .build();
-        let WidgetNode::Stack(s) = &node else {
-            panic!("expected Stack variant");
+        let WidgetNode::Column(s) = &node else {
+            panic!("expected Column variant");
         };
         assert_eq!(s.children.len(), 2);
     }
@@ -139,8 +145,8 @@ mod tests {
             .content(crate::card::<Msg>().child(crate::label("Content")).build())
             .open(true)
             .build();
-        let WidgetNode::Stack(s) = &node else {
-            panic!("expected Stack variant");
+        let WidgetNode::Column(s) = &node else {
+            panic!("expected Column variant");
         };
         assert_eq!(s.children.len(), 2);
         // Second child is the Card overlay
@@ -165,6 +171,34 @@ mod tests {
             .trigger(crate::label("Test"))
             .open(true)
             .into();
-        assert!(matches!(node, WidgetNode::Stack(_)));
+        assert!(matches!(node, WidgetNode::Column(_)));
+    }
+
+    /// ROADMAP 116: an open hover card lays the card out under its trigger,
+    /// taking up the height of both.
+    #[test]
+    fn an_open_card_sits_under_its_trigger() {
+        let node: WidgetNode<Msg> = hover_card("hc")
+            .trigger(crate::label("trigger"))
+            .content(crate::label("content"))
+            .open(true)
+            .build();
+        let ctx = acme_layout::WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 22.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
+        let mut fonts = acme_text::FontSystem::new();
+        let snapshot = acme_layout::LayoutEngine::new()
+            .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
+            .unwrap();
+        let root = snapshot.get(layout.id).unwrap();
+        let trigger = snapshot.get(layout.children[0].id).unwrap();
+        let card = snapshot.get(layout.children[1].id).unwrap();
+        assert!(card.y >= trigger.y + trigger.height, "{trigger:?} {card:?}");
+        assert!(root.height >= trigger.height + card.height, "{root:?}");
     }
 }

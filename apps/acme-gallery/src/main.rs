@@ -1279,6 +1279,13 @@ impl Gallery {
                 ),
             )
             .child(self.page_section("Status badges and colors", self.status_color_examples()))
+            .child(self.page_section(
+                "Catalog — overlay components (inline previews)",
+                foundations_catalog::catalog(
+                    "overlay_catalog",
+                    overlay_mobile_catalog::overlay_catalog_entries(),
+                ),
+            ))
             .build()
     }
 
@@ -1801,6 +1808,13 @@ impl Gallery {
                             ),
                     )
                     .build(),
+            ))
+            .child(self.page_section(
+                "Catalog — mobile components (static previews)",
+                foundations_catalog::catalog(
+                    "mobile_catalog",
+                    overlay_mobile_catalog::mobile_catalog_entries(),
+                ),
             ))
             .build()
     }
@@ -3938,6 +3952,7 @@ mod foundations_catalog;
 mod foundations_catalog_tests;
 mod inputs_catalog;
 mod layout_catalog;
+mod overlay_mobile_catalog;
 mod primitives_catalog;
 #[cfg(test)]
 mod qr_code_tests;
