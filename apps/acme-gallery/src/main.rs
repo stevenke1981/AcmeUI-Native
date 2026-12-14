@@ -720,7 +720,7 @@ impl Gallery {
             ))
             .child(
                 self.page_section(
-                    "ProgressRing, decorative pattern & LiveRegion",
+                    "ProgressRing, QR code & LiveRegion",
                     column()
                         .key("foundations_p4_section")
                         .gap(12.0)
@@ -737,7 +737,7 @@ impl Gallery {
                                 .child(
                                     qr_code::<GalleryMessage>("https://acme-ui.native")
                                         .key("foundations_qr_code")
-                                        .size(96.0),
+                                        .size(132.0),
                                 )
                                 .build(),
                         )
@@ -3890,6 +3890,8 @@ mod retained_tests;
 #[cfg(test)]
 mod mobile_card_tests;
 
+#[cfg(test)]
+mod qr_code_tests;
 #[cfg(test)]
 mod shell_contrast_tests;
 #[cfg(test)]

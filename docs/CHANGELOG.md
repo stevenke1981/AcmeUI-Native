@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 109
+
+- acme-ui: `qr_code` paints a scannable QR code (Model 2, byte mode, level M, versions 1 to 40, up to 2,331 UTF-8 bytes) instead of a decorative pattern. Modules are whole pixels inside the four-module quiet zone, dark on light in every theme. The accessible label is `QR code: {value}`. The builder API is unchanged.
+- Dev only: `rqrr` 0.10 decodes the painted codes in tests (acme-ui and the Gallery).
+
 ## Unreleased - ROADMAP 108
 
 - Showcase Gallery: each tour step now targets a keyed card. The Gallery outlines the current step's target in the ring colour, and the outline follows Previous, Next, Finish and Restart.

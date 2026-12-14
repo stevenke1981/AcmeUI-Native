@@ -81,10 +81,6 @@ fn placeholder_components_declare_placeholder_in_module_doc() {
             include_str!("../src/inputs/textarea.rs"),
         ),
         (
-            "foundations/qr_code.rs",
-            include_str!("../src/foundations/qr_code.rs"),
-        ),
-        (
             "charts/box_plot.rs",
             include_str!("../src/charts/box_plot.rs"),
         ),

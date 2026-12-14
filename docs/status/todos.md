@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 109 — `qr_code` paints a scannable QR code (2026-12-15)
+
+Source: [report](../team/roadmap-109/REPORT.md).
+
+- [x] An internal Model 2 encoder (byte mode, level M, versions 1 to 40). The painted widget decodes with `rqrr` in every theme pack and mode, and the Gallery code decodes from a CPU-rendered frame.
+- [ ] Scan the on-screen code with a physical phone.
+- [ ] Other modes (numeric, alphanumeric) and error-correction levels need an API decision.
+
 ## ROADMAP 108 — The Gallery tour outlines its current target (2026-12-15)
 
 Source: [report](../team/roadmap-108/REPORT.md).
@@ -1023,7 +1031,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 
 ### Newly added (this pass)
 - [x] Anchor (`layout/anchor.rs`) — page anchor navigation with nested items
-- [x] QRCode (`foundations/qr_code.rs`) — QR code display placeholder
+- [x] QRCode (`foundations/qr_code.rs`) — scannable QR code (placeholder until ROADMAP 109)
 - [x] Tour (`overlay/tour.rs`) — guided tour / onboarding steps
 - [x] Affix (`layout/affix.rs`) — sticky/fixed positioning wrapper
 - [x] FloatButton (`overlay/float_button.rs`) — floating action button (FAB)
@@ -1094,7 +1102,7 @@ Evidence and scope: [retained-tree-invalidation.md](../reports/retained-tree-inv
 - [x] Watermark → foundations/watermark
 
 ### Remaining enhancements
-- [ ] Real QR code rendering (currently placeholder)
+- [x] Real QR code rendering: `qr_code` encodes and paints a scannable code (ROADMAP 109).
 - [x] Tour target highlighting: the Gallery outlines the current step's target (ROADMAP 108). The tour does not scroll to a target placed elsewhere on the page.
 - [ ] Affix scroll listener (toggle fixed on scroll position)
 - [x] FloatButton group (expandable multiple FABs) — checked 2026-12-15: provided by `overlay/speed_dial.rs` (ROADMAP 042 and 053), test `speed_dial_closed_shows_only_fab`.
