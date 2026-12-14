@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 115
+
+- acme-ui: `accordion` keys each section title `accordion-title-<index>`. Before, every title shared one key, and so one retained identity.
+- acme-ui: `skeleton_shape` lays out at its width and height, with a radius for its shape. Before, it dropped the size and painted nothing.
+- Showcase Gallery: a Foundations "Catalog — primitives, typography and lists" section shows 22 components, and the `textarea` entry is captioned as a read-only placeholder.
+- Showcase Gallery: the inventory lists the 12 placeholder charts apart, and a test requires every `Placeholder:` constructor to be listed or captioned. 63 real constructors remain.
+
 ## Unreleased - ROADMAP 114
 
 - acme-ui: the `password_input` eye toggle is named "Show password", exposes whether the password is shown as its toggled state, follows `disabled`, and sends `on_toggle_visibility`. Before, it was named only "👁" and was never wired.
