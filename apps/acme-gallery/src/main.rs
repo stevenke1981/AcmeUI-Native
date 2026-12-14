@@ -1161,6 +1161,10 @@ impl Gallery {
                 "Catalog — layout components",
                 layout_catalog::layout_catalog(),
             ))
+            .child(self.page_section(
+                "Catalog — desktop components (static previews)",
+                desktop_catalog::desktop_catalog(),
+            ))
             .build()
     }
 
@@ -3947,6 +3951,7 @@ mod mobile_card_tests;
 
 #[cfg(test)]
 mod component_inventory_tests;
+mod desktop_catalog;
 mod foundations_catalog;
 #[cfg(test)]
 mod foundations_catalog_tests;
