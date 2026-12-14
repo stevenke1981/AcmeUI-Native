@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 121
+
+- Showcase Gallery: a Design System "Catalog — native platform adaptation and templates" section shows `native_button_for` for six platform profiles side by side, `native_button`, `default_template` and `native_template_for`. A test checks each button's height against its profile. 10 real gaps remain.
+
 ## Unreleased - ROADMAP 120
 
 - acme-ui: twelve browser components that only render a card with a label carry `Placeholder:` module docs, checked by `source_guards`. They are `audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame` and `web_preview`.
