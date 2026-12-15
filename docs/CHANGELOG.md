@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 183
+
+- **`markdown_view` blockquotes:** a `> ...` quote is a Muted card with 8 px padding and MutedForeground text, like a callout. Before, it was an Outlined card with no padding, so the text touched its border.
+- **Tree:** unchanged; a card holding a label.
+
 ## Unreleased - ROADMAP 182
 
 - **`taskbar` `height`:** the taskbar is at least `height` tall with its content centred. Before, `height` was never applied.
