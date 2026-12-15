@@ -51,6 +51,8 @@ pub struct ActionSheetBuilder<M> {
     pub show_cancel: bool,
     pub cancel_label: String,
     pub on_select: Option<fn(usize) -> M>,
+    /// Sent by the Cancel button (ROADMAP 127).
+    pub on_cancel: Option<M>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -63,6 +65,7 @@ pub fn action_sheet<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ActionSheet
         show_cancel: true,
         cancel_label: "Cancel".to_string(),
         on_select: None,
+        on_cancel: None,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -98,6 +101,13 @@ impl<M: Clone + 'static> ActionSheetBuilder<M> {
         self
     }
 
+    /// Set the message the Cancel button sends. ROADMAP 127: Cancel sent
+    /// nothing before.
+    pub fn on_cancel(mut self, msg: M) -> Self {
+        self.on_cancel = Some(msg);
+        self
+    }
+
     /// Build the action sheet widget.
     pub fn build(self) -> WidgetNode<M> {
         let mut col = crate::column::<M>().key(self.id.clone()).gap(4.0);
@@ -128,7 +138,11 @@ impl<M: Clone + 'static> ActionSheetBuilder<M> {
         // Cancel button (separated)
         if self.show_cancel {
             let cancel_key = format!("{}_cancel", self.id.as_str());
-            col = col.child(crate::button(cancel_key.as_str(), &self.cancel_label));
+            let cancel = crate::button(cancel_key.as_str(), &self.cancel_label);
+            col = col.child(match self.on_cancel {
+                Some(msg) => cancel.on_click(msg),
+                None => cancel.into(),
+            });
         }
 
         crate::card::<M>()
@@ -236,6 +250,7 @@ mod tests {
     #[derive(Clone, Debug, PartialEq)]
     enum Pick {
         Action(usize),
+        Cancel,
     }
 
     fn sheet() -> WidgetNode<Pick> {
@@ -333,5 +348,18 @@ mod tests {
         assert_eq!(click(1), vec![Pick::Action(0)]);
         assert!(click(2).is_empty(), "disabled");
         assert_eq!(click(3), vec![Pick::Action(2)]);
+    }
+
+    #[test]
+    fn cancel_sends_on_cancel_and_nothing_without_it() {
+        let last = |node: &WidgetNode<Pick>| buttons(node).pop().expect("cancel button");
+        assert_eq!(last(&sheet()).3, None);
+        let with_cancel: WidgetNode<Pick> = action_sheet("sheet")
+            .action(ActionItem::new("Share"))
+            .on_cancel(Pick::Cancel)
+            .build();
+        let cancel = last(&with_cancel);
+        assert_eq!(cancel.0, "Cancel");
+        assert_eq!(cancel.3, Some(Pick::Cancel));
     }
 }

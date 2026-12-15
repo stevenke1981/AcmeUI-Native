@@ -244,6 +244,36 @@ fn action_sheet_picks_reach_the_gallery_and_the_disabled_action_has_no_hit() {
 }
 
 #[test]
+fn action_sheet_cancel_reaches_the_gallery() {
+    let mut g = Gallery::new();
+    frame(&mut g);
+    click_control(&mut g, GalleryMessage::ActionSheetPick(0));
+    click_control(&mut g, GalleryMessage::ActionSheetCancel);
+    assert_eq!(g.action_sheet_pick, None);
+    let mut shown = Vec::new();
+    texts(&g.action_sheet_examples(), &mut shown);
+    assert!(shown.contains(&"Sheet: cancelled".to_string()), "{shown:?}");
+}
+
+#[test]
+fn the_catalog_carousel_and_zoom_view_buttons_change_their_state() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    click_control(&mut g, GalleryMessage::CarouselNext);
+    assert_eq!(g.carousel_slide, 1);
+    click_control(&mut g, GalleryMessage::CarouselNext);
+    assert_eq!(g.carousel_slide, 0, "wraps to the first slide");
+    click_control(&mut g, GalleryMessage::CarouselPrev);
+    assert_eq!(g.carousel_slide, 1, "wraps back to the last slide");
+    click_control(&mut g, GalleryMessage::ZoomIn);
+    assert_eq!(g.zoom_level, 1.5);
+    click_control(&mut g, GalleryMessage::ZoomOut);
+    click_control(&mut g, GalleryMessage::ZoomOut);
+    assert_eq!(g.zoom_level, 1.0);
+}
+
+#[test]
 fn the_image_gallery_demo_wraps_five_thumbnails_into_rows_of_two() {
     let WidgetNode::Column(gallery) = action_examples::image_gallery_example() else {
         panic!("expected the gallery column");

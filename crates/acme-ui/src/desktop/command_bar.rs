@@ -15,6 +15,8 @@ pub struct CommandBarBuilder<M> {
     pub search_value: String,
     pub on_search: Option<M>,
     pub items: Vec<WidgetNode<M>>,
+    /// The bar id (ROADMAP 127); see [`CommandBarBuilder::id`].
+    pub id: Option<WidgetKey>,
 }
 
 /// Create a new CommandBar builder.
@@ -24,10 +26,20 @@ pub fn command_bar<M>() -> CommandBarBuilder<M> {
         search_value: String::new(),
         on_search: None,
         items: vec![],
+        id: None,
     }
 }
 
 impl<M: Clone + 'static> CommandBarBuilder<M> {
+    /// Give the bar an id (ROADMAP 127). The bar takes it as its key, the
+    /// search input `{id}_search` and the actions `{id}_action_{n}`, so two
+    /// bars on one page keep apart. Without it, the keys stay `command-bar`,
+    /// `cmd-search` and `cmd-action-{n}`.
+    pub fn id(mut self, id: impl Into<WidgetKey>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
     /// Set the placeholder text for the search input.
     pub fn search_placeholder(mut self, text: impl Into<String>) -> Self {
         self.search_placeholder = text.into();
@@ -67,7 +79,17 @@ impl<M: Clone + 'static> From<CommandBarBuilder<M>> for WidgetNode<M> {
         let mut inner_row = row::<M>().gap(4.0);
 
         // Search text input
-        let search = text_input("cmd-search")
+        let (bar_key, search_key) = match &b.id {
+            Some(id) => (
+                id.clone(),
+                WidgetKey::from(format!("{}_search", id.as_str())),
+            ),
+            None => (
+                WidgetKey::from("command-bar"),
+                WidgetKey::from("cmd-search"),
+            ),
+        };
+        let search = text_input(search_key)
             .placeholder(b.search_placeholder)
             .value(b.search_value);
 
@@ -77,14 +99,21 @@ impl<M: Clone + 'static> From<CommandBarBuilder<M>> for WidgetNode<M> {
         };
         inner_row = inner_row.child(search_node);
 
-        // Action items (buttons and separators)
-        for item in b.items {
+        // Action items (buttons and separators). With an id, an action keyed
+        // `cmd-action-{n}` becomes `{id}_action_{n}`: the same n, its place
+        // among the items.
+        for (index, mut item) in b.items.into_iter().enumerate() {
+            if let (Some(id), WidgetNode::Button(button)) = (&b.id, &mut item) {
+                if button.key.as_str() == format!("cmd-action-{index}") {
+                    button.key = WidgetKey::from(format!("{}_action_{index}", id.as_str()));
+                }
+            }
             inner_row = inner_row.child(item);
         }
 
         // Wrap in an outlined Card
         card()
-            .key("command-bar")
+            .key(bar_key)
             .variant(CardVariant::Outlined)
             .padding(4.0)
             .child(inner_row.build())
@@ -112,6 +141,46 @@ mod tests {
         Filter,
         Edit,
         Save,
+    }
+
+    fn keys(node: &WidgetNode<Msg>, out: &mut Vec<String>) {
+        if let Some(key) = node.key() {
+            out.push(key.as_str().to_string());
+        }
+        node.children().iter().for_each(|child| keys(child, out));
+    }
+
+    fn bar() -> CommandBarBuilder<Msg> {
+        command_bar()
+            .action("search", "Find", Msg::Find)
+            .separator()
+            .action("edit", "Edit", Msg::Edit)
+    }
+
+    #[test]
+    fn without_an_id_the_keys_stay_as_they_were() {
+        let mut out = vec![];
+        keys(&bar().into(), &mut out);
+        assert_eq!(
+            out,
+            ["command-bar", "cmd-search", "cmd-action-0", "cmd-action-2"]
+        );
+    }
+
+    #[test]
+    fn an_id_keys_the_bar_search_and_actions() {
+        let mut out = vec![];
+        keys(&bar().id("main").into(), &mut out);
+        assert_eq!(
+            out,
+            ["main", "main_search", "main_action_0", "main_action_2"]
+        );
+        let mut other = vec![];
+        keys(&bar().id("side").into(), &mut other);
+        assert!(
+            out.iter().all(|key| !other.contains(key)),
+            "{out:?} {other:?}"
+        );
     }
 
     #[test]

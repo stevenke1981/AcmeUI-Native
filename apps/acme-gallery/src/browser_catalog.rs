@@ -4,17 +4,39 @@
 use super::*;
 use acmeui_ui::browser::{carousel, carousel_slide, lightbox, zoom_view};
 
-/// The browser catalog entries in display order: (name, node).
-pub(super) fn browser_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
+/// The catalog carousel's slides: (key, title).
+pub(super) const CAROUSEL_SLIDES: [(&str, &str); 2] = [
+    ("catalog_slide_1", "Harbour · 港口"),
+    ("catalog_slide_2", "Night market · 夜市"),
+];
+
+/// The browser catalog entries in display order: (name, node). The
+/// carousel shows `slide` and the zoom view `zoom`; their buttons send
+/// messages (ROADMAP 127).
+pub(super) fn browser_catalog_entries(
+    slide: usize,
+    zoom: f32,
+) -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
+    let carousel = CAROUSEL_SLIDES.iter().enumerate().fold(
+        carousel("catalog_carousel_view"),
+        |carousel, (index, (key, title))| {
+            let slide = carousel_slide(*key, *title);
+            carousel.slide(if index == 0 {
+                slide.caption("Keelung")
+            } else {
+                slide
+            })
+        },
+    );
     vec![
         (
             "carousel",
-            carousel("catalog_carousel_view")
-                .slide(carousel_slide("catalog_slide_1", "Harbour · 港口").caption("Keelung"))
-                .slide(carousel_slide("catalog_slide_2", "Night market · 夜市"))
-                .active_index(0)
+            carousel
+                .active_index(slide)
                 .show_arrows(true)
                 .show_dots(true)
+                .on_prev(GalleryMessage::CarouselPrev)
+                .on_next(GalleryMessage::CarouselNext)
                 .into(),
         ),
         (
@@ -27,14 +49,16 @@ pub(super) fn browser_catalog_entries() -> Vec<(&'static str, WidgetNode<Gallery
         (
             "zoom_view",
             zoom_view("catalog_zoom_view")
-                .zoom_level(1.25)
+                .zoom_level(zoom)
                 .show_controls(true)
+                .on_zoom_in(GalleryMessage::ZoomIn)
+                .on_zoom_out(GalleryMessage::ZoomOut)
                 .child(label("Zoomed content · 縮放內容"))
                 .into(),
         ),
     ]
 }
 
-pub(super) fn browser_catalog() -> WidgetNode<GalleryMessage> {
-    super::foundations_catalog::catalog("browser_catalog", browser_catalog_entries())
+pub(super) fn browser_catalog(slide: usize, zoom: f32) -> WidgetNode<GalleryMessage> {
+    super::foundations_catalog::catalog("browser_catalog", browser_catalog_entries(slide, zoom))
 }

@@ -57,7 +57,11 @@ impl Gallery {
             .action_sheet_pick
             .and_then(|index| SHEET_ACTIONS.get(index))
             .copied()
-            .unwrap_or("none");
+            .unwrap_or(if self.action_sheet_cancelled {
+                "cancelled"
+            } else {
+                "none"
+            });
         column()
             .key("gallery_action_sheet_demo")
             .gap(8.0)
@@ -71,6 +75,7 @@ impl Gallery {
                             acmeui_ui::mobile::ActionItem::new(SHEET_ACTIONS[2]).destructive(true),
                         )
                         .on_select(GalleryMessage::ActionSheetPick)
+                        .on_cancel(GalleryMessage::ActionSheetCancel)
                         .build(),
                 ),
             )

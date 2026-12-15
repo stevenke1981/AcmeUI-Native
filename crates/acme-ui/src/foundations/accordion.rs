@@ -29,11 +29,16 @@ impl<M> AccordionSection<M> {
 /// Builder for an accordion widget.
 pub struct AccordionBuilder<M> {
     pub sections: Vec<AccordionSection<M>>,
+    /// The accordion id (ROADMAP 127); see [`AccordionBuilder::id`].
+    pub id: Option<acmeui_core::WidgetKey>,
 }
 
 /// Create an accordion builder.
 pub fn accordion<M>() -> AccordionBuilder<M> {
-    AccordionBuilder { sections: vec![] }
+    AccordionBuilder {
+        sections: vec![],
+        id: None,
+    }
 }
 
 impl<M: Clone + 'static> AccordionBuilder<M> {
@@ -43,13 +48,30 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
         self
     }
 
+    /// Give the accordion an id (ROADMAP 127). The column takes it as its
+    /// key and the titles are keyed `{id}_title_{index}`, so two accordions
+    /// on one page keep apart. Without it, titles keep `accordion-title-{index}`.
+    pub fn id(mut self, id: impl Into<acmeui_core::WidgetKey>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
     /// Build the accordion widget.
     pub fn build(self) -> WidgetNode<M> {
+        use crate::style::Styled;
         let mut col = crate::column().gap(0.0);
+        if let Some(id) = &self.id {
+            col = col.key(id.clone());
+        }
         // Each title gets its own key: one shared key gave every section the
         // same retained identity.
         for (index, section) in self.sections.into_iter().enumerate() {
-            let title_btn = crate::button(format!("accordion-title-{index}"), &section.title);
+            let key = match &self.id {
+                Some(id) => format!("{}_title_{index}", id.as_str()),
+                None => format!("accordion-title-{index}"),
+            };
+            // ROADMAP 127: each title reports whether its section is expanded.
+            let title_btn = crate::button(key, &section.title).access_expanded(section.open);
             col = col.child(title_btn);
             if section.open {
                 col = col.child(section.content);
@@ -148,5 +170,36 @@ mod tests {
                 "accordion-title-2"
             ]
         );
+    }
+
+    #[test]
+    fn an_id_keys_the_accordion_and_its_titles() {
+        let node: WidgetNode<()> = accordion()
+            .id("faq")
+            .section(AccordionSection::new("A", label("a")).open())
+            .section(AccordionSection::new("B", label("b")))
+            .build();
+        assert_eq!(node.key().map(|key| key.as_str()), Some("faq"));
+        let keys: Vec<&str> = node
+            .children()
+            .iter()
+            .filter_map(|child| child.key().map(|key| key.as_str()))
+            .collect();
+        assert_eq!(keys, ["faq_title_0", "faq_title_1"]);
+    }
+
+    #[test]
+    fn each_title_reports_whether_its_section_is_expanded() {
+        let node: WidgetNode<()> = accordion()
+            .section(AccordionSection::new("A", label("a")).open())
+            .section(AccordionSection::new("B", label("b")))
+            .build();
+        let expanded: Vec<Option<bool>> = node
+            .children()
+            .iter()
+            .filter(|child| matches!(child, WidgetNode::Button(_)))
+            .map(|child| child.access_state().and_then(|state| state.expanded))
+            .collect();
+        assert_eq!(expanded, [Some(true), Some(false)]);
     }
 }

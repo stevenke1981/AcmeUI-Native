@@ -175,7 +175,7 @@ fn the_button_group_selects_and_reports_its_item() {
 /// ROADMAP 120.
 #[test]
 fn every_browser_catalog_entry_is_laid_out_and_painted() {
-    let names = names(browser_catalog::browser_catalog_entries());
+    let names = names(browser_catalog::browser_catalog_entries(0, 1.25));
     assert_eq!(names.len(), 3);
     check_catalog(4, &names);
 }

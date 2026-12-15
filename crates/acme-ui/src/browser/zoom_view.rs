@@ -11,7 +11,10 @@ pub struct ZoomViewBuilder<M> {
     pub max_zoom: f32,
     pub show_controls: bool,
     pub child: Option<WidgetNode<M>>,
-    pub on_zoom_change: Option<M>,
+    /// Sent by the zoom-in button (ROADMAP 127).
+    pub on_zoom_in: Option<M>,
+    /// Sent by the zoom-out button (ROADMAP 127).
+    pub on_zoom_out: Option<M>,
 }
 
 /// Create a new ZoomView builder.
@@ -23,7 +26,8 @@ pub fn zoom_view<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ZoomViewBuilde
         max_zoom: 4.0,
         show_controls: true,
         child: None,
-        on_zoom_change: None,
+        on_zoom_in: None,
+        on_zoom_out: None,
     }
 }
 
@@ -58,9 +62,17 @@ impl<M: Clone + 'static> ZoomViewBuilder<M> {
         self
     }
 
-    /// Set the message dispatched when zoom buttons are clicked.
-    pub fn on_zoom_change(mut self, msg: M) -> Self {
-        self.on_zoom_change = Some(msg);
+    /// Set the message the zoom-in button sends. ROADMAP 127: the buttons
+    /// send their own messages; one shared `on_zoom_change` could not tell
+    /// them apart.
+    pub fn on_zoom_in(mut self, msg: M) -> Self {
+        self.on_zoom_in = Some(msg);
+        self
+    }
+
+    /// Set the message the zoom-out button sends.
+    pub fn on_zoom_out(mut self, msg: M) -> Self {
+        self.on_zoom_out = Some(msg);
         self
     }
 }
@@ -75,7 +87,7 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
             let out_key = format!("{}_zoom_out", b.id.as_str());
             let in_key = format!("{}_zoom_in", b.id.as_str());
 
-            let zoom_out_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
+            let zoom_out_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_out {
                 crate::button(out_key.as_str(), "−")
                     .with_accessible_name("Zoom out")
                     .variant(ButtonVariant::Secondary)
@@ -89,7 +101,7 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
                     .into()
             };
 
-            let zoom_in_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_change {
+            let zoom_in_btn: WidgetNode<M> = if let Some(ref msg) = b.on_zoom_in {
                 crate::button(in_key.as_str(), "+")
                     .with_accessible_name("Zoom in")
                     .variant(ButtonVariant::Secondary)
@@ -161,7 +173,7 @@ mod tests {
         assert!((zv.max_zoom - 4.0).abs() < f32::EPSILON);
         assert!(zv.show_controls);
         assert!(zv.child.is_none());
-        assert!(zv.on_zoom_change.is_none());
+        assert!(zv.on_zoom_in.is_none() && zv.on_zoom_out.is_none());
     }
 
     #[test]
@@ -208,6 +220,39 @@ mod tests {
         assert!(
             keys.iter().any(|k| k == "z_zoom_out") && keys.iter().any(|k| k == "z_zoom_in"),
             "{keys:?}"
+        );
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum Zoom {
+        In,
+        Out,
+    }
+
+    #[test]
+    fn the_zoom_buttons_send_their_own_messages() {
+        let node: WidgetNode<Zoom> = zoom_view("zoom")
+            .child(crate::label::<Zoom>("Content"))
+            .on_zoom_in(Zoom::In)
+            .on_zoom_out(Zoom::Out)
+            .into();
+        fn buttons(node: &WidgetNode<Zoom>, out: &mut Vec<(String, Option<Zoom>)>) {
+            if let WidgetNode::Button(b) = node {
+                out.push((
+                    b.accessible_name().unwrap_or_default().to_string(),
+                    b.activate().cloned(),
+                ));
+            }
+            node.children().iter().for_each(|child| buttons(child, out));
+        }
+        let mut out = vec![];
+        buttons(&node, &mut out);
+        assert_eq!(
+            out,
+            [
+                ("Zoom out".to_string(), Some(Zoom::Out)),
+                ("Zoom in".to_string(), Some(Zoom::In)),
+            ]
         );
     }
 }

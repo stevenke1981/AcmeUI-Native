@@ -1162,6 +1162,9 @@ fn apply_access_state(access_node: &mut AccessNode, state: &acmeui_widgets::styl
     if let Some(selected) = state.selected {
         access_node.set_selected(selected);
     }
+    if let Some(expanded) = state.expanded {
+        access_node.set_expanded(expanded);
+    }
     if let Some(current) = state.current {
         access_node.set_aria_current(match current {
             AccessCurrent::Page => accesskit::AriaCurrent::Page,
@@ -2675,6 +2678,28 @@ mod tests {
     }
 
     /// ROADMAP 126: a radio group reports its role over its buttons.
+    #[test]
+    fn access_expanded_reports_a_disclosure() {
+        use acmeui_widgets::style::Styled;
+        let tree = column::<TestMsg>()
+            .child(
+                button::<TestMsg>("a", "Shipping")
+                    .access_expanded(true)
+                    .on_click(TestMsg),
+            )
+            .child(
+                button::<TestMsg>("b", "Returns")
+                    .access_expanded(false)
+                    .on_click(TestMsg),
+            )
+            .build();
+        let nodes = nodes_of(&tree);
+        let buttons = nodes_with_role(&nodes, Role::Button);
+        assert_eq!(buttons.len(), 2);
+        assert_eq!(buttons[0].is_expanded(), Some(true));
+        assert_eq!(buttons[1].is_expanded(), Some(false));
+    }
+
     #[test]
     fn access_role_turns_buttons_into_a_radio_group() {
         use acmeui_widgets::style::{AccessRole, Styled};
