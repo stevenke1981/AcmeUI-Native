@@ -261,6 +261,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] anchor links are full-width, left-aligned Ghost buttons, the current one Primary (ROADMAP 197);
   - [x] radio and checkbox card descriptions are muted (ROADMAP 198);
   - [x] data list item labels are muted and the Gallery DataList cards padded (ROADMAP 199);
+  - [x] Gallery surface swatches fill with their tokens (ROADMAP 200);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

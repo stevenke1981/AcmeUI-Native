@@ -1,6 +1,6 @@
 # ROADMAP 200 — Gallery 的 surface 色票改用 token 填色
 
-2026-12-16。基底 `master` @ `8cbc43f`，分支 `sdk/roadmap-200-surface-swatches`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 199 期間看到的 Design System 頁「Base Surface Colors」。
+2026-12-16。基底 `master` @ `8cbc43f`，#224 合併後 rebase 到 `ff61ddb`。分支 `sdk/roadmap-200-surface-swatches`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 199 期間看到的 Design System 頁「Base Surface Colors」。
 
 ## 變更
 
@@ -21,5 +21,5 @@ Foundations 頁「Surface Colors」的兩個色票也一起改。只動 Gallery�
 | 單元測試 | 新增 `surface_swatch_tests`，檢查三個色票都是 Outlined、填對應的 token、標籤正確 |
 | Mutation | 以下 2 種改動都會讓測試失敗：<br>• 不填 token<br>• 改回 Interactive |
 | 畫面 | 看過 Design System 頁色票的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,716 個<br>• acmeui-ui full 1,162 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,732 個<br>• acmeui-ui full 1,177 個<br>• Gallery 300 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings` | PASS |
