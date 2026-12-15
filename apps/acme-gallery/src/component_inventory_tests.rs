@@ -83,6 +83,67 @@ const PLACEHOLDERS_NOT_SHOWN: &[&str] = &[
     "charts/waterfall::waterfall",
 ];
 
+/// ROADMAP 133: the 24 placeholders are experimental (owner decision,
+/// 2026-12-15). Each module doc and constructor doc says so, and the SDK
+/// guide lists exactly these, by module, as outside the 0.3.0 promise.
+#[test]
+fn the_placeholders_are_marked_experimental_and_listed_in_the_sdk_guide() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let marker = "**Experimental:** outside the 0.3.0 compatibility promise";
+    let mut listed = Vec::new();
+    for entry in PLACEHOLDERS_NOT_SHOWN {
+        let (module, name) = entry.split_once("::").expect("module::name");
+        let path = root.join("crates/acme-ui/src").join(format!("{module}.rs"));
+        let source = std::fs::read_to_string(&path).expect("placeholder source");
+        let module_doc: String = source
+            .lines()
+            .take_while(|l| l.starts_with("//!"))
+            .map(|l| l.trim_start_matches("//!").trim())
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(module_doc.contains(marker), "{entry}: module doc");
+        let lines: Vec<&str> = source.lines().collect();
+        let at = lines
+            .iter()
+            .position(|l| l.starts_with(&format!("pub fn {name}<")))
+            .unwrap_or_else(|| panic!("{entry}: constructor"));
+        let doc: String = lines[..at]
+            .iter()
+            .rev()
+            .take_while(|l| l.starts_with("///") || l.starts_with("#["))
+            .map(|l| l.trim_start_matches("///").trim())
+            .collect::<Vec<_>>()
+            .into_iter()
+            .rev()
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert!(doc.contains(marker), "{entry}: constructor doc");
+        let group = module.split('/').next().expect("group");
+        listed.push(format!("{group}:{name}"));
+    }
+    let guide = std::fs::read_to_string(root.join("docs/guides/SDK_GUIDE.md")).expect("guide");
+    let start = guide
+        .find("<!-- experimental-components:start -->")
+        .expect("start marker");
+    let end = guide
+        .find("<!-- experimental-components:end -->")
+        .expect("end marker");
+    let mut in_guide = Vec::new();
+    for line in guide[start..end].lines().filter(|l| l.starts_with("- `")) {
+        let (group, names) = line[3..].split_once("`: ").expect("- `group`: names");
+        for name in names.split(", ") {
+            in_guide.push(format!("{group}:{}", name.trim_matches('`')));
+        }
+    }
+    listed.sort();
+    in_guide.sort();
+    assert_eq!(
+        in_guide, listed,
+        "the SDK guide lists exactly the experimental components"
+    );
+    assert_eq!(listed.len(), 24);
+}
+
 /// The first line of a source file's `//!` module doc.
 fn module_doc(source: &str) -> &str {
     source

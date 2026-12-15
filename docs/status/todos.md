@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 133 — The 24 placeholders are experimental (2026-12-15)
+
+Source: [report](../team/roadmap-133/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] Module and constructor docs say **Experimental**; SDK guide section 7 lists the 24, kept in step by a guard test.
+- [ ] Line and bar chart data APIs (the owner's next step for charts).
+
 ## ROADMAP 132 — QR code error-correction levels and automatic mode (2026-12-15)
 
 Source: [report](../team/roadmap-132/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
