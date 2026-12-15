@@ -65,7 +65,10 @@ impl<M: Clone> CommandPaletteBuilder<M> {
         let cmd_list = list_col.build();
 
         // `Dialog` does not paint its title, so it is a label here too.
+        // ROADMAP 194: the content is inset from the dialog panel; the
+        // dialog adds no padding, so it sat against the panel's edges.
         let content = crate::column::<M>()
+            .padding(super::DIALOG_INSET)
             .child(
                 crate::label_builder::<M>("Command Palette")
                     .font_size(20.0)
