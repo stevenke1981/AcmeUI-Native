@@ -100,10 +100,25 @@ fn tone_tokens(tone: Tone) -> (ColorToken, ColorToken) {
     (tokens.bg, tokens.fg)
 }
 
+/// The text size and padding of a tray size (ROADMAP 180): Md keeps the
+/// caption text in 3 px of padding.
+fn tray_metrics(size: crate::ControlSize, caption: f32) -> (f32, f32) {
+    match size {
+        crate::ControlSize::Xs => (caption - 2.0, 2.0),
+        crate::ControlSize::Sm => (caption - 1.0, 2.0),
+        crate::ControlSize::Md => (caption, 3.0),
+        crate::ControlSize::Lg => (caption + 2.0, 4.0),
+        crate::ControlSize::Xl => (caption + 4.0, 5.0),
+    }
+}
+
 impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
     fn from(b: StatusTrayBuilder<M>) -> Self {
         // Sizes only: the colours are theme tokens.
         let theme = acmeui_theme::Theme::light();
+        // ROADMAP 180: `size` sets the text and padding; it was never
+        // applied.
+        let (text_size, padding) = tray_metrics(b.size, theme.typography.caption);
         let mut row = crate::row::<M>().key(b.id).gap(4.0);
 
         for indicator in &b.indicators {
@@ -114,7 +129,7 @@ impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
                 format!("{} {}", indicator.icon, indicator.label)
             };
             let text = crate::label_builder(&label_text)
-                .font_size(theme.typography.caption)
+                .font_size(text_size)
                 .text_color(ink)
                 .build();
             // ROADMAP 154: a vector icon sits before the label in the same
@@ -126,9 +141,7 @@ impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
                         .items_center()
                         .gap(4.0)
                         .child(crate::foundations::icon::token_icon::<M>(
-                            name,
-                            theme.typography.caption,
-                            ink,
+                            name, text_size, ink,
                         ))
                         .child(text)
                         .build()
@@ -141,7 +154,7 @@ impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
             }
             let indicator_widget = chip
                 .child(text)
-                .padding(3.0)
+                .padding(padding)
                 .variant(if indicator.key.is_some() {
                     // Clickable indicator
                     crate::CardVariant::Interactive
@@ -370,5 +383,32 @@ mod tests {
             panic!("expected a chip card");
         };
         assert!(matches!(&idle.children[0], WidgetNode::Label(l) if l.text == "Idle"));
+    }
+
+    /// ROADMAP 180: the tray size sets each indicator's text size and
+    /// padding; Md keeps the caption size in 3 px.
+    #[test]
+    fn the_tray_size_sets_text_size_and_padding() {
+        let caption = acmeui_theme::Theme::light().typography.caption;
+        for (size, text, pad) in [
+            (crate::ControlSize::Xs, caption - 2.0, 2.0),
+            (crate::ControlSize::Sm, caption - 1.0, 2.0),
+            (crate::ControlSize::Md, caption, 3.0),
+            (crate::ControlSize::Lg, caption + 2.0, 4.0),
+            (crate::ControlSize::Xl, caption + 4.0, 5.0),
+        ] {
+            let node: WidgetNode<TestMsg> = status_tray::<TestMsg>("tray")
+                .indicator(StatusIndicator::new("", "Online"))
+                .size(size)
+                .into();
+            let WidgetNode::Card(chip) = &node.children()[0] else {
+                panic!("expected the indicator chip");
+            };
+            assert_eq!(chip.padding, acmeui_layout::Edges::all(pad), "{size:?}");
+            let WidgetNode::Label(l) = &chip.children[0] else {
+                panic!("expected the label");
+            };
+            assert_eq!(l.font_size, Some(text), "{size:?}");
+        }
     }
 }
