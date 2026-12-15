@@ -114,7 +114,7 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(p, rect, theme, &grid, aligned.then_some(AXIS_INSET));
+                let plot = plot(p, rect, theme, &grid, &[], aligned.then_some(AXIS_INSET));
                 let left = plot.origin.x.get();
                 let width = plot.size.width.get();
                 let y = |value| {

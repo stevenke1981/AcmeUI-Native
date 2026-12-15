@@ -9,6 +9,9 @@ pub(super) fn plot(
     theme: &Theme,
     // Gridlines, as fractions from the top of the plot (ROADMAP 144).
     grid: &[f32],
+    // Vertical gridlines, as fractions from the left of the plot
+    // (ROADMAP 157: scatter x ticks).
+    columns: &[f32],
     // ROADMAP 143 / 144: with axis labels, a fixed inset on every side,
     // shared with the labels, so they line up whatever the theme spacing.
     inset: Option<f32>,
@@ -37,6 +40,15 @@ pub(super) fn plot(
             p.line(
                 Point::new(inner.origin.x.get(), y),
                 Point::new(inner.origin.x.get() + inner.size.width.get(), y),
+                1.,
+                border,
+            );
+        }
+        for &fraction in columns {
+            let x = inner.origin.x.get() + inner.size.width.get() * fraction;
+            p.line(
+                Point::new(x, inner.origin.y.get()),
+                Point::new(x, inner.origin.y.get() + inner.size.height.get()),
                 1.,
                 border,
             );

@@ -808,5 +808,112 @@ fn short_charts_label_their_ends_and_scatter_x_snaps() {
         }
     }
     collect(&scatter, &mut texts);
-    assert_eq!(texts, ["80", "60", "40", "20", "0", "100"]);
+    // y 20 to 80 from the top down, then (ROADMAP 157) x on every tick,
+    // 0 to 100 by 20.
+    assert_eq!(
+        texts,
+        ["80", "60", "40", "20", "0", "20", "40", "60", "80", "100"]
+    );
+}
+
+/// ROADMAP 157: each scatter x label sits on its own vertical gridline:
+/// the ends at the plot edges, the others centred. A narrow chart labels
+/// only the ends, but keeps every gridline.
+#[test]
+fn scatter_x_ticks_sit_on_their_vertical_gridlines() {
+    let points = [
+        ScatterPoint::new("a", 3.0, 24.0),
+        ScatterPoint::new("b", 97.0, 80.0),
+    ];
+    let node: Node = scatter_chart("s")
+        .point(points[0].clone())
+        .point(points[1].clone())
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&node);
+    let (_, plot) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+        .unwrap();
+    let below: Vec<(String, acmeui_layout::LayoutRect)> = nodes
+        .iter()
+        .filter_map(|(n, r)| match n {
+            WidgetNode::Label(l) if r.y >= plot.y + plot.height => Some((l.text.clone(), *r)),
+            _ => None,
+        })
+        .collect();
+    let texts: Vec<&str> = below.iter().map(|(t, _)| t.as_str()).collect();
+    assert_eq!(texts, ["0", "20", "40", "60", "80", "100"]);
+    let border = color(|t| t.colors.border);
+    let mut columns: Vec<f32> = quads_of(&paint_in_place(&nodes), border)
+        .iter()
+        .filter(|r| r.size.width.get() <= 1.5 && r.size.height.get() > 100.0)
+        .map(|r| r.origin.x.get() + r.size.width.get() * 0.5)
+        .collect();
+    columns.sort_by(f32::total_cmp);
+    assert_eq!(columns.len(), 6, "{columns:?}");
+    let last = below.len() - 1;
+    for (i, ((text, r), x)) in below.iter().zip(&columns).enumerate() {
+        let anchor = match i {
+            0 => r.x,
+            _ if i == last => r.x + r.width,
+            _ => r.x + r.width * 0.5,
+        };
+        assert!(
+            (anchor - x).abs() < 0.75,
+            "{text}: {anchor} vs gridline {x}"
+        );
+    }
+    // A label fills its cell, so its text alignment puts the ink on the
+    // tick: the ends hug the plot edges, the others are centred.
+    let aligns: Vec<_> = nodes
+        .iter()
+        .filter_map(|(n, r)| match n {
+            WidgetNode::Label(l) if r.y >= plot.y + plot.height => l.style.text_align,
+            _ => None,
+        })
+        .collect();
+    use crate::style::TextAlign::{Center, Left, Right};
+    assert_eq!(aligns, [Left, Center, Center, Center, Center, Right]);
+    // The ends are the plot's inner edges.
+    assert!((columns[0] - (plot.x + 12.0)).abs() < 0.5);
+    assert!((columns[5] - (plot.x + plot.width - 12.0)).abs() < 0.5);
+
+    let narrow: Node = scatter_chart("s")
+        .point(points[0].clone())
+        .point(points[1].clone())
+        .width(120.0)
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&narrow);
+    let (_, plot) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+        .unwrap();
+    let texts: Vec<String> = nodes
+        .iter()
+        .filter_map(|(n, r)| match n {
+            WidgetNode::Label(l) if r.y >= plot.y + plot.height => Some(l.text.clone()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, ["0", "100"], "crowded: only the ends");
+    let columns = quads_of(&paint_in_place(&nodes), border)
+        .iter()
+        .filter(|r| r.size.width.get() <= 1.5 && r.size.height.get() > 100.0)
+        .count();
+    assert_eq!(columns, 6);
+    // Without a grid, no vertical lines.
+    let plain: Node = scatter_chart("s")
+        .point(points[0].clone())
+        .point(points[1].clone())
+        .show_grid(false)
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&plain);
+    let columns = quads_of(&paint_in_place(&nodes), border)
+        .iter()
+        .filter(|r| r.size.width.get() <= 1.5 && r.size.height.get() > 100.0)
+        .count();
+    assert_eq!(columns, 0);
 }

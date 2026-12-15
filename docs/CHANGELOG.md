@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 157
+
+- **`scatter_chart` with `.axis_labels(true)`:** the x axis now has ticks of 1, 2 or 5 times a power of ten, the same rule the y axis uses since ROADMAP 144.
+  - Each tick is labelled under its own vertical gridline. The ends sit at the plot edges and the other labels are centred.
+  - Where the ticks are closer than their text, only the ends are labelled; every gridline is still drawn.
+  - Before, the x axis showed only its min and max.
+  - `.show_grid(false)` also turns the vertical gridlines off.
+
 ## Unreleased - ROADMAP 156
 
 - **Gallery tour spotlight:** while a step is shown, the Gallery dims the tour's target row around the current target with the `scrim` token, then outlines the target in the ring colour as before. The dimmed area is the union of the three targets, padded past the ring. The rest of the page and the tour's own step controls are not dimmed.
