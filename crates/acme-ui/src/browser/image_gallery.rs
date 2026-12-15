@@ -121,10 +121,17 @@ impl<M: Clone + 'static> ImageGalleryBuilder<M> {
                 .key(format!("{id_prefix}_thumb_{i}").as_str())
                 .gap(4.0);
 
-            // Thumbnail placeholder using a Card inside a sized container
+            // Thumbnail placeholder using a Card inside a sized container.
+            // ROADMAP 196: the card fills the thumbnail with its label
+            // centred; it took only its label's height, so the rest of the
+            // thumbnail was empty.
             let thumb = crate::card::<M>()
                 .variant(crate::CardVariant::Muted)
                 .padding(4.0)
+                .w(crate::Length::Percent(1.0))
+                .h(crate::Length::Percent(1.0))
+                .items_center()
+                .justify_center()
                 .child(crate::label_builder(&img.label).font_size(11.0).build())
                 .build();
 
@@ -272,6 +279,41 @@ mod tests {
         assert!(second.x > first.x && second.y == first.y);
         assert_eq!(third.x, first.x);
         assert!(third.y >= first.y + first.height);
+    }
+
+    /// ROADMAP 196: each placeholder card fills its thumbnail, label centred.
+    #[test]
+    fn a_placeholder_fills_its_thumbnail() {
+        let node: WidgetNode<TestMsg> = image_gallery("gal")
+            .image(GalleryImage::new("Photo").aspect_ratio(1.5))
+            .build();
+        let layout = node.to_layout_with_context(NodeId::new(1), &test_context());
+        let snapshot = LayoutEngine::new()
+            .compute_with_text(
+                &layout,
+                (800.0, 600.0),
+                &mut acmeui_text::FontSystem::new(),
+                1.0,
+            )
+            .unwrap();
+        // gallery -> grid -> row -> thumbnail column -> sized column -> card
+        let sized = &layout.children[1].children[0].children[0].children[0];
+        let (area, card) = (
+            snapshot.get(sized.id).unwrap(),
+            snapshot.get(sized.children[0].id).unwrap(),
+        );
+        assert_eq!((card.width, card.height), (area.width, area.height));
+        let label = snapshot.get(sized.children[0].children[0].id).unwrap();
+        assert!(
+            label.width > 0.0 && label.width < card.width - 16.0,
+            "measured: {label:?}"
+        );
+        let mid = |r: &acmeui_layout::LayoutRect| (r.x + r.width * 0.5, r.y + r.height * 0.5);
+        let ((lx, ly), (cx, cy)) = (mid(label), mid(card));
+        assert!(
+            (lx - cx).abs() <= 1.0 && (ly - cy).abs() <= 1.0,
+            "label centred: {label:?} in {card:?}"
+        );
     }
 
     #[test]
