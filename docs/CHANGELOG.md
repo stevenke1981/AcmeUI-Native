@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 179
+
+- **`hero` `centered`:** a centred hero centres its content. Before, `centered` defaulted to true and the docs said a centred column, but the content was left-aligned. `.centered(false)` keeps it left-aligned.
+- **`link` `underline`:** a static link with `underline(true)` draws an underline. Before, `underline` was never applied. A clickable link is a Ghost button, which has no underline style, so it is unchanged.
+- **Gallery:** the primitives catalog adds a plain and an underlined static link.
+- **Behaviour change:** a hero without `.centered(false)` is now centred, which is its default.
+
 ## Unreleased - ROADMAP 178
 
 - **`accordion` titles:** each title leads with a chevron, as collapsible's: down when open, right when closed. Before, a title gave no sign whether its section was open.

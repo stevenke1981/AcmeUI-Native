@@ -1,6 +1,6 @@
 # ROADMAP 179 — hero 置中、link 底線
 
-2026-12-15。基底 `master` @ `3fb59de`，分支 `sdk/roadmap-179-hero-link`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描（`HeroBuilder.centered`、`LinkBuilder.underline`）。
+2026-12-15。基底 `master` @ `3fb59de`，#203 合併後 rebase 到 `0e5302e`。分支 `sdk/roadmap-179-hero-link`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描（`HeroBuilder.centered`、`LinkBuilder.underline`）。
 
 ## 變更
 
@@ -19,3 +19,5 @@
 | 單元測試 | 新增 2 個測試：hero 在 centered 為 true、false 時的對齊；link 在 underline 為 true、false 時的 decoration |
 | Mutation | 以下 4 種改動都會讓測試失敗：兩個元件各自「永遠套用」和「永遠不套用」 |
 | 畫面 | 看過 Foundations 頁 hero 和 link 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
+| 測試數量（rebase 後） | • workspace 2,715 個<br>• acmeui-ui full 1,162 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、foundations 單一 feature 檢查 | PASS |
