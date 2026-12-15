@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 180
+
+- **`status_tray` `size`:** the size sets each indicator's text size and padding: Xs caption − 2 with padding 2, Sm caption − 1 with 2, Md caption with 3, Lg caption + 2 with 4, Xl caption + 4 with 5. The vector icon follows the text size. Before, `size` was never applied.
+- **Not changed:** the default Md matches the old look, so the Gallery is unchanged.
+
 ## Unreleased - ROADMAP 179
 
 - **`hero` `centered`:** a centred hero centres its content. Before, `centered` defaulted to true and the docs said a centred column, but the content was left-aligned. `.centered(false)` keeps it left-aligned.
