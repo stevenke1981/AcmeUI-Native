@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M29 | `IconName::Maximize`, `MoreHorizontal` and `MoreVertical`; `IconName::ALL` is a 33-element array; window controls, resize grips and the drag region lose their glyph labels (ROADMAP 153). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 30]` or reads labels; behaviour | Write `IconName::ALL.len()`; read `leading_icon`. |
 | M28 | Navigation labels lose the "▸ " marker and space pads; the current item is reported as state (ROADMAP 152). | `acmeui-ui` | Behaviour | Read `accessibility_selected()`, the variant or the label's `access.current` instead of the text. |
 | M27 | `IconName::ChevronUp`; `IconName::ALL` is a 30-element array; `StepperBuilder::build()` needs `M: 'static`; `navigation_menu` and `combobox` lose glyphs from their labels (ROADMAP 150). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 29]` or reads labels; behaviour | Write `IconName::ALL.len()` instead of 29; read `trailing_icon` / `leading_icon`. |
 
@@ -821,3 +822,12 @@ assert_eq!(IconName::ALL.len(), 30);
   - As labels, the active link has `text_color: Some(ColorToken::Primary)` and `access.current == Some(AccessCurrent::Location)`.
 
 Tests that matched on the marker text need to read these states instead.
+
+### M29. Window chrome icons and resize grips (breaking, behaviour; ROADMAP 153)
+
+- **New icons:** `IconName` gains `Maximize`, `MoreHorizontal` and `MoreVertical`, so `IconName::ALL` has type `[IconName; 33]`.
+- **`window_controls` and `title_bar`:** the minimize and maximize buttons have empty labels. Their `leading_icon` is `Minus` / `Maximize`, and their names are unchanged.
+- **Resize grips:** the `resize_handle` and `resizable` handles hold a decorative canvas instead of a "║" / "═" / "⋮" / "⋯" label.
+- **`drag_region`:** it holds the decorative `MoreHorizontal` icon instead of a "⋯" label.
+
+`examples/sdk-consumer` checks the icon count.

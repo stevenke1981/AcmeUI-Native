@@ -39,6 +39,9 @@ pub(crate) fn shapes(name: IconName) -> &'static [IconShape] {
         IconName::Home => HOME,
         IconName::Delete => DELETE,
         IconName::ChevronUp => CHEVRONUP,
+        IconName::Maximize => MAXIMIZE,
+        IconName::MoreHorizontal => MOREHORIZONTAL,
+        IconName::MoreVertical => MOREVERTICAL,
     }
 }
 
@@ -666,3 +669,59 @@ const DELETE: &[IconShape] = &[
 
 /// Lucide `chevron-up`.
 const CHEVRONUP: &[IconShape] = &[IconShape::Line(&[[18.0, 15.0], [12.0, 9.0], [6.0, 15.0]])];
+
+/// Lucide `square`.
+const MAXIMIZE: &[IconShape] = &[IconShape::Closed(&[
+    [5.0, 3.0],
+    [19.0, 3.0],
+    [19.765, 3.152],
+    [20.414, 3.586],
+    [20.848, 4.235],
+    [21.0, 5.0],
+    [21.0, 19.0],
+    [20.848, 19.765],
+    [20.414, 20.414],
+    [19.765, 20.848],
+    [19.0, 21.0],
+    [5.0, 21.0],
+    [4.235, 20.848],
+    [3.586, 20.414],
+    [3.152, 19.765],
+    [3.0, 19.0],
+    [3.0, 5.0],
+    [3.152, 4.235],
+    [3.586, 3.586],
+    [4.235, 3.152],
+])];
+
+/// Lucide `ellipsis`.
+const MOREHORIZONTAL: &[IconShape] = &[
+    IconShape::Ring {
+        center: [12.0, 12.0],
+        radius: 1.0,
+    },
+    IconShape::Ring {
+        center: [19.0, 12.0],
+        radius: 1.0,
+    },
+    IconShape::Ring {
+        center: [5.0, 12.0],
+        radius: 1.0,
+    },
+];
+
+/// Lucide `ellipsis-vertical`.
+const MOREVERTICAL: &[IconShape] = &[
+    IconShape::Ring {
+        center: [12.0, 12.0],
+        radius: 1.0,
+    },
+    IconShape::Ring {
+        center: [12.0, 5.0],
+        radius: 1.0,
+    },
+    IconShape::Ring {
+        center: [12.0, 19.0],
+        radius: 1.0,
+    },
+];

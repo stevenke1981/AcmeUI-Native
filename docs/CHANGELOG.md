@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 153
+
+Window chrome and resize grips draw vectors instead of glyphs that the golden font lacks:
+
+- **New icons:** `IconName::Maximize` (Lucide `square`), `MoreHorizontal` (`ellipsis`) and `MoreVertical` (`ellipsis-vertical`). `IconName::ALL` now lists 33 icons. See MIGRATION M29.
+- **`window_controls` and `title_bar`:** minimize and maximize are icon-only Minus / Maximize buttons instead of "─" / "□", like close. Their names, "Minimize" and "Maximize", are unchanged.
+- **`resize_handle` and `resizable` handles:** they draw a three-dot grip in the MutedForeground token, sized to the 4–6 px track, instead of "║" / "═" / "⋮" / "⋯" labels that overflowed it. The `resizable` grip is centred in its track.
+- **`drag_region`:** it draws the MoreHorizontal icon in the MutedForeground token instead of a "⋯" label.
+
 ## Unreleased - ROADMAP 152
 
 The current item in navigation lists no longer carries a "▸ " text marker; selection is shown by colour and reported as state. See MIGRATION M28.

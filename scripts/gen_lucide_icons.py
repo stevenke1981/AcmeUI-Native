@@ -54,6 +54,9 @@ ICONS = [
     ("Home", "house"),
     ("Delete", "trash"),
     ("ChevronUp", "chevron-up"),
+    ("Maximize", "square"),
+    ("MoreHorizontal", "ellipsis"),
+    ("MoreVertical", "ellipsis-vertical"),
 ]
 
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")

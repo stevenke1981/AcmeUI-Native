@@ -72,7 +72,8 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
         let mut btn_row = row::<M>().key(b.id).gap(4.0);
 
         if b.show_minimize {
-            let btn = button("minimize", "─")
+            let btn = button("minimize", "")
+                .leading_icon(acmeui_widgets::IconName::Minus)
                 .with_accessible_name("Minimize")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Small);
@@ -84,7 +85,8 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
         }
 
         if b.show_maximize {
-            let btn = button("maximize", "□")
+            let btn = button("maximize", "")
+                .leading_icon(acmeui_widgets::IconName::Maximize)
                 .with_accessible_name("Maximize")
                 .variant(ButtonVariant::Ghost)
                 .size(ButtonSize::Small);
@@ -208,5 +210,35 @@ mod tests {
         for child in &r.children {
             assert!(matches!(child, WidgetNode::Button(_)), "expected Button");
         }
+    }
+
+    /// ROADMAP 153: minimize and maximize are icon-only Minus / Maximize
+    /// buttons, like close, and keep their names.
+    #[test]
+    fn the_controls_draw_icons_and_keep_their_names() {
+        fn buttons<M>(
+            n: &WidgetNode<M>,
+            out: &mut Vec<(String, Option<acmeui_widgets::IconName>, Option<String>)>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push((
+                    b.label.clone(),
+                    b.leading_icon,
+                    b.accessible_name().map(str::to_string),
+                ));
+            }
+            n.children().iter().for_each(|c| buttons(c, out));
+        }
+        use acmeui_widgets::IconName::{Close, Maximize, Minus};
+        let expect = |icon, name: &str| (String::new(), Some(icon), Some(name.to_string()));
+        let expected = [
+            expect(Minus, "Minimize"),
+            expect(Maximize, "Maximize"),
+            expect(Close, "Close"),
+        ];
+        let node: WidgetNode<TestMsg> = window_controls("wc").into();
+        let mut found = Vec::new();
+        buttons(&node, &mut found);
+        assert_eq!(found, expected);
     }
 }

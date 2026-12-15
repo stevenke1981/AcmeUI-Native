@@ -41,6 +41,35 @@ fn token_of(node: impl Into<WidgetNode<Msg>>, text: &str) -> Option<ColorToken> 
     *token
 }
 
+/// The first canvas in `node` is decorative and paints only `token`, in the
+/// light and the dark theme.
+fn assert_first_icon_paints(node: &WidgetNode<Msg>, token: ColorToken) {
+    fn first_canvas(node: &WidgetNode<Msg>) -> Option<&acmeui_ui::Canvas<Msg>> {
+        match node {
+            WidgetNode::Canvas(c) => Some(c),
+            _ => node.children().iter().find_map(first_canvas),
+        }
+    }
+    let icon = first_canvas(node).expect("an icon canvas");
+    assert!(icon.decorative);
+    for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+        let mut painter = acmeui_core::Painter::new();
+        icon.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(0.0, 0.0, 16.0, 16.0),
+            &theme,
+        );
+        let ink = acmeui_ui::painter_bridge::theme_color(token.resolve(&theme));
+        let drawn = painter.finish();
+        assert!(!drawn.commands().is_empty());
+        assert!(drawn.commands().iter().all(|c| match c {
+            acmeui_core::DrawCommand::Mesh { color, .. } => *color == ink,
+            acmeui_core::DrawCommand::Quad(q) => q.color == ink || q.border_color == ink,
+            _ => true,
+        }));
+    }
+}
+
 #[test]
 fn links_use_the_primary_and_disabled_tokens() {
     assert_eq!(
@@ -74,31 +103,7 @@ fn diff_lines_use_status_and_muted_tokens() {
 fn the_search_bar_and_drag_grip_use_muted_and_foreground_tokens() {
     // ROADMAP 149: the search icon is a decorative canvas painting the
     // muted token in the active theme, not a "🔍" label.
-    fn first_canvas(node: &WidgetNode<Msg>) -> Option<&acmeui_ui::Canvas<Msg>> {
-        match node {
-            WidgetNode::Canvas(c) => Some(c),
-            _ => node.children().iter().find_map(first_canvas),
-        }
-    }
-    let bar: WidgetNode<Msg> = search_bar::<Msg>("q").into();
-    let icon = first_canvas(&bar).expect("the search icon");
-    assert!(icon.decorative);
-    for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
-        let mut painter = acmeui_core::Painter::new();
-        icon.paint_into(
-            &mut painter,
-            acmeui_core::Rect::new(0.0, 0.0, 16.0, 16.0),
-            &theme,
-        );
-        let muted = acmeui_ui::painter_bridge::theme_color(theme.colors.muted_foreground);
-        let drawn = painter.finish();
-        assert!(!drawn.commands().is_empty());
-        assert!(drawn.commands().iter().all(|c| match c {
-            acmeui_core::DrawCommand::Mesh { color, .. } => *color == muted,
-            acmeui_core::DrawCommand::Quad(q) => q.color == muted || q.border_color == muted,
-            _ => true,
-        }));
-    }
+    assert_first_icon_paints(&search_bar::<Msg>("q").into(), ColorToken::MutedForeground);
     assert!(
         all(search_bar::<Msg>("q"))
             .iter()
@@ -112,9 +117,16 @@ fn the_search_bar_and_drag_grip_use_muted_and_foreground_tokens() {
         token_of(search_bar::<Msg>("q").value("maps"), "maps"),
         Some(ColorToken::Foreground)
     );
-    assert_eq!(
-        token_of(drag_region::<Msg>("grip"), "⋯"),
-        Some(ColorToken::MutedForeground)
+    // ROADMAP 153: the drag grip is the MoreHorizontal icon in the muted
+    // token, not a "⋯" label.
+    assert_first_icon_paints(
+        &drag_region::<Msg>("grip").into(),
+        ColorToken::MutedForeground,
+    );
+    assert!(
+        all(drag_region::<Msg>("grip"))
+            .iter()
+            .all(|(t, _, _)| t != "⋯")
     );
 }
 

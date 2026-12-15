@@ -58,7 +58,7 @@ impl<M: Clone + 'static> From<ResizeHandleBuilder<M>> for WidgetNode<M> {
                     .child(
                         card::<M>()
                             .variant(CardVariant::Muted)
-                            .child(label_builder("║").decorative().build())
+                            .child(crate::dot_mark::grip_mark::<M>(true, b.thickness))
                             .build(),
                     )
                     .build()
@@ -71,7 +71,7 @@ impl<M: Clone + 'static> From<ResizeHandleBuilder<M>> for WidgetNode<M> {
                     .child(
                         card::<M>()
                             .variant(CardVariant::Muted)
-                            .child(label_builder("═").decorative().build())
+                            .child(crate::dot_mark::grip_mark::<M>(false, b.thickness))
                             .build(),
                     )
                     .build()
@@ -121,5 +121,34 @@ mod tests {
 
         assert!((rh.thickness - 10.0).abs() < f32::EPSILON);
         assert_eq!(rh.on_drag, Some(Msg::Drag(0.0)));
+    }
+
+    /// ROADMAP 153: the handle draws a dot grip along its track instead of a
+    /// "║" / "═" label.
+    #[test]
+    fn the_handle_draws_a_grip_along_its_track() {
+        fn first_canvas<M>(n: &WidgetNode<M>) -> Option<&WidgetNode<M>> {
+            match n {
+                WidgetNode::Canvas(_) => Some(n),
+                _ => n.children().iter().find_map(first_canvas),
+            }
+        }
+        fn has_label<M>(n: &WidgetNode<M>) -> bool {
+            matches!(n, WidgetNode::Label(_)) || n.children().iter().any(has_label)
+        }
+        for (orientation, vertical) in [
+            (Orientation::Horizontal, true),
+            (Orientation::Vertical, false),
+        ] {
+            let node: WidgetNode<TestMsg> = resize_handle("h", orientation).into();
+            assert!(!has_label(&node));
+            let grip = first_canvas(&node).expect("the grip");
+            let (dots, _) = crate::dot_mark::grip_dots(grip, 6.0, 25.0)
+                .or_else(|| crate::dot_mark::grip_dots(grip, 25.0, 6.0))
+                .expect("grip dots");
+            assert_eq!(dots.len(), 3);
+            let along_y = dots.iter().all(|d| d.0 == dots[0].0);
+            assert_eq!(along_y, vertical, "{vertical}");
+        }
     }
 }
