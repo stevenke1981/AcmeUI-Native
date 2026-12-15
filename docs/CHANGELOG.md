@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 189
+
+- **`dropdown_menu` trigger:** it ends with a vector chevron, down when closed and up when open, like the combobox, and reports its expanded state. Before, callers wrote "▾" or "▴" into the label, which showed as a missing-glyph box in fonts without those characters.
+- **Gallery:** the dropdown label is "Actions", and the modal hint reads "Close with the Close button or click the enabled backdrop." (it used "✕").
+- **Not changed:** the arrow characters in the Chinese keyboard hints; the golden font has no Chinese, and system fonts draw them at run time. The trigger tree change is MIGRATION M46.
+
 ## Unreleased - ROADMAP 188
 
 - **`notification` buttons:** the action button and the close control share one right-aligned row (`{id}_actions`), 8 px apart. Before, each was a direct child of the card, stretched to its full width and stacked.

@@ -42,11 +42,8 @@ impl Gallery {
 
     pub(super) fn dropdown_builder(&self) -> DropdownSubmenuBuilder<GalleryMessage> {
         dropdown_menu("overlay_dropdown")
-            .trigger_label(if self.dropdown_open {
-                "Actions ▴"
-            } else {
-                "Actions ▾"
-            })
+            // ROADMAP 189: the trigger draws its own chevron.
+            .trigger_label("Actions")
             .open(self.dropdown_open)
             .on_toggle(GalleryMessage::DropdownToggle)
             .item(menu_item("new", "New Item").on_click(GalleryMessage::DropdownSelect(0)))

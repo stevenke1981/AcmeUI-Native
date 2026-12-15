@@ -503,7 +503,13 @@ fn flat_dropdown_is_the_original_popover_tree() {
         .item(menu_item("lock", "Lock").on_click(3).disabled(true))
         .open(true)
         .build();
-    let expected = popover("dd", button("dd_trigger", "File").on_click(1))
+    // ROADMAP 189: the open trigger has an up chevron and is expanded.
+    let trigger = crate::style::Styled::access_expanded(
+        button("dd_trigger", "File").trailing_icon(crate::IconName::ChevronUp),
+        true,
+    )
+    .on_click(1);
+    let expected = popover("dd", trigger)
         .content(
             card().variant(CardVariant::Outlined).padding(4.).child(
                 column()

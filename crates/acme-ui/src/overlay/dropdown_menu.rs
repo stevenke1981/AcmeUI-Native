@@ -103,10 +103,20 @@ impl<M: Clone> DropdownMenuBuilder<M> {
 
     fn build_with_submenu(self, focus: &MenuFocus) -> WidgetNode<M> {
         let id = self.id;
+        // ROADMAP 189: the trigger shows its state, as combobox's: a trailing
+        // chevron, down when closed and up when open, and an expanded state.
+        // Callers wrote "▾" into the label, which the font may not cover.
+        use crate::style::Styled;
         let trigger_btn = crate::button(
             format!("{}_trigger", id.as_str()).as_str(),
             &self.trigger_label,
-        );
+        )
+        .trailing_icon(if self.open {
+            acmeui_widgets::IconName::ChevronUp
+        } else {
+            acmeui_widgets::IconName::ChevronDown
+        })
+        .access_expanded(self.open);
         let trigger: WidgetNode<M> = match self.on_toggle {
             Some(msg) => trigger_btn.on_click(msg),
             None => trigger_btn.into(),
@@ -348,5 +358,35 @@ mod tests {
         assert_eq!(secret_btn.key.as_str(), "file_menu_secret");
         assert!(secret_btn.disabled);
         assert_eq!(secret_btn.activate(), None);
+    }
+
+    /// ROADMAP 189: the trigger has a trailing chevron, down when closed and
+    /// up when open, and reports whether the menu is expanded.
+    #[test]
+    fn the_trigger_shows_a_chevron_and_its_expanded_state() {
+        for (open, chevron) in [
+            (false, acmeui_widgets::IconName::ChevronDown),
+            (true, acmeui_widgets::IconName::ChevronUp),
+        ] {
+            let node: WidgetNode<Msg> = dropdown_menu("d")
+                .trigger_label("File")
+                .item(crate::menu_item("new", "New"))
+                .open(open)
+                .build();
+            let trigger = if open {
+                node.children()[0].clone()
+            } else {
+                node.clone()
+            };
+            let WidgetNode::Button(b) = &trigger else {
+                panic!("expected the trigger button");
+            };
+            assert_eq!(b.trailing_icon, Some(chevron), "open {open}");
+            assert_eq!(
+                trigger.access_state().and_then(|s| s.expanded),
+                Some(open),
+                "open {open}"
+            );
+        }
     }
 }
