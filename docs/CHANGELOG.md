@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 199
+
+- **`data_list` item labels** ("Name", "Role"): use the MutedForeground token in both orientations; values stay plain. Before, labels and values were the same plain text.
+- **Gallery DataList examples:** the Outlined card has 12 px padding and a 4 px gap; the title and content touched the border.
+- **Not changed:** the tree. The `descriptions` keys are still plain text, left for a later change.
+
 ## Unreleased - ROADMAP 198
 
 - **`radio_cards` and `checkbox_cards` descriptions:** use the MutedForeground token, as secondary text, like the list and image view descriptions. Before, they were the same colour as the title.

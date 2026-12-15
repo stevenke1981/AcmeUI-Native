@@ -20,6 +20,9 @@ impl Gallery {
                         card()
                             .key(key.clone())
                             .variant(CardVariant::Outlined)
+                            // ROADMAP 199: the sample is inset from its outline.
+                            .padding(12.0)
+                            .gap(4.0)
                             .child(label(name))
                             .child(
                                 data_list()
@@ -98,8 +101,18 @@ mod tests {
                     assert!(frame.clipped_quads.iter().all(|quad| quad.clip == clip
                         && quad.quad.color == rgba(theme.colors.background)));
                     assert_eq!(frame.text.len(), 32);
-                    assert!(frame.text.iter().all(|text| text.clip == Some(clip)
-                        && text.color == rgba(theme.colors.foreground)));
+                    assert!(frame.text.iter().all(|text| text.clip == Some(clip)));
+                    // ROADMAP 199: two muted item labels in each of the six
+                    // samples; every other run is the foreground.
+                    let muted = rgba(theme.colors.muted_foreground);
+                    let foreground = rgba(theme.colors.foreground);
+                    assert_eq!(frame.text.iter().filter(|t| t.color == muted).count(), 12);
+                    assert!(
+                        frame
+                            .text
+                            .iter()
+                            .all(|t| t.color == muted || t.color == foreground)
+                    );
                 }
             }
         }
