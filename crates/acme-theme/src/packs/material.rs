@@ -56,6 +56,11 @@ impl ThemePack for MaterialPack {
             disabled_bg: ThemeColor::rgb(231, 224, 236),
             disabled_text: ThemeColor::rgb(150, 144, 156),
             disabled_foreground: ThemeColor::rgb(102, 98, 106),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Light,
@@ -115,6 +120,11 @@ impl ThemePack for MaterialPack {
             disabled_bg: ThemeColor::rgb(49, 48, 51),
             disabled_text: ThemeColor::rgb(90, 87, 95),
             disabled_foreground: ThemeColor::rgb(154, 153, 157),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Dark,

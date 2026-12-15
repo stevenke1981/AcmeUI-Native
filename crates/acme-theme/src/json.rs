@@ -49,7 +49,12 @@ impl Theme {
 
         // colors
         out.push_str("  \"colors\": {\n");
-        let colors = color_fields(&self.colors);
+        let mut colors = color_fields(&self.colors).to_vec();
+        colors.extend(
+            optional_color_fields(&self.colors)
+                .into_iter()
+                .filter_map(|(name, color)| color.map(|color| (name, color))),
+        );
         for (idx, (name, color)) in colors.iter().enumerate() {
             let comma = if idx + 1 < colors.len() { "," } else { "" };
             let _ = write!(out, "    \"{name}\": ");
@@ -137,7 +142,9 @@ impl Theme {
                         .as_object()
                         .ok_or_else(|| ThemeJsonError::new("section 'colors' must be an object"))?;
                     for (name, color) in colors {
-                        if let Some(target) = color_field_mut(&mut theme.colors, name) {
+                        if let Some(target) = optional_color_field_mut(&mut theme.colors, name) {
+                            *target = Some(parse_color(color, &format!("colors.{name}"))?);
+                        } else if let Some(target) = color_field_mut(&mut theme.colors, name) {
                             *target = parse_color(color, &format!("colors.{name}"))?;
                             match name.as_str() {
                                 "selection_foreground" => selection_foreground_overridden = true,
@@ -272,7 +279,7 @@ fn write_f32_section(
 
 // ── Field tables ─────────────────────────────────────────────────────────────
 
-fn color_fields(c: &ColorTokens) -> [(&'static str, ThemeColor); 36] {
+fn color_fields(c: &ColorTokens) -> [(&'static str, ThemeColor); 37] {
     [
         ("background", c.background),
         ("foreground", c.foreground),
@@ -310,7 +317,32 @@ fn color_fields(c: &ColorTokens) -> [(&'static str, ThemeColor); 36] {
         ("disabled_text", c.disabled_text),
         ("disabled_foreground", c.disabled_foreground),
         ("selection_foreground", c.selection_foreground),
+        ("scrim", c.scrim),
     ]
+}
+
+/// The status foregrounds a theme may set (ROADMAP 128); absent ones use the
+/// computed contrast colour, so only the present ones are written.
+fn optional_color_fields(c: &ColorTokens) -> [(&'static str, Option<ThemeColor>); 4] {
+    [
+        ("success_foreground", c.success_foreground),
+        ("warning_foreground", c.warning_foreground),
+        ("danger_foreground", c.danger_foreground),
+        ("info_foreground", c.info_foreground),
+    ]
+}
+
+fn optional_color_field_mut<'a>(
+    c: &'a mut ColorTokens,
+    key: &str,
+) -> Option<&'a mut Option<ThemeColor>> {
+    Some(match key {
+        "success_foreground" => &mut c.success_foreground,
+        "warning_foreground" => &mut c.warning_foreground,
+        "danger_foreground" => &mut c.danger_foreground,
+        "info_foreground" => &mut c.info_foreground,
+        _ => return None,
+    })
 }
 
 fn color_field_mut<'a>(c: &'a mut ColorTokens, key: &str) -> Option<&'a mut ThemeColor> {
@@ -351,6 +383,7 @@ fn color_field_mut<'a>(c: &'a mut ColorTokens, key: &str) -> Option<&'a mut Them
         "disabled_text" => &mut c.disabled_text,
         "disabled_foreground" => &mut c.disabled_foreground,
         "selection_foreground" => &mut c.selection_foreground,
+        "scrim" => &mut c.scrim,
         _ => return None,
     })
 }
@@ -989,6 +1022,23 @@ mod tests {
         let json = original.to_json();
         let parsed = Theme::from_json(&json).expect("light theme JSON should parse");
         assert_eq!(parsed, original);
+    }
+
+    #[test]
+    fn scrim_and_status_foregrounds_round_trip() {
+        let plain = Theme::light().to_json();
+        assert!(plain.contains("\"scrim\""), "{plain}");
+        assert!(
+            !plain.contains("success_foreground"),
+            "absent ones are not written"
+        );
+
+        let mut theme = Theme::dark();
+        theme.colors.scrim = ThemeColor::rgba(0.1, 0.0, 0.2, 0.5);
+        theme.colors.danger_foreground = Some(ThemeColor::rgb(255, 240, 0));
+        let json = theme.to_json();
+        assert!(json.contains("\"danger_foreground\""), "{json}");
+        assert_eq!(Theme::from_json(&json).expect("parses"), theme);
     }
 
     #[test]

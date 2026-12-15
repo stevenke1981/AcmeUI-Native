@@ -8,14 +8,12 @@ use std::path::{Path, PathBuf};
 /// is by name, so `inputs::form_field` counts as shown through the
 /// same-named `layout::form_field`; `.name(` method calls do not count.
 const NOT_YET_IN_GALLERY: &[&str] = &[
-    "desktop/status_tray::status_tray",
     "foundations/watermark::watermark",
     "lib::default_theme",
     "lib::resolve_tone",
     "lib::tone_color",
     "native::native_layout_context",
     "native::native_theme",
-    "overlay/backdrop::backdrop",
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

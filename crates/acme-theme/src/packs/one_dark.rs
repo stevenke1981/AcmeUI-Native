@@ -57,6 +57,11 @@ impl ThemePack for OneDarkPack {
             disabled_bg: ThemeColor::rgb(240, 240, 242),
             disabled_text: ThemeColor::rgb(160, 161, 167),
             disabled_foreground: ThemeColor::rgb(107, 108, 112),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -110,6 +115,11 @@ impl ThemePack for OneDarkPack {
             disabled_bg: ThemeColor::rgb(33, 37, 43),
             disabled_text: ThemeColor::rgb(92, 99, 112),
             disabled_foreground: ThemeColor::rgb(136, 141, 151),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

@@ -4,7 +4,7 @@
 use super::*;
 use acmeui_ui::layout::{resizable, section};
 use acmeui_ui::mobile::{bottom_nav, bottom_nav_item, bottom_sheet, pull_to_refresh, search_bar};
-use acmeui_ui::overlay::{command_palette, confirm_dialog, hover_card};
+use acmeui_ui::overlay::{backdrop, command_palette, confirm_dialog, hover_card};
 
 /// A dialog shown open as a modeless inline preview: a modal one would put
 /// a scrim over the whole page and block it.
@@ -22,6 +22,20 @@ fn inline_preview(node: WidgetNode<GalleryMessage>) -> WidgetNode<GalleryMessage
 /// paints no scrim, and the theme has no scrim token for one.
 pub(super) fn overlay_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
     vec![
+        (
+            // ROADMAP 128: the scrim is the theme's translucent `scrim` token.
+            "backdrop",
+            acmeui_ui::stack()
+                .w(acmeui_layout::Length::px(240.0))
+                .h(acmeui_layout::Length::px(96.0))
+                .child(label("Page behind · 背後頁面"))
+                .child(WidgetNode::from(
+                    backdrop()
+                        .key("catalog_backdrop_scrim")
+                        .child(label("Loading · 載入中")),
+                ))
+                .build(),
+        ),
         (
             "command_palette",
             inline_preview(

@@ -57,6 +57,11 @@ impl ThemePack for DraculaPack {
             disabled_bg: ThemeColor::rgb(235, 235, 230),
             disabled_text: ThemeColor::rgb(170, 170, 165),
             disabled_foreground: ThemeColor::rgb(105, 105, 102),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -110,6 +115,11 @@ impl ThemePack for DraculaPack {
             disabled_bg: ThemeColor::rgb(68, 71, 90),
             disabled_text: ThemeColor::rgb(98, 114, 164),
             disabled_foreground: ThemeColor::rgb(176, 184, 210),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

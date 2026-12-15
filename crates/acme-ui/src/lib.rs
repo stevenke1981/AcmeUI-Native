@@ -96,38 +96,7 @@ fn contrasting_fg(
     theme: &acmeui_theme::Theme,
     bg: acmeui_theme::ThemeColor,
 ) -> acmeui_theme::ThemeColor {
-    let c = &theme.colors;
-    let tokens = [
-        c.foreground,
-        c.primary_foreground,
-        c.surface_foreground,
-        c.secondary_foreground,
-        c.accent_foreground,
-        c.selection_foreground,
-        c.muted_foreground,
-        c.disabled_foreground,
-        c.background,
-        c.surface,
-        c.muted,
-        c.surface_elevated,
-        c.surface_overlay,
-        c.surface_tooltip,
-    ];
-    if let Some(ink) = tokens
-        .into_iter()
-        .find(|&ink| theme.contrast(ink, bg) >= 4.5)
-    {
-        return ink;
-    }
-    // Some status fills have no AA text/surface token. Only then use
-    // the monochrome endpoint with the higher contrast against the fill.
-    let white = acmeui_theme::ThemeColor::rgb(255, 255, 255);
-    let black = acmeui_theme::ThemeColor::rgb(0, 0, 0);
-    if theme.contrast(white, bg) > theme.contrast(black, bg) {
-        white
-    } else {
-        black
-    }
+    theme.contrasting_foreground(bg)
 }
 
 // Keep the status hue if readable. Otherwise find the first of 64 sRGB steps
@@ -162,9 +131,11 @@ fn soft_status_ink(
 /// when readable and otherwise moves toward a contrasting ink on the soft fill.
 pub fn resolve_tone(theme: &acmeui_theme::Theme, tone: Tone, _solid: bool) -> ToneColors {
     let c = &theme.colors;
-    let status = |bg, soft_bg| ToneColors {
+    // ROADMAP 128: the theme's own status foreground wins; the computed
+    // contrast colour is the fallback, as `ColorToken::*Foreground` resolves.
+    let status = |bg, soft_bg, own: Option<ThemeColor>| ToneColors {
         bg,
-        fg: contrasting_fg(theme, bg),
+        fg: own.unwrap_or_else(|| contrasting_fg(theme, bg)),
         soft_bg: Some(soft_bg),
         soft_fg: Some(soft_status_ink(theme, bg, soft_bg)),
     };
@@ -181,10 +152,10 @@ pub fn resolve_tone(theme: &acmeui_theme::Theme, tone: Tone, _solid: bool) -> To
             soft_bg: Some(c.accent),
             soft_fg: Some(c.accent_foreground),
         },
-        Tone::Success => status(c.success, c.success_soft),
-        Tone::Warning => status(c.warning, c.warning_soft),
-        Tone::Danger => status(c.danger, c.danger_soft),
-        Tone::Info => status(c.info, c.info_soft),
+        Tone::Success => status(c.success, c.success_soft, c.success_foreground),
+        Tone::Warning => status(c.warning, c.warning_soft, c.warning_foreground),
+        Tone::Danger => status(c.danger, c.danger_soft, c.danger_foreground),
+        Tone::Info => status(c.info, c.info_soft, c.info_foreground),
     }
 }
 

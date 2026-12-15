@@ -56,6 +56,11 @@ impl ThemePack for UbuntuPack {
             disabled_bg: ThemeColor::rgb(238, 238, 238),
             disabled_text: ThemeColor::rgb(170, 170, 170),
             disabled_foreground: ThemeColor::rgb(105, 105, 105),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Light,
@@ -114,6 +119,11 @@ impl ThemePack for UbuntuPack {
             disabled_bg: ThemeColor::rgb(72, 72, 72),
             disabled_text: ThemeColor::rgb(110, 110, 110),
             disabled_foreground: ThemeColor::rgb(184, 184, 184),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Dark,

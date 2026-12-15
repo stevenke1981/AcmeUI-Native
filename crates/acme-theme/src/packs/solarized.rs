@@ -56,6 +56,11 @@ impl ThemePack for SolarizedPack {
             disabled_bg: ThemeColor::rgb(238, 232, 213),
             disabled_text: ThemeColor::rgb(147, 161, 161),
             disabled_foreground: ThemeColor::rgb(96, 105, 105),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -109,6 +114,11 @@ impl ThemePack for SolarizedPack {
             disabled_bg: ThemeColor::rgb(7, 54, 66),
             disabled_text: ThemeColor::rgb(88, 110, 117),
             disabled_foreground: ThemeColor::rgb(143, 158, 163),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

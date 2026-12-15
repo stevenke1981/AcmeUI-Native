@@ -4,9 +4,11 @@
 //! foreground is an open owner decision). ROADMAP 122 adds `command_bar`,
 //! whose actions report to Gallery state.
 use super::*;
+use acmeui_ui::Tone;
 use acmeui_ui::desktop::{
-    Orientation, TaskbarItem, command_bar, dock, dock_panel, image_view, markdown_view, menubar,
-    navigation_view, property_grid, resize_handle, taskbar, title_bar, window_controls,
+    Orientation, StatusIndicator, TaskbarItem, command_bar, dock, dock_panel, image_view,
+    markdown_view, menubar, navigation_view, property_grid, resize_handle, status_tray, taskbar,
+    title_bar, window_controls,
 };
 
 /// The desktop catalog entries in display order: (name, node).
@@ -54,6 +56,15 @@ pub(super) fn desktop_catalog_entries(
                 .child(bar)
                 .child(label(command_bar_status(command_bar_last)))
                 .build(),
+        ),
+        (
+            // ROADMAP 128: theme fill and foreground tokens per tone.
+            "status_tray",
+            status_tray("catalog_status_tray_view")
+                .indicator(StatusIndicator::new("●", "Online · 在線").tone(Tone::Success))
+                .indicator(StatusIndicator::new("↻", "Syncing · 同步").tone(Tone::Warning))
+                .indicator(StatusIndicator::new("✕", "Offline · 離線").tone(Tone::Danger))
+                .into(),
         ),
         (
             "title_bar",
