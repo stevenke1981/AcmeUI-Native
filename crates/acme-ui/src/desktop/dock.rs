@@ -77,10 +77,43 @@ impl<M: Clone + 'static> DockBuilder<M> {
 
 impl<M: Clone + 'static> From<DockBuilder<M>> for WidgetNode<M> {
     fn from(b: DockBuilder<M>) -> Self {
-        // Tab bar: row of panel title labels
-        let mut tab_row = row::<M>().gap(4.0);
-        for panel in &b.panels {
-            tab_row = tab_row.child(label::<M>(panel.title.clone()));
+        // ROADMAP 174: each tab is a chip: the active one Muted and selected,
+        // the others plain with muted text; a closable tab adds a named
+        // Close button that sends `on_close`. The content sits in an
+        // outlined, padded box. The tabs were bare labels with no active
+        // mark, and closable / on_close were never applied.
+        use crate::style::{ColorToken, Styled};
+        let mut tab_row = row::<M>().gap(4.0).items_center();
+        for (i, panel) in b.panels.iter().enumerate() {
+            let active = i == b.active_index;
+            let mut title = crate::label_builder::<M>(panel.title.as_str());
+            if !active {
+                title = title.text_color(ColorToken::MutedForeground);
+            }
+            let mut inner = row::<M>().gap(4.0).items_center().child(title.build());
+            if panel.closable {
+                let close = button::<M>(format!("{}_close", panel.id.as_str()), "")
+                    .variant(ButtonVariant::Subtle)
+                    .size(ButtonSize::XS)
+                    .leading_icon(IconName::Close)
+                    .with_accessible_name(format!("Close {}", panel.title));
+                inner = inner.child(match panel.on_close.clone() {
+                    Some(msg) => close.on_click(msg),
+                    None => close.into(),
+                });
+            }
+            let tab = card::<M>()
+                .key(panel.id.clone())
+                .variant(if active {
+                    CardVariant::Muted
+                } else {
+                    CardVariant::Plain
+                })
+                .padding(4.0)
+                .access_name(panel.title.clone())
+                .access_selected(active)
+                .child(inner.build());
+            tab_row = tab_row.child(tab.build());
         }
 
         // Active panel content
@@ -94,7 +127,13 @@ impl<M: Clone + 'static> From<DockBuilder<M>> for WidgetNode<M> {
             .key(b.id)
             .gap(4.0)
             .child(tab_row.build())
-            .child(content)
+            .child(
+                card::<M>()
+                    .variant(CardVariant::Outlined)
+                    .padding(8.0)
+                    .child(content)
+                    .build(),
+            )
             .build()
     }
 }
@@ -152,5 +191,58 @@ mod tests {
         assert!(d.panels[0].closable);
         assert_eq!(d.panels[0].on_close, Some(Msg::Close));
         assert_eq!(d.active_index, 0);
+    }
+
+    /// ROADMAP 174: the active tab is a selected Muted chip, the others plain
+    /// with muted text; a closable tab has a named Close button sending
+    /// `on_close`; the content sits in an outlined box.
+    #[test]
+    fn tabs_mark_the_active_panel_and_closable_tabs_send_on_close() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Msg {
+            Close,
+        }
+        let node: WidgetNode<Msg> = dock("d")
+            .panel(dock_panel("a", "Files").child(label::<Msg>("main.rs")))
+            .panel(
+                dock_panel("b", "Outline")
+                    .closable(true)
+                    .on_close(Msg::Close),
+            )
+            .active_index(0)
+            .into();
+        let tabs = node.children()[0].children();
+        let muted = Some(crate::style::ColorToken::MutedForeground);
+        for (i, (variant, selected, color)) in [
+            (CardVariant::Muted, true, None),
+            (CardVariant::Plain, false, muted),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let WidgetNode::Card(tab) = &tabs[i] else {
+                panic!("expected a tab card");
+            };
+            assert_eq!(tab.variant, variant, "tab {i}");
+            assert_eq!(
+                tabs[i].access_state().and_then(|s| s.selected),
+                Some(selected)
+            );
+            let WidgetNode::Label(title) = &tab.children[0].children()[0] else {
+                panic!("expected the title");
+            };
+            assert_eq!(title.style.text_color, color, "tab {i}");
+        }
+        assert_eq!(tabs[0].children()[0].children().len(), 1, "not closable");
+        let WidgetNode::Button(close) = &tabs[1].children()[0].children()[1] else {
+            panic!("expected the Close button");
+        };
+        assert_eq!(close.accessible_name(), Some("Close Outline"));
+        assert_eq!(close.activate(), Some(&Msg::Close));
+        let WidgetNode::Card(content) = &node.children()[1] else {
+            panic!("expected the content box");
+        };
+        assert_eq!(content.variant, CardVariant::Outlined);
+        assert!(matches!(&content.children[0], WidgetNode::Label(l) if l.text == "main.rs"));
     }
 }
