@@ -9,7 +9,10 @@
 //! [`max_value`](BarChartBuilder::max_value) unless
 //! [`value_range`](BarChartBuilder::value_range) fixes it.
 
-use super::series::{ChartSeries, Domain, resolve, series_color, summary};
+use super::series::{
+    AXIS_INSET, ChartSeries, Decorations, Domain, LegendEntry, decorate, resolve, series_color,
+    series_legend, summary,
+};
 use crate::WidgetNode;
 use acmeui_core::{Point, Rect, RectStyle, WidgetKey};
 use acmeui_widgets::canvas;
@@ -45,6 +48,10 @@ pub struct BarChartBuilder<M> {
     /// A fixed `(min, max)` scale; `None` runs from zero, or the lowest
     /// negative value, to `max_value` (ROADMAP 134).
     pub value_range: Option<(f32, f32)>,
+    /// Value-axis and category labels around the plot (ROADMAP 138).
+    pub axis_labels: bool,
+    /// A legend under the plot (ROADMAP 138).
+    pub legend: bool,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -59,6 +66,8 @@ pub fn bar_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> BarChartBuilde
         categories: vec![],
         series: vec![],
         value_range: None,
+        axis_labels: false,
+        legend: false,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -106,13 +115,31 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         self
     }
 
+    /// Show the value range beside the plot and the category labels under
+    /// it (ROADMAP 138). The chart then builds a column around its canvas,
+    /// keyed by the chart id; the canvas keeps its `{id}_chart` key.
+    pub fn axis_labels(mut self, show: bool) -> Self {
+        self.axis_labels = show;
+        self
+    }
+
+    /// Show a legend under the plot (ROADMAP 138); see [`Self::axis_labels`]
+    /// for the resulting tree.
+    pub fn legend(mut self, show: bool) -> Self {
+        self.legend = show;
+        self
+    }
+
     /// Set the maximum value for scaling.
     pub fn max_value(mut self, value: f32) -> Self {
         self.max_value = value;
         self
     }
 
-    /// Build the widget tree — returns a [`WidgetNode::Canvas`] drawing proportional bars.
+    /// Build the widget tree: a [`WidgetNode::Canvas`] drawing proportional
+    /// bars, or a column around it when axis labels or a legend are on
+    /// (ROADMAP 138). A one-series legend names each category in its colour;
+    /// a several-series legend names each series.
     pub fn build(self) -> WidgetNode<M> {
         let id_prefix = self.id.as_str().to_string();
         let entries = self.bars.into_iter().map(|b| (b.label, b.value)).collect();
@@ -126,8 +153,29 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         let width = self.width.max(40.0);
         let height = self.height.max(40.0);
         let accessible = summary("Bar chart", "bar", count, &series);
+        let (axis_labels, show_legend) = (self.axis_labels, self.legend);
+        let aligned = axis_labels;
+        let legend = if series.len() == 1 {
+            categories
+                .iter()
+                .enumerate()
+                .map(|(i, name)| LegendEntry {
+                    color: i,
+                    name: name.clone(),
+                })
+                .collect()
+        } else {
+            series_legend(&series)
+        };
+        let decorations = Decorations {
+            axis_labels,
+            legend: show_legend,
+            domain,
+            categories: categories.clone(),
+            entries: legend,
+        };
 
-        canvas::<M>()
+        let plot = canvas::<M>()
             .key(format!("{id_prefix}_chart"))
             .size(width, height)
             .accessible_label(accessible)
@@ -142,9 +190,10 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
                 );
 
                 let pad = theme.spacing.px3;
-                let inner_w = (rect.size.width.get() - pad * 2.0).max(1.0);
+                let pad_x = if aligned { AXIS_INSET } else { pad };
+                let inner_w = (rect.size.width.get() - pad_x * 2.0).max(1.0);
                 let inner_h = (rect.size.height.get() - pad * 2.0).max(1.0);
-                let left = rect.origin.x.get() + pad;
+                let left = rect.origin.x.get() + pad_x;
                 let top = rect.origin.y.get() + pad;
                 let bottom = top + inner_h;
 
@@ -197,7 +246,8 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
                     }
                 }
             })
-            .build()
+            .build();
+        decorate(&id_prefix, plot, width, height, decorations)
     }
 }
 

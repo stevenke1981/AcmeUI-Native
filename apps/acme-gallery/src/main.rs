@@ -1433,11 +1433,14 @@ impl Gallery {
                 self.page_section(
                     "BarChart · Two series by quarter",
                     // ROADMAP 134: named series grouped by category.
+                    // ROADMAP 138: axis labels and a legend.
                     bar_chart::<GalleryMessage>("demo_bar")
                         .categories(["Q1", "Q2", "Q3", "Q4"])
                         .series(ChartSeries::new("North", [85.0, 62.0, 93.0, 47.0]))
                         .series(ChartSeries::new("South", [58.0, 71.0, 66.0, 80.0]))
                         .max_value(100.0)
+                        .axis_labels(true)
+                        .legend(true)
                         .build(),
                 ),
             )
@@ -1455,6 +1458,8 @@ impl Gallery {
                             ChartPoint::new("May", 90.0),
                         ])
                         .series(ChartSeries::new("Target", [40.0, 50.0, 60.0, 70.0, 80.0]))
+                        .axis_labels(true)
+                        .legend(true)
                         .build(),
                 ),
             )
@@ -4481,6 +4486,26 @@ mod tests {
             canvas.accessible_label.as_deref(),
             Some("Bar chart, 2 series over 4 categories: North 47 to 93; South 58 to 80")
         );
+        // ROADMAP 138: the value range, the quarters and the legend are
+        // decorative captions around the canvas.
+        let page_layout = &g.last_frame_layout.as_ref().unwrap().0;
+        let (chart, _) = overlay_preview::find_preview_node(&description, page_layout, "demo_bar")
+            .expect("the decorated bar chart");
+        fn captions(n: &WidgetNode<GalleryMessage>, out: &mut Vec<(String, bool)>) {
+            if let WidgetNode::Label(l) = n {
+                out.push((l.text.clone(), l.decorative));
+            }
+            for c in n.children() {
+                captions(c, out);
+            }
+        }
+        let mut texts = Vec::new();
+        captions(chart, &mut texts);
+        assert_eq!(
+            texts.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(),
+            ["100", "0", "Q1", "Q2", "Q3", "Q4", "North", "South"]
+        );
+        assert!(texts.iter().all(|(_, decorative)| *decorative));
         let bounds = *snapshot.get(layout.id).unwrap();
         g.scroll = (bounds.y - 125.).clamp(0., g.max_scroll);
         let scene = g.frame(frame());

@@ -7,7 +7,10 @@
 //! non-finite value breaks the line, and
 //! [`value_range`](LineChartBuilder::value_range) fixes the scale.
 
-use super::series::{ChartSeries, Domain, resolve, series_color, summary};
+use super::series::{
+    AXIS_INSET, ChartSeries, Decorations, Domain, decorate, resolve, series_color, series_legend,
+    summary,
+};
 use crate::WidgetNode;
 use acmeui_core::{Point, RectStyle, WidgetKey};
 use acmeui_widgets::canvas;
@@ -42,6 +45,10 @@ pub struct LineChartBuilder<M> {
     pub series: Vec<ChartSeries>,
     /// A fixed `(min, max)` scale; `None` fits the data (ROADMAP 134).
     pub value_range: Option<(f32, f32)>,
+    /// Value-axis and category labels around the plot (ROADMAP 138).
+    pub axis_labels: bool,
+    /// A legend under the plot (ROADMAP 138).
+    pub legend: bool,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -56,6 +63,8 @@ pub fn line_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> LineChartBuil
         categories: vec![],
         series: vec![],
         value_range: None,
+        axis_labels: false,
+        legend: false,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -103,13 +112,29 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
         self
     }
 
+    /// Show the value range beside the plot and the category labels under
+    /// it (ROADMAP 138). The chart then builds a column around its canvas,
+    /// keyed by the chart id; the canvas keeps its `{id}_chart` key.
+    pub fn axis_labels(mut self, show: bool) -> Self {
+        self.axis_labels = show;
+        self
+    }
+
+    /// Show a legend under the plot (ROADMAP 138); see [`Self::axis_labels`]
+    /// for the resulting tree.
+    pub fn legend(mut self, show: bool) -> Self {
+        self.legend = show;
+        self
+    }
+
     /// Toggle dot rendering.
     pub fn show_dots(mut self, show: bool) -> Self {
         self.show_dots = show;
         self
     }
 
-    /// Build the widget tree as a [`WidgetNode::Canvas`].
+    /// Build the widget tree: a [`WidgetNode::Canvas`], or a column around it
+    /// when axis labels or a legend are on (ROADMAP 138).
     pub fn build(self) -> WidgetNode<M> {
         let id_prefix = self.id.as_str().to_string();
         let entries = self.data.into_iter().map(|p| (p.label, p.value)).collect();
@@ -124,8 +149,20 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
         let width = self.width.max(40.0);
         let height = self.height.max(40.0);
         let accessible = summary("Line chart", "point", count, &series);
+        let (axis_labels, show_legend) = (self.axis_labels, self.legend);
+        // With category labels, points sit at the centres of equal slots so
+        // each label is under its point.
+        let aligned = axis_labels;
+        let legend = series_legend(&series);
+        let decorations = Decorations {
+            axis_labels,
+            legend: show_legend,
+            domain,
+            categories: categories.clone(),
+            entries: legend,
+        };
 
-        canvas::<M>()
+        let plot = canvas::<M>()
             .key(format!("{id_prefix}_chart"))
             .size(width, height)
             .accessible_label(accessible)
@@ -140,9 +177,10 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
                 );
 
                 let pad = theme.spacing.px3;
-                let inner_w = (rect.size.width.get() - pad * 2.0).max(1.0);
+                let pad_x = if aligned { AXIS_INSET } else { pad };
+                let inner_w = (rect.size.width.get() - pad_x * 2.0).max(1.0);
                 let inner_h = (rect.size.height.get() - pad * 2.0).max(1.0);
-                let left = rect.origin.x.get() + pad;
+                let left = rect.origin.x.get() + pad_x;
                 let top = rect.origin.y.get() + pad;
                 let bottom = top + inner_h;
 
@@ -177,7 +215,9 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
                 }
                 let denom = (count - 1).max(1) as f32;
                 let x = |i: usize| {
-                    if count == 1 {
+                    if aligned {
+                        left + (i as f32 + 0.5) / count as f32 * inner_w
+                    } else if count == 1 {
                         left + inner_w * 0.5
                     } else {
                         left + (i as f32 / denom) * inner_w
@@ -214,7 +254,8 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
                     }
                 }
             })
-            .build()
+            .build();
+        decorate(&id_prefix, plot, width, height, decorations)
     }
 }
 

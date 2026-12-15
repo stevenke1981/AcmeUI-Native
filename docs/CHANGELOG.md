@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - ROADMAP 138
+
+- `bar_chart` and `line_chart` gain `.axis_labels(bool)` and `.legend(bool)`, both off by default. Each is also a public field of the same name.
+- With either one on, the chart builds a column keyed by the chart id around its canvas. The canvas keeps its `{id}_chart` key and accessible summary. The column holds:
+  - the value range (max at the top, min at the bottom) beside the plot;
+  - the category labels under it;
+  - a wrapping legend of colour swatches and names: series names, or the category names for a one-series bar chart.
+- All captions are decorative (`Label::decorative`), because the canvas' accessible label already summarises the data.
+- With axis labels on, line points sit at the centres of equal category slots and the plot uses a fixed 12 px side inset, so each label sits under its bar group or point.
+- Charts without them are unchanged: still a single canvas, painted as before.
+
 ## Unreleased - ROADMAP 137
 
 - Selection glyphs leave the painted text:

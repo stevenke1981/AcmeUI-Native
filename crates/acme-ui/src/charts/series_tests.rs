@@ -2,7 +2,7 @@
 //! categories, negative values, missing values, a fixed scale and the
 //! accessible summary.
 
-use super::series::Domain;
+use super::series::{Domain, axis_value};
 use super::*;
 use crate::WidgetNode;
 use acmeui_core::{Color, DrawCommand, Logical, Painter, Point, Rect};
@@ -328,4 +328,250 @@ fn points_lead_and_name_the_categories_for_extra_series() {
         label(&blank),
         "Bar chart, 1 series over 1 category: Only no values"
     );
+}
+
+// ---------------------------------------------------------------------------
+// ROADMAP 138: axis labels and legends
+// ---------------------------------------------------------------------------
+
+/// Every node of `node` with its laid-out rect, in tree order.
+fn laid_out(node: &Node) -> Vec<(&Node, acmeui_layout::LayoutRect)> {
+    use acmeui_core::NodeId;
+    let ctx = acmeui_layout::WidgetLayoutContext {
+        body_font_size: 16.0,
+        body_line_height: 22.0,
+        label_font_size: 14.0,
+        control_height: 32.0,
+        scale_factor: 1.0,
+    };
+    let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
+    let mut fonts = acmeui_text::FontSystem::new();
+    let snapshot = acmeui_layout::LayoutEngine::new()
+        .compute_with_text(&layout, (900.0, 700.0), &mut fonts, 1.0)
+        .unwrap();
+    fn walk<'a>(
+        n: &'a Node,
+        l: &acmeui_layout::LayoutNode,
+        snap: &acmeui_layout::LayoutSnapshot,
+        out: &mut Vec<(&'a Node, acmeui_layout::LayoutRect)>,
+    ) {
+        out.push((n, *snap.get(l.id).expect("laid out")));
+        for (c, lc) in n.children().iter().zip(&l.children) {
+            walk(c, lc, snap, out);
+        }
+    }
+    let mut out = Vec::new();
+    walk(node, &layout, &snapshot, &mut out);
+    out
+}
+
+fn label_centres(nodes: &[(&Node, acmeui_layout::LayoutRect)], texts: &[&str]) -> Vec<f32> {
+    texts
+        .iter()
+        .map(|t| {
+            let (_, r) = nodes
+                .iter()
+                .find(|(n, _)| matches!(n, WidgetNode::Label(l) if l.text == *t))
+                .unwrap_or_else(|| panic!("label {t}"));
+            r.x + r.width * 0.5
+        })
+        .collect()
+}
+
+/// Paint the chart's canvas in its laid-out rect.
+fn paint_in_place(nodes: &[(&Node, acmeui_layout::LayoutRect)]) -> Vec<DrawCommand> {
+    let (canvas, r) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(c) if c.accessible_label.is_some()))
+        .expect("the plot canvas");
+    let WidgetNode::Canvas(c) = canvas else {
+        unreachable!()
+    };
+    let mut painter = Painter::new();
+    c.paint_into(
+        &mut painter,
+        Rect::new(r.x, r.y, r.width, r.height),
+        &Theme::light(),
+    );
+    painter.finish().commands().to_vec()
+}
+
+#[test]
+fn axis_values_drop_trailing_zeros() {
+    assert_eq!(
+        [
+            axis_value(100.0),
+            axis_value(-12.5),
+            axis_value(0.333),
+            axis_value(-0.001)
+        ],
+        ["100", "-12.5", "0.33", "0"]
+    );
+}
+
+#[test]
+fn undecorated_charts_stay_a_single_canvas() {
+    assert!(matches!(
+        bar_chart::<()>("b").build(),
+        WidgetNode::Canvas(_)
+    ));
+    assert!(matches!(
+        line_chart::<()>("l").build(),
+        WidgetNode::Canvas(_)
+    ));
+    let off: Node = bar_chart("b").axis_labels(false).legend(false).build();
+    assert!(matches!(off, WidgetNode::Canvas(_)));
+}
+
+#[test]
+fn decorated_charts_wrap_the_keyed_canvas_with_decorative_captions() {
+    let node: Node = bar_chart("sales")
+        .categories(["Q1", "Q2"])
+        .series(ChartSeries::new("North", [40.0, 60.0]))
+        .series(ChartSeries::new("South", [-10.0, 20.0]))
+        .axis_labels(true)
+        .legend(true)
+        .build();
+    assert!(matches!(&node, WidgetNode::Column(_)));
+    assert_eq!(node.key().map(|k| k.as_str()), Some("sales"));
+    let mut labels = Vec::new();
+    let mut canvases = Vec::new();
+    fn collect<'a>(n: &'a Node, labels: &mut Vec<(String, bool)>, canvases: &mut Vec<&'a Node>) {
+        match n {
+            WidgetNode::Label(l) => labels.push((l.text.clone(), l.decorative)),
+            WidgetNode::Canvas(_) => canvases.push(n),
+            _ => {}
+        }
+        for c in n.children() {
+            collect(c, labels, canvases);
+        }
+    }
+    collect(&node, &mut labels, &mut canvases);
+    let texts: Vec<&str> = labels.iter().map(|(t, _)| t.as_str()).collect();
+    // Value range (max, then min), categories, then the legend.
+    assert_eq!(texts, ["100", "-10", "Q1", "Q2", "North", "South"]);
+    assert!(
+        labels.iter().all(|(_, decorative)| *decorative),
+        "{labels:?}"
+    );
+    // The plot keeps its key and summary; the swatches are decorative.
+    let WidgetNode::Canvas(plot) = canvases[0] else {
+        unreachable!()
+    };
+    assert_eq!(plot.id.as_ref().map(|k| k.as_str()), Some("sales_chart"));
+    assert!(
+        plot.accessible_label
+            .as_deref()
+            .unwrap()
+            .starts_with("Bar chart, 2 series")
+    );
+    assert!(
+        canvases[1..]
+            .iter()
+            .all(|c| matches!(c, WidgetNode::Canvas(c) if c.decorative))
+    );
+    assert_eq!(canvases.len(), 3, "the plot and two swatches");
+}
+
+#[test]
+fn category_labels_sit_under_their_bars_and_points() {
+    let bars: Node = bar_chart("b")
+        .bars([
+            BarEntry::new("Mon", 30.0),
+            BarEntry::new("Tue", 60.0),
+            BarEntry::new("Wed", 90.0),
+        ])
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&bars);
+    let labels = label_centres(&nodes, &["Mon", "Tue", "Wed"]);
+    let commands = paint_in_place(&nodes);
+    let centres: Vec<f32> = (0..3)
+        .map(|i| {
+            let fill = theme_color(super::series::series_color(&Theme::light(), i));
+            let r = quads_of(&commands, fill)[0];
+            r.origin.x.get() + r.size.width.get() * 0.5
+        })
+        .collect();
+    for (label, bar) in labels.iter().zip(&centres) {
+        assert!((label - bar).abs() < 0.75, "label {label} vs bar {bar}");
+    }
+
+    let line: Node = line_chart("l")
+        .points([
+            ChartPoint::new("Mon", 30.0),
+            ChartPoint::new("Tue", 60.0),
+            ChartPoint::new("Wed", 90.0),
+        ])
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&line);
+    let labels = label_centres(&nodes, &["Mon", "Tue", "Wed"]);
+    let commands = paint_in_place(&nodes);
+    let dots: Vec<f32> = quads_of(&commands, color(|t| t.colors.primary))
+        .iter()
+        .filter(|r| r.size.width.get() == 8.0)
+        .map(|r| r.origin.x.get() + 4.0)
+        .collect();
+    assert_eq!(dots.len(), 3);
+    for (label, dot) in labels.iter().zip(&dots) {
+        assert!((label - dot).abs() < 0.75, "label {label} vs point {dot}");
+    }
+}
+
+#[test]
+fn value_labels_span_the_plot_height() {
+    let node: Node = line_chart("l")
+        .series(ChartSeries::new("", [-20.0, 60.0]))
+        .height(180.0)
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&node);
+    let find = |t: &str| {
+        nodes
+            .iter()
+            .find(|(n, _)| matches!(n, WidgetNode::Label(l) if l.text == t))
+            .map(|(_, r)| *r)
+            .unwrap()
+    };
+    let (max, min) = (find("60"), find("-20"));
+    let (_, plot) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+        .unwrap();
+    assert!((max.y - plot.y).abs() < 0.5, "max at the top");
+    assert!(
+        (min.y + min.height - (plot.y + plot.height)).abs() < 0.5,
+        "min at the bottom"
+    );
+    assert!(
+        max.x + max.width <= plot.x,
+        "the value axis is left of the plot"
+    );
+}
+
+#[test]
+fn a_one_series_bar_legend_names_each_category_in_its_colour() {
+    let node: Node = bar_chart("b")
+        .bars([BarEntry::new("Q1", 1.0), BarEntry::new("Q2", 2.0)])
+        .legend(true)
+        .build();
+    let mut texts = Vec::new();
+    fn collect(n: &Node, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            collect(c, out);
+        }
+    }
+    collect(&node, &mut texts);
+    assert_eq!(texts, ["Q1", "Q2"], "a legend only, no axis labels");
+    let line: Node = line_chart("l")
+        .points([ChartPoint::new("a", 1.0)])
+        .legend(true)
+        .build();
+    let mut texts = Vec::new();
+    collect(&line, &mut texts);
+    assert_eq!(texts, ["Series 1"]);
 }
