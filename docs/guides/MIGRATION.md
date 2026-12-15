@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M43 | The `image_view` placeholder card holds an Image icon before its label (ROADMAP 184). | `acmeui-ui` | Tree walks | Skip the leading icon canvas when reading the placeholder's label. |
 | M42 | `descriptions` with `column(n > 1)` puts each row of pairs in a row (ROADMAP 181). | `acmeui-ui` | Tree walks | Read the pairs from each row child when `column` is above 1. |
 | M41 | An open `accordion` section's content sits in a padded column (ROADMAP 178). | `acmeui-ui` | Tree walks | Read the content from the open section's column child. |
 | M40 | A closed `about_dialog` or `bottom_sheet` shows nothing (ROADMAP 176). | `acmeui-ui` | Behaviour | Call `.open(true)` to show it. |
@@ -930,3 +931,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **`column(n > 1)`:** every n label-value pairs sit in a `WidgetNode::Row` with a 16 px gap, in order; the last row may hold fewer. Before, `column` was ignored and each pair was a direct child.
 - **`column(1)` (the default) and `column(0)`:** unchanged; each pair is a direct child.
+
+### M43. Image view placeholder (tree; ROADMAP 184)
+
+- **Placeholder card:** its children are the decorative Image icon canvas, the label and, when set, the description. Before, the label was the first child.
+- **Description:** a label with a 12 px font size and the MutedForeground text token.

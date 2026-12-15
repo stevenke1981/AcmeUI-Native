@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 184
+
+- **`image_view` placeholder:** the card fills the `width` x `height` viewport with 8 px padding and centres its content. Before, the unpadded Outlined card hugged its text and left the rest of the viewport blank.
+- **Icon:** a muted 20 px Image icon sits above the label.
+- **Description:** 12 px caption text in MutedForeground. Before, it matched the title and touched the border in a 160 px frame.
+- **Not changed:** `fit` is still not applied; nothing draws the image yet.
+- **Migration:** the card holds the icon before the label (MIGRATION M43).
+
 ## Unreleased - ROADMAP 183
 
 - **`markdown_view` blockquotes:** a `> ...` quote is a Muted card with 8 px padding and MutedForeground text, like a callout. Before, it was an Outlined card with no padding, so the text touched its border.
