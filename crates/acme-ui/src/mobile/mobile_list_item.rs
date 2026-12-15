@@ -61,10 +61,12 @@ impl<M: Clone + 'static> From<MobileListItemBuilder<M>> for WidgetNode<M> {
                     .wrap(crate::LabelWrap::Character)
                     .build(),
             );
+        // ROADMAP 211: the detail is muted, set apart from the title.
         if let Some(d) = b.detail {
             text_col = text_col.child(
                 crate::label_builder(d)
                     .wrap(crate::LabelWrap::Character)
+                    .text_color(crate::style::ColorToken::MutedForeground)
                     .build(),
             );
         }
@@ -77,6 +79,9 @@ impl<M: Clone + 'static> From<MobileListItemBuilder<M>> for WidgetNode<M> {
             .rounded(8.0)
             .gap(12.0)
             .padding(14.0)
+            // ROADMAP 211: the trailing icon is centred on the row's height;
+            // it sat at the top, beside the title.
+            .items_center()
             .child(text_col.build());
 
         if let Some(icon_name) = b.trailing_icon {
