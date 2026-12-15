@@ -75,6 +75,10 @@ impl<M: Clone + 'static> From<DescriptionsBuilder<M>> for WidgetNode<M> {
             col = col.child(label::<M>(t.clone()));
         }
 
+        // ROADMAP 181: `column` items share a row, 16 px apart; one column
+        // keeps a row per item. `column` was never applied.
+        let per_row = b.column.max(1);
+        let mut pairs = Vec::new();
         for item in &b.items {
             let row = row::<M>()
                 .gap(8.0)
@@ -90,7 +94,21 @@ impl<M: Clone + 'static> From<DescriptionsBuilder<M>> for WidgetNode<M> {
                         .padding(6.0)
                         .child(label::<M>(item.value.clone())),
                 );
-            col = col.child(row);
+            pairs.push(row.build());
+        }
+        if per_row == 1 {
+            for pair in pairs {
+                col = col.child(pair);
+            }
+        } else {
+            let mut pairs = pairs.into_iter().peekable();
+            while pairs.peek().is_some() {
+                let mut line = row::<M>().gap(16.0);
+                for pair in pairs.by_ref().take(per_row) {
+                    line = line.child(pair);
+                }
+                col = col.child(line.build());
+            }
         }
 
         col.key(b.id).build()
@@ -156,5 +174,37 @@ mod tests {
         let layout = node.to_layout(NodeId::new(1));
         assert_eq!(layout.style.kind, LayoutKind::Column);
         assert!(!layout.children.is_empty());
+    }
+
+    /// ROADMAP 181: `column` items share a row; one column keeps a row per
+    /// item.
+    #[test]
+    fn items_share_rows_by_column_count() {
+        let build = |column: usize| -> WidgetNode<TestMsg> {
+            descriptions("d")
+                .items(
+                    ["a", "b", "c", "d", "e"]
+                        .map(|k| description_item(k, "v"))
+                        .to_vec(),
+                )
+                .column(column)
+                .into()
+        };
+        let lines = |node: &WidgetNode<TestMsg>| -> Vec<usize> {
+            node.children().iter().map(|r| r.children().len()).collect()
+        };
+        // One column: a label-value pair (two cells) per row.
+        assert_eq!(lines(&build(1)), [2, 2, 2, 2, 2]);
+        // Two columns: rows of two pairs, the last one alone.
+        assert_eq!(lines(&build(2)), [2, 2, 1]);
+        assert_eq!(lines(&build(3)), [3, 2]);
+        // Zero is treated as one.
+        assert_eq!(lines(&build(0)), [2, 2, 2, 2, 2]);
+        let two = build(2);
+        let WidgetNode::Row(pair) = &two.children()[0].children()[1] else {
+            panic!("expected a pair row");
+        };
+        assert!(matches!(&pair.children[0], WidgetNode::Card(c)
+            if matches!(&c.children[0], WidgetNode::Label(l) if l.text == "b")));
     }
 }

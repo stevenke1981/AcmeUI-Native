@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 181
+
+- **`descriptions` `column`:** `column(n)` lays every n label-value pairs out in one row, 16 px apart; the last row may be short. Before, `column` was never applied and each pair had its own row.
+- **Default:** `column(1)`, the default, keeps the old tree. `column(0)` counts as 1.
+- **Gallery:** the descriptions sample uses `.column(2)`.
+- **Migration:** with `column(n > 1)` the pairs sit in an extra row layer (MIGRATION M42).
+
 ## Unreleased - ROADMAP 180
 
 - **`status_tray` `size`:** the size sets each indicator's text size and padding: Xs caption − 2 with padding 2, Sm caption − 1 with 2, Md caption with 3, Lg caption + 2 with 4, Xl caption + 4 with 5. The vector icon follows the text size. Before, `size` was never applied.
