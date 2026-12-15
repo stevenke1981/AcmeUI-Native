@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 167
+
+- **`search_input` field:** it fills its row, as in `input_group`. Before, an auto-width row shrank it to nothing and only the icon showed.
+- **`search_input` fields:** it now applies `disabled`, and carries `on_input` as the field's change marker.
+- **`textarea` size:** it fills its width and is at least `rows` lines tall (20 px a line, plus padding, at least one line).
+- **`textarea` text:** the placeholder, and all text when disabled, uses MutedForeground. `rows` and `disabled` were never applied.
+
 ## Unreleased - ROADMAP 166
 
 - **`rating` value:** a value above `max` is clamped. It read "9 of 3" and showed "9/3".
