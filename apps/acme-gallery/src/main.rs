@@ -725,8 +725,14 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(12.0)
-                                .child(self.color_card("Background", CardVariant::Outlined))
-                                .child(self.color_card("Surface", CardVariant::Elevated))
+                                .child(self.color_card(
+                                    "Background",
+                                    acmeui_widgets::style::ColorToken::Background,
+                                ))
+                                .child(self.color_card(
+                                    "Surface",
+                                    acmeui_widgets::style::ColorToken::Surface,
+                                ))
                                 .build(),
                         )
                         .child(label_with_size("Interactive Colors", 16.0))
@@ -1924,9 +1930,18 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(12.0)
-                                .child(self.color_card("Background", CardVariant::Outlined))
-                                .child(self.color_card("Surface", CardVariant::Elevated))
-                                .child(self.color_card("Elevated", CardVariant::Interactive))
+                                .child(self.color_card(
+                                    "Background",
+                                    acmeui_widgets::style::ColorToken::Background,
+                                ))
+                                .child(self.color_card(
+                                    "Surface",
+                                    acmeui_widgets::style::ColorToken::Surface,
+                                ))
+                                .child(self.color_card(
+                                    "Overlay",
+                                    acmeui_widgets::style::ColorToken::SurfaceOverlay,
+                                ))
                                 .build(),
                         )
                         .child(label_with_size("Semantic Colors", 16.0))
@@ -2114,9 +2129,17 @@ impl Gallery {
     }
 
     /// Create a small card showing a base surface color.
-    fn color_card(&self, label_text: &str, variant: CardVariant) -> WidgetNode<GalleryMessage> {
+    /// A swatch filled with a surface token. ROADMAP 200: it stood in a card
+    /// variant for each colour, so "Elevated" showed the Interactive focus
+    /// ring and "Surface" a shadow; the fill is now the named token.
+    fn color_card(
+        &self,
+        label_text: &str,
+        token: acmeui_widgets::style::ColorToken,
+    ) -> WidgetNode<GalleryMessage> {
         card()
-            .variant(variant)
+            .variant(CardVariant::Outlined)
+            .bg(token)
             .padding(16.0)
             .child(label(label_text))
             .build()
@@ -4879,6 +4902,8 @@ mod button_alignment_tests;
 mod card_paint_tests;
 #[cfg(test)]
 mod sidebar_tests;
+#[cfg(test)]
+mod surface_swatch_tests;
 
 #[cfg(test)]
 mod sidenav_tests;
