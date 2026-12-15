@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 169
+
+- **`icon_button` selected:** `selected`, never applied, draws the button Primary and reports it pressed. An unselected icon button keeps its variant and reports no toggle state: a plain `bool` cannot tell an ordinary button from an unpressed toggle.
+- **`multi_select` chips:** chosen options are Muted chips, as in `tag_input`; they were unpainted rows.
+- **`multi_select` placeholder:** the placeholder is muted.
+- **`multi_select` disabled:** `disabled`, never applied, mutes the chips and keeps the list closed.
+
 ## Unreleased - ROADMAP 168
 
 - **`tag_input` chips:** each tag is a Muted chip holding its text and a subtle XS remove button. The remove button keeps its name and message. Before, each tag was an unpainted row, so its text and remove button sat apart.
