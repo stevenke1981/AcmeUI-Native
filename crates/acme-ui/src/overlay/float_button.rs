@@ -19,6 +19,9 @@ pub enum FloatButtonSize {
     Extended,
 }
 
+/// The corner radius of a square float button (ROADMAP 186).
+const SQUARE_RADIUS: f32 = 8.0;
+
 /// Float button shape.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum FloatButtonShape {
@@ -108,10 +111,12 @@ impl<M: Clone + 'static> From<FloatButtonBuilder<M>> for WidgetNode<M> {
             56.0
         };
         let extended = b.size == FloatButtonSize::Extended;
+        // ROADMAP 186: a square button keeps softly rounded corners, as a
+        // card's; sharp corners read as a stray block of colour.
         let radius = if b.shape == FloatButtonShape::Circle {
             height / 2.0
         } else {
-            0.0
+            SQUARE_RADIUS
         };
         let label = b.label.filter(|text| !text.is_empty());
         // The label names the action even when only the icon is painted.

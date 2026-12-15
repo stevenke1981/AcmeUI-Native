@@ -57,10 +57,11 @@ fn fab_has_elevated_surface_and_one_typed_action() {
                         };
                         assert_eq!(
                             button.style.border_radius,
+                            // ROADMAP 186: a square button has 8 px corners.
                             Some(if shape == FloatButtonShape::Circle {
                                 height / 2.0
                             } else {
-                                0.0
+                                8.0
                             })
                         );
                         assert_eq!(button.style.border_radius, card.border_radius);
