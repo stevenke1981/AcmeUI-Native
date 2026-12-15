@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 148
+
+- **Todo audit:** `docs/status/todos.md` had 17 open items that earlier ROADMAPs had already finished. Each is now ticked, with the ROADMAP that finished it.
+- **Stale doc:** the `checkbox_cards` option doc still said checked options show "☑" and unchecked ones "☐"; since ROADMAP 137 they show a check icon or an empty box of the same size.
+- **No code or API changes.**
+
 ## Unreleased - ROADMAP 147
 
 These glyphs no longer render as missing-glyph boxes:
