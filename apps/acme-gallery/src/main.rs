@@ -608,26 +608,31 @@ impl Gallery {
         col.build()
     }
 
-    fn toolbar(&self) -> WidgetNode<GalleryMessage> {
-        let theme = self.current_theme();
-        let wcag_label = if theme.meets_wcag_aa() {
-            "✓AA"
+    /// The toolbar's theme, pack and info labels, shared by the layout and
+    /// the painter. ROADMAP 170: plain text; "☀", "🌙", "🎨", "✓", "⚠" and
+    /// "ℹ" are missing from the Gallery font and drew as boxes.
+    fn toolbar_labels(&self) -> [String; 3] {
+        let aa = if self.current_theme().meets_wcag_aa() {
+            "AA"
         } else {
-            "⚠AA"
+            "AA fail"
         };
+        [
+            (if self.dark { "Light" } else { "Dark" }).to_string(),
+            format!("{} · {aa}", self.theme_pack),
+            "Info".to_string(),
+        ]
+    }
+
+    fn toolbar(&self) -> WidgetNode<GalleryMessage> {
+        let [theme_label, pack_label, info_label] = self.toolbar_labels();
         row()
             .key("toolbar")
             .gap(8.0)
             .padding(8.0)
-            .child(
-                button("theme_btn", if self.dark { "☀ Light" } else { "🌙 Dark" })
-                    .on_click(GalleryMessage::ToggleTheme),
-            )
-            .child(
-                button("pack_btn", format!("🎨 {} {}", self.theme_pack, wcag_label))
-                    .on_click(GalleryMessage::CycleTheme),
-            )
-            .child(button("info_btn", "ℹ Info").on_click(GalleryMessage::DpiInfo))
+            .child(button("theme_btn", theme_label).on_click(GalleryMessage::ToggleTheme))
+            .child(button("pack_btn", pack_label).on_click(GalleryMessage::CycleTheme))
+            .child(button("info_btn", info_label).on_click(GalleryMessage::DpiInfo))
             .build()
     }
 

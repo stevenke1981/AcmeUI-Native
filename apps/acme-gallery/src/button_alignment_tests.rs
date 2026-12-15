@@ -157,7 +157,7 @@ fn gallery_toolbar_unaligned_buttons_paint_identically() {
     let (root, snapshot) = g.last_frame_layout.clone().unwrap();
     let ids = extract_gallery_ids(&root);
     let r = snapshot.get(ids.toolbar_buttons[2]).unwrap();
-    let shaped = shape(&mut g, "ℹ Info", 13.0);
+    let shaped = shape(&mut g, "Info", 13.0);
     let x = r.x + (r.width - shaped.width).max(0.0) / 2.0;
     let y = r.y + (r.height - shaped.height) / 2.0 + shaped.baseline;
     assert!(
