@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 185
+
+- **`navigation_view` divider:** a decorative canvas draws a 1 px Border-token line between the navigation and the content, as tall as the view. Before, the divider was an empty column, which the painter does not fill, so nothing showed.
+- **`navigation_view` `style`:** the Tab style stacks the navigation above a horizontal Border line and the content. Before, `style` was never applied.
+- **Spacing:** the parts are 8 px apart.
+- **Migration:** the divider is a canvas, and the Tab style is a column (MIGRATION M44).
+
 ## Unreleased - ROADMAP 184
 
 - **`image_view` placeholder:** the card fills the `width` x `height` viewport with 8 px padding and centres its content. Before, the unpadded Outlined card hugged its text and left the rest of the viewport blank.
