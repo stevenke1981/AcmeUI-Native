@@ -71,7 +71,22 @@ impl<M: Clone + 'static> From<FormFieldBuilder<M>> for WidgetNode<M> {
             col = col.child(ctrl);
         }
         if let Some(err) = b.error {
-            col = col.child(crate::label(format!("⚠ {err}")));
+            // ROADMAP 141: a warning icon named "Error" beside the plain
+            // message, rather than a "⚠ " text prefix.
+            use crate::style::{ColorToken, Styled};
+            col = col.child(
+                crate::row::<M>()
+                    .gap(4.0)
+                    .items_center()
+                    .child(crate::foundations::icon::status_icon::<M>(
+                        crate::IconName::Warning,
+                        ColorToken::Danger,
+                        "Error",
+                        16.0,
+                    ))
+                    .child(crate::label(err))
+                    .build(),
+            );
         }
         col.build()
     }
@@ -103,6 +118,22 @@ mod tests {
         };
         // label + description + control + error = 4
         assert_eq!(c.children.len(), 4);
+    }
+
+    /// ROADMAP 141: the error is a warning icon named "Error" beside the
+    /// plain message, with no "⚠" in the text.
+    #[test]
+    fn the_error_is_a_named_icon_and_plain_text() {
+        use crate::foundations::icon::{draws_icon, status_icon_name};
+        let node: WidgetNode<Msg> = form_field("Name").error("Required").into();
+        let error = node.children().last().unwrap();
+        let [icon, WidgetNode::Label(text)] = error.children() else {
+            panic!("an icon and a label: {error:?}")
+        };
+        assert!(draws_icon(icon, crate::IconName::Warning));
+        assert_eq!(status_icon_name(icon), Some("Error"));
+        assert_eq!(text.text, "Required");
+        assert!(!text.decorative);
     }
 
     #[test]

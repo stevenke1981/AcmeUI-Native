@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 141
+
+- **`text_field` error:** a decorative warning icon in the danger colour beside the plain message, instead of a "⚠ " prefix. The message is still read as the input's validation description.
+- **`form_field` error:** a warning icon named "Error" beside the plain, readable message. It is now a row instead of a "⚠ Required" label.
+- **`form_message().with_icon(true)`:** draws the tone's named vector icon ("Notice", "Info", "Success", "Warning", "Error") instead of an "ℹ / ✓ / ⚠ / ✕" label.
+
 ## Unreleased - ROADMAP 140
 
 - `result`, `notification`, `toast` and `mobile_banner` draw a named Lucide status icon instead of a "✓ / ✔ / ✕ / ✗ / ⚠ / ℹ / i / !" text glyph:

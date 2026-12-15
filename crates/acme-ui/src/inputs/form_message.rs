@@ -3,20 +3,24 @@
 //! A helper text component for forms that shows validation messages with
 //! tone-specific icons and default styling.
 //!
-//! Renders as a Row with an optional tone-icon and a small label.
+//! Renders as a Row with an optional tone icon and a small label. Since
+//! ROADMAP 141 the icon is a named vector icon, not a text glyph.
 
 use acmeui_widgets::*;
 use std::marker::PhantomData;
 
-/// Mapping from tone to a short icon character.
-fn tone_icon(tone: crate::Tone) -> &'static str {
+/// A tone's icon, ink and accessible name (ROADMAP 141), in place of the
+/// "ℹ / ✓ / ⚠ / ✕" characters.
+fn tone_icon(tone: crate::Tone) -> (crate::IconName, crate::style::ColorToken, &'static str) {
+    use crate::IconName;
+    use crate::style::ColorToken;
     match tone {
-        crate::Tone::Neutral => "\u{2139}", // ℹ
-        crate::Tone::Primary => "\u{2139}", // ℹ
-        crate::Tone::Success => "\u{2713}", // ✓
-        crate::Tone::Warning => "\u{26a0}", // ⚠
-        crate::Tone::Danger => "\u{2715}",  // ✕
-        crate::Tone::Info => "\u{2139}",    // ℹ
+        crate::Tone::Neutral => (IconName::Info, ColorToken::Foreground, "Notice"),
+        crate::Tone::Primary => (IconName::Info, ColorToken::Primary, "Info"),
+        crate::Tone::Success => (IconName::Success, ColorToken::Success, "Success"),
+        crate::Tone::Warning => (IconName::Warning, ColorToken::Warning, "Warning"),
+        crate::Tone::Danger => (IconName::Error, ColorToken::Danger, "Error"),
+        crate::Tone::Info => (IconName::Info, ColorToken::Info, "Info"),
     }
 }
 
@@ -88,13 +92,15 @@ impl<M: Clone + 'static> FormMessageBuilder<M> {
 
 impl<M: Clone + 'static> From<FormMessageBuilder<M>> for WidgetNode<M> {
     fn from(b: FormMessageBuilder<M>) -> Self {
-        let mut row = row::<M>().gap(4.0);
+        use crate::style::Styled;
+        let mut row = row::<M>().gap(4.0).items_center();
 
-        // Optional tone icon
+        // Optional tone icon: named, because the tone is not in the text.
         if b.icon {
-            let icon_str = tone_icon(b.tone);
-            // Use a small label for the icon
-            row = row.child(label_with_size::<M>(icon_str, 12.0));
+            let (icon, token, name) = tone_icon(b.tone);
+            row = row.child(crate::foundations::icon::status_icon::<M>(
+                icon, token, name, 14.0,
+            ));
         }
 
         // Message text — use a slightly smaller font (12 px ≈ caption)
@@ -162,13 +168,16 @@ mod tests {
             panic!("expected Row");
         };
         assert_eq!(container.children.len(), 2);
-        // First child is the tone icon
-        let WidgetNode::Label(icon) = &container.children[0] else {
-            panic!("expected Label icon");
-        };
-        assert_eq!(icon.text, "\u{26a0}"); // ⚠
-        assert_eq!(icon.font_size, Some(12.0));
-        // Second child is the message text
+        // ROADMAP 141: the tone icon is a named vector icon.
+        let icon = &container.children[0];
+        assert!(crate::foundations::icon::draws_icon(
+            icon,
+            crate::IconName::Warning
+        ));
+        assert_eq!(
+            crate::foundations::icon::status_icon_name(icon),
+            Some("Warning")
+        );
         let WidgetNode::Label(lbl) = &container.children[1] else {
             panic!("expected Label text");
         };
@@ -189,40 +198,21 @@ mod tests {
 
     #[test]
     fn form_message_tone_icons() {
-        use crate::Tone;
-
-        // Neutral → ℹ
-        let node: WidgetNode<TestMsg> = form_message()
-            .text("info")
-            .tone(Tone::Neutral)
-            .with_icon(true)
-            .into();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row")
-        };
-        let WidgetNode::Label(icon) = &r.children[0] else {
-            panic!("expected Label")
-        };
-        assert_eq!(icon.text, "\u{2139}");
-
-        // Success → ✓
-        let node: WidgetNode<TestMsg> = form_message().text("ok").success().with_icon(true).into();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row")
-        };
-        let WidgetNode::Label(icon) = &r.children[0] else {
-            panic!("expected Label")
-        };
-        assert_eq!(icon.text, "\u{2713}");
-
-        // Danger → ✕
-        let node: WidgetNode<TestMsg> = form_message().text("err").danger().with_icon(true).into();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row")
-        };
-        let WidgetNode::Label(icon) = &r.children[0] else {
-            panic!("expected Label")
-        };
-        assert_eq!(icon.text, "\u{2715}");
+        use crate::foundations::icon::{draws_icon, status_icon_name};
+        use crate::{IconName, Tone};
+        for (tone, icon, name) in [
+            (Tone::Neutral, IconName::Info, "Notice"),
+            (Tone::Primary, IconName::Info, "Info"),
+            (Tone::Success, IconName::Success, "Success"),
+            (Tone::Warning, IconName::Warning, "Warning"),
+            (Tone::Danger, IconName::Error, "Error"),
+            (Tone::Info, IconName::Info, "Info"),
+        ] {
+            let node: WidgetNode<TestMsg> =
+                form_message().text("m").tone(tone).with_icon(true).into();
+            let mark = &node.children()[0];
+            assert!(draws_icon(mark, icon), "{tone:?}");
+            assert_eq!(status_icon_name(mark), Some(name));
+        }
     }
 }

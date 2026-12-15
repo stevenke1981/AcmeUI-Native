@@ -157,9 +157,19 @@ impl<M: Clone + 'static> From<TextFieldBuilder<M>> for WidgetNode<M> {
         if let Some(err) = b.error {
             // Read as the input's description; the visible text is decorative.
             input = input.invalid(true).validation(err.clone());
+            // ROADMAP 141: a decorative warning icon beside the plain
+            // message, rather than a "⚠ " text prefix.
+            use crate::style::{ColorToken, Styled};
             col = col.child(input).child(
-                crate::label_builder(format!("⚠ {err}"))
-                    .decorative()
+                crate::row::<M>()
+                    .gap(4.0)
+                    .items_center()
+                    .child(crate::foundations::icon::token_icon::<M>(
+                        crate::IconName::Warning,
+                        16.0,
+                        ColorToken::Danger,
+                    ))
+                    .child(crate::label_builder(err).decorative().build())
                     .build(),
             );
         } else if let Some(helper) = b.helper_text {
@@ -281,8 +291,21 @@ mod tests {
             input.validation_message.as_deref(),
             Some("Must be a number")
         );
-        assert_eq!(labels[0].text, "⚠ Must be a number");
-        assert!(labels[0].decorative);
+        // ROADMAP 141: a decorative warning icon and the plain message.
+        assert!(labels.is_empty(), "the error sits in a row");
+        let WidgetNode::Column(c) = &node else {
+            panic!("expected Column");
+        };
+        let error = c.children.last().unwrap();
+        let [icon, WidgetNode::Label(text)] = error.children() else {
+            panic!("an icon and a label: {error:?}")
+        };
+        assert!(crate::foundations::icon::is_icon(
+            icon,
+            crate::IconName::Warning
+        ));
+        assert_eq!(text.text, "Must be a number");
+        assert!(text.decorative);
     }
 
     #[test]
