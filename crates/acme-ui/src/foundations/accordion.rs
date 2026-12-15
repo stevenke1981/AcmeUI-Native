@@ -71,10 +71,24 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
                 None => format!("accordion-title-{index}"),
             };
             // ROADMAP 127: each title reports whether its section is expanded.
-            let title_btn = crate::button(key, &section.title).access_expanded(section.open);
+            // ROADMAP 178: a chevron shows the state, as collapsible's: down
+            // when open, right when closed; the open content is inset by 8.
+            let chevron = if section.open {
+                acmeui_widgets::IconName::ChevronDown
+            } else {
+                acmeui_widgets::IconName::ChevronRight
+            };
+            let title_btn = crate::button(key, &section.title)
+                .leading_icon(chevron)
+                .access_expanded(section.open);
             col = col.child(title_btn);
             if section.open {
-                col = col.child(section.content);
+                col = col.child(
+                    crate::column::<M>()
+                        .padding(8.0)
+                        .child(section.content)
+                        .build(),
+                );
             }
         }
         col.build()
@@ -201,5 +215,27 @@ mod tests {
             .map(|child| child.access_state().and_then(|state| state.expanded))
             .collect();
         assert_eq!(expanded, [Some(true), Some(false)]);
+    }
+
+    /// ROADMAP 178: the title's chevron points down when open and right when
+    /// closed; the open content sits in an 8 px inset.
+    #[test]
+    fn titles_show_a_chevron_and_open_content_is_inset() {
+        let node: WidgetNode<TestMsg> = accordion()
+            .section(AccordionSection::new("Open", crate::label("Body")).open())
+            .section(AccordionSection::new("Closed", crate::label("Hidden")))
+            .build();
+        let kids = node.children();
+        let chevron = |i: usize| match &kids[i] {
+            WidgetNode::Button(b) => b.leading_icon,
+            _ => panic!("expected a title button"),
+        };
+        assert_eq!(chevron(0), Some(acmeui_widgets::IconName::ChevronDown));
+        assert_eq!(chevron(2), Some(acmeui_widgets::IconName::ChevronRight));
+        let WidgetNode::Column(inset) = &kids[1] else {
+            panic!("expected the content inset");
+        };
+        assert_eq!(inset.padding, acmeui_layout::Edges::all(8.0));
+        assert!(matches!(&inset.children[0], WidgetNode::Label(l) if l.text == "Body"));
     }
 }

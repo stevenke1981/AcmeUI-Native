@@ -239,6 +239,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `tag` fills in its `tone` or `color` (ROADMAP 175); its remove button sends nothing until an owner adds `on_remove`;
   - [x] `about_dialog` and `bottom_sheet` apply `open` (ROADMAP 176);
   - [x] `list_item` applies `on_click` and `disabled`, and `list` applies `size` (ROADMAP 177);
+  - [x] `accordion` titles show a chevron and open content is inset (ROADMAP 178); left-aligned titles need button alignment, and a toggle message is a public API decision;
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
