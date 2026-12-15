@@ -4901,6 +4901,8 @@ mod button_alignment_tests;
 #[cfg(test)]
 mod card_paint_tests;
 #[cfg(test)]
+mod scroll_clip_tests;
+#[cfg(test)]
 mod sidebar_tests;
 #[cfg(test)]
 mod surface_swatch_tests;
