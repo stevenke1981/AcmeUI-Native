@@ -1,9 +1,9 @@
 //! ROADMAP 104: glyphs that only decorate, or only show a state, are not read
 //! as text by assistive technology.
 //!
-//! * Choice buttons whose painted text starts with a state glyph ("◉ Pro",
-//!   "☑ Email", "▣ 50") are named by the plain text and expose the state as a
-//!   toggle.
+//! * Choice buttons are named by their plain text and expose the state as a
+//!   toggle. Since ROADMAP 137 their painted text carries no state glyph
+//!   either ("Pro", not "◉ Pro"); a check icon shows the choice.
 //! * Passive glyphs next to the text they decorate (a "▾" after a select's
 //!   value, a "⌕" before a search field, a markdown bullet) are decorative.
 //!
@@ -111,11 +111,11 @@ fn radio_cards_are_named_by_title_and_expose_the_choice() {
         all_buttons(cards),
         [
             (
-                "○ Free · 免費".into(),
+                "Free · 免費".into(),
                 Some("Free · 免費".into()),
                 Some(false)
             ),
-            ("◉ Pro".into(), Some("Pro".into()), Some(true)),
+            ("Pro".into(), Some("Pro".into()), Some(true)),
         ]
     );
 }
@@ -131,8 +131,8 @@ fn checkbox_cards_are_named_by_title_and_expose_the_check_even_when_focused() {
     assert_eq!(
         all_buttons(cards),
         [
-            ("▸ ☐ Email".into(), Some("Email".into()), Some(false)),
-            ("☑ SMS".into(), Some("SMS".into()), Some(true)),
+            ("Email".into(), Some("Email".into()), Some(false)),
+            ("SMS".into(), Some("SMS".into()), Some(true)),
         ]
     );
 }
@@ -152,8 +152,8 @@ fn slider_marks_are_named_by_their_label_and_expose_the_active_mark() {
     assert_eq!(
         all_buttons(marks),
         [
-            ("▢ Low".into(), Some("Low".into()), Some(false)),
-            ("▣ 50".into(), Some("50".into()), Some(true)),
+            ("Low".into(), Some("Low".into()), Some(false)),
+            ("50".into(), Some("50".into()), Some(true)),
         ]
     );
 }

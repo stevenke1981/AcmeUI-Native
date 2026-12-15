@@ -114,13 +114,12 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
         // Build the dropdown with all options
         if b.open {
             let mut dropdown = card::<M>().variant(CardVariant::Outlined);
+            // ROADMAP 137: a check icon marks the chosen options, not "✓ ".
             for opt in &b.options {
-                let checked = if b.selected_values.contains(&opt.value) {
-                    "✓ "
-                } else {
-                    "  "
-                };
-                dropdown = dropdown.child(label::<M>(format!("{}{}", checked, opt.label)));
+                dropdown = dropdown.child(crate::foundations::icon::marked_label::<M>(
+                    b.selected_values.contains(&opt.value),
+                    opt.label.clone(),
+                ));
             }
 
             column::<M>()
@@ -146,6 +145,36 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
+
+    /// ROADMAP 137: the open dropdown marks chosen options with a check
+    /// icon, not a "✓ " text prefix.
+    #[test]
+    fn chosen_options_draw_a_check_icon_and_plain_labels() {
+        let node: WidgetNode<TestMsg> = multi_select::<TestMsg>("tags")
+            .option(multi_select_option("Rust", "rs"))
+            .option(multi_select_option("Go", "go"))
+            .selected_values(vec!["rs".to_string()])
+            .open(true)
+            .into();
+        let dropdown = &node.children()[1];
+        let rows: Vec<(bool, String)> = dropdown
+            .children()
+            .iter()
+            .map(|row| {
+                let [mark, WidgetNode::Label(l)] = row.children() else {
+                    panic!("a mark and a label: {row:?}")
+                };
+                (
+                    crate::foundations::icon::is_icon(mark, crate::IconName::Check),
+                    l.text.clone(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            rows,
+            [(true, "Rust".to_string()), (false, "Go".to_string())]
+        );
+    }
 
     #[test]
     fn multi_select_has_non_zero_layout_rect() {

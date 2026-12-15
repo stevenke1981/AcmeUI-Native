@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 137
+
+- Selection glyphs leave the painted text:
+  - `checkbox_cards`, `radio_cards` and `slider_marks` buttons show the plain title and draw a Lucide check icon when chosen. `checkbox_cards` drops the "▸" focus prefix; the focused card is still the interactive variant.
+  - `mobile_segmented` segments are plain and report pressed, as `segmented_control` does; the selected one no longer reads "▣ … (selected)".
+  - The passive (no-callback) `checkbox_cards` and `radio_cards`, and the open `multi_select` dropdown, show a decorative check icon, or an equal blank, beside the plain label instead of "☑ / ☐", "◉ / ○" or "✓ ".
+
 ## Unreleased - ROADMAP 136
 
 - Every intra-doc link resolves: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo doc -p acmeui-ui --all-features --no-deps` are warning-free. Their 36 unresolved links, in acmeui-core, -theme, -style, -widgets, -ui, the Gallery and the playground, now point at real items. CI checks both on Ubuntu.
