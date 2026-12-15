@@ -198,5 +198,8 @@ fn every_library_crate_is_named_acmeui() {
         .map(|line| line.split('=').next().unwrap().trim())
         .collect();
     assert_eq!(deps.len(), 14, "{deps:?}");
-    assert!(deps.iter().all(|name| name.starts_with("acmeui-")), "{deps:?}");
+    assert!(
+        deps.iter().all(|name| name.starts_with("acmeui-")),
+        "{deps:?}"
+    );
 }
