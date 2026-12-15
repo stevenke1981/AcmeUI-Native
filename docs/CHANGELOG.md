@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 174
+
+- **`dock` tabs:** each tab is a small card. The active tab is Muted and marked selected; the other tabs have muted text. Before, the tabs were bare labels with no active mark.
+- **`dock` closable panels:** a closable panel's tab adds a Subtle XS Close button. Its accessible name is "Close <panel title>", and it sends `on_close`. Before, `closable` and `on_close` were never applied.
+- **`dock` content:** the active panel's content sits in an Outlined box with 8 px padding.
+
 ## Unreleased - ROADMAP 173
 
 - **`callout`:** a Muted panel with 12 px padding. Before, it was an unpadded Plain card, so the text touched its edge.
