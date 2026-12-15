@@ -92,6 +92,8 @@ pub(super) fn foundations_catalog_entries(
                 .title("Account · 帳號")
                 .item(description_item("Plan", "Pro"))
                 .item(description_item("Seats", "12"))
+                // ROADMAP 181: two pairs to a row.
+                .column(2)
                 .into(),
         ),
         ("indicator", indicator().label("Syncing · 同步中").into()),
