@@ -6,6 +6,7 @@ use acmeui_ui::WidgetNode;
 use acmeui_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
 use acmeui_ui::foundations::drag_region::drag_region;
 use acmeui_ui::foundations::link::link;
+use acmeui_ui::mobile::pull_to_refresh::pull_to_refresh;
 use acmeui_ui::mobile::search_bar::search_bar;
 use acmeui_ui::style::ColorToken;
 
@@ -128,6 +129,11 @@ fn the_search_bar_and_drag_grip_use_muted_and_foreground_tokens() {
             .iter()
             .all(|(t, _, _)| t != "⋯")
     );
+    // ROADMAP 154: the pull indicator is a muted icon, idle and refreshing.
+    for refreshing in [false, true] {
+        let node: WidgetNode<Msg> = pull_to_refresh::<Msg>("ptr").refreshing(refreshing).into();
+        assert_first_icon_paints(&node, ColorToken::MutedForeground);
+    }
 }
 
 #[test]

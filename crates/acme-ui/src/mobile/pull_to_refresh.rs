@@ -57,7 +57,18 @@ impl<M: Clone + 'static> From<PullToRefreshBuilder<M>> for WidgetNode<M> {
         let mut col = column::<M>().key(b.id).gap(8.0);
 
         // Refresh indicator Row
-        let indicator_icon = if b.refreshing { "↻" } else { "↓" };
+        // ROADMAP 154: the Refresh / ArrowDown icon, not "↻" / "↓" labels.
+        let indicator_icon = || {
+            crate::foundations::icon::token_icon::<M>(
+                if b.refreshing {
+                    acmeui_widgets::IconName::Refresh
+                } else {
+                    acmeui_widgets::IconName::ArrowDown
+                },
+                16.0,
+                crate::style::ColorToken::MutedForeground,
+            )
+        };
         let indicator_text = if b.refreshing {
             "Refreshing..."
         } else {
@@ -73,7 +84,7 @@ impl<M: Clone + 'static> From<PullToRefreshBuilder<M>> for WidgetNode<M> {
                 .key(format!("{id_str}_indicator").as_str())
                 .gap(8.0)
                 .padding(4.0)
-                .child(crate::label::<M>(indicator_icon))
+                .child(indicator_icon())
                 .child(trigger)
                 .build()
         } else {
@@ -81,7 +92,7 @@ impl<M: Clone + 'static> From<PullToRefreshBuilder<M>> for WidgetNode<M> {
                 .key(format!("{id_str}_indicator").as_str())
                 .gap(8.0)
                 .padding(4.0)
-                .child(crate::label::<M>(indicator_icon))
+                .child(indicator_icon())
                 .child(crate::label::<M>(indicator_text))
                 .build()
         };
@@ -151,11 +162,12 @@ mod tests {
         };
         assert_eq!(indicator.children.len(), 2);
         // Labels inside the indicator
-        let WidgetNode::Label(icon_lbl) = &indicator.children[0] else {
-            panic!("expected Label for icon");
-        };
-        // When refreshing, show the refresh icon
-        assert_eq!(icon_lbl.text, "↻");
+        // When refreshing, show the refresh icon (ROADMAP 154: drawn, not a
+        // "↻" label).
+        assert!(crate::foundations::icon::is_icon(
+            &indicator.children[0],
+            acmeui_widgets::IconName::Refresh
+        ));
         let WidgetNode::Label(text_lbl) = &indicator.children[1] else {
             panic!("expected Label for text");
         };

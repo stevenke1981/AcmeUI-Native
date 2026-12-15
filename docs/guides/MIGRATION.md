@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M30 | `StatusIndicator` gains `vector_icon`; `IconName::Refresh`; `IconName::ALL` has 34 elements; `pull_to_refresh` loses its glyph label (ROADMAP 154). | `acmeui-ui`, `acmeui-widgets` | Breaking for `StatusIndicator { .. }` literals and `[IconName; 33]`; behaviour | Add `vector_icon: None`, or build with `StatusIndicator::new`. |
 | M29 | `IconName::Maximize`, `MoreHorizontal` and `MoreVertical`; `IconName::ALL` is a 33-element array; window controls, resize grips and the drag region lose their glyph labels (ROADMAP 153). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 30]` or reads labels; behaviour | Write `IconName::ALL.len()`; read `leading_icon`. |
 | M28 | Navigation labels lose the "▸ " marker and space pads; the current item is reported as state (ROADMAP 152). | `acmeui-ui` | Behaviour | Read `accessibility_selected()`, the variant or the label's `access.current` instead of the text. |
 | M27 | `IconName::ChevronUp`; `IconName::ALL` is a 30-element array; `StepperBuilder::build()` needs `M: 'static`; `navigation_menu` and `combobox` lose glyphs from their labels (ROADMAP 150). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 29]` or reads labels; behaviour | Write `IconName::ALL.len()` instead of 29; read `trailing_icon` / `leading_icon`. |
@@ -831,3 +832,21 @@ Tests that matched on the marker text need to read these states instead.
 - **`drag_region`:** it holds the decorative `MoreHorizontal` icon instead of a "⋯" label.
 
 `examples/sdk-consumer` checks the icon count.
+
+### M30. Status tray vector icons and the Refresh icon (breaking, behaviour; ROADMAP 154)
+
+- **`StatusIndicator`:**
+  - It has a new public field, `vector_icon: Option<IconName>`. Struct literals need `vector_icon: None`; `StatusIndicator::new` sets it.
+  - `.vector_icon(name)` draws `name` before the label instead of the `icon` text, and the chip label is then the label alone.
+  - An empty `icon` string now gives the label without a leading space.
+- **`IconName::Refresh`:** a new icon, so `IconName::ALL` is `[IconName; 34]`.
+- **`pull_to_refresh`:** the indicator row's first child is a decorative icon canvas instead of a "↻" / "↓" label.
+
+```rust
+use acmeui_ui::desktop::{StatusIndicator, status_tray};
+use acmeui_ui::{IconName, Tone, WidgetNode};
+
+let tray: WidgetNode<()> = status_tray("tray")
+    .indicator(StatusIndicator::new("", "Online").tone(Tone::Success).vector_icon(IconName::Success))
+    .into();
+```

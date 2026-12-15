@@ -43,11 +43,12 @@ pub enum IconName {
     Maximize,
     MoreHorizontal,
     MoreVertical,
+    Refresh,
 }
 
 impl IconName {
     /// Every icon name, in declaration order.
-    pub const ALL: [IconName; 33] = [
+    pub const ALL: [IconName; 34] = [
         Self::Check,
         Self::Close,
         Self::Menu,
@@ -81,6 +82,7 @@ impl IconName {
         Self::Maximize,
         Self::MoreHorizontal,
         Self::MoreVertical,
+        Self::Refresh,
     ];
 
     /// A Unicode stand-in for this icon, for plain-text contexts. Widgets
@@ -120,6 +122,7 @@ impl IconName {
             Self::Maximize => "□",
             Self::MoreHorizontal => "⋯",
             Self::MoreVertical => "⋮",
+            Self::Refresh => "↻",
         }
     }
 
@@ -160,6 +163,7 @@ impl IconName {
             Self::Maximize => "Maximize",
             Self::MoreHorizontal => "More",
             Self::MoreVertical => "More",
+            Self::Refresh => "Refresh",
         }
     }
 }
