@@ -18,13 +18,13 @@ impl Gallery {
             .child(
                 mobile_action("Share · 分享")
                     .key("gallery_action_share")
-                    .icon(acmeui_ui::IconName::Star)
+                    .icon(acmeui_ui::IconName::Share)
                     .on_press(GalleryMessage::MobileActionPress(false)),
             )
             .child(
                 mobile_action("Delete · 刪除")
                     .key("gallery_action_delete")
-                    .icon(acmeui_ui::IconName::Close)
+                    .icon(acmeui_ui::IconName::Delete)
                     .destructive(true)
                     .on_press(GalleryMessage::MobileActionPress(true)),
             )

@@ -33,6 +33,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 131 — Lucide vector button icons (2026-12-15)
+
+Source: [report](../team/roadmap-131/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] Lucide geometry generated from vendored SVGs; `IconSet` / `paint_icon`; `Button` icons typed and drawn by the hosts.
+- [x] Component glyphs replaced; no button name carries an icon glyph.
+- [ ] Selection markers remain text: mobile_segmented "▣ … (selected)", slider_marks, multi_select, and passive labels (input_group, app_bar, search_input, passive chip, passive bottom navigation and speed dial).
+- [ ] A Fluent `IconSet` and a theme or template hook to select it.
+- [ ] Manual: look at icon weight and alignment in a real window, light and dark.
+
 ## ROADMAP 130 — Label underline and strikethrough; mark is a tinted chip (2026-12-15)
 
 Source: [report](../team/roadmap-130/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).

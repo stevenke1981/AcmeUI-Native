@@ -162,10 +162,10 @@ mod tests {
         // Icon (Label) + text label = 2 children
         assert_eq!(c.children.len(), 2);
         // First child is the icon
-        let WidgetNode::Label(icon_label) = &c.children[0] else {
-            panic!("expected Label for icon");
-        };
-        assert_eq!(icon_label.text, "+");
+        assert!(crate::foundations::icon::is_icon(
+            &c.children[0],
+            IconName::Plus
+        ));
         // Second child is the text label
         let WidgetNode::Label(text_label) = &c.children[1] else {
             panic!("expected Label for text");

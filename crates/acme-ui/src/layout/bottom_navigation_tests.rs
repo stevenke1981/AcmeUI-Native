@@ -44,17 +44,14 @@ fn converted_actions_carry_current_indexed_messages_and_preserve_display_text() 
                     } else {
                         crate::IconName::Search
                     };
-                    let text = if labels {
-                        format!(
-                            "{} {} {}",
-                            icon.char(),
-                            if selected == index { "▣" } else { "▢" },
-                            if index == 0 { "首頁" } else { "搜尋" }
-                        )
-                    } else {
-                        icon.char().to_string()
-                    };
-                    assert_eq!(button.label, text);
+                    // ROADMAP 131: a vector icon and the plain label; the
+                    // current item is selected and reported as current.
+                    let name = if index == 0 { "首頁" } else { "搜尋" };
+                    assert_eq!(button.label, if labels { name } else { "" });
+                    assert_eq!(button.leading_icon, Some(icon));
+                    assert_eq!(button.navigation_label(), Some(name));
+                    assert_eq!(button.is_selected(), selected == index);
+                    assert_eq!(button.accessibility_selected(), Some(selected == index));
                     assert_eq!(button.key.as_str(), format!("nav:action:{index}"));
                 }
             }

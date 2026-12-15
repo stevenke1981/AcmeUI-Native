@@ -112,7 +112,10 @@ fn chip_examples_have_complete_binding_and_filter_identity_survives_other_chip_r
         let WidgetNode::Button(body) = &filter.children()[0] else {
             panic!("filter action")
         };
-        assert_eq!(body.label.starts_with('✓'), gallery.chip_selected);
+        // ROADMAP 131: selection is a vector check and a pressed state.
+        assert_eq!(body.leading_icon.is_some(), gallery.chip_selected);
+        assert_eq!(body.accessibility_toggled(), Some(gallery.chip_selected));
+        assert!(!body.label.contains('✓'));
         let binding = bind_retained(std::slice::from_ref(&widget), &gallery.retained.tree);
         assert_eq!(binding.mismatches(), 0);
         let (static_tag, _) = find(&widget, layout, "gallery_chip_static").unwrap();

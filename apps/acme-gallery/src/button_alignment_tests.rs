@@ -62,18 +62,18 @@ fn texts(scene: &acmeui_core::Scene) -> Vec<acmeui_core::TextPrimitive> {
         .collect()
 }
 
-/// Activatable buttons with no explicit alignment: (label, rect).
+/// Activatable buttons with no explicit alignment: (button, rect).
 fn unaligned_buttons(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
     snapshot: &Snapshot,
-    out: &mut Vec<(String, [f32; 4])>,
+    out: &mut Vec<(acmeui_widgets::Button<GalleryMessage>, [f32; 4])>,
 ) {
     match widget {
         WidgetNode::Button(btn) => {
             if btn.style.text_align.is_none() && btn.activate().is_some() && !btn.label.is_empty() {
                 if let Some(r) = snapshot.get(layout.id) {
-                    out.push((btn.label.clone(), [r.x, r.y, r.width, r.height]));
+                    out.push((btn.clone(), [r.x, r.y, r.width, r.height]));
                 }
             }
         }
@@ -119,9 +119,18 @@ fn gallery_unaligned_buttons_paint_identically() {
             let mut buttons = Vec::new();
             unaligned_buttons(&widget, &layout, &snapshot, &mut buttons);
             let runs = texts(&scene);
-            for (label, rect) in buttons {
+            for (button, rect) in buttons {
+                let label = button.label.clone();
                 let shaped = shape(&mut g, &label, theme.typography.label);
-                let x = rect[0] + (rect[2] - shaped.width).max(0.0) / 2.0;
+                // ROADMAP 131: a button's icons and label centre as one group.
+                let (lead, trail) = button.icon_extents(theme.typography.label);
+                let x = rect[0] + (rect[2] - shaped.width - lead - trail).max(0.0) / 2.0 + lead;
+                assert_eq!(
+                    x,
+                    button
+                        .content_layout(rect, shaped.width, theme.typography.label)
+                        .label_x
+                );
                 let y = rect[1] + (rect[3] - shaped.height).max(0.0) / 2.0 + shaped.baseline;
                 assert!(
                     runs.iter().any(|t| (t.origin.x.get() - x).abs() < 1e-3

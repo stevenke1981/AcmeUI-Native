@@ -197,13 +197,18 @@ fn converted_actions_carry_indexed_messages_icons_and_toggle_independently() {
         } else {
             "Share · 分享"
         }));
-        if index == 0 {
-            assert!(button.label.starts_with(crate::IconName::Plus.char()));
-        }
+        // ROADMAP 131: the icon is a vector leading icon, not a glyph.
+        let icon = (index == 0).then_some(crate::IconName::Plus);
+        assert_eq!(button.leading_icon, icon);
+        assert!(!button.label.contains(crate::IconName::Plus.char()));
     }
     let WidgetNode::Button(toggle) = &node.children()[2] else {
         panic!("toggle");
     };
+    assert_eq!(
+        (toggle.label.as_str(), toggle.leading_icon),
+        ("", Some(crate::IconName::Close))
+    );
     assert_eq!(toggle.activate(), Some(&Message::Toggle));
     assert_eq!(dial("dial", false).children().len(), 1);
 }

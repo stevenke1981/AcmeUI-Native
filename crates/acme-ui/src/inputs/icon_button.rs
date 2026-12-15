@@ -1,6 +1,7 @@
 //! IconButton component — a compact square button showing only an icon.
 //!
-//! Renders as a [`Button`] widget with the icon character as the label.
+//! Renders as a [`Button`] with an empty label and a vector leading icon
+//! (ROADMAP 131), named after the icon.
 //! The parent app manages selected state via `on_click`.
 
 use crate::{ControlSize, IconName};
@@ -86,9 +87,9 @@ fn control_size_to_button_size(s: ControlSize) -> ButtonSize {
 
 impl<M: Clone + 'static> From<IconButtonBuilder<M>> for WidgetNode<M> {
     fn from(b: IconButtonBuilder<M>) -> Self {
-        let label = b.icon.char();
         let btn_size = control_size_to_button_size(b.size);
-        let btn = button::<M>(b.id, label)
+        let btn = button::<M>(b.id, "")
+            .leading_icon(b.icon)
             .with_accessible_name(b.icon.accessible_name())
             .variant(b.variant)
             .size(btn_size)
@@ -127,7 +128,10 @@ mod tests {
         let WidgetNode::Button(b) = &node else {
             panic!("expected Button");
         };
-        assert_eq!(b.label, "✕");
+        // ROADMAP 131: no glyph in the label; a vector icon, named after it.
+        assert_eq!(b.label, "");
+        assert_eq!(b.leading_icon, Some(IconName::Close));
+        assert_eq!(b.accessible_name(), Some("Close"));
     }
 
     #[test]

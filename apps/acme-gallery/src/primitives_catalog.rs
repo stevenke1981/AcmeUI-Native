@@ -63,7 +63,23 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
                 .into(),
         ),
         ("tag", f::tag("Stable · 穩定").success().build()),
-        ("icon", f::icon(acmeui_ui::IconName::Search).build()),
+        (
+            // ROADMAP 131: every Lucide icon, ten to a row.
+            "icon",
+            acmeui_ui::IconName::ALL
+                .chunks(10)
+                .fold(column().gap(8.0), |col, names| {
+                    col.child(
+                        names
+                            .iter()
+                            .fold(row().gap(12.0), |row, name| {
+                                row.child(f::icon(*name).size(20.0).build())
+                            })
+                            .build(),
+                    )
+                })
+                .build(),
+        ),
         ("spinner", f::spinner().build()),
         ("button_hint", f::button_hint("Save · 儲存", "Ctrl+S")),
         (

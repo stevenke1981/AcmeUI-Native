@@ -7,6 +7,7 @@
 //! Built as an outlined [`Card`] containing a [`Row`] with the search
 //! input followed by the action items.
 
+use crate::style::Styled;
 use crate::*;
 
 /// Builder for a CommandBar component.
@@ -59,7 +60,9 @@ impl<M: Clone + 'static> CommandBarBuilder<M> {
     }
 
     /// Add an action button with the given icon, label, and click message.
-    pub fn action(mut self, icon: impl Into<String>, label: impl Into<String>, msg: M) -> Self {
+    ///
+    /// The icon is drawn before the label (ROADMAP 131).
+    pub fn action(mut self, icon: crate::IconName, label: impl Into<String>, msg: M) -> Self {
         let key = format!("cmd-action-{}", self.items.len());
         let btn = button(key, label).leading_icon(icon).on_click(msg);
         self.items.push(btn);
@@ -73,10 +76,15 @@ impl<M: Clone + 'static> CommandBarBuilder<M> {
     }
 }
 
+/// The search input's minimum width (logical px).
+const SEARCH_MIN_WIDTH: f32 = 120.0;
+
 impl<M: Clone + 'static> From<CommandBarBuilder<M>> for WidgetNode<M> {
     fn from(b: CommandBarBuilder<M>) -> Self {
         // Build the inner row: search input followed by action items
-        let mut inner_row = row::<M>().gap(4.0);
+        // The row spans the bar, so the search input can take the space the
+        // actions leave.
+        let mut inner_row = row::<M>().gap(4.0).w(Length::Percent(1.0));
 
         // Search text input
         let (bar_key, search_key) = match &b.id {
@@ -89,9 +97,14 @@ impl<M: Clone + 'static> From<CommandBarBuilder<M>> for WidgetNode<M> {
                 WidgetKey::from("cmd-search"),
             ),
         };
+        // A flexible input with a usable minimum width: unsized, it collapsed
+        // to zero and its placeholder painted over the first action.
         let search = text_input(search_key)
             .placeholder(b.search_placeholder)
-            .value(b.search_value);
+            .value(b.search_value)
+            .w(Length::px(0.0))
+            .min_w(Length::px(SEARCH_MIN_WIDTH))
+            .flex_1();
 
         let search_node: WidgetNode<M> = match b.on_search {
             Some(msg) => search.on_change(msg),
@@ -152,9 +165,9 @@ mod tests {
 
     fn bar() -> CommandBarBuilder<Msg> {
         command_bar()
-            .action("search", "Find", Msg::Find)
+            .action(crate::IconName::Search, "Find", Msg::Find)
             .separator()
-            .action("edit", "Edit", Msg::Edit)
+            .action(crate::IconName::Edit, "Edit", Msg::Edit)
     }
 
     #[test]
@@ -206,8 +219,8 @@ mod tests {
     fn command_bar_with_actions() {
         let node: WidgetNode<Msg> = command_bar()
             .search_placeholder("Find...")
-            .action("search", "Find", Msg::Find)
-            .action("filter", "Filter", Msg::Filter)
+            .action(crate::IconName::Search, "Find", Msg::Find)
+            .action(crate::IconName::Filter, "Filter", Msg::Filter)
             .into();
         let layout = node.to_layout(NodeId::new(1));
         let row = &layout.children[0];
@@ -219,9 +232,9 @@ mod tests {
     #[test]
     fn command_bar_separators() {
         let node: WidgetNode<Msg> = command_bar()
-            .action("edit", "Edit", Msg::Edit)
+            .action(crate::IconName::Edit, "Edit", Msg::Edit)
             .separator()
-            .action("save", "Save", Msg::Save)
+            .action(crate::IconName::Save, "Save", Msg::Save)
             .into();
         let layout = node.to_layout(NodeId::new(1));
         let row = &layout.children[0];
@@ -245,5 +258,54 @@ mod tests {
             .search_placeholder("Type")
             .on_search(Msg::Find);
         assert_eq!(builder.on_search, Some(Msg::Find));
+    }
+
+    /// ROADMAP 131: the search input takes the room the actions leave, at
+    /// least `SEARCH_MIN_WIDTH`, and never paints under an action; unsized,
+    /// it collapsed to zero width.
+    #[test]
+    fn search_input_fills_the_bar_beside_the_actions() {
+        fn rect_of(
+            w: &WidgetNode<Msg>,
+            l: &acmeui_layout::LayoutNode,
+            snapshot: &acmeui_layout::LayoutSnapshot,
+            key: &str,
+        ) -> Option<acmeui_layout::LayoutRect> {
+            if w.key().is_some_and(|k| k.as_str() == key) {
+                return snapshot.get(l.id).copied();
+            }
+            w.children()
+                .iter()
+                .zip(&l.children)
+                .find_map(|(w, l)| rect_of(w, l, snapshot, key))
+        }
+        let context = acmeui_layout::WidgetLayoutContext {
+            body_font_size: 14.0,
+            body_line_height: 21.0,
+            label_font_size: 13.0,
+            control_height: 36.0,
+            scale_factor: 1.0,
+        };
+        let mut fonts = acmeui_text::FontSystem::new();
+        for width in [320.0, 900.0] {
+            let bar: WidgetNode<Msg> = command_bar()
+                .id("bar")
+                .search_placeholder("Search commands")
+                .action(IconName::Search, "Find", Msg::Find)
+                .action(IconName::Edit, "Edit", Msg::Edit)
+                .into();
+            let root = column::<Msg>().width(width).child(bar).build();
+            let layout = root.to_layout_with_context(NodeId::new(1), &context);
+            let snapshot = acmeui_layout::LayoutEngine::new()
+                .compute_with_text(&layout, (width, 600.0), &mut fonts, 1.0)
+                .unwrap();
+            let search = rect_of(&root, &layout, &snapshot, "bar_search").unwrap();
+            let first = rect_of(&root, &layout, &snapshot, "bar_action_0").unwrap();
+            assert!(search.width >= SEARCH_MIN_WIDTH, "{width}: {search:?}");
+            assert!(
+                search.x + search.width <= first.x,
+                "{width}: {search:?} {first:?}"
+            );
+        }
     }
 }

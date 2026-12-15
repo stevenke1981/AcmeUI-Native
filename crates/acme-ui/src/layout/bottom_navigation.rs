@@ -97,13 +97,20 @@ impl<M: Clone + 'static> From<BottomNavigationBuilder<M>> for WidgetNode<M> {
                 icon_str
             };
             let child = if let Some(message) = b.on_select {
-                let button = crate::button(format!("{action_prefix}:action:{i}"), text);
-                // Icon-only actions still need their label for assistive technology.
-                let button = if b.show_labels {
-                    button
+                // ROADMAP 131: a vector icon and the plain label; the current
+                // destination shows in the selected colours and is reported
+                // as current, so neither carries a text marker.
+                let shown = if b.show_labels {
+                    action.label.clone()
                 } else {
-                    button.with_accessible_name(&action.label)
+                    String::new()
                 };
+                let mut button = crate::button(format!("{action_prefix}:action:{i}"), shown)
+                    .with_navigation_item(&action.label, is_selected)
+                    .selected(is_selected);
+                if let Some(icon) = action.icon {
+                    button = button.leading_icon(icon);
+                }
                 button.on_click(message(i))
             } else {
                 crate::label(text)

@@ -71,12 +71,13 @@ impl<M: Clone + 'static> From<CollapsibleBuilder<M>> for WidgetNode<M> {
         };
 
         // Header row: [chevron] + [title label]
-        let mut header = row::<M>()
-            .key(format!("{}_header", b.id.as_str()))
-            .gap(6.0)
-            .padding(4.0)
-            .child(chevron.size(14.0))
-            .child(label::<M>(b.title));
+        // ROADMAP 131: the vector chevron centres on the title's line.
+        let mut header =
+            crate::style::Styled::items_center(row::<M>().key(format!("{}_header", b.id.as_str())))
+                .gap(6.0)
+                .padding(4.0)
+                .child(chevron.size(14.0))
+                .child(label::<M>(b.title));
 
         if !b.disabled
             && let Some(message) = b.on_toggle
@@ -169,12 +170,11 @@ mod tests {
         };
         // Chevron icon (Label) + title label = 2 children
         assert_eq!(header.children.len(), 2);
-        // Chevron is a Label with chevron character
-        let WidgetNode::Label(chevron) = &header.children[0] else {
-            panic!("expected Label for chevron");
-        };
-        // ChevronDown is "▾"
-        assert_eq!(chevron.text, "▾");
+        // ROADMAP 131: the chevron is the vector ChevronDown icon.
+        assert!(crate::foundations::icon::is_icon(
+            &header.children[0],
+            IconName::ChevronDown
+        ));
         // Title label
         let WidgetNode::Label(title) = &header.children[1] else {
             panic!("expected Label for title");
@@ -191,11 +191,10 @@ mod tests {
         let WidgetNode::Row(header) = &col.children[0] else {
             panic!("expected Row as header");
         };
-        let WidgetNode::Label(chevron) = &header.children[0] else {
-            panic!("expected Label for chevron");
-        };
-        // ChevronRight is "▸"
-        assert_eq!(chevron.text, "▸");
+        assert!(crate::foundations::icon::is_icon(
+            &header.children[0],
+            IconName::ChevronRight
+        ));
     }
 
     #[test]

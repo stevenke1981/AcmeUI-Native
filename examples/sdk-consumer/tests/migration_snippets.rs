@@ -458,3 +458,14 @@ fn m19_label_decoration_defaults_to_none_and_builders_set_it() {
     let under = label_builder::<()>("Tea").underline().build();
     assert!(matches!(under, WidgetNode::Label(l) if l.decoration == TextDecoration::Underline));
 }
+
+#[test]
+fn m20_button_icons_are_icon_names_and_icon_only_buttons_keep_a_name() {
+    use acmeui_widgets::{IconName, button, canvas};
+
+    let save: WidgetNode<()> = button("save", "Save").leading_icon(IconName::Save).into();
+    assert!(matches!(save, WidgetNode::Button(b) if b.leading_icon == Some(IconName::Save)));
+    let glyph = canvas::<()>().size(16.0, 16.0).decorative().build();
+    assert!(matches!(glyph, WidgetNode::Canvas(c) if c.decorative));
+    assert_eq!(IconName::ALL.len(), 29);
+}

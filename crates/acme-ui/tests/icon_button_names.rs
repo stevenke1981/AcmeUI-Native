@@ -47,9 +47,21 @@ type Msg = ();
 /// (painted label, accessible name) of every button in `node`.
 fn buttons(node: &WidgetNode<Msg>, out: &mut Vec<(String, Option<String>)>) {
     if let WidgetNode::Button(button) = node {
+        // The accessibility bridge's order: an explicit name, a navigation
+        // item's label, then an icon-only button's icon (ROADMAP 131).
+        let icon_name = button
+            .label
+            .is_empty()
+            .then(|| button.leading_icon.or(button.trailing_icon))
+            .flatten()
+            .map(|icon| icon.accessible_name());
         out.push((
             button.label.clone(),
-            button.accessible_name().map(str::to_owned),
+            button
+                .accessible_name()
+                .or(button.navigation_label())
+                .or(icon_name)
+                .map(str::to_owned),
         ));
     }
     for child in node.children() {

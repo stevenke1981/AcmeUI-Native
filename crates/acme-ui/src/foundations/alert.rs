@@ -94,7 +94,8 @@ impl<M: Clone + 'static> AlertBuilder<M> {
         };
 
         // Build inner content column: title row + optional description
-        let mut title_row = crate::row()
+        // ROADMAP 131: the vector icon centres on the title's line.
+        let mut title_row = crate::style::Styled::items_center(crate::row())
             .gap(8.0)
             .child(super::icon(icon_name).size(16.0))
             .child(crate::label(&self.title));

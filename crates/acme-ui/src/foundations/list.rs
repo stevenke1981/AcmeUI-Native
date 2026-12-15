@@ -72,7 +72,10 @@ impl<M: Clone + 'static> ListItemBuilder<M> {
 
 impl<M: Clone + 'static> From<ListItemBuilder<M>> for WidgetNode<M> {
     fn from(b: ListItemBuilder<M>) -> Self {
-        let mut item_row = row::<M>().key(b.id).gap(8.0).padding(4.0);
+        // ROADMAP 131: vector icons centre on the item's line.
+        let mut item_row = crate::style::Styled::items_center(row::<M>().key(b.id))
+            .gap(8.0)
+            .padding(4.0);
 
         // Optional leading icon
         if let Some(name) = b.icon {
@@ -228,12 +231,11 @@ mod tests {
         };
         // label + check icon = 2 children (no icon, no description)
         assert_eq!(container.children.len(), 2);
-        // Last child should be the Check icon (rendered as Label)
-        let last = &container.children[1];
-        let WidgetNode::Label(l) = last else {
-            panic!("expected Label for check icon");
-        };
-        assert_eq!(l.text, "✓");
+        // The last child is the vector Check icon (ROADMAP 131).
+        assert!(crate::foundations::icon::is_icon(
+            &container.children[1],
+            IconName::Check
+        ));
     }
 
     #[test]
