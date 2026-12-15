@@ -1,7 +1,9 @@
 //! Scatter plot with numeric axes, optional guides, and scaled circular markers.
 
-use super::plot::{fraction, plot};
-use super::series::{AXIS_INSET, Decorations, Domain, XLabels, axis_value, decorate};
+use super::plot::{QUARTERS, fraction, plot};
+use super::series::{
+    AXIS_INSET, Decorations, Domain, XLabels, axis_value, decorate, nice_ticks, tick_fractions,
+};
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
 use acmeui_widgets::{canvas, painter_bridge::theme_color};
@@ -87,6 +89,10 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
     /// at the plot's left edge and the max at its right (ROADMAP 143). The
     /// chart then builds a column keyed by the chart id around its canvas,
     /// which keeps its `{id}_scatter` key.
+    ///
+    /// Since ROADMAP 144 the y axis has ticks of 1, 2 or 5 times a power
+    /// of ten, each labelled on its own gridline, and both ranges widen to
+    /// the nearest ticks.
     pub fn axis_labels(mut self, show: bool) -> Self {
         self.axis_labels = show;
         self
@@ -115,13 +121,38 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
             x_range = (x_range.0.min(p.x), x_range.1.max(p.x));
             y_range = (y_range.0.min(p.y), y_range.1.max(p.y));
         }
-        let aligned = self.axis_labels;
+        let aligned = self.axis_labels && !points.is_empty();
+        // ROADMAP 144: with axis labels, both ranges snap to ticks and the
+        // gridlines follow the y ticks.
+        let mut y_ticks = Vec::new();
+        if aligned {
+            let (y, ticks) = nice_ticks(Domain {
+                min: y_range.0,
+                max: y_range.1,
+            });
+            let (x, _) = nice_ticks(Domain {
+                min: x_range.0,
+                max: x_range.1,
+            });
+            (x_range, y_range, y_ticks) = ((x.min, x.max), (y.min, y.max), ticks);
+        }
+        let grid: Vec<f32> = match (self.show_grid, aligned) {
+            (false, _) => Vec::new(),
+            (true, true) => tick_fractions(
+                Domain {
+                    min: y_range.0,
+                    max: y_range.1,
+                },
+                &y_ticks,
+            ),
+            (true, false) => QUARTERS.to_vec(),
+        };
         let decorations = if points.is_empty() {
             // Nothing to label: no "inf" ranges.
             Decorations {
                 axis_labels: false,
                 legend: false,
-                domain: None,
+                values: Vec::new(),
                 x: XLabels::Slots(Vec::new()),
                 entries: Vec::new(),
             }
@@ -129,10 +160,7 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
             Decorations {
                 axis_labels: aligned,
                 legend: false,
-                domain: Some(Domain {
-                    min: y_range.0,
-                    max: y_range.1,
-                }),
+                values: y_ticks,
                 x: if x_range.0 == x_range.1 {
                     XLabels::Slots(vec![axis_value(x_range.0)])
                 } else {
@@ -150,13 +178,7 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(
-                    p,
-                    rect,
-                    theme,
-                    self.show_grid,
-                    aligned.then_some(AXIS_INSET),
-                );
+                let plot = plot(p, rect, theme, &grid, aligned.then_some(AXIS_INSET));
                 let max_radius = (plot.origin.x.get() - rect.origin.x.get())
                     .min(plot.origin.y.get() - rect.origin.y.get());
                 let ink = theme_color(theme.colors.primary);

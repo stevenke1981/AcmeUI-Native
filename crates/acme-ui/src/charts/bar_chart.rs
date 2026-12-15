@@ -10,8 +10,8 @@
 //! [`value_range`](BarChartBuilder::value_range) fixes it.
 
 use super::series::{
-    AXIS_INSET, ChartSeries, Decorations, Domain, LegendEntry, XLabels, decorate, resolve,
-    series_color, series_legend, summary,
+    AXIS_INSET, ChartSeries, Decorations, Domain, LegendEntry, XLabels, decorate, nice_ticks,
+    resolve, series_color, series_legend, summary, tick_fractions,
 };
 use crate::WidgetNode;
 use acmeui_core::{Point, Rect, RectStyle, WidgetKey};
@@ -118,6 +118,10 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
     /// Show the value range beside the plot and the category labels under
     /// it (ROADMAP 138). The chart then builds a column around its canvas,
     /// keyed by the chart id; the canvas keeps its `{id}_chart` key.
+    ///
+    /// Since ROADMAP 144 the value axis has ticks of 1, 2 or 5 times a power
+    /// of ten, each labelled on its own gridline, and the range widens to
+    /// the nearest ticks; a range set with `value_range` is kept as given.
     pub fn axis_labels(mut self, show: bool) -> Self {
         self.axis_labels = show;
         self
@@ -145,11 +149,19 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         let entries = self.bars.into_iter().map(|b| (b.label, b.value)).collect();
         let (categories, series) = resolve(entries, self.categories, self.series);
         let count = categories.len();
-        let domain = Domain::fit(
+        let fitted = Domain::fit(
             series.iter().flat_map(|s| s.values.iter().copied()),
             Some(self.max_value),
             self.value_range,
         );
+        // ROADMAP 144: with axis labels, a range snapped to ticks, unless the
+        // caller fixed the range.
+        let (domain, ticks) = if self.axis_labels && self.value_range.is_none() {
+            nice_ticks(fitted)
+        } else {
+            (fitted, vec![fitted.max, fitted.min])
+        };
+        let grid = tick_fractions(domain, &ticks);
         let width = self.width.max(40.0);
         let height = self.height.max(40.0);
         let accessible = summary("Bar chart", "bar", count, &series);
@@ -170,7 +182,7 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         let decorations = Decorations {
             axis_labels,
             legend: show_legend,
-            domain: Some(domain),
+            values: ticks,
             x: XLabels::Slots(categories.clone()),
             entries: legend,
         };
@@ -191,11 +203,25 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
 
                 let pad = theme.spacing.px3;
                 let pad_x = if aligned { AXIS_INSET } else { pad };
+                let pad_y = if aligned { AXIS_INSET } else { pad };
                 let inner_w = (rect.size.width.get() - pad_x * 2.0).max(1.0);
-                let inner_h = (rect.size.height.get() - pad * 2.0).max(1.0);
+                let inner_h = (rect.size.height.get() - pad_y * 2.0).max(1.0);
                 let left = rect.origin.x.get() + pad_x;
-                let top = rect.origin.y.get() + pad;
+                let top = rect.origin.y.get() + pad_y;
                 let bottom = top + inner_h;
+
+                // ROADMAP 144: with axis labels, a gridline per tick.
+                if aligned {
+                    for &fraction in &grid {
+                        let gy = top + inner_h * fraction;
+                        painter.line(
+                            Point::new(left, gy),
+                            Point::new(left + inner_w, gy),
+                            1.0,
+                            theme_color(theme.colors.border.with_alpha(0.45)),
+                        );
+                    }
+                }
 
                 // Baseline axis, at zero.
                 let zero = bottom - domain.ratio(0.0) * inner_h;

@@ -2,8 +2,8 @@
 
 use super::{
     ChartPoint,
-    plot::{fraction, plot},
-    series::{AXIS_INSET, Decorations, Domain, XLabels, decorate},
+    plot::{QUARTERS, fraction, plot},
+    series::{AXIS_INSET, Decorations, Domain, XLabels, decorate, nice_ticks, tick_fractions},
 };
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
@@ -49,6 +49,10 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
     /// it (ROADMAP 143). The chart then builds a column keyed by the chart
     /// id around its canvas, which keeps its `{id}_chart` key, and the
     /// points sit at the centres of equal slots under their labels.
+    ///
+    /// Since ROADMAP 144 the value axis has ticks of 1, 2 or 5 times a power
+    /// of ten, each labelled on its own gridline, and the range widens to
+    /// the nearest ticks.
     pub fn axis_labels(mut self, show: bool) -> Self {
         self.axis_labels = show;
         self
@@ -81,10 +85,22 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
             (min.min(p.value), max.max(p.value))
         });
         let aligned = self.axis_labels;
+        // ROADMAP 144: with axis labels, a range snapped to ticks and a
+        // gridline per tick.
+        let (Domain { min, max }, ticks) = if aligned {
+            nice_ticks(Domain { min, max })
+        } else {
+            (Domain { min, max }, vec![max, min])
+        };
+        let grid: Vec<f32> = match (self.show_grid, aligned) {
+            (false, _) => Vec::new(),
+            (true, true) => tick_fractions(Domain { min, max }, &ticks),
+            (true, false) => QUARTERS.to_vec(),
+        };
         let decorations = Decorations {
             axis_labels: aligned,
             legend: false,
-            domain: (!data.is_empty()).then_some(Domain { min, max }),
+            values: if data.is_empty() { Vec::new() } else { ticks },
             x: XLabels::Slots(data.iter().map(|p| p.label.clone()).collect()),
             entries: Vec::new(),
         };
@@ -98,13 +114,7 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(
-                    p,
-                    rect,
-                    theme,
-                    self.show_grid,
-                    aligned.then_some(AXIS_INSET),
-                );
+                let plot = plot(p, rect, theme, &grid, aligned.then_some(AXIS_INSET));
                 let left = plot.origin.x.get();
                 let width = plot.size.width.get();
                 let y = |value| {

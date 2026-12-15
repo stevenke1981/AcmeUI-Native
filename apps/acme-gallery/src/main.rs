@@ -4507,7 +4507,10 @@ mod tests {
         captions(chart, &mut texts);
         assert_eq!(
             texts.iter().map(|(t, _)| t.as_str()).collect::<Vec<_>>(),
-            ["100", "0", "Q1", "Q2", "Q3", "Q4", "North", "South"]
+            // ROADMAP 144: ticks every 20.
+            [
+                "100", "80", "60", "40", "20", "0", "Q1", "Q2", "Q3", "Q4", "North", "South"
+            ]
         );
         assert!(texts.iter().all(|(_, decorative)| *decorative));
         let bounds = *snapshot.get(layout.id).unwrap();
