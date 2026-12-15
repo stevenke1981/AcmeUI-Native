@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 145
+
+- **Scrims:** `drawer` and `mobile_drawer` scrims now paint the translucent `scrim` token, as `backdrop` does since ROADMAP 128. Before, they used the opaque `surface_overlay`, which hid the page behind an open drawer.
+- **Closed indicators:** both draw the vector Menu icon instead of a "☰" label, which most fonts showed as a missing-glyph box.
+- **Closed `mobile_drawer` height:** it now reserves its handle's height. A stack's children are absolutely positioned, so the closed stack had collapsed and its handle overlapped the content after it.
+
 ## Unreleased - ROADMAP 144
 
 - **Value-axis ticks:** with `.axis_labels(true)`, `bar_chart`, `line_chart`, `area_chart` and `scatter_chart` now label value ticks of 1, 2 or 5 times a power of ten, and each label sits on its own gridline.
