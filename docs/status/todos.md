@@ -44,7 +44,7 @@ Source: [report](../team/roadmap-137/REPORT.md).
 - [ ] Glyphs still painted that Noto Sans lacks (ROADMAP 149 cmap scan of non-test literals):
   - [x] disclosure glyphs in combobox, navigation_menu and stepper (done in ROADMAP 150, with `IconName::ChevronUp`);
   - selection markers "▸ " in sidenav, sidebar (items without an icon) and anchor, which also pad unselected labels with spaces;
-  - time_picker "▲" / "▼", now possible with ChevronUp / ChevronDown;
+  - [x] time_picker "▲" / "▼" (done in ROADMAP 151);
   - window chrome: title_bar and window_controls "─" / "□", resize_handle "║" / "═", drag_region and resizable "⋯" / "⋮";
   - input_otp "□", lightbox "📷", radial chart "■", pull_to_refresh "↻" / "↓".
   - `native.rs` "⌘" is shortcut text. `icon_char()` and `IndicatorStatus::glyph()` are plain-text stand-ins and stay.

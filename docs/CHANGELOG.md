@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 151
+
+- **`time_picker` steppers:** they are icon-only ChevronUp / ChevronDown buttons instead of "▲" / "▼". Their names ("Increase hour", "Decrease minute" and so on) are unchanged.
+- **Open `time_picker` row:** it centres its children, so the ":" sits level with the values instead of at the top.
+
 ## Unreleased - ROADMAP 150
 
 These widgets now draw icons instead of disclosure glyphs that the Gallery's golden font (Noto Sans) lacks:
