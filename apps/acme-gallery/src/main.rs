@@ -3208,11 +3208,13 @@ impl Drop for SceneClipGuard<'_, '_> {
 
 /// Default Card border width: the Interactive variant (keyboard-owner frame,
 /// focused card) is drawn 2px so the ring colour reads as a focus indicator.
+/// A card's default border width. ROADMAP 193: Plain and Muted cards have
+/// no border, as in the SDK painter; every card had one.
 fn card_default_border_width(variant: CardVariant) -> f32 {
-    if variant == CardVariant::Interactive {
-        2.0
-    } else {
-        1.0
+    match variant {
+        CardVariant::Interactive => 2.0,
+        CardVariant::Plain | CardVariant::Muted => 0.0,
+        _ => 1.0,
     }
 }
 
@@ -3455,6 +3457,8 @@ fn render_content(
                         CardVariant::Elevated => (colors.surface, colors.border),
                         CardVariant::Outlined => (colors.background, colors.border),
                         CardVariant::Interactive => (colors.surface, colors.ring),
+                        // ROADMAP 193: as the SDK painter.
+                        CardVariant::Muted => (colors.muted, colors.border),
                         _ => (colors.surface, colors.border),
                     }
                 };
@@ -4871,6 +4875,8 @@ mod navigation_menu_tests;
 
 #[cfg(test)]
 mod button_alignment_tests;
+#[cfg(test)]
+mod card_paint_tests;
 #[cfg(test)]
 mod sidebar_tests;
 

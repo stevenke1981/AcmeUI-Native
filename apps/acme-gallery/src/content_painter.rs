@@ -67,6 +67,13 @@ fn paint_content(
             paint_card_surface(painter, cx, c, layout);
             paint_children(painter, cx, widget, layout);
         }
+        // ROADMAP 193: an open inline dialog draws its panel, as the SDK
+        // painter's does; it painted only its content, so a fixed-size
+        // dialog showed as a gap. Modal dialogs are left to the overlay pass.
+        WidgetNode::Dialog(d) if d.open && !d.modal => {
+            paint_dialog_panel(painter, cx, layout);
+            paint_children(painter, cx, widget, layout);
+        }
         WidgetNode::Canvas(c) => paint_canvas(painter, cx, c, layout),
         WidgetNode::TextInput(ti) => paint_text_input(painter, cx, ti, layout),
         WidgetNode::Tooltip(t) => paint_content(painter, cx, &t.child, layout),
@@ -356,6 +363,9 @@ fn paint_card_surface(
                 CardVariant::Elevated => (colors.surface, colors.border),
                 CardVariant::Outlined => (colors.background, colors.border),
                 CardVariant::Interactive => (colors.surface, colors.ring),
+                // ROADMAP 193: Muted fills with the muted token, as the SDK
+                // painter's does; it was the plain surface.
+                CardVariant::Muted => (colors.muted, colors.border),
                 _ => (colors.surface, colors.border),
             }
         };
@@ -376,6 +386,23 @@ fn paint_card_surface(
                     .unwrap_or(card_default_border_width(c.variant)),
                 theme_color(border),
             ),
+        );
+    }
+}
+
+/// An open inline dialog's panel (ROADMAP 193): the overlay surface, the
+/// large radius and a 1 px border, as the SDK painter draws it.
+fn paint_dialog_panel(painter: &mut Painter<'_>, cx: &mut ContentPaint<'_>, layout: &LayoutNode) {
+    let (snapshot, theme, scroll_y) = (cx.snapshot, cx.theme, cx.scroll_y);
+    if let Some(rect) = snapshot.get(layout.id)
+        && rect.width > 0.0
+        && rect.height > 0.0
+    {
+        painter.rect(
+            Rect::new(rect.x, rect.y - scroll_y, rect.width, rect.height),
+            RectStyle::solid(theme_color(theme.colors.surface_overlay))
+                .radius(theme.radii.lg)
+                .border(1.0, theme_color(theme.colors.border)),
         );
     }
 }

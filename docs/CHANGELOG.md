@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 193
+
+- **Gallery card painting:** a Muted card fills with the `muted` token, and Plain and Muted cards draw no border, as the SDK `painter_bridge` does. Before, Muted filled with `surface` like Plain, and both drew a 1 px border.
+- **Gallery inline dialogs:** an open dialog with `modal: false` draws the SDK's `surface_overlay` panel with a large radius and a 1 px border. Before, only its content was drawn, so a fixed-size dialog looked like a blank area.
+- **Both Gallery painters** (`content_painter.rs` and the test `render_content` in `main.rs`) take the border width from `card_default_border_width`. `foundations_light.png` is re-blessed: only the two Plain tiles in "Surface Finishes" lose their border.
+- **Not aligned yet:** the default card radius (SDK `radii.md`, Gallery `radii.sm`) and the Outlined background (SDK `surface`, Gallery `background`); both would change many golden pixels.
+
 ## Unreleased - ROADMAP 192
 
 - **`backdrop` content:** it sits in a filling column (`{id}_content`) that centres it on both axes over the scrim. Before, it was a direct child of the stack, drawn at the top-left over the content beneath (in the Gallery, "Loading" overlapped "Page behind").
