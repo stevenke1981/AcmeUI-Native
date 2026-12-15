@@ -146,6 +146,11 @@ pub struct Style {
 
     // ── Overflow ─────────────────────────────────────────────────
     pub overflow: Option<Overflow>,
+
+    // ── Accessibility ────────────────────────────────────────────
+    /// State reported to assistive technology (ROADMAP 126). Boxed, so a
+    /// style without it costs one pointer; see [`Style::access_mut`].
+    pub access: Option<Box<crate::AccessState>>,
 }
 
 impl Style {
@@ -193,6 +198,14 @@ impl Style {
         merge_opt!(text_align);
         merge_opt!(truncate);
         merge_opt!(overflow);
+        if let Some(other) = &other.access {
+            self.access_mut().merge(other);
+        }
+    }
+
+    /// The accessibility state, created empty on first use.
+    pub fn access_mut(&mut self) -> &mut crate::AccessState {
+        self.access.get_or_insert_with(Box::default)
     }
 
     /// Apply this style's layout‑relevant fields to a [`LayoutStyle`], taking

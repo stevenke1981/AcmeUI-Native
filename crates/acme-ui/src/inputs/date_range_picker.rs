@@ -64,9 +64,12 @@ impl<M: Clone + 'static> From<DateRangePickerBuilder<M>> for WidgetNode<M> {
         let end_display = b.end_date.unwrap_or(b.end_label);
 
         let mut row = crate::row::<M>().key(b.id).gap(8.0).padding(8.0);
-        row = row.child(crate::label(format!("📅 {start_display}")));
+        // ROADMAP 126: the calendar glyphs are drawn only; the fields read
+        // "📅 2026-12-01" before.
+        let calendar = || crate::label_builder::<M>("📅").decorative().build();
+        row = row.child(calendar()).child(crate::label(start_display));
         row = row.child(crate::label_builder::<M>("→").decorative().build());
-        row = row.child(crate::label(format!("📅 {end_display}")));
+        row = row.child(calendar()).child(crate::label(end_display));
 
         if let Some(msg) = b.on_apply {
             let btn = crate::button("range_apply", "Apply").on_click(msg);
@@ -97,7 +100,17 @@ mod tests {
         let WidgetNode::Row(r) = &node else {
             panic!("expected Row");
         };
-        assert_eq!(r.children.len(), 3);
+        // ROADMAP 126: calendar glyph + start, arrow, calendar glyph + end.
+        assert_eq!(r.children.len(), 5);
+        let read: Vec<&str> = r
+            .children
+            .iter()
+            .filter_map(|c| match c {
+                WidgetNode::Label(l) if !l.decorative => Some(l.text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(read.iter().all(|t| !t.contains('📅')), "{read:?}");
     }
 
     #[test]
@@ -110,7 +123,11 @@ mod tests {
         let WidgetNode::Row(r) = &node else {
             panic!("expected Row");
         };
-        // start + arrow + end + apply button = 4
-        assert_eq!(r.children.len(), 4);
+        // 2 glyphs + start + arrow + end + apply button = 6
+        assert_eq!(r.children.len(), 6);
+        let WidgetNode::Label(start) = &r.children[1] else {
+            panic!("expected the start label");
+        };
+        assert_eq!(start.text, "2026-01-01");
     }
 }

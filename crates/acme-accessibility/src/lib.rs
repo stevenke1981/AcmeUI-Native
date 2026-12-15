@@ -919,14 +919,23 @@ fn walk<M: Clone + 'static>(
         own_layout
     };
 
-    let mut access_node = AccessNode::new(role_of(node, slot));
+    let state = node.access_state();
+    let role = match state.and_then(|state| state.role) {
+        Some(acmeui_widgets::style::AccessRole::RadioButton) => Role::RadioButton,
+        Some(acmeui_widgets::style::AccessRole::RadioGroup) => Role::RadioGroup,
+        _ => role_of(node, slot),
+    };
+    let mut access_node = AccessNode::new(role);
     if let Some(rect) = layout.and_then(|layout_id| ctx.snapshot.get(layout_id)) {
         access_node.set_bounds(structure::rect_of(*rect));
         // Anything painted can be scrolled to: screen readers ask for it while
         // reading text that sits outside a scrolled viewport.
         access_node.add_action(Action::ScrollIntoView);
     }
-    let label = node_label(node, slot, ctx.label_override);
+    let label = match state.and_then(|state| state.name.clone()) {
+        Some(name) => name,
+        None => node_label(node, slot, ctx.label_override),
+    };
     if !label.is_empty() {
         // Platform adapters read a `Label` node's text from its value
         // (AccessKit `label_comes_from_value`); without it, UI Automation and
@@ -938,6 +947,9 @@ fn walk<M: Clone + 'static>(
         access_node.set_label(label);
     }
     apply_widget_state(&mut access_node, node, slot);
+    if let Some(state) = state {
+        apply_access_state(&mut access_node, state);
+    }
 
     let child_ids = structure_child_ids(node, layout, plan, &children, ctx, ids, nodes);
     if !child_ids.is_empty() {
@@ -1136,6 +1148,37 @@ fn non_empty(text: Option<&str>) -> Option<&str> {
 }
 
 /// Adds the state and actions that `node` exposes beyond its name and role.
+/// Report a node's [`acmeui_widgets::style::AccessState`] (ROADMAP 126).
+/// It is applied after the widget's own state, so it wins where both speak.
+fn apply_access_state(access_node: &mut AccessNode, state: &acmeui_widgets::style::AccessState) {
+    use acmeui_widgets::style::AccessCurrent;
+    if let Some(checked) = state.checked {
+        access_node.set_toggled(if checked {
+            Toggled::True
+        } else {
+            Toggled::False
+        });
+    }
+    if let Some(selected) = state.selected {
+        access_node.set_selected(selected);
+    }
+    if let Some(current) = state.current {
+        access_node.set_aria_current(match current {
+            AccessCurrent::Page => accesskit::AriaCurrent::Page,
+            AccessCurrent::Step => accesskit::AriaCurrent::Step,
+            AccessCurrent::Location => accesskit::AriaCurrent::Location,
+            AccessCurrent::Date => accesskit::AriaCurrent::Date,
+            _ => accesskit::AriaCurrent::True,
+        });
+    }
+    // A label's value is its name (see `walk`), so a label keeps its text.
+    if let Some(value) = &state.value
+        && access_node.role() != Role::Label
+    {
+        access_node.set_value(value.clone());
+    }
+}
+
 fn apply_widget_state<M>(access_node: &mut AccessNode, node: &WidgetNode<M>, slot: Slot<'_>) {
     match node {
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c)
@@ -2566,6 +2609,104 @@ mod tests {
 
     fn nodes_of(root: &WidgetNode<TestMsg>) -> Vec<(AccessNodeId, AccessNode)> {
         build_tree_update(root, &LayoutSnapshot::default(), None, None).nodes
+    }
+
+    /// ROADMAP 126: a node's access state sets its role, name, checked,
+    /// selected, current and value, and a decorative glyph stays out.
+    #[test]
+    fn access_state_reports_role_name_and_state() {
+        use acmeui_widgets::style::{AccessCurrent, AccessRole, Styled};
+        let tree = column::<TestMsg>()
+            .child(
+                row::<TestMsg>()
+                    .access_role(AccessRole::RadioButton)
+                    .access_name("Express")
+                    .access_checked(true)
+                    .child(
+                        acmeui_widgets::label_builder::<TestMsg>("●")
+                            .decorative()
+                            .build(),
+                    )
+                    .build(),
+            )
+            .child(
+                row::<TestMsg>()
+                    .access_name("Rating")
+                    .access_value("3 of 5")
+                    .build(),
+            )
+            .child(
+                acmeui_widgets::label_builder::<TestMsg>("Pay")
+                    .access_current(AccessCurrent::Step)
+                    .access_value("ignored on a label")
+                    .build(),
+            )
+            .child(
+                acmeui_widgets::label_builder::<TestMsg>("Row")
+                    .access_selected(true)
+                    .build(),
+            )
+            .build();
+        let nodes = nodes_of(&tree);
+        let radio = only_node_with_role(&nodes, Role::RadioButton);
+        assert_eq!(radio.label(), Some("Express"));
+        assert_eq!(radio.toggled(), Some(Toggled::True));
+        assert!(radio.children().is_empty(), "the glyph is decorative");
+        let rating = nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| node.label() == Some("Rating"))
+            .expect("named group");
+        assert_eq!(rating.role(), Role::Group);
+        assert_eq!(rating.value(), Some("3 of 5"));
+        let pay = nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| node.label() == Some("Pay"))
+            .expect("step label");
+        assert_eq!(pay.aria_current(), Some(accesskit::AriaCurrent::Step));
+        assert_eq!(pay.value(), Some("Pay"), "a label keeps its text as value");
+        let row_label = nodes
+            .iter()
+            .map(|(_, node)| node)
+            .find(|node| node.label() == Some("Row"))
+            .expect("selected label");
+        assert_eq!(row_label.is_selected(), Some(true));
+    }
+
+    /// ROADMAP 126: a radio group reports its role over its buttons.
+    #[test]
+    fn access_role_turns_buttons_into_a_radio_group() {
+        use acmeui_widgets::style::{AccessRole, Styled};
+        let tree = row::<TestMsg>()
+            .access_role(AccessRole::RadioGroup)
+            .access_name("Range")
+            .child(
+                button::<TestMsg>("day", "Day")
+                    .access_role(AccessRole::RadioButton)
+                    .access_checked(true)
+                    .on_click(TestMsg),
+            )
+            .child(
+                button::<TestMsg>("week", "Week")
+                    .access_role(AccessRole::RadioButton)
+                    .access_checked(false)
+                    .on_click(TestMsg),
+            )
+            .build();
+        let nodes = nodes_of(&tree);
+        assert_eq!(
+            only_node_with_role(&nodes, Role::RadioGroup).label(),
+            Some("Range")
+        );
+        let radios = nodes_with_role(&nodes, Role::RadioButton);
+        assert_eq!(radios.len(), 2);
+        assert_eq!(radios[0].toggled(), Some(Toggled::True));
+        assert_eq!(radios[1].toggled(), Some(Toggled::False));
+        assert!(
+            radios[0].supports_action(Action::Click),
+            "still activatable"
+        );
     }
 
     fn node_with_id(nodes: &[(AccessNodeId, AccessNode)], id: AccessNodeId) -> &AccessNode {

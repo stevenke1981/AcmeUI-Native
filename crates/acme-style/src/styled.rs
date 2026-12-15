@@ -420,6 +420,39 @@ pub trait Styled: Sized {
         self
     }
 
+    // ── Accessibility state (ROADMAP 126) ────────────────────────
+
+    /// Report `role` in place of the widget's own role.
+    fn access_role(mut self, role: crate::AccessRole) -> Self {
+        self.style_mut().access_mut().role = Some(role);
+        self
+    }
+    /// Name a node that has no text of its own, such as a group.
+    fn access_name(mut self, name: impl Into<String>) -> Self {
+        self.style_mut().access_mut().name = Some(name.into());
+        self
+    }
+    /// Report checked (or, on a button, pressed) state.
+    fn access_checked(mut self, checked: bool) -> Self {
+        self.style_mut().access_mut().checked = Some(checked);
+        self
+    }
+    /// Report selected state within a selectable set.
+    fn access_selected(mut self, selected: bool) -> Self {
+        self.style_mut().access_mut().selected = Some(selected);
+        self
+    }
+    /// Report the node as the current item of its set.
+    fn access_current(mut self, current: crate::AccessCurrent) -> Self {
+        self.style_mut().access_mut().current = Some(current);
+        self
+    }
+    /// Report a value read after the name, such as "3 of 5".
+    fn access_value(mut self, value: impl Into<String>) -> Self {
+        self.style_mut().access_mut().value = Some(value.into());
+        self
+    }
+
     // ── Tailwind‑style text_ shortcuts ───────────────────────────
 
     /// `color: var(--foreground)`

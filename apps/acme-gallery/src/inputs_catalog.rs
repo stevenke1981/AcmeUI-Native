@@ -26,7 +26,11 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
             "radio_group",
             radio_group()
                 .selected(Some("monthly".into()))
-                .child(radio("catalog_radio_monthly", "monthly").label("Monthly · 月繳"))
+                .child(
+                    radio("catalog_radio_monthly", "monthly")
+                        .label("Monthly · 月繳")
+                        .selected(true),
+                )
                 .child(radio("catalog_radio_yearly", "yearly").label("Yearly · 年繳"))
                 .into(),
         ),
@@ -116,6 +120,7 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
                 .item(ToggleItem::new("left", "Left"))
                 .item(ToggleItem::new("center", "Center"))
                 .item(ToggleItem::new("right", "Right"))
+                .selected(vec!["center"])
                 .into(),
         ),
         (

@@ -75,11 +75,18 @@ impl<M: Clone + 'static> RatingBuilder<M> {
 
 impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
     fn from(b: RatingBuilder<M>) -> Self {
-        let mut r = row::<M>().key(b.id).gap(2.0);
+        // ROADMAP 126: the row reads "Rating", value "3 of 5"; the stars are
+        // drawn only, not read one glyph at a time.
+        use crate::style::Styled;
+        let mut r = row::<M>()
+            .key(b.id)
+            .gap(2.0)
+            .access_name("Rating")
+            .access_value(format!("{} of {}", b.value, b.max));
 
         for i in 0..b.max {
             let star_char = if i < b.value { "★" } else { "☆" };
-            r = r.child(label::<M>(star_char));
+            r = r.child(crate::label_builder::<M>(star_char).decorative().build());
         }
 
         if b.show_value {
@@ -169,5 +176,19 @@ mod tests {
             panic!("expected Label at index 5 (value text)");
         };
         assert_eq!(last.text, "4/5");
+    }
+
+    /// ROADMAP 126: the rating reads "Rating", value "3 of 5"; stars are drawn only.
+    #[test]
+    fn the_rating_reports_a_value_instead_of_stars() {
+        let node: WidgetNode<TestMsg> = rating("r").value(3).into();
+        let state = node.access_state().expect("state");
+        assert_eq!(state.name.as_deref(), Some("Rating"));
+        assert_eq!(state.value.as_deref(), Some("3 of 5"));
+        assert!(
+            node.children()
+                .iter()
+                .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+        );
     }
 }

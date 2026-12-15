@@ -60,13 +60,31 @@ impl<M: Clone + 'static> RadioBuilder<M> {
 
 impl<M: Clone + 'static> From<RadioBuilder<M>> for WidgetNode<M> {
     fn from(b: RadioBuilder<M>) -> Self {
+        // ROADMAP 126: the row is the radio button, named by its label and
+        // reporting checked; the dot is drawn only, not read as "● Option".
+        use crate::style::{AccessRole, Styled};
         let indicator = if b.selected { "●" } else { "○" };
-        row::<M>()
+        let mut dot = label_with_size::<M>(indicator, 16.0);
+        if let WidgetNode::Label(ref mut l) = dot {
+            l.decorative = true;
+        }
+        let mut text = label::<M>(b.label.clone());
+        if let WidgetNode::Label(ref mut l) = text {
+            l.decorative = true;
+        }
+        let mut radio = row::<M>()
             .key(b.id)
             .gap(8.0)
-            .child(label_with_size::<M>(indicator, 16.0))
-            .child(label::<M>(b.label))
-            .build()
+            .access_role(AccessRole::RadioButton)
+            .access_name(b.label)
+            .access_checked(b.selected)
+            .child(dot)
+            .child(text);
+        // `on_click` was stored but never sent; a disabled radio sends nothing.
+        if let Some(msg) = b.on_click.filter(|_| !b.disabled) {
+            radio = radio.on_click(msg);
+        }
+        radio.build()
     }
 }
 
@@ -107,7 +125,12 @@ impl<M: Clone + 'static> From<RadioGroupBuilder<M>> for WidgetNode<M> {
             padding: Edges::default(),
             width: None,
             height: None,
-            style: crate::Style::new(),
+            // ROADMAP 126: the column is the radio group its radios belong to.
+            style: {
+                let mut style = crate::Style::new();
+                style.access_mut().role = Some(crate::style::AccessRole::RadioGroup);
+                style
+            },
             message: None,
         })
     }
@@ -195,5 +218,54 @@ mod tests {
             panic!("expected Column");
         };
         assert_eq!(container.children.len(), 2);
+    }
+
+    /// ROADMAP 126: a radio is one radio button named by its label, reporting
+    /// checked; its dot and text are drawn only.
+    #[test]
+    fn the_radio_reports_checked_instead_of_a_dot() {
+        use crate::style::AccessRole;
+        for selected in [true, false] {
+            let node: WidgetNode<TestMsg> = radio("r", "express")
+                .label("Express")
+                .selected(selected)
+                .into();
+            let state = node.access_state().expect("state");
+            assert_eq!(state.role, Some(AccessRole::RadioButton));
+            assert_eq!(state.name.as_deref(), Some("Express"));
+            assert_eq!(state.checked, Some(selected));
+            assert!(
+                node.children()
+                    .iter()
+                    .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+            );
+        }
+    }
+
+    /// ROADMAP 126: a radio group reports the radio group role.
+    #[test]
+    fn the_radio_group_is_a_radio_group() {
+        let node: WidgetNode<TestMsg> = radio_group().child(radio("a", "a")).into();
+        assert_eq!(
+            node.access_state().and_then(|s| s.role),
+            Some(crate::style::AccessRole::RadioGroup)
+        );
+    }
+
+    /// ROADMAP 126: a radio sends its `on_click` unless disabled.
+    #[test]
+    fn the_radio_sends_its_message_unless_disabled() {
+        #[derive(Clone, Debug, PartialEq)]
+        struct Pick;
+        let node: WidgetNode<Pick> = radio("a", "a").on_click(Pick).into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.activation_message(), Some(&Pick));
+        let off: WidgetNode<Pick> = radio("a", "a").on_click(Pick).disabled(true).into();
+        let WidgetNode::Row(row) = &off else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.activation_message(), None);
     }
 }

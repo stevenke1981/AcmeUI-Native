@@ -40,11 +40,13 @@
 #![forbid(unsafe_op_in_unsafe_fn)]
 #![allow(missing_docs)]
 
+mod access;
 mod color;
 mod style;
 mod styled;
 mod tailwind;
 
+pub use access::*;
 pub use color::*;
 pub use style::*;
 pub use styled::*;
