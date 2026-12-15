@@ -81,12 +81,23 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
         let mut r = row::<M>()
             .key(b.id)
             .gap(2.0)
+            .items_center()
             .access_name("Rating")
             .access_value(format!("{} of {}", b.value, b.max));
 
+        // ROADMAP 147: drawn stars, solid Warning when given and a
+        // MutedForeground outline otherwise, not "★" / "☆" glyphs.
         for i in 0..b.max {
-            let star_char = if i < b.value { "★" } else { "☆" };
-            r = r.child(crate::label_builder::<M>(star_char).decorative().build());
+            let star = if i < b.value {
+                crate::dot_mark::star_mark::<M>(true, 16.0, crate::style::ColorToken::Warning)
+            } else {
+                crate::dot_mark::star_mark::<M>(
+                    false,
+                    16.0,
+                    crate::style::ColorToken::MutedForeground,
+                )
+            };
+            r = r.child(star);
         }
 
         if b.show_value {
@@ -144,24 +155,23 @@ mod tests {
             panic!("expected Row");
         };
         assert_eq!(container.children.len(), 4);
-        // First two children should be filled stars
-        let WidgetNode::Label(l0) = &container.children[0] else {
-            panic!("expected Label at index 0");
-        };
-        assert_eq!(l0.text, "★");
-        let WidgetNode::Label(l1) = &container.children[1] else {
-            panic!("expected Label at index 1");
-        };
-        assert_eq!(l1.text, "★");
-        // Last two should be empty stars
-        let WidgetNode::Label(l2) = &container.children[2] else {
-            panic!("expected Label at index 2");
-        };
-        assert_eq!(l2.text, "☆");
-        let WidgetNode::Label(l3) = &container.children[3] else {
-            panic!("expected Label at index 3");
-        };
-        assert_eq!(l3.text, "☆");
+        // ROADMAP 147: two solid Warning stars, then two muted outlines.
+        let light = acmeui_theme::Theme::light();
+        let ink = |c: acmeui_theme::ThemeColor| acmeui_widgets::painter_bridge::theme_color(c);
+        let stars: Vec<_> = container
+            .children
+            .iter()
+            .map(crate::dot_mark::star_fill)
+            .collect();
+        assert_eq!(
+            stars,
+            [
+                Some((true, ink(light.colors.warning))),
+                Some((true, ink(light.colors.warning))),
+                Some((false, ink(light.colors.muted_foreground))),
+                Some((false, ink(light.colors.muted_foreground))),
+            ]
+        );
     }
 
     #[test]
@@ -185,10 +195,11 @@ mod tests {
         let state = node.access_state().expect("state");
         assert_eq!(state.name.as_deref(), Some("Rating"));
         assert_eq!(state.value.as_deref(), Some("3 of 5"));
+        // ROADMAP 147: the stars are decorative drawn marks.
         assert!(
             node.children()
                 .iter()
-                .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+                .all(|c| crate::dot_mark::star_fill(c).is_some())
         );
     }
 }

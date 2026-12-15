@@ -53,11 +53,14 @@ impl<M: Clone + 'static> SearchInputBuilder<M> {
 
 impl<M: Clone + 'static> From<SearchInputBuilder<M>> for WidgetNode<M> {
     fn from(b: SearchInputBuilder<M>) -> Self {
+        use crate::style::Styled;
         let input_key = format!("{}_input", b.id.as_str());
         row::<M>()
             .key(b.id)
             .gap(4.0)
-            .child(crate::label_builder::<M>("⌕").decorative().build())
+            .items_center()
+            // ROADMAP 147: the Search icon, not a "⌕" glyph.
+            .child(crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Search).build())
             .child(
                 text_input::<M>(input_key.as_str())
                     .value(b.value.as_str())
@@ -110,11 +113,11 @@ mod tests {
             panic!("expected Row");
         };
         assert_eq!(container.children.len(), 2);
-        // First child is the search icon label
-        let WidgetNode::Label(icon) = &container.children[0] else {
-            panic!("expected Label icon");
-        };
-        assert_eq!(icon.text, "⌕");
+        // ROADMAP 147: the first child is the decorative Search icon.
+        assert!(crate::foundations::icon::is_icon(
+            &container.children[0],
+            acmeui_widgets::IconName::Search
+        ));
         // Second child is the TextInput
         assert!(matches!(&container.children[1], WidgetNode::TextInput(_)));
     }

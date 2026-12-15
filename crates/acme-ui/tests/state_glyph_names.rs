@@ -217,11 +217,6 @@ fn the_passive_glyphs_are_still_painted() {
             painted(child, out);
         }
     }
-    let mut out = Vec::new();
-    painted(&select::<Msg>("size").into(), &mut out);
-    assert!(out.contains(&"▾".to_string()), "{out:?}");
-    // ROADMAP 142: the passive modal close is a decorative Close icon
-    // canvas, still painted and still out of the accessibility tree.
     fn decorative_canvases(node: &WidgetNode<Msg>) -> usize {
         let own = usize::from(matches!(node, WidgetNode::Canvas(c) if c.decorative));
         own + node
@@ -230,6 +225,15 @@ fn the_passive_glyphs_are_still_painted() {
             .map(decorative_canvases)
             .sum::<usize>()
     }
+    // ROADMAP 147: the select caret is a decorative ChevronDown canvas, no
+    // longer a "▾" label.
+    let mut out = Vec::new();
+    let select: WidgetNode<Msg> = select::<Msg>("size").into();
+    painted(&select, &mut out);
+    assert!(!out.contains(&"▾".to_string()), "{out:?}");
+    assert_eq!(decorative_canvases(&select), 1);
+    // ROADMAP 142: the passive modal close is a decorative Close icon
+    // canvas, still painted and still out of the accessibility tree.
     let modal: WidgetNode<Msg> = modal::<Msg>("dialog", "Title").open(true).into();
     painted(&modal, &mut out);
     assert!(!out.contains(&"✕".to_string()), "{out:?}");

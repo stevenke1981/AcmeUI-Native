@@ -1,6 +1,7 @@
 //! Drawn dots and rings (ROADMAP 146) for radio indicators, carousel page
-//! dots and timeline bullets, in place of the "●" / "○" text glyphs that
-//! most UI fonts lack.
+//! dots, timeline bullets and status indicators, and stars (ROADMAP 147)
+//! for ratings, in place of "●" / "○" / "★" / "☆" text glyphs and colour
+//! emoji that most UI fonts lack.
 
 use crate::WidgetNode;
 use crate::style::ColorToken;
@@ -48,6 +49,95 @@ pub(crate) fn dot_mark<M: Clone + 'static>(
         })
         .decorative()
         .build()
+}
+
+/// The ten points of a five-pointed star filling `rect`'s square, its
+/// outer points on the square's inscribed circle, the first at the top.
+#[cfg(feature = "inputs")]
+pub(crate) fn star_points(
+    rect: acmeui_core::Rect<acmeui_core::Logical>,
+) -> [acmeui_core::Point<acmeui_core::Logical>; 10] {
+    let side = rect.size.width.get().min(rect.size.height.get());
+    let (cx, cy) = (
+        rect.origin.x.get() + rect.size.width.get() * 0.5,
+        rect.origin.y.get() + rect.size.height.get() * 0.5,
+    );
+    let outer = side * 0.5;
+    let inner = outer * 0.45;
+    std::array::from_fn(|i| {
+        let radius = if i % 2 == 0 { outer } else { inner };
+        let angle = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::PI / 5.0;
+        acmeui_core::Point::new(cx + radius * angle.cos(), cy + radius * angle.sin())
+    })
+}
+
+/// Paint a star in `rect`: solid when `filled`, else its outline.
+#[cfg(feature = "inputs")]
+pub(crate) fn paint_star(
+    painter: &mut acmeui_core::Painter<'_>,
+    rect: acmeui_core::Rect<acmeui_core::Logical>,
+    filled: bool,
+    ink: acmeui_core::Color,
+) {
+    let points = star_points(rect);
+    if filled {
+        // The star is star-shaped about its centre: a fan from the centre
+        // covers it.
+        let c = acmeui_core::Point::new(
+            rect.origin.x.get() + rect.size.width.get() * 0.5,
+            rect.origin.y.get() + rect.size.height.get() * 0.5,
+        );
+        let triangles: Vec<_> = (0..10)
+            .map(|i| [c, points[i], points[(i + 1) % 10]])
+            .collect();
+        painter.fill_triangles(&triangles, ink);
+    } else {
+        let side = rect.size.width.get().min(rect.size.height.get());
+        painter.polygon_outline(&points, (side / 12.0).max(1.25), ink);
+    }
+}
+
+/// A decorative `size` x `size` star (ROADMAP 147): solid when `filled`, an
+/// outline otherwise, in `token` resolved at paint time.
+#[cfg(feature = "inputs")]
+pub(crate) fn star_mark<M: Clone + 'static>(
+    filled: bool,
+    size: f32,
+    token: ColorToken,
+) -> WidgetNode<M> {
+    acmeui_widgets::canvas::<M>()
+        .size(size, size)
+        .paint(move |painter, rect, theme| {
+            let ink = acmeui_widgets::painter_bridge::theme_color(token.resolve(theme));
+            paint_star(painter, rect, filled, ink);
+        })
+        .decorative()
+        .build()
+}
+
+/// Test support: whether a decorative [`star_mark`] is filled, and its ink
+/// in the light theme, by comparing its paint with [`paint_star`].
+#[cfg(all(test, feature = "inputs"))]
+pub(crate) fn star_fill<M>(node: &WidgetNode<M>) -> Option<(bool, acmeui_core::Color)> {
+    let WidgetNode::Canvas(canvas) = node else {
+        return None;
+    };
+    if !canvas.decorative {
+        return None;
+    }
+    let rect = acmeui_core::Rect::new(0.0, 0.0, 16.0, 16.0);
+    let mut painter = acmeui_core::Painter::new();
+    canvas.paint_into(&mut painter, rect, &acmeui_theme::Theme::light());
+    let drawn = painter.finish();
+    let ink = drawn.commands().iter().find_map(|c| match c {
+        acmeui_core::DrawCommand::Mesh { color, .. } => Some(*color),
+        _ => None,
+    })?;
+    [true, false].into_iter().find_map(|filled| {
+        let mut reference = acmeui_core::Painter::new();
+        paint_star(&mut reference, rect, filled, ink);
+        (reference.finish().commands() == drawn.commands()).then_some((filled, ink))
+    })
 }
 
 /// Test support: what a decorative [`dot_mark`] draws and its ink in the
@@ -103,6 +193,29 @@ mod tests {
         }
     }
 
+    /// ROADMAP 147: a star's points alternate between the inscribed circle
+    /// and 0.45 of it, the first straight up, all inside the square.
+    #[cfg(feature = "inputs")]
+    #[test]
+    fn star_points_alternate_radii_inside_the_square() {
+        let rect = acmeui_core::Rect::new(10.0, 20.0, 16.0, 16.0);
+        let points = star_points(rect);
+        let (cx, cy) = (18.0_f32, 28.0_f32);
+        for (i, p) in points.iter().enumerate() {
+            let (x, y) = (p.x.get(), p.y.get());
+            let r = ((x - cx).powi(2) + (y - cy).powi(2)).sqrt();
+            let want = if i % 2 == 0 { 8.0 } else { 3.6 };
+            assert!((r - want).abs() < 1e-3, "point {i}: {r}");
+            assert!((10.0..=26.0).contains(&x) && (20.0..=36.0).contains(&y));
+        }
+        assert!((points[0].x.get() - cx).abs() < 1e-4 && (points[0].y.get() - 20.0).abs() < 1e-4);
+        for filled in [true, false] {
+            let node = star_mark::<()>(filled, 16.0, ColorToken::Warning);
+            let ink = theme_color(ColorToken::Warning.resolve(&acmeui_theme::Theme::light()));
+            assert_eq!(star_fill(&node), Some((filled, ink)));
+        }
+    }
+
     /// The inks the marks use keep 3:1 against surfaces and backgrounds in
     /// every theme (WCAG 1.4.11 non-text contrast).
     #[test]
@@ -115,6 +228,10 @@ mod tests {
                     ColorToken::MutedForeground,
                     ColorToken::Primary,
                     ColorToken::Foreground,
+                    // ROADMAP 147: rating stars and status indicators.
+                    ColorToken::Warning,
+                    ColorToken::Success,
+                    ColorToken::Danger,
                 ] {
                     for under in [theme.colors.surface, theme.colors.background] {
                         let ratio = contrast_ratio(token.resolve(&theme), under);

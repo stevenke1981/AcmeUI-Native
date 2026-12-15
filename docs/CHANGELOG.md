@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased - ROADMAP 147
+
+These glyphs no longer render as missing-glyph boxes:
+
+- **`rating`:** stars are drawn, solid Warning for given stars and a MutedForeground outline otherwise, instead of "★" / "☆".
+- **`carousel`:** the arrows draw the ChevronLeft and ChevronRight icons instead of "◀" / "▶". Their "Previous slide" and "Next slide" names are unchanged.
+- **`select`:** the caret is the ChevronDown icon instead of "▾".
+- **`search_input`:** it draws the Search icon instead of "⌕".
+- **`indicator`:** it draws a dot in the status colour instead of a colour emoji:
+  - **Online:** a solid Success dot.
+  - **Busy:** a solid Danger dot.
+  - **Away:** a solid Warning dot.
+  - **Offline:** a MutedForeground ring.
+  - **Ping:** a halo around the dot, instead of an appended "◌".
+  - **Accessibility:** the row is now named by its label and status, for example "Syncing, Online", and the label is decorative. Before, the emoji was read aloud, as in "green circle".
+- **Kept for plain-text contexts:** `IndicatorStatus::glyph()`.
+
 ## Unreleased - ROADMAP 146
 
 - **Marks:** `radio`, `carousel` page dots and `timeline` bullets now draw their marks on a canvas instead of "●" / "○" text glyphs, which most UI fonts lack and the Gallery showed as missing-glyph boxes.
