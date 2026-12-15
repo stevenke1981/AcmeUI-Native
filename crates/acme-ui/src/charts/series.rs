@@ -2,6 +2,7 @@
 //! categories, the value domain, the series palette and the accessible
 //! summary.
 
+use crate::WidgetNode;
 use acmeui_theme::{Theme, ThemeColor};
 
 /// A named series of values, one per category.
@@ -147,4 +148,158 @@ pub(crate) fn summary(kind: &str, unit: &str, categories: usize, series: &[Chart
             )
         }
     }
+}
+
+/// Horizontal plot inset when axis labels are on (ROADMAP 138). The plot and
+/// the category row share it, so each label sits under its slot whatever the
+/// theme's spacing.
+pub(crate) const AXIS_INSET: f32 = 12.0;
+/// Width of the value-axis column (ROADMAP 138).
+pub(crate) const VALUE_AXIS_WIDTH: f32 = 40.0;
+/// Gap between the value axis and the plot (ROADMAP 138).
+const AXIS_GAP: f32 = 4.0;
+/// Font size of axis labels and legend entries (ROADMAP 138).
+const CAPTION_SIZE: f32 = 12.0;
+
+/// A value for an axis label: at most two decimals, without trailing zeros.
+pub(crate) fn axis_value(value: f32) -> String {
+    let rounded = (value * 100.0).round() / 100.0;
+    // `-0` reads as "0".
+    format!("{}", if rounded == 0.0 { 0.0 } else { rounded })
+}
+
+/// The text a chart shows around its plot (ROADMAP 138).
+pub(crate) struct Decorations {
+    /// Value range beside the plot and categories under it.
+    pub axis_labels: bool,
+    /// Draw `legend` under the plot.
+    pub legend: bool,
+    pub domain: Domain,
+    pub categories: Vec<String>,
+    pub entries: Vec<LegendEntry>,
+}
+
+/// One legend entry: a swatch colour (palette index) and a name.
+pub(crate) struct LegendEntry {
+    pub color: usize,
+    pub name: String,
+}
+
+fn caption<M: Clone + 'static>(text: String) -> crate::LabelBuilder<M> {
+    use crate::style::Styled;
+    crate::label_builder::<M>(text)
+        .font_size(CAPTION_SIZE)
+        .text_color(crate::style::ColorToken::MutedForeground)
+        // The canvas' accessible label already summarises the data.
+        .decorative()
+}
+
+fn swatch<M: Clone + 'static>(color: usize) -> WidgetNode<M> {
+    acmeui_widgets::canvas::<M>()
+        .size(10.0, 10.0)
+        .paint(move |painter, rect, theme| {
+            painter.rounded_rect(
+                rect,
+                2.0,
+                acmeui_widgets::painter_bridge::theme_color(series_color(theme, color)),
+            );
+        })
+        .decorative()
+        .build()
+}
+
+/// Wrap a chart's `plot` canvas with value-axis labels, category labels
+/// and a legend (ROADMAP 138). Without decorations the canvas is returned
+/// unchanged, so the chart stays a single [`WidgetNode::Canvas`].
+pub(crate) fn decorate<M: Clone + 'static>(
+    id: &str,
+    plot: WidgetNode<M>,
+    width: f32,
+    height: f32,
+    decorations: Decorations,
+) -> WidgetNode<M> {
+    use crate::style::{Styled, TextAlign};
+    use acmeui_layout::Length;
+    let Decorations {
+        axis_labels,
+        legend,
+        domain,
+        categories,
+        entries,
+    } = decorations;
+    if !axis_labels && !legend {
+        return plot;
+    }
+    let mut chart = crate::column::<M>().key(id).gap(4.0);
+    let mut plot_row = crate::row::<M>().gap(AXIS_GAP);
+    if axis_labels {
+        plot_row = plot_row.child(
+            crate::column::<M>()
+                .w(Length::px(VALUE_AXIS_WIDTH))
+                .h(Length::px(height))
+                .justify_between()
+                .child(
+                    caption::<M>(axis_value(domain.max))
+                        .text_align(TextAlign::Right)
+                        .build(),
+                )
+                .child(
+                    caption::<M>(axis_value(domain.min))
+                        .text_align(TextAlign::Right)
+                        .build(),
+                )
+                .build(),
+        );
+    }
+    chart = chart.child(plot_row.child(plot).build());
+    if axis_labels && !categories.is_empty() {
+        let mut row = crate::row::<M>()
+            .w(Length::px(width + VALUE_AXIS_WIDTH + AXIS_GAP))
+            .pl(VALUE_AXIS_WIDTH + AXIS_GAP + AXIS_INSET)
+            .pr(AXIS_INSET);
+        for category in categories {
+            row = row.child(
+                caption::<M>(category)
+                    .text_align(TextAlign::Center)
+                    .w(Length::px(0.0))
+                    .flex_1()
+                    .build(),
+            );
+        }
+        chart = chart.child(row.build());
+    }
+    if legend && !entries.is_empty() {
+        let mut row = crate::row::<M>().gap(12.0).flex_wrap();
+        if axis_labels {
+            row = row.pl(VALUE_AXIS_WIDTH + AXIS_GAP);
+        }
+        for entry in entries {
+            row = row.child(
+                crate::row::<M>()
+                    .gap(4.0)
+                    .items_center()
+                    .child(swatch::<M>(entry.color))
+                    .child(caption::<M>(entry.name).build())
+                    .build(),
+            );
+        }
+        chart = chart.child(row.build());
+    }
+    chart.build()
+}
+
+/// Legend entries for named series: "Series N" for an unnamed one.
+pub(crate) fn series_legend(series: &[ChartSeries]) -> Vec<LegendEntry> {
+    series
+        .iter()
+        .enumerate()
+        .map(|(i, s)| LegendEntry {
+            color: i,
+            name: if s.name.is_empty() {
+                format!("Series {}", i + 1)
+            } else {
+                s.name.clone()
+            },
+        })
+        .collect()
 }
