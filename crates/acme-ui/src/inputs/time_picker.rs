@@ -1,8 +1,8 @@
 //! TimePicker component — hour/minute selector with spinners.
 //!
 //! When open, renders a Row of three Columns: an hour spinner, a ":", and a
-//! minute spinner. Each spinner is a Column with a ▲ button, the current value
-//! Card, and a ▼ button. When closed, collapses to a single Card showing
+//! minute spinner. Each spinner is a Column with an up-chevron button, the
+//! current value Card, and a down-chevron button. When closed, collapses to a single Card showing
 //! "HH:MM".
 
 use crate::*;
@@ -68,11 +68,14 @@ impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
                 .build();
         }
 
-        // Open: hour spinner, ":", minute spinner.
+        // Open: hour spinner, ":", minute spinner. ROADMAP 151: the
+        // steppers draw ChevronUp / ChevronDown icons, not "▲" / "▼"
+        // glyphs.
         let hour_spinner = column::<M>()
             .gap(2.0)
             .child(
-                button::<M>(format!("{id_str}-hour-up").as_str(), "▲")
+                button::<M>(format!("{id_str}-hour-up").as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronUp)
                     .with_accessible_name("Increase hour"),
             )
             .child(
@@ -82,7 +85,8 @@ impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
                     .child(label::<M>(format!("{:02}", b.hour))),
             )
             .child(
-                button::<M>(format!("{id_str}-hour-down").as_str(), "▼")
+                button::<M>(format!("{id_str}-hour-down").as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronDown)
                     .with_accessible_name("Decrease hour"),
             );
 
@@ -91,7 +95,8 @@ impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
         let minute_spinner = column::<M>()
             .gap(2.0)
             .child(
-                button::<M>(format!("{id_str}-min-up").as_str(), "▲")
+                button::<M>(format!("{id_str}-min-up").as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronUp)
                     .with_accessible_name("Increase minute"),
             )
             .child(
@@ -101,13 +106,13 @@ impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
                     .child(label::<M>(format!("{:02}", b.minute))),
             )
             .child(
-                button::<M>(format!("{id_str}-min-down").as_str(), "▼")
+                button::<M>(format!("{id_str}-min-down").as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronDown)
                     .with_accessible_name("Decrease minute"),
             );
 
-        row::<M>()
-            .key(b.id)
-            .gap(8.0)
+        // ROADMAP 151: centred, so the ":" sits level with the values.
+        crate::style::Styled::items_center(row::<M>().key(b.id).gap(8.0))
             .child(hour_spinner)
             .child(colon)
             .child(minute_spinner)
@@ -158,13 +163,13 @@ mod tests {
         // hour spinner + colon + minute spinner = 3 children
         assert_eq!(r.children.len(), 3);
 
-        // Hour spinner is a Column: ▲ button, value Card, ▼ button
+        // Hour spinner is a Column: up button, value Card, down button
         let WidgetNode::Column(hour) = &r.children[0] else {
             panic!("expected hour spinner Column");
         };
         assert_eq!(hour.children.len(), 3);
         let WidgetNode::Button(_) = &hour.children[0] else {
-            panic!("expected ▲ Button");
+            panic!("expected the up Button");
         };
         let WidgetNode::Card(val) = &hour.children[1] else {
             panic!("expected value Card");
@@ -202,5 +207,47 @@ mod tests {
         let layout = node.to_layout(NodeId::new(1));
         assert_eq!(layout.style.kind, LayoutKind::Row);
         assert!(!layout.children.is_empty());
+    }
+
+    /// ROADMAP 151: the four stepper buttons are icon-only Chevron buttons
+    /// that keep their names.
+    #[test]
+    fn the_stepper_buttons_draw_chevron_icons() {
+        use acmeui_widgets::IconName::{ChevronDown, ChevronUp};
+        let node: WidgetNode<TestMsg> = time_picker("tp").open(true).into();
+        let mut found = Vec::new();
+        for spinner in [0, 2] {
+            let column = &node.children()[spinner];
+            for index in [0, 2] {
+                let WidgetNode::Button(b) = &column.children()[index] else {
+                    panic!("expected a stepper Button");
+                };
+                found.push((
+                    b.label.clone(),
+                    b.leading_icon,
+                    b.accessible_name().map(str::to_string),
+                ));
+            }
+        }
+        let expect = |icon, name: &str| (String::new(), Some(icon), Some(name.to_string()));
+        assert_eq!(
+            found,
+            [
+                expect(ChevronUp, "Increase hour"),
+                expect(ChevronDown, "Decrease hour"),
+                expect(ChevronUp, "Increase minute"),
+                expect(ChevronDown, "Decrease minute"),
+            ]
+        );
+    }
+
+    /// ROADMAP 151: the open row centres the colon with the values.
+    #[test]
+    fn the_open_row_centres_the_colon() {
+        let node: WidgetNode<TestMsg> = time_picker("tp").open(true).into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
     }
 }
