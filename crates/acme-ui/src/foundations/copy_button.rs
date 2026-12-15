@@ -29,7 +29,7 @@ pub fn copy_button<M: Clone + 'static>(text: impl Into<String>) -> CopyButtonBui
         text: text.into(),
         state: CopyState::default(),
         idle_label: "Copy".to_string(),
-        copied_label: "Copied ✓".to_string(),
+        copied_label: "Copied".to_string(),
         on_copy: None,
     }
 }
@@ -67,7 +67,13 @@ impl<M: Clone + 'static> From<CopyButtonBuilder<M>> for WidgetNode<M> {
             CopyState::Idle => b.idle_label,
             CopyState::Copied => b.copied_label,
         };
-        let btn = crate::button(b.id, label);
+        let copied = b.state == CopyState::Copied;
+        let mut btn = crate::button(b.id, label);
+        // ROADMAP 149: the copied state draws the Check icon; the label was
+        // "Copied ✓".
+        if copied {
+            btn = btn.leading_icon(acmeui_widgets::IconName::Check);
+        }
         if let Some(msg) = b.on_copy {
             btn.on_click(msg)
         } else {
@@ -106,6 +112,7 @@ mod tests {
         let WidgetNode::Button(b) = &node else {
             panic!("expected Button");
         };
-        assert_eq!(b.label, "Copied ✓");
+        assert_eq!(b.label, "Copied");
+        assert_eq!(b.leading_icon, Some(acmeui_widgets::IconName::Check));
     }
 }

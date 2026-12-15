@@ -72,9 +72,37 @@ fn diff_lines_use_status_and_muted_tokens() {
 
 #[test]
 fn the_search_bar_and_drag_grip_use_muted_and_foreground_tokens() {
-    assert_eq!(
-        token_of(search_bar::<Msg>("q"), "🔍"),
-        Some(ColorToken::MutedForeground)
+    // ROADMAP 149: the search icon is a decorative canvas painting the
+    // muted token in the active theme, not a "🔍" label.
+    fn first_canvas(node: &WidgetNode<Msg>) -> Option<&acmeui_ui::Canvas<Msg>> {
+        match node {
+            WidgetNode::Canvas(c) => Some(c),
+            _ => node.children().iter().find_map(first_canvas),
+        }
+    }
+    let bar: WidgetNode<Msg> = search_bar::<Msg>("q").into();
+    let icon = first_canvas(&bar).expect("the search icon");
+    assert!(icon.decorative);
+    for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+        let mut painter = acmeui_core::Painter::new();
+        icon.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(0.0, 0.0, 16.0, 16.0),
+            &theme,
+        );
+        let muted = acmeui_ui::painter_bridge::theme_color(theme.colors.muted_foreground);
+        let drawn = painter.finish();
+        assert!(!drawn.commands().is_empty());
+        assert!(drawn.commands().iter().all(|c| match c {
+            acmeui_core::DrawCommand::Mesh { color, .. } => *color == muted,
+            acmeui_core::DrawCommand::Quad(q) => q.color == muted || q.border_color == muted,
+            _ => true,
+        }));
+    }
+    assert!(
+        all(search_bar::<Msg>("q"))
+            .iter()
+            .all(|(t, _, _)| t != "🔍")
     );
     assert_eq!(
         token_of(search_bar::<Msg>("q"), "Search…"),

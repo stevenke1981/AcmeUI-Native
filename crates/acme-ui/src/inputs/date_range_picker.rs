@@ -64,12 +64,19 @@ impl<M: Clone + 'static> From<DateRangePickerBuilder<M>> for WidgetNode<M> {
         let end_display = b.end_date.unwrap_or(b.end_label);
 
         let mut row = crate::row::<M>().key(b.id).gap(8.0).padding(8.0);
-        // ROADMAP 126: the calendar glyphs are drawn only; the fields read
-        // "📅 2026-12-01" before.
-        let calendar = || crate::label_builder::<M>("📅").decorative().build();
-        row = row.child(calendar()).child(crate::label(start_display));
-        row = row.child(crate::label_builder::<M>("→").decorative().build());
-        row = row.child(calendar()).child(crate::label(end_display));
+        // ROADMAP 126: the calendar marks are drawn only; the fields read
+        // "📅 2026-12-01" before. ROADMAP 149: they are the Calendar icon and
+        // the separator a ChevronRight icon, not "📅" / "→" glyphs.
+        use crate::style::Styled;
+        let icon = |name| crate::foundations::icon::icon::<M>(name).build();
+        row = row.items_center();
+        row = row
+            .child(icon(acmeui_widgets::IconName::Calendar))
+            .child(crate::label(start_display));
+        row = row.child(icon(acmeui_widgets::IconName::ChevronRight));
+        row = row
+            .child(icon(acmeui_widgets::IconName::Calendar))
+            .child(crate::label(end_display));
 
         if let Some(msg) = b.on_apply {
             let btn = crate::button("range_apply", "Apply").on_click(msg);
@@ -129,5 +136,22 @@ mod tests {
             panic!("expected the start label");
         };
         assert_eq!(start.text, "2026-01-01");
+    }
+
+    /// ROADMAP 149: the calendar marks and the separator are icons, not
+    /// "📅" / "→" labels.
+    #[test]
+    fn the_calendar_marks_and_separator_are_icons() {
+        use acmeui_widgets::IconName::{Calendar, ChevronRight};
+        let node: WidgetNode<Msg> = date_range_picker().into();
+        let children = node.children();
+        let icons: Vec<bool> = [(0, Calendar), (2, ChevronRight), (3, Calendar)]
+            .iter()
+            .map(|&(i, name)| crate::foundations::icon::is_icon(&children[i], name))
+            .collect();
+        assert_eq!(icons, [true, true, true]);
+        assert!(children.iter().all(
+            |c| !matches!(c, WidgetNode::Label(l) if l.text.contains('📅') || l.text.contains('→'))
+        ));
     }
 }

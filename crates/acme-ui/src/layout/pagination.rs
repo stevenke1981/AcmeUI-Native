@@ -81,18 +81,22 @@ impl<M: Clone> PaginationBuilder<M> {
             }
         }
 
-        // Previous button
+        // Previous button. ROADMAP 149: the arrows draw Chevron icons, not
+        // "◂" / "▸" glyphs.
         let prev_key = format!("{id_prefix}_prev");
         let prev_disabled = self.current <= 1;
         if let Some(ref msg) = self.on_page_change {
-            let mut b = crate::button(prev_key.as_str(), "◂").with_accessible_name("Previous page");
+            let mut b = crate::button(prev_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronLeft)
+                .with_accessible_name("Previous page");
             if prev_disabled {
                 b = b.disabled(true);
             }
             row = row.child(b.on_click(msg.clone()));
         } else {
             row = row.child(
-                crate::button(prev_key.as_str(), "◂")
+                crate::button(prev_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                     .with_accessible_name("Previous page")
                     .disabled(prev_disabled),
             );
@@ -112,14 +116,17 @@ impl<M: Clone> PaginationBuilder<M> {
         let next_key = format!("{id_prefix}_next");
         let next_disabled = self.current >= self.total;
         if let Some(ref msg) = self.on_page_change {
-            let mut b = crate::button(next_key.as_str(), "▸").with_accessible_name("Next page");
+            let mut b = crate::button(next_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronRight)
+                .with_accessible_name("Next page");
             if next_disabled {
                 b = b.disabled(true);
             }
             row = row.child(b.on_click(msg.clone()));
         } else {
             row = row.child(
-                crate::button(next_key.as_str(), "▸")
+                crate::button(next_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronRight)
                     .with_accessible_name("Next page")
                     .disabled(next_disabled),
             );
@@ -188,5 +195,44 @@ mod tests {
     fn pagination_key_is_stored() {
         let b = pagination::<Msg>("my-paginator");
         assert_eq!(b.id.as_str(), "my-paginator");
+    }
+
+    /// ROADMAP 149: the page arrows draw Chevron icons and keep their
+    /// names, with or without a handler.
+    #[test]
+    fn the_page_arrows_draw_chevron_icons() {
+        fn buttons<M>(
+            n: &WidgetNode<M>,
+            out: &mut Vec<(String, Option<acmeui_widgets::IconName>, Option<String>)>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push((
+                    b.label.clone(),
+                    b.leading_icon,
+                    b.accessible_name().map(str::to_string),
+                ));
+            }
+            n.children().iter().for_each(|c| buttons(c, out));
+        }
+        use acmeui_widgets::IconName::{ChevronLeft, ChevronRight};
+        let expected = [
+            (
+                String::new(),
+                Some(ChevronLeft),
+                Some("Previous page".into()),
+            ),
+            (String::new(), Some(ChevronRight), Some("Next page".into())),
+        ];
+        let wired: WidgetNode<Msg> = pagination::<Msg>("p")
+            .current(2)
+            .total(3)
+            .on_page_change(Msg::ChangePage)
+            .into();
+        let plain: WidgetNode<Msg> = pagination::<Msg>("p").current(2).total(3).into();
+        for node in [wired, plain] {
+            let mut found = Vec::new();
+            buttons(&node, &mut found);
+            assert_eq!(found, expected);
+        }
     }
 }
