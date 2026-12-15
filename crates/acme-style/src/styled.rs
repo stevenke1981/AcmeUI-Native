@@ -447,6 +447,11 @@ pub trait Styled: Sized {
         self.style_mut().access_mut().current = Some(current);
         self
     }
+    /// Report expanded or collapsed state (ROADMAP 127).
+    fn access_expanded(mut self, expanded: bool) -> Self {
+        self.style_mut().access_mut().expanded = Some(expanded);
+        self
+    }
     /// Report a value read after the name, such as "3 of 5".
     fn access_value(mut self, value: impl Into<String>) -> Self {
         self.style_mut().access_mut().value = Some(value.into());

@@ -188,6 +188,13 @@ enum GalleryMessage {
     MobileChipDismiss,
     ButtonGroupSelect(usize),
     CommandBarAction(usize),
+    /// ROADMAP 127: the catalog carousel and zoom view controls.
+    CarouselPrev,
+    CarouselNext,
+    ZoomIn,
+    ZoomOut,
+    /// ROADMAP 127: the action sheet's Cancel button.
+    ActionSheetCancel,
     MobileChipRestore,
     MobileBannerAction,
     MobileBannerDismiss,
@@ -335,6 +342,10 @@ struct Gallery {
     last_mobile_press: Option<MobileButtonSize>,
     button_group_selected: usize,
     command_bar_last: Option<usize>,
+    /// ROADMAP 127: the catalog carousel's slide and zoom view's level.
+    carousel_slide: usize,
+    zoom_level: f32,
+    action_sheet_cancelled: bool,
     mobile_checked: bool,
     mobile_value: i64,
     mobile_selected: usize,
@@ -459,6 +470,9 @@ impl Gallery {
             last_mobile_press: None,
             button_group_selected: 0,
             command_bar_last: None,
+            carousel_slide: 0,
+            zoom_level: 1.25,
+            action_sheet_cancelled: false,
             mobile_checked: false,
             mobile_value: 2,
             mobile_selected: 0,
@@ -1308,7 +1322,7 @@ impl Gallery {
             ))
             .child(self.page_section(
                 "Catalog — media and browser components (static previews)",
-                browser_catalog::browser_catalog(),
+                browser_catalog::browser_catalog(self.carousel_slide, self.zoom_level),
             ))
             .build()
     }
@@ -2436,6 +2450,7 @@ impl Gallery {
             }
             GalleryMessage::ActionSheetPick(index) => {
                 self.action_sheet_pick = Some(index);
+                self.action_sheet_cancelled = false;
                 true
             }
             GalleryMessage::MobileActionPress(destructive) => {
@@ -2504,6 +2519,29 @@ impl Gallery {
             }
             GalleryMessage::CommandBarAction(index) => {
                 self.command_bar_last = Some(index);
+                true
+            }
+            GalleryMessage::CarouselPrev => {
+                let slides = browser_catalog::CAROUSEL_SLIDES.len();
+                self.carousel_slide = (self.carousel_slide + slides - 1) % slides;
+                true
+            }
+            GalleryMessage::CarouselNext => {
+                self.carousel_slide =
+                    (self.carousel_slide + 1) % browser_catalog::CAROUSEL_SLIDES.len();
+                true
+            }
+            GalleryMessage::ZoomIn => {
+                self.zoom_level = (self.zoom_level + 0.25).min(4.0);
+                true
+            }
+            GalleryMessage::ZoomOut => {
+                self.zoom_level = (self.zoom_level - 0.25).max(0.25);
+                true
+            }
+            GalleryMessage::ActionSheetCancel => {
+                self.action_sheet_pick = None;
+                self.action_sheet_cancelled = true;
                 true
             }
             GalleryMessage::MobileChipDismiss => {

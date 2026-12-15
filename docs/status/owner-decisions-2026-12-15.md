@@ -18,10 +18,10 @@ The owner settled the open decisions on 2026-12-15. Each is implemented in its o
 | `status_tray` | A foreground token, with the computed contrast colour as the fallback. | Open |
 | Default builders | `badge`, `alert`, `banner` and `watermark` default builders follow the current theme. | Open |
 | Label | Strikethrough and underline. Mark is a tinted chip like inline code. | Open |
-| `command_bar` | `.id()`; without it, the current keys are kept. | Open |
-| `accordion` | `.id()`, and its expanded state goes to the accessibility tree. | Open |
-| `carousel`, `zoom_view` | `on_prev` / `on_next` and `on_zoom_in` / `on_zoom_out`. | Open |
-| `action_sheet` | `on_cancel`. | Open |
+| `command_bar` | `.id()`; without it, the current keys are kept. | Done in ROADMAP 127 |
+| `accordion` | `.id()`, and its expanded state goes to the accessibility tree. | Done in ROADMAP 127 |
+| `carousel`, `zoom_view` | `on_prev` / `on_next` and `on_zoom_in` / `on_zoom_out`. | Done in ROADMAP 127 |
+| `action_sheet` | `on_cancel`. | Done in ROADMAP 127 |
 | Accessibility state | Nodes gain checked, selected, current and value state fields. `radio`, `carousel`, `rating`, `stepper`, `toggle_group` and `date_range_picker` use them, and their names lose glyph prefixes. | Done in ROADMAP 126 |
 | Roles | `button_group` becomes a radio group, and `taskbar` items become buttons with a pressed state. | Done in ROADMAP 126 |
 | `qr_code` | Only the error-correction level (L/M/Q/H) is exposed; the encoding mode is chosen automatically. | Open |

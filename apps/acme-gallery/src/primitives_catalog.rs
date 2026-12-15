@@ -27,6 +27,7 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
         (
             "accordion",
             f::accordion()
+                .id("catalog_accordion")
                 .section(
                     f::AccordionSection::new("Shipping · 運送", label("Ships in 2 days.")).open(),
                 )

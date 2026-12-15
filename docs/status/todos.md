@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 127 — Carousel, zoom and action sheet messages; command bar and accordion ids (2026-12-15)
+
+Source: [report](../team/roadmap-127/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `carousel` `on_prev` / `on_next`, `zoom_view` `on_zoom_in` / `on_zoom_out`, `action_sheet` `on_cancel`.
+- [x] `command_bar().id(..)` and `accordion().id(..)`; accordion titles report expanded.
+- [ ] `accesskit_windows` 0.29.2 has no ExpandCollapse provider, so expanded does not reach UIA.
+- [ ] Accordion titles do not toggle their section: an API decision (`on_toggle`).
+
 ## ROADMAP 126 — Accessibility state fields; components report state (2026-12-15)
 
 Source: [report](../team/roadmap-126/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).

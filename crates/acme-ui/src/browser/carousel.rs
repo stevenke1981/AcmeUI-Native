@@ -39,7 +39,10 @@ pub struct CarouselBuilder<M> {
     pub active_index: usize,
     pub show_dots: bool,
     pub show_arrows: bool,
-    pub on_change: Option<M>,
+    /// Sent by the previous-slide arrow (ROADMAP 127).
+    pub on_prev: Option<M>,
+    /// Sent by the next-slide arrow (ROADMAP 127).
+    pub on_next: Option<M>,
 }
 
 /// Create a new Carousel builder.
@@ -50,7 +53,8 @@ pub fn carousel<M: Clone + 'static>(id: impl Into<WidgetKey>) -> CarouselBuilder
         active_index: 0,
         show_dots: true,
         show_arrows: true,
-        on_change: None,
+        on_prev: None,
+        on_next: None,
     }
 }
 
@@ -79,9 +83,17 @@ impl<M: Clone + 'static> CarouselBuilder<M> {
         self
     }
 
-    /// Set the message dispatched when navigation arrows are clicked.
-    pub fn on_change(mut self, msg: M) -> Self {
-        self.on_change = Some(msg);
+    /// Set the message the previous-slide arrow sends. ROADMAP 127: the
+    /// arrows send their own messages; one shared `on_change` could not
+    /// tell them apart.
+    pub fn on_prev(mut self, msg: M) -> Self {
+        self.on_prev = Some(msg);
+        self
+    }
+
+    /// Set the message the next-slide arrow sends.
+    pub fn on_next(mut self, msg: M) -> Self {
+        self.on_next = Some(msg);
         self
     }
 }
@@ -94,7 +106,7 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         let next_key = format!("{}_next", b.id.as_str());
         // Previous arrow button
         let prev_btn: Option<WidgetNode<M>> = if b.show_arrows {
-            Some(if let Some(ref msg) = b.on_change {
+            Some(if let Some(ref msg) = b.on_prev {
                 crate::button(prev_key.as_str(), "◀")
                     .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
@@ -111,7 +123,7 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
 
         // Next arrow button
         let next_btn: Option<WidgetNode<M>> = if b.show_arrows {
-            Some(if let Some(ref msg) = b.on_change {
+            Some(if let Some(ref msg) = b.on_next {
                 crate::button(next_key.as_str(), "▶")
                     .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
@@ -213,7 +225,7 @@ mod tests {
         assert_eq!(c.active_index, 0);
         assert!(c.show_dots);
         assert!(c.show_arrows);
-        assert!(c.on_change.is_none());
+        assert!(c.on_prev.is_none() && c.on_next.is_none());
         assert!(c.slides.is_empty());
     }
 
@@ -284,6 +296,37 @@ mod tests {
             dots.children()
                 .iter()
                 .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+        );
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum Nav {
+        Prev,
+        Next,
+    }
+
+    #[test]
+    fn the_arrows_send_their_own_messages() {
+        let node: WidgetNode<Nav> = carousel("car")
+            .slide(carousel_slide("a", "A"))
+            .slide(carousel_slide("b", "B"))
+            .on_prev(Nav::Prev)
+            .on_next(Nav::Next)
+            .into();
+        fn arrows(node: &WidgetNode<Nav>, out: &mut Vec<(String, Option<Nav>)>) {
+            if let WidgetNode::Button(b) = node {
+                out.push((b.key.as_str().to_string(), b.activate().cloned()));
+            }
+            node.children().iter().for_each(|child| arrows(child, out));
+        }
+        let mut out = vec![];
+        arrows(&node, &mut out);
+        assert_eq!(
+            out,
+            [
+                ("car_prev".to_string(), Some(Nav::Prev)),
+                ("car_next".to_string(), Some(Nav::Next)),
+            ]
         );
     }
 }

@@ -49,6 +49,9 @@ pub struct AccessState {
     pub current: Option<AccessCurrent>,
     /// A value read after the name, such as "3 of 5".
     pub value: Option<String>,
+    /// Expanded or collapsed state of a disclosure, such as an accordion
+    /// section title (ROADMAP 127).
+    pub expanded: Option<bool>,
 }
 
 impl AccessState {
@@ -76,6 +79,9 @@ impl AccessState {
         }
         if other.value.is_some() {
             self.value.clone_from(&other.value);
+        }
+        if other.expanded.is_some() {
+            self.expanded = other.expanded;
         }
     }
 }

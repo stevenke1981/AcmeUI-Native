@@ -27,6 +27,7 @@ pub(super) fn desktop_catalog_entries(
     command_bar_last: Option<usize>,
 ) -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
     let bar: WidgetNode<GalleryMessage> = command_bar()
+        .id("catalog_command_bar")
         .search_placeholder("Search commands · 搜尋指令")
         .action(
             "search",

@@ -150,7 +150,8 @@ fn glyph_buttons_carry_names() {
                     .slide(carousel_slide("a", "A"))
                     .slide(carousel_slide("b", "B"))
                     .show_arrows(true)
-                    .on_change(()),
+                    .on_prev(())
+                    .on_next(()),
             ),
             &["Previous slide", "Next slide"],
         ),
@@ -159,7 +160,12 @@ fn glyph_buttons_carry_names() {
             &["Close"],
         ),
         (
-            names(zoom_view("z").show_controls(true).on_zoom_change(())),
+            names(
+                zoom_view("z")
+                    .show_controls(true)
+                    .on_zoom_in(())
+                    .on_zoom_out(()),
+            ),
             &["Zoom out", "Zoom in"],
         ),
         (
