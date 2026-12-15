@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 171
+
+`size` is now applied by four inputs that stored it but never used it. Md, the default, is unchanged.
+
+- **`switch`:** the pill runs from 24 x 14 (Xs) to 52 x 28 (Xl).
+- **`number_input` and `password_input`:** the steppers and the toggle use `icon_button`'s control-to-button size map.
+- **`form_message`:** the text and icon run from 11 / 12 px (Xs) to 16 / 18 px (Xl).
+- **Not changed:** `checkbox_cards.columns` (default 2, never applied) waits on an owner decision, because applying it changes every existing layout. `text_field.variant` needs renderer support.
+
 ## Unreleased - ROADMAP 170
 
 - **Gallery toolbar:** the labels are plain text: "Dark" / "Light", "{pack} · AA" (or "· AA fail") and "Info". Before, "☀", "🌙", "🎨", "✓" and "⚠", which the Gallery font lacks, drew as boxes on every page.

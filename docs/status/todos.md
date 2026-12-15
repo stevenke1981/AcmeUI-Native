@@ -230,6 +230,9 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `tag_input` draws Muted chips, mutes its placeholder and applies `max_tags`; `toggle_button` reports its pressed state, and the Gallery stops stretching it (ROADMAP 168);
   - [x] `icon_button` applies `selected`; `multi_select` draws Muted chips and applies `disabled` (ROADMAP 169). An unpressed toggle icon button needs a tri-state API to report itself;
   - [x] Gallery toolbar labels are plain text the font covers, built once for layout and paint (ROADMAP 170);
+  - [x] `switch`, `number_input`, `password_input` and `form_message` apply `size` (ROADMAP 171);
+  - owner decision: `checkbox_cards.columns` defaults to 2 but was never applied; applying it turns every one-column layout into two columns. `text_field.variant` (Filled, Standard) needs text-input renderer support;
+  - Foundations catalog frame: `callout` and `notice` text touches the border; `chip` and `kbd` draw no chrome; `kbd_combo` prints "[Ctrl]" brackets; `avatar` draws no circle;
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

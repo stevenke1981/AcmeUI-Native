@@ -94,17 +94,24 @@ impl<M: Clone + 'static> From<FormMessageBuilder<M>> for WidgetNode<M> {
     fn from(b: FormMessageBuilder<M>) -> Self {
         use crate::style::Styled;
         let mut row = row::<M>().gap(4.0).items_center();
+        // ROADMAP 171: the text and icon follow `size`; Md stays 12 / 14 px.
+        let (text_size, icon_size) = match b.size {
+            crate::ControlSize::Xs => (11.0, 12.0),
+            crate::ControlSize::Sm | crate::ControlSize::Md => (12.0, 14.0),
+            crate::ControlSize::Lg => (14.0, 16.0),
+            crate::ControlSize::Xl => (16.0, 18.0),
+        };
 
         // Optional tone icon: named, because the tone is not in the text.
         if b.icon {
             let (icon, token, name) = tone_icon(b.tone);
             row = row.child(crate::foundations::icon::status_icon::<M>(
-                icon, token, name, 14.0,
+                icon, token, name, icon_size,
             ));
         }
 
         // Message text — use a slightly smaller font (12 px ≈ caption)
-        row = row.child(label_with_size::<M>(b.text, 12.0));
+        row = row.child(label_with_size::<M>(b.text, text_size));
 
         row.build()
     }
@@ -213,6 +220,30 @@ mod tests {
             let mark = &node.children()[0];
             assert!(draws_icon(mark, icon), "{tone:?}");
             assert_eq!(status_icon_name(mark), Some(name));
+        }
+    }
+
+    /// ROADMAP 171: the text and the tone icon follow `size`; Md is 12 / 14.
+    #[test]
+    fn the_text_and_icon_follow_size() {
+        for (size, text_px, icon_px) in [
+            (crate::ControlSize::Xs, 11.0, 12.0),
+            (crate::ControlSize::Md, 12.0, 14.0),
+            (crate::ControlSize::Xl, 16.0, 18.0),
+        ] {
+            let node: WidgetNode<TestMsg> = form_message()
+                .text("Saved")
+                .with_icon(true)
+                .size(size)
+                .into();
+            let [icon, WidgetNode::Label(text)] = node.children() else {
+                panic!("expected icon and text");
+            };
+            assert_eq!(text.font_size, Some(text_px), "{size:?}");
+            let WidgetNode::Canvas(icon) = icon else {
+                panic!("expected the icon canvas, got {icon:?}");
+            };
+            assert_eq!(icon.width, Some(icon_px), "{size:?}");
         }
     }
 }

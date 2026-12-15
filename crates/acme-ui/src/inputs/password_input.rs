@@ -112,6 +112,10 @@ impl<M: Clone + 'static> From<PasswordInputBuilder<M>> for WidgetNode<M> {
                 IconName::Eye
             })
             .disabled(b.disabled)
+            // ROADMAP 171: the toggle follows `size`.
+            .size(crate::inputs::icon_button::control_size_to_button_size(
+                b.size,
+            ))
             .with_accessible_name("Show password")
             .with_accessibility_toggled(b.visible);
         let toggle = match b.on_toggle_visibility {
@@ -280,5 +284,21 @@ mod tests {
             panic!("expected Button");
         };
         assert_eq!(toggle.activate(), None);
+    }
+
+    /// ROADMAP 171: the visibility toggle follows `size`.
+    #[test]
+    fn the_toggle_follows_size() {
+        for (size, button) in [
+            (crate::ControlSize::Xs, ButtonSize::XS),
+            (crate::ControlSize::Md, ButtonSize::Medium),
+            (crate::ControlSize::Xl, ButtonSize::Large),
+        ] {
+            let node: WidgetNode<TestMsg> = password_input("pw").size(size).into();
+            let WidgetNode::Button(toggle) = &node.children()[1] else {
+                panic!("expected the toggle");
+            };
+            assert_eq!(toggle.size, button, "{size:?}");
+        }
     }
 }
