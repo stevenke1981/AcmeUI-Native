@@ -33,6 +33,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 126 — Accessibility state fields; components report state (2026-12-15)
+
+Source: [report](../team/roadmap-126/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `AccessState` on `Style`, applied by the bridge.
+- [x] radio, rating, carousel, stepper, toggle_group and date_range_picker report state; names carry no glyph prefix.
+- [x] `button_group` is a radio group; `taskbar` windows are pressed toggle buttons.
+- [ ] `radio_group().selected(..)` is stored but never applied: an API decision.
+- [ ] AccessKit 0.21's Windows adapter does not expose `aria_current` to UIA.
+
 ## ROADMAP 125 — Library crates renamed to acmeui-* (D2) (2026-12-15)
 
 Source: [report](../team/roadmap-125/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
