@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 130 — Label underline and strikethrough; mark is a tinted chip (2026-12-15)
+
+Source: [report](../team/roadmap-130/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `TextDecoration` on `Label`, drawn by the hosts along each visual line.
+- [x] `text()` delete, underline and mark without markers.
+- [ ] Decorations are not reported to the accessibility tree.
+- [ ] Manual: check the line position and thickness in a real window, including CJK fonts.
+
 ## ROADMAP 129 — Badge, alert, banner and watermark default builders follow the theme (2026-12-15)
 
 Source: [report](../team/roadmap-129/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).

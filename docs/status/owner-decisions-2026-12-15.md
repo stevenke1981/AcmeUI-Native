@@ -17,7 +17,7 @@ The owner settled the open decisions on 2026-12-15. Each is implemented in its o
 | `backdrop` | A new scrim token, with one translucent value each for light, dark and high contrast. | Done in ROADMAP 128 |
 | `status_tray` | A foreground token, with the computed contrast colour as the fallback. | Done in ROADMAP 128 |
 | Default builders | `badge`, `alert`, `banner` and `watermark` default builders follow the current theme. | Done in ROADMAP 129 |
-| Label | Strikethrough and underline. Mark is a tinted chip like inline code. | Open |
+| Label | Strikethrough and underline. Mark is a tinted chip like inline code. | Done in ROADMAP 130 |
 | `command_bar` | `.id()`; without it, the current keys are kept. | Done in ROADMAP 127 |
 | `accordion` | `.id()`, and its expanded state goes to the accessibility tree. | Done in ROADMAP 127 |
 | `carousel`, `zoom_view` | `on_prev` / `on_next` and `on_zoom_in` / `on_zoom_out`. | Done in ROADMAP 127 |
