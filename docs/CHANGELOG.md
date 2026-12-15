@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 178
+
+- **`accordion` titles:** each title leads with a chevron, as collapsible's: down when open, right when closed. Before, a title gave no sign whether its section was open.
+- **`accordion` content:** the open content sits in an 8 px inset. Before, it sat flush under the title.
+- **Not changed:** the title text is still centred, because button centres its label. A section still has no toggle message.
+
 ## Unreleased - ROADMAP 177
 
 - **`list_item` `on_click`:** an enabled item sends `on_click`. Before, `on_click` was never applied.

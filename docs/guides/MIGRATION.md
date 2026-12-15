@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M41 | An open `accordion` section's content sits in a padded column (ROADMAP 178). | `acmeui-ui` | Tree walks | Read the content from the open section's column child. |
 | M40 | A closed `about_dialog` or `bottom_sheet` shows nothing (ROADMAP 176). | `acmeui-ui` | Behaviour | Call `.open(true)` to show it. |
 | M39 | `tag` is a card holding its row (ROADMAP 175). | `acmeui-ui` | Tree walks; behaviour | Read the label and remove button from the card's first child. |
 | M38 | `dock` tabs are cards and its content sits in a card (ROADMAP 174). | `acmeui-ui` | Tree walks; behaviour | Read each tab's title from the card's inner row; read the content from the second child's card. |
@@ -918,3 +919,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **Closed:** both default to `open: false`. A closed one now builds into an empty `WidgetNode::Column` carrying its id key. Before, it drew its whole content whether open or not.
 - **To keep showing it:** call `.open(true)`, as the Gallery's demos do. The open tree is unchanged.
+
+### M41. Accordion content inset (tree; ROADMAP 178)
+
+- **Content:** an open section's content is wrapped in a `WidgetNode::Column` with 8 px padding, after its title button. Before, the content followed the title directly.
+- **Titles:** each title button has a leading `ChevronDown` (open) or `ChevronRight` (closed) icon.
