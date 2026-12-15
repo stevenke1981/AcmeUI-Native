@@ -221,8 +221,9 @@ fn assert_same_label_column(
             .into_iter()
             .find(|t| inside(t, rect))
             .unwrap_or_else(|| panic!("{name}: no run in {rect:?}"));
-        // Selected runs start with the marker glyph; the label follows it.
-        let ink = glyph_xs(&run)[usize::from(current == item)];
+        // ROADMAP 152: no marker glyph, so the label's first glyph is the ink
+        // start whether or not the item is current.
+        let ink = glyph_xs(&run)[0];
         (run.origin.x.get(), ink, rect)
     };
     for item in [a, b] {
@@ -238,19 +239,12 @@ fn assert_same_label_column(
             (un_origin - (rect[0] + 12.0)).abs() < 0.01,
             "{name}: unselected origin {un_origin} vs rect {rect:?}"
         );
-        // The label text (after the marker) starts in the same column (<= 2px).
-        // Font-dependent: verified for the Windows default font only.
-        if cfg!(target_os = "windows") {
-            assert!(
-                (sel_ink - un_ink).abs() <= 2.0,
-                "{name} item {item}: selected label ink {sel_ink} vs unselected {un_ink}"
-            );
-        } else {
-            eprintln!(
-                "063 {name} item {item}: label ink offset {}",
-                sel_ink - un_ink
-            );
-        }
+        // The label starts in the same column selected or not. With no marker
+        // this no longer depends on the font (ROADMAP 152).
+        assert!(
+            (sel_ink - un_ink).abs() < 0.01,
+            "{name} item {item}: selected label ink {sel_ink} vs unselected {un_ink}"
+        );
     }
 }
 

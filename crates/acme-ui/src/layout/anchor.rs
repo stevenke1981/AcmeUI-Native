@@ -74,29 +74,42 @@ impl<M: Clone + 'static> From<AnchorBuilder<M>> for WidgetNode<M> {
     fn from(b: AnchorBuilder<M>) -> Self {
         let action_prefix = b.id.as_str().to_owned();
         let mut col = crate::column::<M>().key(b.id).gap(4.0).padding(8.0);
-        for (index, item) in b.items.iter().enumerate() {
-            let marker = if b.active_href.as_deref() == Some(&item.href) {
-                "▸ "
-            } else {
-                "  "
-            };
-            let text = format!("{}{}", marker, item.title);
-            let key = format!("{action_prefix}:link:{index}");
-            let link = if let Some(navigate) = b.on_navigate {
-                crate::button(key, text).on_click(navigate(&item.href))
+        // ROADMAP 152: the active link is told apart by the primary variant
+        // (a button) or the primary text colour (a label), and reports current;
+        // its text read "▸ API" before, and the others carried a two-space pad.
+        let active = |href: &str| b.active_href.as_deref() == Some(href);
+        let link = |key: String, text: String, title: &str, href: &str| -> WidgetNode<M> {
+            let current = active(href);
+            if let Some(navigate) = b.on_navigate {
+                let mut button = crate::button(key, text).with_navigation_item(title, current);
+                if current {
+                    button = button.variant(crate::ButtonVariant::Primary);
+                }
+                button.on_click(navigate(href))
+            } else if current {
+                use crate::style::{AccessCurrent, ColorToken, Styled};
+                crate::label_builder(text)
+                    .text_color(ColorToken::Primary)
+                    .access_current(AccessCurrent::Location)
+                    .build()
             } else {
                 crate::label(text)
-            };
-            col = col.child(link);
+            }
+        };
+        for (index, item) in b.items.iter().enumerate() {
+            col = col.child(link(
+                format!("{action_prefix}:link:{index}"),
+                item.title.clone(),
+                &item.title,
+                &item.href,
+            ));
             for (child_index, child) in item.children.iter().enumerate() {
-                let text = format!("    · {}", child.title);
-                let link = if let Some(navigate) = b.on_navigate {
-                    crate::button(format!("{action_prefix}:link:{index}:{child_index}"), text)
-                        .on_click(navigate(&child.href))
-                } else {
-                    crate::label(text)
-                };
-                col = col.child(link);
+                col = col.child(link(
+                    format!("{action_prefix}:link:{index}:{child_index}"),
+                    format!("  · {}", child.title),
+                    &child.title,
+                    &child.href,
+                ));
             }
         }
         col.build()

@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M28 | Navigation labels lose the "▸ " marker and space pads; the current item is reported as state (ROADMAP 152). | `acmeui-ui` | Behaviour | Read `accessibility_selected()`, the variant or the label's `access.current` instead of the text. |
 | M27 | `IconName::ChevronUp`; `IconName::ALL` is a 30-element array; `StepperBuilder::build()` needs `M: 'static`; `navigation_menu` and `combobox` lose glyphs from their labels (ROADMAP 150). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 29]` or reads labels; behaviour | Write `IconName::ALL.len()` instead of 29; read `trailing_icon` / `leading_icon`. |
 
 ## 3. Details
@@ -807,3 +808,16 @@ assert_eq!(IconName::ALL.len(), 30);
 ```
 
 `examples/sdk-consumer` checks the count.
+
+### M28. Navigation labels without markers (behaviour; ROADMAP 152)
+
+- **`sidebar` and `sidenav` with `on_select`:**
+  - Button labels are the plain item label, or `"{icon} {label}"` for a `sidenav` text icon. They have no "▸ " prefix and no four-space pad.
+  - Collapsed `sidebar` items without an icon show only the first character.
+  - The current item keeps the primary variant and reports `accessibility_selected() == Some(true)`.
+- **`anchor` links:**
+  - Top-level titles have no "▸ " / "  " prefix, and nested entries read "  · {title}".
+  - As buttons, the active link is primary and selected.
+  - As labels, the active link has `text_color: Some(ColorToken::Primary)` and `access.current == Some(AccessCurrent::Location)`.
+
+Tests that matched on the marker text need to read these states instead.

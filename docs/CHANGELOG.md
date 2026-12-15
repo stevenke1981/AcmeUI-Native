@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased - ROADMAP 152
+
+The current item in navigation lists no longer carries a "▸ " text marker; selection is shown by colour and reported as state. See MIGRATION M28.
+
+- **`sidebar` and `sidenav` with `on_select`:**
+  - Labels have no "▸ " prefix and no four-space pad. The four spaces aligned the unselected labels with the marker, and that alignment depended on the font. Every label now starts at the button's left padding.
+  - The current item keeps the primary variant.
+  - `sidenav` items report selected through `with_navigation_item`, as `sidebar` items already did. They are named by their plain label.
+- **`anchor` links:**
+  - The active link has no "▸ " prefix, and the other links have no two-space pad.
+  - As a button, the active link uses the primary variant and reports selected.
+  - As a passive label, the active link uses the Primary text colour and reports `AccessCurrent::Location`.
+  - A nested link can be the active one too, and its indent is "  · " instead of "    · ".
+- **Unchanged:** the legacy trees without `on_select`, which are the `sidebar` labels (still with the pinned "▸ " text) and the `sidenav` cards.
+
 ## Unreleased - ROADMAP 151
 
 - **`time_picker` steppers:** they are icon-only ChevronUp / ChevronDown buttons instead of "▲" / "▼". Their names ("Increase hour", "Decrease minute" and so on) are unchanged.

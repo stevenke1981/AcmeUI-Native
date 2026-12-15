@@ -140,9 +140,9 @@ impl<M: Clone + 'static> SidenavBuilder<M> {
     ///
     /// With a handler, the Column keeps the key `"{id}"`, section headers stay
     /// labels, and each item is a full-width Button keyed `"{id}:item:{value}"`.
-    /// The selected item uses the primary variant and a `▸ ` marker, the
-    /// others ghost with a four-space pad that matches the marker width; an
-    /// icon is shown as a text prefix before the label. Items are
+    /// The selected item uses the primary variant and reports selected, the
+    /// others ghost; labels carry no marker or pad (ROADMAP 152). An icon is
+    /// shown as a text prefix before the label. Items are
     /// `TextAlign::Left` (label at the button's left padding, see
     /// `Button::label_x`). Disabled items get no click message. Values must be
     /// unique across all sections and must not contain `:` (not enforced).
@@ -195,18 +195,14 @@ fn rove(disabled: &[bool], current: Option<usize>, forward: bool) -> Option<usiz
         .find(|&index| !disabled[index])
 }
 
-/// Handler-mode prefix for unselected items: four spaces shape to the width of
-/// the `▸ ` marker in the Windows default font within 0.6px (other font
-/// stacks may differ) (two spaces are ~7.6px
-/// narrower at 13px), so labels share one column. Mirrors the Sidebar rule.
-const UNMARKED_PREFIX: &str = "    ";
-
-/// Button label for an item in the typed (`on_select`) tree.
-fn typed_label(item: &SidenavItem, selected: bool) -> String {
-    let prefix = if selected { "▸ " } else { UNMARKED_PREFIX };
+/// Button label for an item in the typed (`on_select`) tree. ROADMAP 152: the
+/// selected item shows in the primary colours and reports selected, so no
+/// label carries the "▸ " marker (a glyph the golden font lacks) or the
+/// four-space pad that aligned the others with it. Mirrors the Sidebar rule.
+fn typed_label(item: &SidenavItem) -> String {
     match &item.icon {
-        Some(icon) => format!("{prefix}{icon} {}", item.label),
-        None => format!("{prefix}{}", item.label),
+        Some(icon) => format!("{icon} {}", item.label),
+        None => item.label.clone(),
     }
 }
 
@@ -234,8 +230,9 @@ impl<M: Clone + 'static> From<SidenavBuilder<M>> for WidgetNode<M> {
                     };
                     let btn = button::<M>(
                         format!("{prefix_id}:item:{}", item.value),
-                        typed_label(item, is_selected),
+                        typed_label(item),
                     )
+                    .with_navigation_item(&item.label, is_selected)
                     .variant(variant)
                     .full_width(true)
                     .disabled(item.disabled);
@@ -609,32 +606,43 @@ mod tests {
     }
 
     #[test]
-    fn sidenav_selected_item_is_primary_and_marked() {
+    fn sidenav_selected_item_is_primary_and_selected() {
         use crate::ButtonVariant::{Ghost, Primary};
         let label_of = |node: &WidgetNode<Nav>, k: &str| button_at(node, k).label.clone();
         let variant_of = |node: &WidgetNode<Nav>, k: &str| button_at(node, k).variant;
 
         let node: WidgetNode<Nav> = typed("s", Some("privacy")).into();
-        assert_eq!(label_of(&node, "s:item:profile"), "    @ Profile");
-        assert_eq!(label_of(&node, "s:item:appearance"), "    Appearance");
-        assert_eq!(label_of(&node, "s:item:privacy"), "▸ Privacy");
-        assert_eq!(label_of(&node, "s:item:security"), "    Security");
+        // ROADMAP 152: no "▸ " marker or space pad; selection is the primary
+        // variant and the selected state.
+        let selected_of =
+            |node: &WidgetNode<Nav>, k: &str| button_at(node, k).accessibility_selected();
+        assert_eq!(label_of(&node, "s:item:profile"), "@ Profile");
+        assert_eq!(label_of(&node, "s:item:appearance"), "Appearance");
+        assert_eq!(label_of(&node, "s:item:privacy"), "Privacy");
+        assert_eq!(label_of(&node, "s:item:security"), "Security");
         assert_eq!(variant_of(&node, "s:item:privacy"), Primary);
+        assert_eq!(selected_of(&node, "s:item:privacy"), Some(true));
         for k in ["s:item:profile", "s:item:appearance", "s:item:security"] {
             assert_eq!(variant_of(&node, k), Ghost);
+            assert_eq!(selected_of(&node, k), Some(false));
         }
 
         let node: WidgetNode<Nav> = typed("s", Some("profile")).into();
-        assert_eq!(label_of(&node, "s:item:profile"), "▸ @ Profile");
+        assert_eq!(label_of(&node, "s:item:profile"), "@ Profile");
+        assert_eq!(
+            button_at(&node, "s:item:profile").navigation_label(),
+            Some("Profile")
+        );
         assert_eq!(variant_of(&node, "s:item:profile"), Primary);
         assert_eq!(variant_of(&node, "s:item:privacy"), Ghost);
 
-        // No selection: every item is Ghost and unmarked.
+        // No selection: every item is Ghost, unselected and unpadded.
         let node: WidgetNode<Nav> = typed("s", None).into();
         for v in ["profile", "appearance", "privacy", "security"] {
             let k = format!("s:item:{v}");
             assert_eq!(variant_of(&node, &k), Ghost);
-            assert!(label_of(&node, &k).starts_with("    "));
+            assert!(!label_of(&node, &k).starts_with(' '));
+            assert_eq!(button_at(&node, &k).accessibility_selected(), Some(false));
         }
 
         // Theme tokens only: production code must not construct colors directly.

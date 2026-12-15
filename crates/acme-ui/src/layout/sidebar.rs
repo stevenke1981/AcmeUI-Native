@@ -167,9 +167,9 @@ impl<M: Clone + 'static> SidebarBuilder<M> {
     /// With a handler, the Column keeps the key `"{id}"` and each item is a
     /// full-width Button keyed `"{id}:item:{value}"` (independent of the
     /// collapse state). The current (`active`) item uses the primary variant
-    /// and a `▸ ` marker, the others ghost with a four-space pad that matches
-    /// the marker width; collapsed, items show the icon (or the label's first
-    /// character) with the marker kept on the current item. Expanded items are
+    /// and reports selected; the others are ghost. Labels carry no marker or
+    /// pad (ROADMAP 152); collapsed, items show the icon (or the label's first
+    /// character). Expanded items are
     /// `TextAlign::Left` (label at the button's left padding, see
     /// `Button::label_x`); collapsed items stay centred. Disabled items get no
     /// click message. Values must be unique within the sidebar and must not
@@ -196,39 +196,23 @@ impl<M: Clone + 'static> SidebarBuilder<M> {
     }
 }
 
-/// Handler-mode prefix for unmarked expanded items. The `▸ ` marker shapes to
-/// ~1.14 em in the Windows default font (14.76px at the 13px label size,
-/// measured with `acmeui-text`; other font stacks may differ), while two spaces are only ~0.55 em (7.12px); four spaces
-/// (14.24px) keep every label in the same column within 0.6px at 12–16px.
-const UNMARKED_PREFIX: &str = "    ";
-
 /// Button label for an item in the typed (`on_select`) tree. An item with an
-/// icon draws it as the button's vector leading icon (ROADMAP 131) and shows
-/// the active item in the primary colours, so its label has no marker.
+/// icon draws it as the button's vector leading icon (ROADMAP 131). The
+/// active item shows in the primary colours and reports selected, so no label
+/// carries a marker: ROADMAP 152 dropped the "▸ " prefix (a glyph the golden
+/// font lacks) and the four-space pad that aligned the other labels with it.
 fn typed_label(item: &SidebarItem, state: SidebarState) -> String {
     match (state, item.icon) {
-        (SidebarState::Expanded, Some(_)) => item.label.clone(),
+        (SidebarState::Expanded, _) => item.label.clone(),
         (SidebarState::Collapsed, Some(_)) => String::new(),
-        (SidebarState::Expanded, None) => {
-            let prefix = if item.active { "▸ " } else { UNMARKED_PREFIX };
-            format!("{}{}", prefix, item.label)
-        }
-        (SidebarState::Collapsed, None) => {
-            let glyph = match &item.icon {
-                Some(icon) => icon.char().to_string(),
-                None => item
-                    .label
-                    .chars()
-                    .next()
-                    .map(String::from)
-                    .unwrap_or_default(),
-            };
-            if item.active {
-                format!("▸ {glyph}")
-            } else {
-                glyph
-            }
-        }
+        // Collapsed, an item without an icon shows its first character (not
+        // byte).
+        (SidebarState::Collapsed, None) => item
+            .label
+            .chars()
+            .next()
+            .map(String::from)
+            .unwrap_or_default(),
     }
 }
 
@@ -555,7 +539,7 @@ mod tests {
     }
 
     #[test]
-    fn sidebar_current_item_is_primary_and_marked_expanded_and_collapsed() {
+    fn sidebar_current_item_is_primary_expanded_and_collapsed() {
         use crate::ButtonVariant::{Ghost, Primary};
         // ROADMAP 131: items with an icon draw it as a vector leading icon,
         // and the current one is marked by the primary colours alone.
@@ -575,8 +559,9 @@ mod tests {
             Some(crate::IconName::Settings)
         );
         assert_eq!(icon_of(&expanded, "s:item:spam"), None);
-        assert_eq!(label_of(&expanded, "s:item:spam"), "    Spam");
-        assert_eq!(label_of(&expanded, "s:item:archive"), "    Archive");
+        // ROADMAP 152: items without an icon have no space pad either.
+        assert_eq!(label_of(&expanded, "s:item:spam"), "Spam");
+        assert_eq!(label_of(&expanded, "s:item:archive"), "Archive");
         assert_eq!(variant_of(&expanded, "s:item:drafts"), Primary);
         for k in ["s:item:Inbox", "s:item:spam", "s:item:archive"] {
             assert_eq!(variant_of(&expanded, k), Ghost);
@@ -596,8 +581,8 @@ mod tests {
             assert_eq!(variant_of(&collapsed, k), Ghost);
         }
 
-        // A current item without an icon keeps its marker, using the first
-        // char (not byte) of a multi-byte label.
+        // A current item without an icon shows the first char (not byte) of a
+        // multi-byte label, with no marker (ROADMAP 152).
         let cjk: WidgetNode<Nav> = typed(
             "s",
             SidebarState::Collapsed,
@@ -607,7 +592,7 @@ mod tests {
             ],
         )
         .into();
-        assert_eq!(label_of(&cjk, "s:item:settings"), "▸ 設");
+        assert_eq!(label_of(&cjk, "s:item:settings"), "設");
         assert_eq!(label_of(&cjk, "s:item:home"), "首");
         assert_eq!(variant_of(&cjk, "s:item:settings"), Primary);
         assert_eq!(variant_of(&cjk, "s:item:home"), Ghost);
@@ -882,55 +867,19 @@ mod tests {
         }
     }
 
-    /// Advance of the shaped glyphs before byte `start` in `text`.
-    fn label_start(fonts: &mut acmeui_text::FontSystem, text: &str, prefix_len: usize) -> f32 {
-        let theme = acmeui_theme::Theme::light();
-        let style = acmeui_text::TextStyle {
-            font_size: theme.typography.label,
-            ..acmeui_text::TextStyle::default()
-        };
-        let layout = fonts.shape(text, &style, acmeui_text::TextConstraints::default(), 1.0);
-        layout
-            .glyphs
-            .iter()
-            .find(|g| g.byte_range.start >= prefix_len)
-            .map(|g| g.x)
-            .expect("label glyph")
-    }
-
+    /// ROADMAP 152: handler-mode labels carry no "▸ " marker and no space
+    /// pad, in both builders, so they all start at the button's left padding.
+    /// The current item is told apart by the primary variant and its selected
+    /// state.
     #[test]
-    fn sidebar_marker_and_unmarked_prefix_label_columns_match() {
-        // `▸ ` (U+25B8 + space) and two spaces differ by ~7.6px at 13px in the
-        // default font, so handler mode pads unmarked items with
-        // UNMARKED_PREFIX; the label must then start in the same column
-        // (≤ 2px) whether or not the item is current, at both builders' labels.
-        let mut fonts = acmeui_text::FontSystem::new();
-        let two = label_start(&mut fonts, "  Inbox", 2);
-        let marked = label_start(&mut fonts, "▸ Inbox", "▸ ".len());
-        eprintln!("063 prefix width: marker={marked} two_spaces={two}");
+    fn handler_labels_have_no_marker_or_pad_and_report_selection() {
+        use crate::ButtonVariant::{Ghost, Primary};
         let node: WidgetNode<Nav> =
             typed("s", SidebarState::Expanded, with_current(Some("drafts"))).into();
         let mut bs = Vec::new();
         buttons(&node, &mut bs);
-        // Items with a vector icon have no text prefix (ROADMAP 131).
-        let starts: Vec<(String, f32)> = bs
-            .iter()
-            .filter(|b| b.leading_icon.is_none())
-            .map(|b| {
-                let prefix = if b.label.starts_with('▸') {
-                    "▸ "
-                } else {
-                    UNMARKED_PREFIX
-                };
-                assert!(b.label.starts_with(prefix), "{}", b.label);
-                (
-                    b.label.clone(),
-                    label_start(&mut fonts, &b.label, prefix.len()),
-                )
-            })
-            .collect();
         #[cfg(feature = "desktop")]
-        let starts = {
+        {
             use crate::desktop::sidenav::{sidenav, sidenav_item, sidenav_section};
             let node: WidgetNode<Nav> = sidenav::<Nav>("n")
                 .section(
@@ -941,35 +890,25 @@ mod tests {
                 .selected("profile")
                 .on_select(go)
                 .into();
-            let mut bs = Vec::new();
             buttons(&node, &mut bs);
-            let mut starts = starts;
-            for b in &bs {
-                let prefix = if b.label.starts_with('▸') {
-                    "▸ "
-                } else {
-                    UNMARKED_PREFIX
-                };
-                assert!(b.label.starts_with(prefix), "{}", b.label);
-                starts.push((
-                    b.label.clone(),
-                    label_start(&mut fonts, &b.label, prefix.len()),
-                ));
-            }
-            starts
-        };
-        for (label, x) in &starts {
-            eprintln!("063 label column: {label:?} -> {x}");
-            // The space/marker width ratio depends on the system font stack;
-            // the <= 2px column match is verified for the Windows default font
-            // only. Other platforms record the measured offset (ROADMAP 063
-            // follow-up: paint the marker in a gutter instead of a prefix).
-            if cfg!(target_os = "windows") {
-                assert!(
-                    (x - marked).abs() <= 2.0,
-                    "{label:?} starts at {x}, marker column {marked}"
-                );
-            }
         }
+        assert!(bs.len() >= 4, "{}", bs.len());
+        for b in &bs {
+            assert!(!b.label.starts_with(' '), "{:?}", b.label);
+            assert!(!b.label.contains('▸'), "{:?}", b.label);
+            let current = b.accessibility_selected() == Some(true);
+            assert_eq!(
+                b.variant,
+                if current { Primary } else { Ghost },
+                "{:?}",
+                b.label
+            );
+        }
+        assert_eq!(
+            bs.iter()
+                .filter(|b| b.accessibility_selected() == Some(true))
+                .count(),
+            { if cfg!(feature = "desktop") { 2 } else { 1 } }
+        );
     }
 }
