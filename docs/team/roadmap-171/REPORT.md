@@ -1,6 +1,6 @@
 # ROADMAP 171 — 四個輸入元件的 `size`
 
-2026-12-15。基底 `master` @ `d46ae41`，分支 `sdk/roadmap-171-sizes`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描，這四個元件的 `size` 存了但從來沒有用到。
+2026-12-15。基底 `master` @ `d46ae41`，#195 合併後 rebase 到 `5ca2100`。分支 `sdk/roadmap-171-sizes`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描，這四個元件的 `size` 存了但從來沒有用到。
 
 ## 變更
 
@@ -25,3 +25,5 @@ icon_button 的 `control_size_to_button_size` 改成 `pub(crate)`，讓上面的
 | 單元測試 | 四個元件各自檢查尺寸對照：switch 的 5 種軌道大小、number_input 兩個按鈕的大小、password_input 切換按鈕的大小、form_message 的文字和圖示大小 |
 | Mutation | 以下 6 種改動都會讓測試失敗：<br>• switch 的 Lg 尺寸用錯<br>• switch 的 Xs 高度用錯<br>• 加號按鈕不跟著 `size`<br>• 切換按鈕不跟著 `size`<br>• 圖示固定 14 px<br>• Xl 文字大小用錯 |
 | 畫面 | Gallery 裡這四個元件都用預設的 Md，畫面不變；Gallery 297 個測試（含 golden 截圖比對）都通過 |
+| 測試數量（rebase 後） | • workspace 2,697 個<br>• acmeui-ui full 1,144 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、inputs 單一 feature 檢查 | PASS |
