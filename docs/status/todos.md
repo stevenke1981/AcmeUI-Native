@@ -228,7 +228,9 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `rating` clamps its value to `max`, sizes its stars from `size`, and sends `on_change` unless `readonly` (ROADMAP 166). Which star was chosen waits on the value-message API decision;
   - [x] `search_input` fills its row and carries `disabled` and `on_input`; `textarea` applies `rows` and `disabled` and mutes its placeholder (ROADMAP 167);
   - [x] `tag_input` draws Muted chips, mutes its placeholder and applies `max_tags`; `toggle_button` reports its pressed state, and the Gallery stops stretching it (ROADMAP 168);
-  - still flagged by the field scan: `icon_button.selected`, `multi_select.disabled`, `tag_input.max_tags`, `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
+  - [x] `icon_button` applies `selected`; `multi_select` draws Muted chips and applies `disabled` (ROADMAP 169). An unpressed toggle icon button needs a tri-state API to report itself;
+  - Gallery toolbar: "☀", "🌙", "🎨", "✓" and "⚠" are missing from the Gallery font and draw as boxes;
+  - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
   - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
