@@ -3325,6 +3325,19 @@ fn render_content(
                 } else {
                     clip
                 };
+                // ROADMAP 130: underline and strikethrough, one line per
+                // visual line, in the text colour.
+                for (start, end, baseline) in shaped.line_extents() {
+                    if let Some(line) =
+                        l.decoration
+                            .line_rect(text_x + start, text_x + end, y_text + baseline, fs)
+                    {
+                        frame.clipped_quads.push(ClippedQuad {
+                            quad: quad_rect(line, text_color, 0.0, 0.0, text_color),
+                            clip: text_clip,
+                        });
+                    }
+                }
                 // Prepared glyph offsets are relative to the first baseline;
                 // the layout rectangle supplies the top of the label instead.
                 frame.text.push(TextRun {

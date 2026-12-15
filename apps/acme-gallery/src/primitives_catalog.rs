@@ -12,7 +12,25 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
             "paragraph",
             f::paragraph("Version 0.9 adds QR codes and a guided tour.").into(),
         ),
-        ("text", f::text("Strong text · 粗體文字").strong().into()),
+        (
+            // ROADMAP 130: delete and underline draw lines; mark is a chip.
+            "text",
+            row()
+                .gap(12.0)
+                .child(WidgetNode::from(f::text("Strong · 粗體").strong()))
+                .child(WidgetNode::from(
+                    f::text("Deleted · 刪除").text_type(f::TextType::Delete),
+                ))
+                .child(WidgetNode::from(
+                    f::text("Underlined · 底線").text_type(f::TextType::Underline),
+                ))
+                .child(WidgetNode::from(
+                    f::text("Marked · 標記")
+                        .key("catalog_text_mark")
+                        .text_type(f::TextType::Mark),
+                ))
+                .build(),
+        ),
         (
             "text_block",
             f::text_block("A plain block of text · 一段文字"),
