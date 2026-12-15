@@ -1,6 +1,6 @@
 # ROADMAP 192 — backdrop 的內容置中在 scrim 上
 
-2026-12-15。基底 `master` @ `f726cc2`，分支 `sdk/roadmap-192-backdrop-center`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 191 截圖時看到的 Overlay 頁 catalog `backdrop` 預覽。
+2026-12-15。基底 `master` @ `f726cc2`，#216 合併後 rebase 到 `5df71f7`。分支 `sdk/roadmap-192-backdrop-center`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 191 截圖時看到的 Overlay 頁 catalog `backdrop` 預覽。
 
 ## 變更
 
@@ -18,5 +18,5 @@
 | 單元測試 | `backdrop_with_child` 增加檢查：內容在一個寬高 100%、兩個方向都置中的 column 裡 |
 | Mutation | 以下 4 種改動都會讓測試失敗：<br>• 水平不置中<br>• 垂直不置中<br>• 高度不填滿<br>• 不包 column |
 | 畫面 | 看過 Overlay 頁 catalog `backdrop` 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,712 個<br>• acmeui-ui full 1,159 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,726 個<br>• acmeui-ui full 1,173 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、overlay 單一 feature 檢查 | PASS |

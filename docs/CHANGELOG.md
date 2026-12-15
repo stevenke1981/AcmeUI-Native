@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 192
+
+- **`backdrop` content:** it sits in a filling column (`{id}_content`) that centres it on both axes over the scrim. Before, it was a direct child of the stack, drawn at the top-left over the content beneath (in the Gallery, "Loading" overlapped "Page behind").
+- **Gallery:** removed a catalog comment saying `backdrop` draws no scrim and the theme has no scrim token; neither is true since ROADMAP 128.
+- **Migration:** the extra column is MIGRATION M47.
+
 ## Unreleased - ROADMAP 191
 
 - **`drawer` closed indicator:** the Menu icon sits centred in a 32 x 32 Muted tile with a 6 px radius. Before, it was a Muted card with 4 px padding, stretched by its column into a full-width bar.
