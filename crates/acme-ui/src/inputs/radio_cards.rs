@@ -116,7 +116,12 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                 } else {
                     crate::ButtonVariant::Ghost
                 };
-                let mut button = crate::button(format!("{prefix}:option:{}", option.value), title);
+                // ROADMAP 210: the title starts at the left, over its
+                // description; it was centred.
+                let mut button = acmeui_widgets::style::Styled::text_align(
+                    crate::button(format!("{prefix}:option:{}", option.value), title),
+                    acmeui_widgets::style::TextAlign::Left,
+                );
                 if is_selected {
                     button = button.leading_icon(crate::IconName::Check);
                 }
@@ -380,6 +385,17 @@ mod tests {
         assert_eq!(variant("a"), crate::ButtonVariant::Ghost);
         assert_eq!(variant("c"), crate::ButtonVariant::Ghost);
         assert_ne!(variant("a"), variant("b"));
+        // ROADMAP 210: every title starts at the left, over its description.
+        for v in ["a", "b", "c"] {
+            let Some(WidgetNode::Button(b)) = find_by_key(&node, &format!("dup:option:{v}")) else {
+                panic!("missing option button {v}");
+            };
+            assert_eq!(
+                b.style.text_align,
+                Some(acmeui_widgets::style::TextAlign::Left),
+                "{v}"
+            );
+        }
         // Theme tokens only: production code must not construct colors directly.
         let source = include_str!("radio_cards.rs");
         let production = source.split("#[cfg(test)]").next().unwrap();
