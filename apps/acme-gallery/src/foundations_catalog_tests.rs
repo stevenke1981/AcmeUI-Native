@@ -447,3 +447,33 @@ fn the_command_bar_buttons_draw_their_icons_before_the_label() {
         }
     }
 }
+
+/// ROADMAP 158: the catalog's markdown shows its inline text without the
+/// markers.
+#[test]
+fn the_catalog_markdown_shows_inline_text_without_markers() {
+    let entries = desktop_catalog::desktop_catalog_entries(None);
+    let (_, node) = entries.iter().find(|(n, _)| *n == "markdown_view").unwrap();
+    fn texts(n: &WidgetNode<GalleryMessage>, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n
+            && !l.decorative
+        {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            texts(c, out);
+        }
+    }
+    let mut out = Vec::new();
+    texts(node, &mut out);
+    assert_eq!(
+        out,
+        [
+            "Notes · 筆記",
+            "Ships today, see the guide.",
+            "One cmd",
+            "Two",
+            "Quoted · 引言"
+        ]
+    );
+}

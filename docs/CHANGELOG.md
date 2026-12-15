@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - ROADMAP 158
+
+- **`markdown_view` inline markup:** headings, list items, blockquotes and paragraphs now show their inline markdown without the markers, so the markers are no longer painted or read aloud.
+  - `**strong**`, `__strong__`, `*em*` and `_em_` keep their text.
+  - `` `code` `` keeps its content verbatim.
+  - `[text](url)` keeps its text.
+  - A backslash escapes the next punctuation mark.
+  - These stay as typed: unmatched markers, `_` inside a word (`snake_case`), a closer after a space, and fenced code blocks.
+  - Labels have one weight and style, so emphasis is not drawn, and links are not clickable.
+- **`markdown_view` lists:** `* ` and `+ ` start list items too, and each bullet is 6 px from its text.
+
 ## Unreleased - ROADMAP 157
 
 - **`scatter_chart` with `.axis_labels(true)`:** the x axis now has ticks of 1, 2 or 5 times a power of ten, the same rule the y axis uses since ROADMAP 144.
