@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 160
+
+- **`switch` drawing:** the switch is now a drawn 36 × 20 pill.
+  - On: a Primary track with a PrimaryForeground thumb on the right.
+  - Off: a MutedForeground track with a Surface thumb on the left.
+  - Before, it was built from cards, and they painted only a thin bar: the thumb held an empty label, which has no width.
+- **`switch` accessibility:** like `checkbox` since ROADMAP 139, the row reports the check box role, its label as its name and its on state, and the visible label is decorative. There is no switch role yet.
+- **`switch` clicks:** the row sends `on_click` unless the switch is disabled. Before, the message was stored but never sent.
+
 ## Unreleased - ROADMAP 159
 
 - **`property_grid` rows:** each row has two cells 12 px apart.
