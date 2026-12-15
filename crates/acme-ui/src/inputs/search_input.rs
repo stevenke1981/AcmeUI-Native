@@ -55,17 +55,25 @@ impl<M: Clone + 'static> From<SearchInputBuilder<M>> for WidgetNode<M> {
     fn from(b: SearchInputBuilder<M>) -> Self {
         use crate::style::Styled;
         let input_key = format!("{}_input", b.id.as_str());
+        // ROADMAP 167: the field fills the row, as in `input_group` (an
+        // auto-width row shrank it to nothing, so only the icon showed), and
+        // it applies `disabled` and carries `on_input` as its change marker.
+        let mut input = text_input::<M>(input_key.as_str())
+            .value(b.value.as_str())
+            .placeholder(b.placeholder.as_str())
+            .disabled(b.disabled)
+            .w(crate::Length::px(0.0))
+            .min_w(crate::Length::px(0.0))
+            .flex_1();
+        input.message = b.on_input;
         row::<M>()
             .key(b.id)
+            .w(crate::Length::Percent(1.0))
             .gap(4.0)
             .items_center()
             // ROADMAP 147: the Search icon, not a "⌕" glyph.
             .child(crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Search).build())
-            .child(
-                text_input::<M>(input_key.as_str())
-                    .value(b.value.as_str())
-                    .placeholder(b.placeholder.as_str()),
-            )
+            .child(input)
             .build()
     }
 }
@@ -80,7 +88,9 @@ mod tests {
     use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
-    enum TestMsg {}
+    enum TestMsg {
+        Typed,
+    }
 
     #[test]
     fn search_input_has_non_zero_layout_rect() {
@@ -120,5 +130,31 @@ mod tests {
         ));
         // Second child is the TextInput
         assert!(matches!(&container.children[1], WidgetNode::TextInput(_)));
+    }
+
+    /// ROADMAP 167: the field fills the row and carries `disabled` and
+    /// `on_input`.
+    #[test]
+    fn the_field_fills_the_row_and_carries_disabled_and_on_input() {
+        let node: WidgetNode<TestMsg> = search_input("s")
+            .disabled(true)
+            .on_input(TestMsg::Typed)
+            .into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.style.width, Some(crate::Length::Percent(1.0)));
+        let WidgetNode::TextInput(input) = &row.children[1] else {
+            panic!("expected TextInput");
+        };
+        assert_eq!(input.style.flex_grow, Some(1.0));
+        assert!(input.disabled);
+        assert_eq!(input.message, Some(TestMsg::Typed));
+        let plain: WidgetNode<TestMsg> = search_input("s").into();
+        let WidgetNode::TextInput(input) = &plain.children()[1] else {
+            panic!("expected TextInput");
+        };
+        assert!(!input.disabled);
+        assert_eq!(input.message, None);
     }
 }

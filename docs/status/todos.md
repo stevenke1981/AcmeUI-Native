@@ -226,7 +226,8 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `password_input` draws the Eye / EyeOff icon, fills its row so its field is painted, and masks one dot per character (ROADMAP 164); the cmap scan now decodes `\u{..}` escapes;
   - [x] `pin_input` cells are 40 x 48 boxes and it applies `disabled` (ROADMAP 165). `on_change` and `on_complete` wait on the value-message API decision;
   - [x] `rating` clamps its value to `max`, sizes its stars from `size`, and sends `on_change` unless `readonly` (ROADMAP 166). Which star was chosen waits on the value-message API decision;
-  - `search_input`: its field shrinks to nothing, and `disabled` and `on_input` are unused; `textarea`: `rows` and `disabled` are unused and its placeholder is not muted;
+  - [x] `search_input` fills its row and carries `disabled` and `on_input`; `textarea` applies `rows` and `disabled` and mutes its placeholder (ROADMAP 167);
+  - `tag_input`: each tag's text and remove button sit apart instead of forming one chip; `toggle_button` stretches to the full row width;
   - still flagged by the field scan: `icon_button.selected`, `multi_select.disabled`, `tag_input.max_tags`, `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

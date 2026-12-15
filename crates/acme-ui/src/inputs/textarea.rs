@@ -63,19 +63,35 @@ impl<M: Clone + 'static> TextareaBuilder<M> {
     }
 }
 
+/// One text line and the box padding, for the `rows` height (ROADMAP 167).
+const LINE_HEIGHT: f32 = 20.0;
+const PADDING: f32 = 8.0;
+
 impl<M: Clone + 'static> From<TextareaBuilder<M>> for WidgetNode<M> {
     fn from(b: TextareaBuilder<M>) -> Self {
-        let display_text = if b.value.is_empty() {
+        // ROADMAP 167: the box fills its width and is at least `rows` lines
+        // tall; the placeholder, and all text when disabled, is muted. The
+        // rows and disabled fields were never applied before.
+        use crate::style::{ColorToken, Styled};
+        let placeholder = b.value.is_empty();
+        let display_text = if placeholder {
             b.placeholder.as_str()
         } else {
             b.value.as_str()
         };
+        let mut text = crate::label_builder::<M>(display_text);
+        if placeholder || b.disabled {
+            text = text.text_color(ColorToken::MutedForeground);
+        }
+        let min_height = b.rows.max(1) as f32 * LINE_HEIGHT + 2.0 * PADDING;
 
         card::<M>()
             .key(b.id)
             .variant(CardVariant::Outlined)
-            .padding(8.0)
-            .child(label::<M>(display_text))
+            .padding(PADDING)
+            .w(crate::Length::Percent(1.0))
+            .min_h(crate::Length::px(min_height))
+            .child(text.build())
             .build()
     }
 }
@@ -135,5 +151,40 @@ mod tests {
             panic!("expected Label");
         };
         assert_eq!(lbl.text, "Actual content");
+    }
+
+    /// ROADMAP 167: the box fills its width, is at least `rows` lines tall,
+    /// and mutes its placeholder and disabled text.
+    #[test]
+    fn rows_set_the_height_and_placeholder_or_disabled_text_is_muted() {
+        let muted = Some(crate::style::ColorToken::MutedForeground);
+        for (rows, value, disabled, height, color) in [
+            (3, "", false, 76.0, muted),
+            (5, "Body", false, 116.0, None),
+            (0, "Body", true, 36.0, muted),
+        ] {
+            let node: WidgetNode<TestMsg> = textarea("ta")
+                .placeholder("Hint")
+                .value(value)
+                .rows(rows)
+                .disabled(disabled)
+                .into();
+            let WidgetNode::Card(card) = &node else {
+                panic!("expected Card");
+            };
+            assert_eq!(card.style.width, Some(crate::Length::Percent(1.0)));
+            assert_eq!(
+                card.style.min_height,
+                Some(crate::Length::px(height)),
+                "{rows} rows"
+            );
+            let WidgetNode::Label(text) = &card.children[0] else {
+                panic!("expected Label");
+            };
+            assert_eq!(
+                text.style.text_color, color,
+                "{value:?}, disabled {disabled}"
+            );
+        }
     }
 }
