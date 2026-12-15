@@ -1,6 +1,6 @@
 # ROADMAP 166 — rating 的上限、大小和唯讀
 
-2026-12-15。基底 `master` @ `6e3dad5`，分支 `sdk/roadmap-166-rating`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描。
+2026-12-15。基底 `master` @ `6e3dad5`，#190 合併後 rebase 到 `938ef84`。分支 `sdk/roadmap-166-rating`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描。
 
 ## 變更
 
@@ -19,3 +19,5 @@
 | 單元測試 | • 值超過上限時，星星、無障礙值和標籤都被夾住<br>• 5 種尺寸的星星大小<br>• readonly 時不送訊息 |
 | Mutation | 以下 6 種改動都會讓測試失敗：<br>• 不夾值<br>• 忽略 readonly<br>• Lg 尺寸用錯<br>• 尺寸固定 16<br>• 標籤用沒夾過的值<br>• 無障礙值用沒夾過的值 |
 | 畫面 | Gallery 的 rating 範例是 Md、readonly，畫面不變；Gallery 297 個測試（含 golden 截圖比對）都通過 |
+| 測試數量（rebase 後） | • workspace 2,686 個<br>• acmeui-ui full 1,134 個<br>• Gallery 297 個<br>• SDK consumer 31 個 |
+| Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、inputs 單一 feature 檢查 | PASS |

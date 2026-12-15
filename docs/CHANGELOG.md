@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 166
+
+- **`rating` value:** a value above `max` is clamped. It read "9 of 3" and showed "9/3".
+- **`rating` size:** the stars follow `size`: 12, 14, 16, 20 or 24 px from Xs to Xl. They were always 16 px.
+- **`rating` messages:** the row sends `on_change` unless `readonly`; neither field was applied before. `on_change` still cannot say which star was chosen: a public API decision.
+
 ## Unreleased - ROADMAP 165
 
 - **`pin_input` cells:** each cell is a 40 x 48 box with its digit centred, as in `input_otp`. Empty cells hold nothing; before, they shrank to their padding around an empty label.
