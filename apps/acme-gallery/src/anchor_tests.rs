@@ -105,7 +105,9 @@ fn anchor_demo_has_bounded_distinct_hit_slots_and_clipped_themed_paint() {
                     paint
                         .clipped_quads
                         .iter()
-                        .any(|q| q.quad.color == rgba(theme.colors.secondary))
+                        // ROADMAP 197: the current link is Primary; the
+                        // others are Ghost, not Secondary.
+                        .any(|q| q.quad.color == rgba(theme.colors.primary))
                 );
                 assert!(paint.text.iter().all(|t| t.clip.is_some()));
             }
