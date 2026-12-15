@@ -154,7 +154,8 @@ fn gallery_toolbar_aa_badge_reads_pass_for_every_pack_and_mode() {
                     _ => None,
                 })
                 .expect("pack_btn in toolbar");
-            if !label.ends_with("\u{2713}AA") || label.contains('\u{26a0}') {
+            // ROADMAP 170: plain text, " · AA" when passing.
+            if !label.ends_with(" · AA") {
                 failures.push(format!(
                     "{pack}/{}: {label:?}",
                     if dark { "dark" } else { "light" }
@@ -163,4 +164,24 @@ fn gallery_toolbar_aa_badge_reads_pass_for_every_pack_and_mode() {
         }
     }
     assert!(failures.is_empty(), "AA badge not passing: {failures:?}");
+}
+
+/// ROADMAP 170: every toolbar label is plain text the Gallery font covers
+/// (ASCII and "·"), in both modes; "☀", "🌙", "🎨", "✓", "⚠" and "ℹ" drew
+/// as boxes.
+#[test]
+fn gallery_toolbar_labels_use_only_glyphs_the_font_covers() {
+    for dark in [false, true] {
+        let mut g = Gallery::new();
+        g.dark = dark;
+        let labels = g.toolbar_labels();
+        assert_eq!(labels[0], if dark { "Light" } else { "Dark" });
+        assert_eq!(labels[2], "Info");
+        for label in &labels {
+            assert!(
+                label.chars().all(|c| c.is_ascii() || c == '\u{b7}'),
+                "{label:?} has a character outside the Gallery font"
+            );
+        }
+    }
 }

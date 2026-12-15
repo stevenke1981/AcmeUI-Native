@@ -299,17 +299,7 @@ impl Gallery {
         }
 
         // 15. Toolbar buttons
-        let tb_theme = self.current_theme();
-        let tb_wcag = if tb_theme.meets_wcag_aa() {
-            "✓AA"
-        } else {
-            "⚠AA"
-        };
-        let tb_labels = [
-            (if self.dark { "☀ Light" } else { "🌙 Dark" }).to_string(),
-            format!("🎨 {} {}", self.theme_pack, tb_wcag),
-            "ℹ Info".to_string(),
-        ];
+        let tb_labels = self.toolbar_labels();
         for (ti, (&btn_id, label_text)) in
             ids.toolbar_buttons.iter().zip(tb_labels.iter()).enumerate()
         {
