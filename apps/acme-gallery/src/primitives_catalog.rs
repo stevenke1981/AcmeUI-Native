@@ -62,7 +62,16 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
                 .item(f::list_item("catalog_list_sent", "Sent · 寄件備份"))
                 .into(),
         ),
-        ("tag", f::tag("Stable · 穩定").success().build()),
+        // ROADMAP 175: the tag sits in a row so the column does not stretch
+        // its box across the page.
+        (
+            "tag",
+            row()
+                .child(f::tag("Stable · 穩定").success().build())
+                .child(f::tag("Beta").warning().removable().build())
+                .gap(8.0)
+                .build(),
+        ),
         (
             // ROADMAP 131: every Lucide icon, ten to a row.
             "icon",

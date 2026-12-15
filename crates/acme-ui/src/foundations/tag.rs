@@ -1,4 +1,5 @@
-//! Tag component — a compact Row with Label and optional close Button.
+//! Tag component — a label, with an optional close button, in a small
+//! rounded box filled in its tone (ROADMAP 175).
 
 use crate::WidgetNode;
 
@@ -93,15 +94,36 @@ impl<M: Clone + 'static> TagBuilder<M> {
             crate::ControlSize::Lg => 6.0,
             crate::ControlSize::Xl => 8.0,
         };
-        let mut r = crate::row().gap(gap).child(crate::label(&self.label));
+        // ROADMAP 175: the tag is a small rounded box filled in its tone
+        // (the soft pair, as badge), or in `color` with a readable ink. It
+        // was a row with no fill, and tone and color were never applied.
+        use crate::style::Styled;
+        let tokens = crate::tone_tokens(self.tone);
+        let fg = tokens.soft_fg.unwrap_or(tokens.fg);
+        let text = crate::label_builder::<M>(&self.label);
+        let text = match self.color {
+            Some(color) => text.color(acmeui_theme::Theme::light().contrasting_foreground(color)),
+            None => text.text_color(fg),
+        };
+        let mut r = crate::row().gap(gap).items_center().child(text.build());
         if self.removable {
             r = r.child(
                 crate::button("tag-close", "")
+                    .variant(crate::ButtonVariant::Subtle)
+                    .size(crate::ButtonSize::XS)
                     .leading_icon(acmeui_widgets::IconName::Close)
                     .with_accessible_name(format!("Remove {}", self.label)),
             );
         }
-        r.build()
+        let card = crate::card::<M>()
+            .variant(crate::CardVariant::Plain)
+            .padding(gap)
+            .border_radius(4.0)
+            .child(r.build());
+        match self.color {
+            Some(color) => card.background_color(color).build(),
+            None => card.bg(tokens.soft_bg.unwrap_or(tokens.bg)).build(),
+        }
     }
 }
 
@@ -148,7 +170,7 @@ mod tests {
     #[test]
     fn tag_displays_label_text() {
         let node: WidgetNode<TestMsg> = tag("rust").build();
-        let WidgetNode::Row(r) = &node else {
+        let WidgetNode::Row(r) = &node.children()[0] else {
             panic!("expected Row variant");
         };
         assert_eq!(r.children.len(), 1);
@@ -161,12 +183,70 @@ mod tests {
     #[test]
     fn tag_removable_has_close_button() {
         let node: WidgetNode<TestMsg> = tag("rust").removable().build();
-        let WidgetNode::Row(r) = &node else {
+        let WidgetNode::Row(r) = &node.children()[0] else {
             panic!("expected Row variant");
         };
         assert_eq!(r.children.len(), 2);
         let WidgetNode::Button(_) = &r.children[1] else {
             panic!("expected Button as second child");
         };
+    }
+
+    /// ROADMAP 175: the box fills with the tone's soft pair (as badge), the
+    /// neutral tone with Secondary.
+    #[test]
+    fn the_tag_fills_in_its_tone() {
+        use crate::style::ColorToken as T;
+        let cases = [
+            (tag::<TestMsg>("a"), T::Secondary, T::SecondaryForeground),
+            (tag("a").success(), T::SuccessSoft, T::SuccessSoftForeground),
+            (tag("a").danger(), T::DangerSoft, T::DangerSoftForeground),
+            (tag("a").primary(), T::Accent, T::AccentForeground),
+        ];
+        for (builder, bg, fg) in cases {
+            let node = builder.build();
+            let WidgetNode::Card(card) = &node else {
+                panic!("expected Card");
+            };
+            assert_eq!(card.variant, crate::CardVariant::Plain);
+            assert_eq!(card.border_radius, Some(4.0));
+            assert_eq!(card.style.background, Some(bg));
+            let WidgetNode::Label(l) = &card.children[0].children()[0] else {
+                panic!("expected the label");
+            };
+            assert_eq!(l.style.text_color, Some(fg));
+        }
+    }
+
+    /// ROADMAP 175: a custom colour fills the box, with a readable ink.
+    #[test]
+    fn a_custom_color_fills_the_tag_with_a_readable_ink() {
+        let fill = acmeui_theme::ThemeColor::rgb(26, 51, 128);
+        let node: WidgetNode<TestMsg> = tag("a").color(fill).build();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected Card");
+        };
+        assert_eq!(card.background_color, Some(fill));
+        assert_eq!(card.style.background, None);
+        let WidgetNode::Label(l) = &card.children[0].children()[0] else {
+            panic!("expected the label");
+        };
+        let ink = l.color.expect("a fixed ink");
+        assert!(acmeui_theme::contrast_ratio(ink, fill) >= 4.5);
+    }
+
+    /// ROADMAP 175: padding follows the size, like the gap.
+    #[test]
+    fn the_tag_padding_follows_its_size() {
+        for (builder, pad) in [
+            (tag::<TestMsg>("a").small(), 2.0),
+            (tag("a"), 4.0),
+            (tag("a").large(), 6.0),
+        ] {
+            let WidgetNode::Card(card) = builder.build() else {
+                panic!("expected Card");
+            };
+            assert_eq!(card.padding, acmeui_layout::Edges::all(pad));
+        }
     }
 }
