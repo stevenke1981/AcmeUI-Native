@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 177
+
+- **`list_item` `on_click`:** an enabled item sends `on_click`. Before, `on_click` was never applied.
+- **`list_item` `disabled`:** a disabled item sends nothing and draws its text in the disabled token. Before, `disabled` was never applied.
+- **`list_item` selection:** a selected item reports itself selected.
+- **`list_item` description:** the description is muted.
+- **`list` `size`:** the size sets each item's padding: Sm 2, Md 4, Lg 6, Xl 8. Before, `size` was never applied.
+- **Gallery:** the list adds a disabled item.
+
 ## Unreleased - ROADMAP 176
 
 - **`about_dialog` and `bottom_sheet`:** when closed, each is an empty keyed column that takes no space. Both default to closed, yet drew their whole content whether open or not, because `open` was never applied. drawer, mobile_drawer and lightbox already show only a closed state.
