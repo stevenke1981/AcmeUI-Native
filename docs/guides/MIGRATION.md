@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M46 | A `dropdown_menu` trigger ends with a chevron icon and reports its expanded state (ROADMAP 189). | `acmeui-ui` | Tree walks | Drop "▾" or "▴" from the trigger label; expect the chevron in whole-tree comparisons. |
 | M45 | A `notification`'s action and close buttons sit in a `{id}_actions` row (ROADMAP 188). | `acmeui-ui` | Tree walks | Read the buttons from the card's last child, the `{id}_actions` row. |
 | M44 | `navigation_view` draws its divider with a canvas, and its Tab style is a column (ROADMAP 185). | `acmeui-ui` | Tree walks | Match the divider as a decorative canvas, and read a Tab-style view as a column. |
 | M43 | The `image_view` placeholder card holds an Image icon before its label (ROADMAP 184). | `acmeui-ui` | Tree walks | Skip the leading icon canvas when reading the placeholder's label. |
@@ -950,3 +951,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Buttons:** the action button and the close control are children of a right-aligned `WidgetNode::Row` keyed `{id}_actions`, the card's last child. Before, each was a direct child of the card.
 - **Close control:** a Subtle icon button. The keys and the order of both buttons are unchanged.
 - **No buttons:** the row is left out.
+
+### M46. Dropdown trigger chevron (tree; ROADMAP 189)
+
+- **Trigger button:** it has a trailing chevron icon, ChevronDown when closed and ChevronUp when open, and its accessibility state reports `expanded`. Before, it was a plain text button.
+- **Labels:** a label that ends with "▾" or "▴" now shows both the character and the chevron; drop the character.
+- **Whole-tree comparisons:** a test that compares the full popover or menu tree must expect the new trigger.

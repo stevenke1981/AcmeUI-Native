@@ -1,6 +1,6 @@
 # ROADMAP 189 — dropdown 觸發按鈕自己畫 chevron；Gallery 移除缺字的符號
 
-2026-12-15。基底 `master` @ `f726cc2`，分支 `sdk/roadmap-189-gallery-glyphs`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 186 截圖時，Overlay 頁出現兩個缺字方框（「Close with □」和「Actions □」）。
+2026-12-15。基底 `master` @ `f726cc2`，#213 合併後 rebase 到 `68807bf`。分支 `sdk/roadmap-189-gallery-glyphs`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 186 截圖時，Overlay 頁出現兩個缺字方框（「Close with □」和「Actions □」）。
 
 ## 變更
 
@@ -26,5 +26,5 @@
 | 單元測試 | 新增一個測試：關閉時有向下的 chevron、展開時有向上的 chevron，`expanded` 狀態也正確 |
 | Mutation | 以下 3 種改動都會讓測試失敗：<br>• 不回報展開狀態<br>• 展開時仍是向下的 chevron<br>• chevron 放在前面 |
 | 畫面 | 看過 Overlay 頁 Modal 和 Dropdown 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,713 個<br>• acmeui-ui full 1,160 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,724 個<br>• acmeui-ui full 1,171 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、overlay 單一 feature 檢查 | PASS |
