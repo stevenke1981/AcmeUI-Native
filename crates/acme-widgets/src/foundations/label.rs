@@ -76,6 +76,10 @@ pub struct Label {
     /// Exclude this label from the accessibility tree and from computed names.
     /// Defaults to `false`. Layout and painting use the same text either way.
     pub decorative: bool,
+    /// A line drawn with the text (ROADMAP 130). Hosts draw it with
+    /// [`acmeui_style::TextDecoration::line_rect`] along each line of text,
+    /// in the text colour.
+    pub decoration: acmeui_style::TextDecoration,
     /// Accumulated GPUI‑inspired style (font-size, font-weight, text-color, etc.).
     pub style: Style,
 }
@@ -108,6 +112,7 @@ impl PartialEq for Label {
             && self.color == other.color
             && self.live == other.live
             && self.decorative == other.decorative
+            && self.decoration == other.decoration
             && self.style == other.style
     }
 }
@@ -124,6 +129,7 @@ pub fn label<M>(text: impl Into<String>) -> WidgetNode<M> {
         color: None,
         live: None,
         decorative: false,
+        decoration: acmeui_style::TextDecoration::None,
         style: Style::new(),
     })
 }
@@ -140,6 +146,7 @@ pub fn label_with_size<M>(text: impl Into<String>, font_size: f32) -> WidgetNode
         color: None,
         live: None,
         decorative: false,
+        decoration: acmeui_style::TextDecoration::None,
         style: Style::new(),
     })
 }
@@ -165,6 +172,7 @@ pub fn label_builder<M>(text: impl Into<String>) -> LabelBuilder<M> {
             color: None,
             live: None,
             decorative: false,
+            decoration: acmeui_style::TextDecoration::None,
             style: Style::new(),
         },
         _phantom: std::marker::PhantomData,
@@ -200,6 +208,18 @@ impl<M> LabelBuilder<M> {
     /// Set the maximum number of visible lines before truncation.
     pub fn max_lines(mut self, value: usize) -> Self {
         self.label.max_lines = Some(value);
+        self
+    }
+
+    /// Draw a line under the text (ROADMAP 130).
+    pub fn underline(mut self) -> Self {
+        self.label.decoration = acmeui_style::TextDecoration::Underline;
+        self
+    }
+
+    /// Draw a line through the text (ROADMAP 130).
+    pub fn strikethrough(mut self) -> Self {
+        self.label.decoration = acmeui_style::TextDecoration::Strikethrough;
         self
     }
 
@@ -285,5 +305,17 @@ mod align_tests {
             panic!()
         };
         assert_eq!(only_fixed.text_color_in(&theme), fixed);
+    }
+
+    /// ROADMAP 130: a decoration-only change is a different label, so the
+    /// retained tree repaints it.
+    #[test]
+    fn decorations_make_labels_differ() {
+        let plain = crate::label::<()>("a");
+        let under = crate::label_builder::<()>("a").underline().build();
+        let strike = crate::label_builder::<()>("a").strikethrough().build();
+        assert_ne!(plain, under);
+        assert_ne!(under, strike);
+        assert_eq!(under, crate::label_builder::<()>("a").underline().build());
     }
 }

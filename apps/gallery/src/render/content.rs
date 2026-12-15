@@ -83,7 +83,22 @@ pub fn render_content(
                 let alignment = layout.style.text_align.or(l.style.text_align);
                 let text_x = rect.x
                     + label_align_offset(alignment.unwrap_or_default(), rect.width, shaped.width);
+                // ROADMAP 130: underline and strikethrough in the text colour.
+                let lines: Vec<[f32; 4]> = shaped
+                    .line_extents()
+                    .into_iter()
+                    .filter_map(|(start, end, baseline)| {
+                        l.decoration
+                            .line_rect(text_x + start, text_x + end, y_text + baseline, fs)
+                    })
+                    .collect();
                 painter.with_clip(rect_from_array(clip), |painter| {
+                    for [x, y, w, h] in &lines {
+                        painter.rect(
+                            Rect::new(*x, *y, *w, *h),
+                            RectStyle::solid(rgba(text_color)),
+                        );
+                    }
                     if alignment.is_some() || truncated {
                         painter.with_clip(
                             Rect::new(rect.x, rect.y - scroll_y, rect.width, rect.height),

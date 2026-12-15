@@ -182,29 +182,35 @@ impl<M: Clone + 'static> TextBuilder<M> {
 impl<M: Clone + 'static> From<TextBuilder<M>> for WidgetNode<M> {
     fn from(b: TextBuilder<M>) -> Self {
         // ROADMAP 123: code is a chip like [`crate::foundations::code`], and
-        // secondary or disabled text takes the muted ink. Delete, underline
-        // and mark keep their markers: labels have no text decorations.
+        // secondary or disabled text takes the muted ink. ROADMAP 130: delete
+        // and underline draw a line, and mark is a tinted chip like code;
+        // they painted, and exposed, `~~`, `_` and `==` markers.
+        use crate::style::{ColorToken, Styled};
+        let plain = acmeui_widgets::label_builder::<M>(b.text.clone());
         match b.text_type {
-            TextType::Code => {
-                return crate::foundations::code(b.text).key(b.id).into();
-            }
+            TextType::Code => crate::foundations::code(b.text).key(b.id).into(),
             TextType::Secondary | TextType::Disabled => {
-                use crate::style::Styled;
-                return acmeui_widgets::label_builder(b.text)
-                    .text_color(acmeui_widgets::style::ColorToken::MutedForeground)
-                    .build();
+                plain.text_color(ColorToken::MutedForeground).build()
             }
-            _ => {}
+            TextType::Delete => plain.strikethrough().build(),
+            TextType::Underline => plain.underline().build(),
+            TextType::Mark => crate::card::<M>()
+                .key(b.id)
+                .variant(acmeui_widgets::CardVariant::Plain)
+                .padding(4.0)
+                .border_radius(4.0)
+                .bg(MARK_FILL)
+                .child(plain.text_color(MARK_INK).build())
+                .build(),
+            _ => crate::label(b.text),
         }
-        let display = match b.text_type {
-            TextType::Delete => format!("~~{}~~", b.text),
-            TextType::Underline => format!("_{}_", b.text),
-            TextType::Mark => format!("=={}==", b.text),
-            _ => b.text,
-        };
-        crate::label(display)
     }
 }
+
+/// The mark chip's fill and ink (ROADMAP 130): theme tokens, so the chip
+/// follows the current theme; the ink reaches AA on the fill in every pack.
+const MARK_FILL: crate::style::ColorToken = crate::style::ColorToken::WarningSoft;
+const MARK_INK: crate::style::ColorToken = crate::style::ColorToken::Foreground;
 
 #[cfg(test)]
 mod tests {
@@ -301,5 +307,53 @@ mod tests {
     fn text_strong_type() {
         let b = text::<Msg>("bold").strong();
         assert_eq!(b.text_type, TextType::Strong);
+    }
+
+    fn decorated(node: &WidgetNode<Msg>) -> (String, acmeui_widgets::style::TextDecoration) {
+        let WidgetNode::Label(l) = node else {
+            panic!("expected Label");
+        };
+        (l.text.clone(), l.decoration)
+    }
+
+    /// ROADMAP 130: delete and underline draw a line instead of markers.
+    #[test]
+    fn delete_and_underline_are_decorations_without_markers() {
+        use acmeui_widgets::style::TextDecoration;
+        let delete: WidgetNode<Msg> = text("old").text_type(TextType::Delete).into();
+        let underline: WidgetNode<Msg> = text("link").text_type(TextType::Underline).into();
+        let strong: WidgetNode<Msg> = text("bold").strong().into();
+        assert_eq!(
+            decorated(&delete),
+            ("old".into(), TextDecoration::Strikethrough)
+        );
+        assert_eq!(
+            decorated(&underline),
+            ("link".into(), TextDecoration::Underline)
+        );
+        assert_eq!(decorated(&strong), ("bold".into(), TextDecoration::None));
+    }
+
+    /// ROADMAP 130: mark is a keyed tinted chip, readable in every pack.
+    #[test]
+    fn mark_is_a_tinted_chip_readable_in_every_theme() {
+        use acmeui_theme::{ThemeMode, packs};
+        let node: WidgetNode<Msg> = text("new").key("hl").text_type(TextType::Mark).into();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected the mark chip");
+        };
+        assert_eq!(node.key().map(|k| k.as_str()), Some("hl"));
+        assert_eq!(card.style.background, Some(MARK_FILL));
+        let WidgetNode::Label(label) = &card.children[0] else {
+            panic!("expected the chip text");
+        };
+        assert_eq!(label.text, "new", "no == markers");
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                let ratio = theme.contrast(label.text_color_in(&theme), MARK_FILL.resolve(&theme));
+                assert!(ratio >= 4.5, "{pack}/{mode:?}: {ratio}");
+            }
+        }
     }
 }

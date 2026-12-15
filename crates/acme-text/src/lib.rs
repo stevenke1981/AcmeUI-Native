@@ -110,6 +110,28 @@ pub struct TextLayout {
     pub(crate) raster_glyphs: Vec<RasterGlyph>,
 }
 
+impl TextLayout {
+    /// Each visual line's ink extent and baseline, as `(x_start, x_end,
+    /// baseline)` in line order, with the baseline measured from the top of
+    /// the layout. Hosts draw underline and strikethrough along these
+    /// (ROADMAP 130). Lines without glyphs are left out.
+    pub fn line_extents(&self) -> Vec<(f32, f32, f32)> {
+        // Group by baseline: `ShapedGlyph::line` is the source line, which
+        // every visual line of a wrapped paragraph shares.
+        let mut lines: Vec<(f32, f32, f32)> = Vec::new();
+        for glyph in &self.glyphs {
+            match lines.last_mut() {
+                Some(line) if (line.2 - glyph.y).abs() < 0.01 => {
+                    line.0 = line.0.min(glyph.x);
+                    line.1 = line.1.max(glyph.x + glyph.advance);
+                }
+                _ => lines.push((glyph.x, glyph.x + glyph.advance, glyph.y)),
+            }
+        }
+        lines
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 struct RasterGlyph {
     cache_key: CacheKey,
@@ -518,6 +540,43 @@ impl FontSystem {
 #[cfg(test)]
 mod ellipsis_tests {
     use super::*;
+
+    /// ROADMAP 130: one extent per visual line, each on its own baseline.
+    #[test]
+    fn line_extents_follow_each_wrapped_line() {
+        let mut fonts = FontSystem::new();
+        let style = TextStyle::default();
+        let one = fonts.shape("Deleted", &style, TextConstraints::default(), 1.0);
+        let [(start, end, baseline)] = one.line_extents()[..] else {
+            panic!("one line: {:?}", one.line_extents());
+        };
+        assert!(
+            start.abs() < 0.5 && (end - one.width).abs() < 0.5,
+            "{start} {end}"
+        );
+        assert!((baseline - one.baseline).abs() < 0.01);
+
+        let wrapped = fonts.shape(
+            "alpha beta gamma",
+            &style,
+            TextConstraints {
+                max_width: Some(one.width),
+                wrap: TextWrap::Word,
+            },
+            1.0,
+        );
+        let lines = wrapped.line_extents();
+        assert_eq!(lines.len(), wrapped.line_count);
+        assert!(lines.len() >= 2, "{lines:?}");
+        assert!(
+            lines.windows(2).all(|pair| pair[1].2 > pair[0].2),
+            "{lines:?}"
+        );
+        assert!(
+            lines.iter().all(|line| line.1 <= one.width + 0.5),
+            "{lines:?}"
+        );
+    }
 
     #[test]
     fn ellipsis_fits_the_shaped_width() {

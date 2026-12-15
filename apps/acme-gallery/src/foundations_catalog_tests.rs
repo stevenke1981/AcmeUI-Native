@@ -281,3 +281,38 @@ fn the_catalog_backdrop_paints_the_current_themes_scrim() {
     }
     assert!(alphas[0] < alphas[1] && alphas[1] < alphas[2], "{alphas:?}");
 }
+
+/// ROADMAP 130: the catalog's deleted and underlined text paint a line in
+/// the text colour across the text, in light and dark.
+#[test]
+fn the_catalog_text_paints_strikethrough_and_underline() {
+    let mut g = Gallery::new();
+    g.selected_category = 1;
+    for dark in [false, true] {
+        g.dark = dark;
+        g.scroll = 0.0;
+        g.frame(context());
+        let desc = g.description();
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let (_, node) = overlay_preview::find_preview_node(&desc, layout, "catalog_text")
+            .expect("the text entry is on the Foundations page");
+        let r = *snapshot.get(node.id).unwrap();
+        g.scroll = (r.y - 200.0).clamp(0.0, g.max_scroll);
+        let scene = g.frame(context());
+        let ink = acmeui_widgets::painter_bridge::theme_color(g.current_theme().colors.foreground);
+        let top = r.y - g.scroll;
+        let lines = scene
+            .commands()
+            .iter()
+            .filter(|command| {
+                matches!(command, DrawCommand::Quad(q)
+                    if q.color == ink
+                        && q.rect.size.height.get() <= 2.0
+                        && q.rect.size.width.get() > 20.0
+                        && (r.x..r.x + r.width).contains(&q.rect.origin.x.get())
+                        && (top..top + r.height).contains(&q.rect.origin.y.get()))
+            })
+            .count();
+        assert_eq!(lines, 2, "dark={dark}: one strikethrough and one underline");
+    }
+}

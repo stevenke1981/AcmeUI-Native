@@ -5,6 +5,39 @@
 
 use crate::color::ColorToken;
 pub use acmeui_layout::TextAlign;
+
+/// A line drawn with a label's text (ROADMAP 130).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum TextDecoration {
+    #[default]
+    None,
+    /// A line under the text.
+    Underline,
+    /// A line through the middle of the text.
+    Strikethrough,
+}
+
+impl TextDecoration {
+    /// The line's rectangle `[x, y, width, height]` for one line of text
+    /// from `x_start` to `x_end` on `baseline`, at `font_size`; `None` for
+    /// no decoration. The line is at least one logical pixel thick.
+    pub fn line_rect(
+        self,
+        x_start: f32,
+        x_end: f32,
+        baseline: f32,
+        font_size: f32,
+    ) -> Option<[f32; 4]> {
+        let thickness = (font_size / 14.0).max(1.0);
+        let top = match self {
+            Self::None => return None,
+            Self::Underline => baseline + font_size * 0.1,
+            // Through the middle of the lowercase letters.
+            Self::Strikethrough => baseline - font_size * 0.3 - thickness / 2.0,
+        };
+        Some([x_start, top, (x_end - x_start).max(0.0), thickness])
+    }
+}
 use acmeui_layout::{AlignItems, Edges, JustifyContent, LayoutKind, LayoutStyle, Length, Overflow};
 
 /// Shadow descriptor (offset + blur + color).
@@ -293,6 +326,26 @@ impl Style {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ROADMAP 130: underline sits below the baseline, strikethrough
+    /// through the letters, and both span the line at least 1 px thick.
+    #[test]
+    fn decoration_lines_sit_under_and_through_the_text() {
+        assert_eq!(TextDecoration::None.line_rect(0.0, 50.0, 20.0, 14.0), None);
+        let [x, y, w, h] = TextDecoration::Underline
+            .line_rect(4.0, 54.0, 20.0, 14.0)
+            .unwrap();
+        assert_eq!((x, w), (4.0, 50.0));
+        assert!(y > 20.0 && y < 20.0 + 14.0 * 0.25 && h >= 1.0, "{y} {h}");
+        let [_, y, _, h] = TextDecoration::Strikethrough
+            .line_rect(4.0, 54.0, 20.0, 14.0)
+            .unwrap();
+        assert!(y < 20.0 && y > 20.0 - 14.0 * 0.6 && h >= 1.0, "{y} {h}");
+        let [_, _, _, h] = TextDecoration::Underline
+            .line_rect(0.0, 10.0, 40.0, 42.0)
+            .unwrap();
+        assert!(h > 1.0, "thicker at large sizes");
+    }
 
     #[test]
     fn default_style_is_empty() {

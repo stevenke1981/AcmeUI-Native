@@ -214,6 +214,24 @@ fn paint_label(
             available,
             shaped.width,
         );
+        // ROADMAP 130: underline and strikethrough, one line per visual
+        // line, in the text colour.
+        let lines: Vec<[f32; 4]> = shaped
+            .line_extents()
+            .into_iter()
+            .filter_map(|(start, end, baseline)| {
+                l.decoration
+                    .line_rect(text_x + start, text_x + end, y_text + baseline, fs)
+            })
+            .collect();
+        let paint_lines = |painter: &mut Painter<'_>| {
+            for [x, y, w, h] in &lines {
+                painter.rect(
+                    Rect::new(*x, *y, *w, *h),
+                    RectStyle::solid(theme_color(text_color)),
+                );
+            }
+        };
         let prepared = fonts.prepare(&shaped, atlas);
         let primitive = text_primitive_from_prepared(
             [text_x, y_text + shaped.baseline],
@@ -223,9 +241,11 @@ fn paint_label(
         if alignment.is_some() || truncated {
             let [x, y, w, h] = intersect_clip([rect.x, y_text, rect.width, rect.height], clip);
             painter.with_clip(Rect::new(x, y, w, h), |painter| {
+                paint_lines(painter);
                 painter.text_primitive(primitive);
             });
         } else {
+            paint_lines(painter);
             painter.text_primitive(primitive);
         }
     }

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 130
+
+- **Breaking:** acmeui-widgets `Label` gains `decoration` (acmeui-style `TextDecoration`: `None`, `Underline` or `Strikethrough`), set with `LabelBuilder::underline()` / `strikethrough()`. Hosts draw it in the text colour along acmeui-text's `TextLayout::line_extents()`, with `TextDecoration::line_rect`.
+- `text()` with `TextType::Delete` or `Underline` draws a line instead of painting `~~` or `_` markers. `TextType::Mark` is a keyed `WarningSoft` chip like inline code instead of `==` markers.
+
 ## Unreleased - ROADMAP 129
 
 - **Breaking:** the `badge` `build()`, `alert` and `banner` `build_default()` / `From`, and `watermark()` default builders now emit theme tokens resolved at paint time, so they follow the current theme. Before, they fixed colours from `Theme::light()`. `build_with_theme`, `build(&theme)` and `watermark_with_theme` still fix a theme's colours.
