@@ -380,6 +380,8 @@ struct Gallery {
     notification_paused: Option<std::time::Duration>,
     /// The shown desktop notification's rectangle, in page coordinates.
     notification_rect: Option<[f32; 4]>,
+    /// Whether the pointer is over the shown desktop notification.
+    notification_pointer_over: bool,
     notification_expired: usize,
     fullscreen_visible: bool,
     fullscreen_closes: usize,
@@ -500,6 +502,7 @@ impl Gallery {
             notification_deadline: None,
             notification_paused: None,
             notification_rect: None,
+            notification_pointer_over: false,
             notification_expired: 0,
             fullscreen_visible: true,
             fullscreen_closes: 0,
@@ -2694,7 +2697,8 @@ impl Gallery {
             PlatformEvent::PointerLeft { .. } | PlatformEvent::CursorLeft { .. } => {
                 self.notification_hover(None, now)
             }
-            _ => false,
+            // A key or press may have released assistive-technology focus.
+            _ => self.notification_hold(now),
         };
         self.route_page_event(event) || paused
     }
@@ -2839,7 +2843,10 @@ impl Application for Gallery {
         _window: WindowId,
         request: accesskit::ActionRequest,
     ) -> bool {
-        self.accessibility_request(&request)
+        let changed = self.accessibility_request(&request);
+        // Focus moving into or out of the notification pauses or resumes it.
+        let held = self.notification_hold(std::time::Instant::now());
+        changed || held
     }
 
     fn window_config(&self) -> WindowConfig {
@@ -2881,7 +2888,8 @@ impl Application for Gallery {
         let now = std::time::Instant::now();
         let notification_changed = self.notification.expire(now);
         let snackbar_changed = self.snackbar.expire(now);
-        let desktop_changed = self.expire_desktop_notification(now);
+        let held = self.notification_hold(now);
+        let desktop_changed = self.expire_desktop_notification(now) || held;
         let spinner_changed = self.spinner.tick(now);
         if notification_changed || snackbar_changed || desktop_changed {
             // Removing a card changes hit indices while a pointer may be held.

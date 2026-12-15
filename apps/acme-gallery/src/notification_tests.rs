@@ -361,3 +361,76 @@ fn the_pause_follows_the_scrolled_card_and_only_the_overlay_page() {
     move_to(&mut g, x, wy);
     assert_eq!(g.notification_paused, None);
 }
+
+/// ROADMAP 124: assistive-technology focus on the notification's Undo button
+/// pauses the countdown; moving focus out, or a key press that releases it,
+/// resumes it with the time that was left.
+#[test]
+fn focus_inside_pauses_the_countdown_and_leaving_resumes_it() {
+    use std::time::Duration;
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    frame(&mut g);
+    let _ = g.accessibility_tree_update();
+    frame(&mut g);
+    assert!(g.accessibility_tree_update().is_some(), "the tree is built");
+    click(&mut g, GalleryMessage::NotificationClose);
+    click(&mut g, GalleryMessage::NotificationShow);
+    let (cx, cy) = (g.viewport_clip[0] + 4.0, g.viewport_clip[1] + 4.0);
+    move_to(&mut g, cx, cy);
+    g.notification_deadline = Some(std::time::Instant::now() + Duration::from_secs(5));
+    frame(&mut g);
+    let _ = g.accessibility_tree_update();
+
+    let node_of = |g: &Gallery, message: GalleryMessage| {
+        let index = g
+            .button_info
+            .iter()
+            .position(|region| region.message == message)
+            .expect("the control is on screen");
+        g.hit_nodes[index]
+    };
+    let focus = |g: &mut Gallery, node: NodeId| {
+        g.accessibility_action(
+            WindowId(1),
+            accesskit::ActionRequest {
+                action: accesskit::Action::Focus,
+                target: acme_accessibility::to_access_id(node),
+                data: None,
+            },
+        )
+    };
+
+    let undo = node_of(&g, GalleryMessage::NotificationAction);
+    assert!(focus(&mut g, undo));
+    assert_eq!(g.notification_deadline, None, "focus inside pauses");
+    let left = g.notification_paused.expect("paused");
+    let far = std::time::Instant::now() + Duration::from_secs(60);
+    assert!(!g.notification_hold(far) && !g.expire_desktop_notification(far));
+    assert!(g.notification_visible, "a focused notification stays");
+
+    let elsewhere = node_of(&g, GalleryMessage::SelectCategory(1));
+    let before = std::time::Instant::now();
+    assert!(focus(&mut g, elsewhere));
+    let deadline = g.notification_deadline.expect("focus outside resumes");
+    assert!(deadline >= before + left && deadline <= std::time::Instant::now() + left);
+
+    assert!(focus(&mut g, undo));
+    assert!(g.notification_paused.is_some());
+    g.event(PlatformEvent::Key {
+        window: WindowId(1),
+        key: acme_platform::PlatformKey::Escape,
+        pressed: true,
+        shift: false,
+        ctrl: false,
+        alt: false,
+        meta: false,
+        repeat: false,
+        text: None,
+        character: None,
+    });
+    assert!(
+        g.notification_deadline.is_some(),
+        "a key releases focus and resumes"
+    );
+}
