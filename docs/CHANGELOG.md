@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased - ROADMAP 162
+
+- **`slider` and `range_slider` drawing:** both are now a drawn, full-width track, 20 px tall.
+  - The track uses Border, the fill uses Primary, and each thumb is a Surface circle with a Primary ring.
+  - Disabled, the fill and the rings use MutedForeground.
+  - Before, they were built from rows and cards with empty labels, so they drew nothing at all.
+- **`slider` accessible label:** "Slider — value (min to max)".
+- **`range_slider` values:** it now applies `min`, `max` and `disabled`.
+  - `min` and `max` are ordered; non-finite values fall back to 0 to 100.
+  - The low and high values are clamped to that range and ordered.
+  - The labels show the clamped values.
+- **`range_slider` accessible label and clicks:** its label is "Range — low to high (min to max)", and the track sends `on_change` unless disabled.
+- **`on_change`:** it is still one message, so it cannot carry the new value: a public API decision.
+
 ## Unreleased - ROADMAP 161
 
 - **`select` list:** the option list is shown only with `.open(true)` on an enabled select. Before, it was always shown, whatever `open` said.

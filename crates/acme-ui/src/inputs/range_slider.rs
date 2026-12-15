@@ -1,7 +1,7 @@
 //! RangeSlider input component — dual-handle slider for selecting a range.
 //!
 //! Renders as a Column with:
-//! - a track (Stack: background + fill range)
+//! - a drawn full-width track with a fill between two thumbs (ROADMAP 162)
 //! - optional labels showing "low_value - high_value"
 
 use acmeui_core::WidgetKey;
@@ -97,25 +97,56 @@ impl<M: Clone + 'static> RangeSliderBuilder<M> {
 
 impl<M: Clone + 'static> From<RangeSliderBuilder<M>> for WidgetNode<M> {
     fn from(b: RangeSliderBuilder<M>) -> Self {
-        // Track stack: background + fill range
-        let track = stack::<M>()
-            .child(
-                card::<M>()
-                    .variant(CardVariant::Outlined)
-                    .child(label_with_size::<M>("", 12.0)),
-            )
-            .child(
-                card::<M>()
-                    .variant(CardVariant::Interactive)
-                    .child(label_with_size::<M>("", 12.0)),
-            )
-            .build();
+        // ROADMAP 162: a drawn track with a Primary fill between two thumbs
+        // placed by `min` and `max`. It was built from cards holding empty
+        // labels, which drew nothing, and min, max and disabled were unused.
+        let (mut min, mut max) = (b.min, b.max);
+        if !(min.is_finite() && max.is_finite()) {
+            (min, max) = (0.0, 100.0);
+        }
+        if min > max {
+            std::mem::swap(&mut min, &mut max);
+        }
+        let clamp = |v: f64| {
+            if v.is_finite() {
+                v.clamp(min, max)
+            } else {
+                min
+            }
+        };
+        let (mut low, mut high) = (clamp(b.low_value), clamp(b.high_value));
+        if low > high {
+            std::mem::swap(&mut low, &mut high);
+        }
+        let ratio = |v: f64| {
+            if max > min {
+                ((v - min) / (max - min)) as f32
+            } else {
+                0.0
+            }
+        };
+        let track_h = match b.size {
+            crate::ControlSize::Xs | crate::ControlSize::Sm => 4.0,
+            crate::ControlSize::Lg | crate::ControlSize::Xl => 8.0,
+            crate::ControlSize::Md => 6.0,
+        };
+        let mut track = crate::inputs::slider::track_canvas::<M>(
+            (ratio(low), ratio(high)),
+            vec![ratio(low), ratio(high)],
+            track_h,
+            b.disabled,
+            format!("Range — {low} to {high} ({min} to {max})"),
+        );
+        if let Some(msg) = b.on_change.filter(|_| !b.disabled) {
+            track = track.on_click(msg);
+        }
+        let track = track.build();
 
         let mut col = column::<M>().key(b.id).gap(4.0).child(track);
 
         // Optional labels showing "low - high"
         if b.show_labels {
-            let label_text = format!("{} - {}", b.low_value, b.high_value);
+            let label_text = format!("{low} - {high}");
             col = col.child(label::<M>(label_text));
         }
 
@@ -181,8 +212,8 @@ mod tests {
         };
         // Track stack + label row = 2 children
         assert_eq!(c.children.len(), 2);
-        // First child is a Stack (the track)
-        assert!(matches!(&c.children[0], WidgetNode::Stack(_)));
+        // First child is the track canvas (ROADMAP 162)
+        assert!(matches!(&c.children[0], WidgetNode::Canvas(_)));
         // Second child is a Label (the value text)
         let WidgetNode::Label(l) = &c.children[1] else {
             panic!("expected Label for value display");
@@ -215,10 +246,82 @@ mod tests {
         assert_eq!(layout.style.kind, LayoutKind::Column);
         // Stack child (track) + label leaf = 2 children
         assert_eq!(layout.children.len(), 2);
-        // Track is a Stack with 2 Card children
-        assert_eq!(layout.children[0].style.kind, LayoutKind::Stack);
-        assert_eq!(layout.children[0].children.len(), 2);
+        // The track is a full-width canvas leaf.
+        assert_eq!(layout.children[0].style.kind, LayoutKind::Leaf);
+        assert_eq!(layout.children[0].style.width, Length::Percent(1.0));
         // Label has non-zero min_height
         assert_ne!(layout.children[1].style.min_height, Length::px(0.0));
+    }
+
+    /// ROADMAP 162: the thumbs sit at the low and high values within
+    /// min..max (clamped and ordered), and the track sends `on_change`
+    /// unless disabled, when its fill and rings are muted.
+    #[test]
+    fn the_thumbs_follow_the_range_and_disabled_mutes_the_track() {
+        use crate::inputs::slider::tests::thumbs;
+        let node: WidgetNode<TestMsg> = range_slider("rs")
+            .min(0.0)
+            .max(200.0)
+            .low_value(50.0)
+            .high_value(150.0)
+            .on_change(TestMsg::RangeChanged)
+            .into();
+        assert_eq!(thumbs(&node), [0.25, 0.75]);
+        let WidgetNode::Column(c) = &node else {
+            panic!("expected Column");
+        };
+        let WidgetNode::Canvas(track) = &c.children[0] else {
+            panic!("expected the track canvas");
+        };
+        assert_eq!(track.activate(), Some(&TestMsg::RangeChanged));
+        assert_eq!(
+            track.accessible_label.as_deref(),
+            Some("Range — 50 to 150 (0 to 200)")
+        );
+        // Out of range and reversed values are clamped and ordered.
+        let odd: WidgetNode<TestMsg> = range_slider("rs")
+            .min(100.0)
+            .max(0.0)
+            .low_value(500.0)
+            .high_value(-5.0)
+            .show_labels(true)
+            .into();
+        assert_eq!(thumbs(&odd), [0.0, 1.0]);
+        assert!(matches!(&odd.children()[1], WidgetNode::Label(l) if l.text == "0 - 100"));
+        // Disabled: no message, and the fill uses MutedForeground.
+        let off: WidgetNode<TestMsg> = range_slider("rs")
+            .on_change(TestMsg::RangeChanged)
+            .disabled(true)
+            .into();
+        let WidgetNode::Canvas(track) = &off.children()[0] else {
+            panic!("expected the track canvas");
+        };
+        assert_eq!(track.activate(), None);
+        let theme = acmeui_theme::Theme::light();
+        let mut painter = acmeui_core::Painter::new();
+        track.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(0.0, 0.0, 216.0, 20.0),
+            &theme,
+        );
+        use acmeui_widgets::painter_bridge::theme_color;
+        let fills: Vec<_> = painter
+            .finish()
+            .commands()
+            .iter()
+            .filter_map(|c| match c {
+                acmeui_core::DrawCommand::Quad(q) if q.rect.size.height.get() == 6.0 => {
+                    Some(q.color)
+                }
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            fills,
+            [
+                theme_color(theme.colors.border),
+                theme_color(theme.colors.muted_foreground)
+            ]
+        );
     }
 }
