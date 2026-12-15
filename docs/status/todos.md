@@ -246,6 +246,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `taskbar` applies `height` and pushes the tray right (ROADMAP 182);
   - [x] `markdown_view` blockquotes are padded muted panels (ROADMAP 183);
   - [x] `image_view` placeholder fills its viewport (ROADMAP 184);
+  - [x] `navigation_view` draws its divider and applies the Tab style (ROADMAP 185);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
