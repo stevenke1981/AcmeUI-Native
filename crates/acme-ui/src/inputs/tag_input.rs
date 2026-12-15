@@ -66,38 +66,51 @@ impl<M: Clone + 'static> TagInputBuilder<M> {
 
 impl<M: Clone + 'static> From<TagInputBuilder<M>> for WidgetNode<M> {
     fn from(b: TagInputBuilder<M>) -> Self {
-        // --- Tag row ---
-        let mut tag_row = row::<M>().gap(4.0);
+        // ROADMAP 168: each tag is a Muted chip holding its text and a subtle
+        // remove button (they sat apart as an unpainted row), the empty
+        // placeholder is muted, and the input is disabled once `max_tags`
+        // (when non-zero) is reached; max_tags was never applied.
+        use crate::style::{ColorToken, Styled};
+        let mut tag_row = row::<M>().gap(4.0).items_center();
 
         if b.tags.is_empty() {
             // Show the placeholder label when no tags exist
-            tag_row = tag_row.child(label::<M>(&b.placeholder));
+            tag_row = tag_row.child(
+                crate::label_builder::<M>(b.placeholder.as_str())
+                    .text_color(ColorToken::MutedForeground)
+                    .build(),
+            );
         } else {
             for (i, tag_text) in b.tags.iter().enumerate() {
                 let close_key = format!("{}_remove_{}", b.id.as_str(), i);
-                let close_btn: WidgetNode<M> = if let Some(ref msg) = b.on_remove {
-                    button(close_key, "")
-                        .leading_icon(acmeui_widgets::IconName::Close)
-                        .with_accessible_name(format!("Remove {tag_text}"))
-                        .on_click(msg.clone())
-                } else {
-                    button(close_key, "")
-                        .leading_icon(acmeui_widgets::IconName::Close)
-                        .with_accessible_name(format!("Remove {tag_text}"))
-                        .into()
+                let close = button(close_key, "")
+                    .variant(ButtonVariant::Subtle)
+                    .size(ButtonSize::XS)
+                    .leading_icon(acmeui_widgets::IconName::Close)
+                    .with_accessible_name(format!("Remove {tag_text}"));
+                let close_btn: WidgetNode<M> = match b.on_remove {
+                    Some(ref msg) => close.on_click(msg.clone()),
+                    None => close.into(),
                 };
 
-                let tag_badge = row::<M>()
-                    .gap(2.0)
-                    .child(label::<M>(tag_text))
-                    .child(close_btn);
-                tag_row = tag_row.child(tag_badge);
+                let chip = card::<M>().variant(CardVariant::Muted).padding(4.0).child(
+                    row::<M>()
+                        .gap(4.0)
+                        .items_center()
+                        .child(label::<M>(tag_text))
+                        .child(close_btn)
+                        .build(),
+                );
+                tag_row = tag_row.child(chip.build());
             }
         }
 
         // --- Text input ---
         let input_key = format!("{}_input", b.id.as_str());
-        let input = text_input(input_key).placeholder("Type and press Enter...");
+        let full = b.max_tags > 0 && b.tags.len() >= b.max_tags;
+        let input = text_input(input_key)
+            .placeholder("Type and press Enter...")
+            .disabled(full);
         let input: WidgetNode<M> = if let Some(ref msg) = b.on_add {
             input.on_change(msg.clone())
         } else {
@@ -171,12 +184,16 @@ mod tests {
             panic!("expected Row as first Column child");
         };
 
-        // Each tag is a Row itself with label + close button = 3 tag rows
+        // Each tag is a chip: a Muted card around label + close button.
         assert_eq!(tag_row.children.len(), 3, "should have 3 tag badges");
 
-        // Verify the first tag badge
-        let WidgetNode::Row(first_tag) = &tag_row.children[0] else {
-            panic!("expected Row per tag");
+        // Verify the first tag badge (ROADMAP 168: a Muted chip)
+        let WidgetNode::Card(chip) = &tag_row.children[0] else {
+            panic!("expected a Card chip per tag");
+        };
+        assert_eq!(chip.variant, CardVariant::Muted);
+        let WidgetNode::Row(first_tag) = &chip.children[0] else {
+            panic!("expected the chip's Row");
         };
         assert_eq!(
             first_tag.children.len(),
@@ -229,5 +246,50 @@ mod tests {
             .on_remove(TestMsg::TagRemoved);
         assert!(b.on_add.is_some());
         assert!(b.on_remove.is_some());
+    }
+
+    /// ROADMAP 168: the remove button is a subtle XS icon, the placeholder is
+    /// muted, and the input is disabled once `max_tags` is reached.
+    #[test]
+    fn chips_have_subtle_removes_and_max_tags_disables_the_input() {
+        fn input_disabled(node: &WidgetNode<TestMsg>) -> bool {
+            let WidgetNode::Card(card) = node else {
+                panic!("expected Card");
+            };
+            let WidgetNode::Column(col) = &card.children[0] else {
+                panic!("expected Column");
+            };
+            let WidgetNode::TextInput(input) = &col.children[1] else {
+                panic!("expected TextInput");
+            };
+            input.disabled
+        }
+        for (max, disabled) in [(0, false), (3, false), (2, true), (1, true)] {
+            let node: WidgetNode<TestMsg> =
+                tag_input("t").tags(vec!["a", "b"]).max_tags(max).into();
+            assert_eq!(input_disabled(&node), disabled, "max_tags {max}");
+        }
+
+        let node: WidgetNode<TestMsg> = tag_input("t")
+            .tags(vec!["a"])
+            .on_remove(TestMsg::TagRemoved)
+            .into();
+        let chip = &node.children()[0].children()[0].children()[0];
+        let WidgetNode::Button(close) = &chip.children()[0].children()[1] else {
+            panic!("expected the remove Button");
+        };
+        assert_eq!(close.variant, ButtonVariant::Subtle);
+        assert_eq!(close.size, ButtonSize::XS);
+        assert_eq!(close.accessible_name(), Some("Remove a"));
+        assert_eq!(close.activate(), Some(&TestMsg::TagRemoved));
+
+        let empty: WidgetNode<TestMsg> = tag_input("t").placeholder("Add").into();
+        let WidgetNode::Label(hint) = &empty.children()[0].children()[0].children()[0] else {
+            panic!("expected the placeholder Label");
+        };
+        assert_eq!(
+            hint.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
     }
 }
