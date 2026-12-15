@@ -1,6 +1,6 @@
 # AcmeUI Native SDK Guide
 
-Status: **0.x pre-release** (workspace version `0.2.0`). The API may change between
+Status: **0.x pre-release** (workspace version `0.3.0`). The API may change between
 minor versions; see [Versioning and compatibility](#versioning-and-compatibility).
 
 This guide describes what the repository code does today. Each claim is either
@@ -211,7 +211,7 @@ Rules for claiming support:
 
 ## 7. Versioning and compatibility
 
-- The current version is `0.2.0` (`[workspace.package]`).
+- The current version is `0.3.0` (`[workspace.package]`), prepared but not tagged or published. `DESIGN_SYSTEM_VERSION` stays `0.2.0`: it versions the design-system contract, not the crates.
 - Pre-1.0 policy for this SDK: a breaking change bumps the **minor** version
   (for example `0.2.x` to `0.3.0`) and is recorded in [`docs/CHANGELOG.md`](../CHANGELOG.md). Patch
   versions carry fixes only.

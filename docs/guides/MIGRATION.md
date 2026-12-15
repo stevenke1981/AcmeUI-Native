@@ -1,9 +1,9 @@
 # AcmeUI-Native Migration Guide
 
-Status: **draft, not released**. Owner decision pending for the next version number.
-Date of this draft: 2026-11-07. Branch: `sdk/roadmap-007-packaging`.
+Status: **prepared for 0.3.0, not tagged or published** (owner decision D5, 2026-12-15).
+First draft: 2026-11-07 (`sdk/roadmap-007-packaging`); 0.3.0 entries: ROADMAP 135.
 
-This guide covers the move from the workspace version `0.2.0` to the next release.
+This guide covers the move from the workspace version `0.2.0` to `0.3.0`.
 It covers the changes in the "Unreleased" sections of [`docs/CHANGELOG.md`](../CHANGELOG.md).
 It also lists changes that the CHANGELOG does not describe. Those changes were found by
 comparing the source code.
@@ -17,7 +17,7 @@ This guide describes what changed.
 2. The baseline commit is `05ac86e`. It is the first commit where `Cargo.toml` shows `version = "0.2.0"`.
 3. The repository has no git tags. Do not use a tag name as the baseline.
 4. The target is the code at `HEAD` of this branch, with the "Unreleased" CHANGELOG sections.
-5. The next version number is not decided. [`RELEASE.md`](RELEASE.md) proposes `0.3.0`.
+5. The next version is `0.3.0` (owner decision D5). It is prepared in the workspace, but it is not tagged and not published; see [`RELEASE.md`](RELEASE.md).
 6. The CHANGELOG has headings `v0.2.1` to `v0.2.3`. These headings do not match the commit history. See section 6.
 7. Line numbers in this guide refer to the working tree at `HEAD` `fa223d9`.
 
@@ -52,6 +52,12 @@ Verification status labels:
 | M18 | Solid triangle meshes (ROADMAP 073). | `acmeui-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
 | M20 | Vector button icons (ROADMAP 131). | `acmeui-widgets`, `acmeui-ui` | Breaking | Pass `IconName` to `leading_icon`, `trailing_icon` and `command_bar().action`; add `decorative: false` to `Canvas` literals; match `IconName` with a wildcard arm. |
 | M19 | New `Label::decoration` field (ROADMAP 130). | `acmeui-widgets`, `acmeui-style` | Breaking for struct literals | Add `decoration: Default::default()`; custom hosts draw the line. |
+| M21 | The 14 library crates are named `acmeui-*`, and the version is `0.3.0` (ROADMAP 125, 135). | all libraries | Breaking | Rename dependencies and `use` paths. |
+| M22 | `Style::access` and accessibility state; components report state instead of glyph names (ROADMAP 126, 127). | `acmeui-style`, `acmeui-widgets`, `acmeui-ui` | Breaking for struct literals, behaviour | Add `access: None` to `Style` literals; update tests that read names. |
+| M23 | `carousel` and `zoom_view` send one message per direction; `action_sheet` gains `on_cancel` (ROADMAP 127). | `acmeui-ui` | Breaking | Replace `on_change` / `on_zoom_change`. |
+| M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
+| M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
+| M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
 
 ## 3. Details
 
@@ -482,7 +488,13 @@ Work through these steps in order.
 11. Add `decorative: false` to existing `Label` struct literals (M17).
 12. Add `decoration: Default::default()` to `Label` struct literals, and draw decorations in a custom host (M19).
 13. Pass `IconName` values to button icons and command bar actions, and add `decorative: false` to `Canvas` literals (M20).
-14. Run your tests with `--locked`.
+14. Rename the dependencies to `acmeui-*` and the paths to `acmeui_*`, and depend on `0.3.0` (M21).
+15. Add `access: None` to `Style` literals, and update tests that read glyph-prefixed names (M22).
+16. Replace `carousel().on_change` and `zoom_view().on_zoom_change` with the per-direction messages (M23).
+17. Add `scrim` and the four optional status foregrounds to `ColorTokens` literals, and arms for the new `ColorToken` variants (M24).
+18. Use `build_with_theme` / `watermark_with_theme` where a fixed theme's colours are wanted, and pass a `ThemeColor` to `WatermarkBuilder::color` (M25).
+19. Pass a character count to `move_cursor_to_offset` (M26).
+20. Run your tests with `--locked`.
 
 ## 5. Not verified and limits
 
@@ -497,9 +509,8 @@ Work through these steps in order.
   or generic bounds. Those are **not verified** except where this guide names them.
 - A comparison of `pub fn` declaration lines found no signature change for functions that exist in both revisions.
   Functions with the same name in several `impl` blocks were not separated by this check.
-- Policy note: `AGENTS.md` says "Never use byte offsets for text cursors". The public method
-  `TextInputState::move_cursor_to_offset(byte_offset: usize)` still takes a byte offset (M8). This is a naming and API decision
-  for the owner. It is not changed by this guide.
+- Policy note: `AGENTS.md` says "Never use byte offsets for text cursors". Since 0.3.0,
+  `TextInputState::move_cursor_to_offset` takes a character offset (owner decision D5; M26).
 
 ## 變更歷史
 
@@ -507,6 +518,7 @@ Work through these steps in order.
 |------|------|------|----------|
 | draft 1 | 2026-11-07 | First draft from ROADMAP 007 P3. Covers all Unreleased CHANGELOG sections and three items found by source comparison that the CHANGELOG does not cover (M11 to M13). | `docs/guides/MIGRATION.md` |
 | draft 2 | 2026-11-07 | M14 multi-page glyph atlas (ROADMAP 011); M3 advice now points to `with_config`. | `docs/guides/MIGRATION.md` |
+| 0.3.0 | 2026-12-15 | M21 to M26: crate rename and version, accessibility state, carousel and zoom messages, scrim and status tokens, theme-following builders, character cursor offsets (ROADMAP 135). | `docs/guides/MIGRATION.md`, `examples/sdk-consumer/tests/migration_snippets.rs` |
 
 ### M15. Focus fallback and closed dialogs (behaviour, ROADMAP 068)
 
@@ -607,3 +619,169 @@ assert!(matches!(save, WidgetNode::Button(b) if b.leading_icon == Some(IconName:
 
 An icon-only button (empty label) is named after its icon unless
 `with_accessible_name` names it.
+
+### M21. Crate names and version (breaking, ROADMAP 125 and 135)
+
+The 14 library crates are named `acmeui-*` (owner decision D2): `acmeui-core`,
+`acmeui-ui`, `acmeui-widgets` and so on. Their Rust paths are `acmeui_core::`
+and so on. Directories stay `crates/acme-*`. The workspace version is `0.3.0`;
+`DESIGN_SYSTEM_VERSION` stays `"0.2.0"`, because it versions the design-system
+contract, not the crates.
+
+```toml
+# Before
+acme-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
+# After
+acmeui-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
+```
+
+```rust
+// Depend on `acmeui-ui = { .. }` and import `acmeui_ui::..`.
+assert_eq!(acmeui_ui::VERSION, "0.3.0");
+// The design-system contract keeps its own version.
+assert_eq!(acmeui_ui::DESIGN_SYSTEM_VERSION, "0.2.0");
+```
+
+Compiled.
+
+### M22. Accessibility state (breaking for struct literals, behaviour; ROADMAP 126 and 127)
+
+acmeui-style `Style` gains `access: Option<Box<AccessState>>`. Add `access: None`
+to `Style { .. }` literals, or use `..Default::default()`. `AccessState`
+carries a role hint, name, checked, selected, current, value and (ROADMAP 127)
+expanded state. The `Styled` setters are `access_role`, `access_name`,
+`access_checked`, `access_selected`, `access_current`, `access_value` and
+`access_expanded`. `WidgetNode::access_state()` reads them, and the
+accessibility bridge reports them.
+
+```rust
+use acmeui_widgets::row;
+use acmeui_widgets::style::Styled;
+
+let filters: WidgetNode<()> = row::<()>()
+    .access_name("Filters")
+    .access_expanded(false)
+    .access_value("2 active")
+    .build();
+let state = filters.access_state().expect("an access state");
+assert_eq!(state.name.as_deref(), Some("Filters"));
+assert_eq!(state.expanded, Some(false));
+assert_eq!(state.value.as_deref(), Some("2 active"));
+```
+
+Compiled.
+
+**Behaviour.** Components report state instead of glyph-prefixed names, so
+tests that read names change:
+
+- `radio` is a named radio button reporting checked, and `radio_group` is a radio group.
+- `rating` reads "Rating" with value "3 of 5", and `carousel` dots read "Slides" with value "1 of 2".
+- The active `stepper` step reports current.
+- `toggle_group` items and `taskbar` windows are pressed toggle buttons.
+- `button_group` is a radio group.
+- `accordion` titles report expanded.
+- Since ROADMAP 131, button names carry no icon glyph (M20).
+
+### M23. Carousel, zoom view and action sheet messages (breaking, ROADMAP 127)
+
+`carousel` sends `on_prev` and `on_next` in place of one `on_change`, and
+`zoom_view` sends `on_zoom_in` and `on_zoom_out` in place of `on_zoom_change`.
+`action_sheet` gains `on_cancel`; its Cancel button sent nothing before.
+
+```rust,ignore
+// Before
+carousel::<Msg>("tour").on_change(Msg::Slide);
+// After: one message per direction (`browser` feature)
+carousel::<Msg>("tour").on_prev(Msg::Prev).on_next(Msg::Next);
+zoom_view::<Msg>("photo").on_zoom_in(Msg::ZoomIn).on_zoom_out(Msg::ZoomOut);
+```
+
+Not compiled: `carousel` and `zoom_view` need the `browser` feature, which the
+SDK consumer does not enable. The Gallery and acmeui-ui tests cover them.
+
+`command_bar().id(..)` and `accordion().id(..)` are additive: without them the
+keys are unchanged.
+
+### M24. Scrim and status foreground tokens (breaking for struct literals and matches, ROADMAP 128)
+
+acmeui-theme `ColorTokens` gains:
+
+- `scrim`: `SCRIM_LIGHT` (40 % black), `SCRIM_DARK` (60 %) or `SCRIM_HIGH_CONTRAST` (80 %) in the built-in packs;
+- `success_foreground`, `warning_foreground`, `danger_foreground` and `info_foreground`, each an `Option<ThemeColor>`.
+
+Theme JSON reads and writes them. acmeui-style `ColorToken` gains `Scrim`,
+`SuccessForeground`, `WarningForeground`, `DangerForeground` and
+`InfoForeground`, and (ROADMAP 129) the four `*SoftForeground` variants.
+
+- Add the fields to `ColorTokens { .. }` literals.
+- Add arms to exhaustive `ColorToken` matches.
+
+An unset status foreground resolves to `Theme::contrasting_foreground` of its fill.
+
+```rust
+use acmeui_theme::{SCRIM_LIGHT, Theme};
+use acmeui_widgets::style::ColorToken;
+
+let light = Theme::light();
+assert_eq!(light.colors.scrim, SCRIM_LIGHT);
+assert_eq!(ColorToken::Scrim.resolve(&light), SCRIM_LIGHT);
+// Built-in packs leave the status foregrounds unset: the token falls
+// back to the computed contrast colour of the fill.
+assert_eq!(light.colors.success_foreground, None);
+assert_eq!(
+    ColorToken::SuccessForeground.resolve(&light),
+    light.contrasting_foreground(light.colors.success)
+);
+```
+
+Compiled. **Behaviour.** `backdrop` paints the scrim; it was transparent.
+
+### M25. Default builders follow the theme (breaking, behaviour; ROADMAP 129)
+
+These default builders now emit theme tokens that resolve at paint time, so
+they follow the current theme:
+
+- `badge` `build()`;
+- `alert` and `banner` `build_default()` and `From`;
+- `watermark()`.
+
+Before, they fixed colours from `Theme::light()`. To fix a theme's colours,
+use `build_with_theme`, `build(&theme)` or `watermark_with_theme`.
+
+`WatermarkBuilder::color` is now a `ColorToken` field. Its setter still takes a
+`ThemeColor` and stores it as `ColorToken::Direct`.
+
+```rust
+use acmeui_ui::foundations::watermark;
+use acmeui_widgets::style::ColorToken;
+
+let draft = watermark::<()>("Draft");
+assert_eq!(draft.color, ColorToken::MutedForeground);
+let fixed = watermark::<()>("Draft").color(acmeui_theme::Theme::dark().colors.danger);
+assert!(matches!(fixed.color, ColorToken::Direct(_)));
+```
+
+Compiled.
+
+### M26. Character cursor offsets (breaking, behaviour; 0.3.0)
+
+`TextInputState::move_cursor_to_offset` takes a **character** offset: the
+number of Unicode scalar values before the caret (owner decision D5). It used
+to take a byte offset. A caret inside a grapheme cluster, such as between `e`
+and a combining accent, still snaps back to the cluster's start. The field
+`cursor` and the getter `cursor()` still report the byte index used to slice
+the text.
+
+```rust
+let mut field = TextInputState::new();
+field.text = "注音abc".to_string();
+field.move_cursor_to_offset(2); // after "注音", not inside "注"
+assert_eq!(field.cursor(), "注音".len());
+// From a byte offset, count the characters before it.
+let byte_offset = "注音a".len();
+field.move_cursor_to_offset(field.text[..byte_offset].chars().count());
+assert_eq!(field.cursor(), byte_offset);
+```
+
+Compiled. ASCII text behaves as before.
+

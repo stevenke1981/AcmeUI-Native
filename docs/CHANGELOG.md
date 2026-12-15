@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.3.0 — prepared 2026-12-15 (not tagged, not published)
+
+Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every "Unreleased" section below, from ROADMAP 134 down to the `v0.2.3` heading, plus anything added above this heading before the owner tags the release. Upgrade with [MIGRATION.md](guides/MIGRATION.md) (M1 to M26). The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io.
+
+- **Breaking:** `TextInputState::move_cursor_to_offset` takes a character offset (Unicode scalar values), not a byte offset; a caret inside a grapheme cluster still snaps to its start. [Migration M26](guides/MIGRATION.md#m26-character-cursor-offsets-breaking-behaviour-030)
+- `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
+- MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
+
 ## Unreleased - ROADMAP 134
 
 - Line and bar chart data API. `ChartSeries::new(name, values)` is a named series with one value per category. `line_chart` and `bar_chart` gain:
@@ -642,6 +650,8 @@
   Clippy has no changed-file warnings. Pinned Rust 1.88, cross-platform and
   Gallery visual gates remain pending. See
   [the validation report](reports/retained-tree-invalidation.md).
+
+> **Note (2026-12-15):** the `v0.2.0` to `v0.2.3` headings below were never released. No git tag or package exists for them, and the workspace version stayed `0.2.0` throughout ([RELEASE.md](guides/RELEASE.md) section 2). Their text is kept as written; the next release is `v0.3.0` above.
 
 ## v0.2.3 — Interactive Gallery demos + manual validation checklists (2026-07-20)
 

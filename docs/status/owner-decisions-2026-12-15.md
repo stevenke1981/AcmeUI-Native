@@ -7,7 +7,7 @@ The owner settled the open decisions on 2026-12-15. Each is implemented in its o
 | ID | Decision | Status |
 |---|---|---|
 | D2 | All 14 library crates take the `acmeui-` prefix (`acme-core` → `acmeui-core`, and so on). | Done in ROADMAP 125 |
-| D5 | The next version is 0.3.0. The CHANGELOG keeps its text, with a note that the v0.2.x headings were never actually released. `DESIGN_SYSTEM_VERSION` stays 0.2.0. `TextInputState::move_cursor_to_offset` becomes character-based in 0.3.0. Git tag commands are prepared only: no tag is created or pushed, and nothing is published to crates.io. | Open |
+| D5 | The next version is 0.3.0. The CHANGELOG keeps its text, with a note that the v0.2.x headings were never actually released. `DESIGN_SYSTEM_VERSION` stays 0.2.0. `TextInputState::move_cursor_to_offset` becomes character-based in 0.3.0. Git tag commands are prepared only: no tag is created or pushed, and nothing is published to crates.io. | Done in ROADMAP 135 (version `0.3.0`; tag commands in RELEASE.md section 7, not run) |
 
 ## API and visuals
 

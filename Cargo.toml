@@ -11,7 +11,7 @@ members = [
 default-members = ["apps/gallery"]
 
 [workspace.package]
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/stevenke1981/AcmeUI-Native"
@@ -44,20 +44,20 @@ png = "0.18"
 
 # Internal crates: path for the workspace, version for packaging (bump together
 # with [workspace.package].version; see docs/guides/RELEASE.md).
-acmeui-core = { path = "crates/acme-core", version = "0.2.0" }
-acmeui-platform = { path = "crates/acme-platform", version = "0.2.0" }
-acmeui-render-wgpu = { path = "crates/acme-render-wgpu", version = "0.2.0" }
-acmeui-layout = { path = "crates/acme-layout", version = "0.2.0" }
-acmeui-text = { path = "crates/acme-text", version = "0.2.0" }
-acmeui-render-cpu = { path = "crates/acme-render-cpu", version = "0.2.0" }
-acmeui-accessibility = { path = "crates/acme-accessibility", version = "0.2.0" }
-acmeui-theme = { path = "crates/acme-theme", version = "0.2.0" }
-acmeui-animation = { path = "crates/acme-animation", version = "0.2.0" }
-acmeui-style = { path = "crates/acme-style", version = "0.2.0" }
-acmeui-widgets = { path = "crates/acme-widgets", version = "0.2.0" }
-acmeui-textinput = { path = "crates/acme-textinput", version = "0.2.0" }
-acmeui-devtools = { path = "crates/acme-devtools", version = "0.2.0" }
-acmeui-ui = { path = "crates/acme-ui", version = "0.2.0" }
+acmeui-core = { path = "crates/acme-core", version = "0.3.0" }
+acmeui-platform = { path = "crates/acme-platform", version = "0.3.0" }
+acmeui-render-wgpu = { path = "crates/acme-render-wgpu", version = "0.3.0" }
+acmeui-layout = { path = "crates/acme-layout", version = "0.3.0" }
+acmeui-text = { path = "crates/acme-text", version = "0.3.0" }
+acmeui-render-cpu = { path = "crates/acme-render-cpu", version = "0.3.0" }
+acmeui-accessibility = { path = "crates/acme-accessibility", version = "0.3.0" }
+acmeui-theme = { path = "crates/acme-theme", version = "0.3.0" }
+acmeui-animation = { path = "crates/acme-animation", version = "0.3.0" }
+acmeui-style = { path = "crates/acme-style", version = "0.3.0" }
+acmeui-widgets = { path = "crates/acme-widgets", version = "0.3.0" }
+acmeui-textinput = { path = "crates/acme-textinput", version = "0.3.0" }
+acmeui-devtools = { path = "crates/acme-devtools", version = "0.3.0" }
+acmeui-ui = { path = "crates/acme-ui", version = "0.3.0" }
 
 [profile.dev]
 incremental = true

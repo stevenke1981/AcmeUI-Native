@@ -110,7 +110,7 @@ dependencies = [
 
 [[package]]
 name = "acme-benchmark"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -123,7 +123,7 @@ dependencies = [
 
 [[package]]
 name = "acme-gallery"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "accesskit",
  "acmeui-accessibility",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "acme-playground"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -160,7 +160,7 @@ dependencies = [
 
 [[package]]
 name = "acme-ui-gallery"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "accesskit",
  "acmeui-accessibility",
@@ -180,7 +180,7 @@ dependencies = [
 
 [[package]]
 name = "acmeui-accessibility"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "accesskit",
  "acmeui-core",
@@ -192,18 +192,18 @@ dependencies = [
 
 [[package]]
 name = "acmeui-animation"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "slotmap",
 ]
 
 [[package]]
 name = "acmeui-core"
-version = "0.2.0"
+version = "0.3.0"
 
 [[package]]
 name = "acmeui-devtools"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "acmeui-layout"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-text",
@@ -224,7 +224,7 @@ dependencies = [
 
 [[package]]
 name = "acmeui-platform"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -242,14 +242,14 @@ dependencies = [
 
 [[package]]
 name = "acmeui-render-cpu"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
 ]
 
 [[package]]
 name = "acmeui-render-wgpu"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-text",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "acmeui-style"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -272,14 +272,14 @@ dependencies = [
 
 [[package]]
 name = "acmeui-text"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "cosmic-text",
 ]
 
 [[package]]
 name = "acmeui-textinput"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -293,14 +293,14 @@ dependencies = [
 
 [[package]]
 name = "acmeui-theme"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
 ]
 
 [[package]]
 name = "acmeui-ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
@@ -313,7 +313,7 @@ dependencies = [
 
 [[package]]
 name = "acmeui-widgets"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "acmeui-core",
  "acmeui-layout",
