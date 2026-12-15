@@ -130,7 +130,7 @@ pub(crate) fn marked_label<M: Clone + 'static>(on: bool, text: impl Into<String>
 
 /// A decorative `size` x `size` icon in a theme token (ROADMAP 131), for
 /// components whose ink follows their own state.
-#[cfg(feature = "mobile")]
+#[cfg(any(feature = "mobile", feature = "inputs"))]
 pub(crate) fn token_icon<M>(
     name: IconName,
     size: f32,
