@@ -94,10 +94,15 @@ impl<M: Clone + 'static> From<SelectBuilder<M>> for WidgetNode<M> {
             .map(|opt| opt.label.as_str())
             .unwrap_or(&b.placeholder);
 
+        // ROADMAP 147: the caret is the ChevronDown icon, not a "▾" glyph.
+        use crate::style::Styled;
         let trigger = row::<M>()
             .gap(4.0)
+            .items_center()
             .child(label::<M>(trigger_text))
-            .child(crate::label_builder::<M>("▾").decorative().build());
+            .child(
+                crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::ChevronDown).build(),
+            );
 
         // Build the dropdown with all options
         let mut dropdown = card::<M>().variant(CardVariant::Outlined);
@@ -171,5 +176,25 @@ mod tests {
             panic!("expected Label");
         };
         assert_eq!(lbl.text, "Item1");
+    }
+
+    /// ROADMAP 147: the trigger's caret is the ChevronDown icon.
+    #[test]
+    fn the_trigger_caret_is_the_chevron_icon() {
+        let node: WidgetNode<TestMsg> = select("s").placeholder("Pick").into();
+        fn find(n: &WidgetNode<TestMsg>) -> bool {
+            crate::foundations::icon::is_icon(n, acmeui_widgets::IconName::ChevronDown)
+                || n.children().iter().any(find)
+        }
+        assert!(find(&node));
+        fn texts(n: &WidgetNode<TestMsg>, out: &mut Vec<String>) {
+            if let WidgetNode::Label(l) = n {
+                out.push(l.text.clone());
+            }
+            n.children().iter().for_each(|c| texts(c, out));
+        }
+        let mut all = Vec::new();
+        texts(&node, &mut all);
+        assert!(!all.iter().any(|t| t.contains('▾')), "{all:?}");
     }
 }

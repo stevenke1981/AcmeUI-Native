@@ -104,15 +104,18 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         // the same retained identity.
         let prev_key = format!("{}_prev", b.id.as_str());
         let next_key = format!("{}_next", b.id.as_str());
+        // ROADMAP 147: Chevron icons, not "◀" / "▶" glyphs.
         // Previous arrow button
         let prev_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_prev {
-                crate::button(prev_key.as_str(), "◀")
+                crate::button(prev_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                     .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
-                crate::button(prev_key.as_str(), "◀")
+                crate::button(prev_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                     .with_accessible_name("Previous slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
@@ -124,12 +127,14 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         // Next arrow button
         let next_btn: Option<WidgetNode<M>> = if b.show_arrows {
             Some(if let Some(ref msg) = b.on_next {
-                crate::button(next_key.as_str(), "▶")
+                crate::button(next_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronRight)
                     .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .on_click(msg.clone())
             } else {
-                crate::button(next_key.as_str(), "▶")
+                crate::button(next_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronRight)
                     .with_accessible_name("Next slide")
                     .variant(ButtonVariant::Ghost)
                     .into()
@@ -347,6 +352,81 @@ mod tests {
             [
                 ("car_prev".to_string(), Some(Nav::Prev)),
                 ("car_next".to_string(), Some(Nav::Next)),
+            ]
+        );
+    }
+
+    /// ROADMAP 147: the arrows draw Chevron icons and keep their names.
+    #[test]
+    fn the_arrows_draw_chevron_icons() {
+        // With and without messages: each takes its own build path.
+        #[derive(Clone, Debug, PartialEq)]
+        enum Nav {
+            Prev,
+            Next,
+        }
+        let wired: WidgetNode<Nav> = carousel("c")
+            .slide(carousel_slide("a", "A"))
+            .slide(carousel_slide("b", "B"))
+            .show_arrows(true)
+            .on_prev(Nav::Prev)
+            .on_next(Nav::Next)
+            .into();
+        fn walk(
+            n: &WidgetNode<Nav>,
+            out: &mut Vec<(Option<acmeui_widgets::IconName>, Option<Nav>)>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push((b.leading_icon, b.activate().cloned()));
+            }
+            n.children().iter().for_each(|c| walk(c, out));
+        }
+        let mut icons = Vec::new();
+        walk(&wired, &mut icons);
+        assert_eq!(
+            icons,
+            [
+                (Some(acmeui_widgets::IconName::ChevronLeft), Some(Nav::Prev)),
+                (
+                    Some(acmeui_widgets::IconName::ChevronRight),
+                    Some(Nav::Next)
+                ),
+            ],
+            "wired arrows"
+        );
+        let node: WidgetNode<TestMsg> = carousel("c")
+            .slide(carousel_slide("a", "A"))
+            .slide(carousel_slide("b", "B"))
+            .show_arrows(true)
+            .into();
+        fn buttons<'a>(
+            n: &'a WidgetNode<TestMsg>,
+            out: &mut Vec<&'a acmeui_widgets::Button<TestMsg>>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push(b);
+            }
+            n.children().iter().for_each(|c| buttons(c, out));
+        }
+        let mut found = Vec::new();
+        buttons(&node, &mut found);
+        let arrows: Vec<_> = found
+            .iter()
+            .map(|b| (b.label.as_str(), b.leading_icon, b.accessible_name()))
+            .collect();
+        assert_eq!(
+            arrows,
+            [
+                (
+                    "",
+                    Some(acmeui_widgets::IconName::ChevronLeft),
+                    Some("Previous slide")
+                ),
+                (
+                    "",
+                    Some(acmeui_widgets::IconName::ChevronRight),
+                    Some("Next slide")
+                ),
             ]
         );
     }

@@ -42,6 +42,16 @@ fn check_catalog(category: usize, names: &[&str]) {
                     q.color.a > 0.0
                         && inside(q.rect.origin.x.get() + 0.5, q.rect.origin.y.get() + 0.5)
                 }
+                // ROADMAP 147: drawn vector marks (rating stars) count too.
+                DrawCommand::Mesh {
+                    triangles, color, ..
+                } => {
+                    color.a > 0.0
+                        && triangles
+                            .iter()
+                            .flatten()
+                            .all(|p| inside(p.x.get(), p.y.get()))
+                }
                 _ => false,
             });
             assert!(
