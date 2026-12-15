@@ -1,6 +1,6 @@
 # ROADMAP 193 — Gallery painter 畫 Muted／Plain card 和 inline dialog 的方式和 SDK 一致
 
-2026-12-15。基底 `master` @ `f726cc2`，分支 `sdk/roadmap-193-gallery-paint`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 190 截圖時，About 的 Muted 方塊畫成白底加邊框；追查後發現 Gallery 的 content painter 和 SDK 的 `painter_bridge` 畫法不同。
+2026-12-15。基底 `master` @ `f726cc2`，#217 合併後 rebase 到 `7f4952f`。分支 `sdk/roadmap-193-gallery-paint`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 190 截圖時，About 的 Muted 方塊畫成白底加邊框；追查後發現 Gallery 的 content painter 和 SDK 的 `painter_bridge` 畫法不同。
 
 ## 變更
 
@@ -29,5 +29,5 @@
 | Mutation | 以下 4 種改動都會讓測試失敗：<br>• Muted 不用 muted 底色<br>• Plain／Muted 仍有邊框<br>• 不畫 dialog 面板<br>• dialog 面板沒有邊框<br>（第一輪只有邊框那一項被 golden 抓到，補了測試後全部抓到） |
 | Golden | `foundations_light.png` 重新 bless。差異範圍是 (224, 174)–(548, 283)，只有「Surface Finishes」兩個 Plain 方塊少了邊框 |
 | 畫面 | 看過 Foundations 的 callout、chip、avatar，以及 Overlay 的 command_palette，淺色和深色都看過（暫時改的 golden 測試檔已還原） |
-| 測試數量 | • workspace 2,713 個<br>• acmeui-ui full 1,159 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,727 個<br>• acmeui-ui full 1,173 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings` | PASS |

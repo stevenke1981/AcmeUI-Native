@@ -254,6 +254,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] the about dialog icon is a muted 48 px tile and its version muted (ROADMAP 190);
   - [x] the closed drawer indicator is a 32 px tile (ROADMAP 191);
   - [x] the backdrop centres its content over the scrim (ROADMAP 192);
+  - [x] Gallery paints Muted and Plain cards and inline dialogs as the SDK does (ROADMAP 193);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
