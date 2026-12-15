@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 163
+
+- **`number_input` range:** it now applies `min`, `max` and `disabled`.
+  - `min` and `max` are ordered; non-finite values fall back to 0 to 100.
+  - The value is shown clamped to that range, centred in a cell at least 32 px wide. A non-finite value shows `min`.
+- **`number_input` steppers:**
+  - They are Minus and Plus icon buttons, still named "Decrease" and "Increase"; they were "−" and "+" text buttons.
+  - Each one is disabled at its bound, and both are disabled when the input is disabled.
+- **`number_input` messages:** `on_change` and `step` are still unused. A stepper message that carries the new value needs a public API decision.
+
 ## Unreleased - ROADMAP 162
 
 - **`slider` and `range_slider` drawing:** both are now a drawn, full-width track, 20 px tall.

@@ -222,7 +222,9 @@ Source: [report](../team/roadmap-118/REPORT.md).
 - [ ] Builder fields that are stored but never read: a ROADMAP 160 regex scan of `crates/acme-ui/src` flags about 100. Each needs checking, as a field read through destructuring is a false positive. Messages come first:
   - [x] `select`: `open` and `disabled` are applied and the selected option is marked (ROADMAP 161); `selected_index` was read already. `on_select` is one message for every option, so it cannot tell which one was chosen: a per-option message is a public API decision;
   - [x] `slider` and `range_slider` draw their tracks, and `range_slider` applies `min`, `max` and `disabled` (ROADMAP 162). `on_change` is one message with no value, and `step` only rounds `slider`: a public API decision;
-  - `number_input` (`min`, `max`, `step`, `disabled`, `on_change`);
+  - [x] `number_input` applies `min`, `max` and `disabled` with icon steppers (ROADMAP 163). `step` and `on_change` wait on the value-message API decision;
+  - `password_input`: the eye toggle is `\u{1f441}`, a glyph Noto Sans lacks (the cmap scan reads literal characters, not `\u{..}` escapes), and its field paints no visible box;
+  - `pin_input`: empty cells are very narrow;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
   - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
