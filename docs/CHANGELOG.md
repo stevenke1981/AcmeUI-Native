@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 127
+
+- **Breaking:** `carousel` sends `on_prev` and `on_next` in place of one `on_change`, and `zoom_view` sends `on_zoom_in` and `on_zoom_out` in place of `on_zoom_change`.
+- `action_sheet` gains `on_cancel`; Cancel sent nothing before.
+- `command_bar().id(..)` keys the bar, `{id}_search` and `{id}_action_{n}`; without it the keys are unchanged.
+- `accordion().id(..)` keys the column and `{id}_title_{n}`, and each title reports expanded through the new `AccessState::expanded` (`Styled::access_expanded`).
+
 ## Unreleased - ROADMAP 126
 
 - **Breaking:** acmeui-style `Style` gains `access: Option<Box<AccessState>>` (role hint, name, checked, selected, current, value) with `Styled` setters, and `WidgetNode::access_state()` reads it. The accessibility bridge reports it.
