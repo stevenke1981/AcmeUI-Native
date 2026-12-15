@@ -124,6 +124,7 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
         // two notifications the same retained identity.
         let action_key = format!("{}_action", b.id.as_str());
         let close_key = format!("{}_close", b.id.as_str());
+        let card_key = b.id.as_str().to_owned();
         let mut card = crate::card::<M>()
             .key(b.id)
             .variant(acmeui_widgets::CardVariant::Elevated)
@@ -137,16 +138,32 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
             .build();
         card = card.child(body);
 
+        // ROADMAP 188: the action and close buttons share a right-aligned
+        // row; as the card's own children they each stretched across it.
+        // The close button is a Subtle icon button.
+        use crate::style::Styled;
+        let mut actions = crate::row::<M>()
+            .key(format!("{card_key}_actions"))
+            .gap(8.0)
+            .items_center()
+            .justify_end();
+        let mut any = false;
         if let (Some(label), Some(msg)) = (b.action_label, b.on_action) {
             let btn = crate::button(action_key.as_str(), label).on_click(msg);
-            card = card.child(btn);
+            actions = actions.child(btn);
+            any = true;
         }
         if let Some(msg) = b.on_close {
             let close = crate::button(close_key.as_str(), "")
+                .variant(acmeui_widgets::ButtonVariant::Subtle)
                 .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Close")
                 .on_click(msg);
-            card = card.child(close);
+            actions = actions.child(close);
+            any = true;
+        }
+        if any {
+            card = card.child(actions.build());
         }
         card.build()
     }
@@ -186,8 +203,31 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card");
         };
-        // body + action + close = 3
-        assert_eq!(c.children.len(), 3);
+        // ROADMAP 188: body + one right-aligned row of action and close.
+        assert_eq!(c.children.len(), 2);
+        let WidgetNode::Row(actions) = &c.children[1] else {
+            panic!("expected the actions row");
+        };
+        assert_eq!(
+            actions.style.justify_content,
+            Some(acmeui_layout::JustifyContent::End)
+        );
+        let WidgetNode::Button(close) = &actions.children[1] else {
+            panic!("expected the close button");
+        };
+        assert_eq!(close.variant, acmeui_widgets::ButtonVariant::Subtle);
+        assert_eq!(close.activate(), Some(&Msg::Close));
+    }
+
+    /// ROADMAP 188: with no action and no close there is no empty actions
+    /// row.
+    #[test]
+    fn a_notification_without_buttons_has_no_actions_row() {
+        let node: WidgetNode<Msg> = notification("N").description("D").into();
+        let WidgetNode::Card(c) = &node else {
+            panic!("expected Card");
+        };
+        assert_eq!(c.children.len(), 1);
     }
 
     /// ROADMAP 140: the notification draws a named vector icon.
@@ -234,7 +274,7 @@ mod tests {
             .action("Undo", Keyed::Undo)
             .on_close(Keyed::Close)
             .into();
-        let keys: Vec<_> = node
+        let keys: Vec<_> = node.children()[1]
             .children()
             .iter()
             .filter_map(|child| child.key().map(|k| k.as_str().to_string()))
