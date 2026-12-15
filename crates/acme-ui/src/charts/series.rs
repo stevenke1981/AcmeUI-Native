@@ -231,9 +231,11 @@ pub(crate) enum XLabels {
     /// One label per equal slot, centred: categories of bars, lines and
     /// areas.
     Slots(Vec<String>),
-    /// A numeric range: the min at the plot's left edge, the max at its
-    /// right edge (scatter).
-    Ends(String, String),
+    /// Evenly spaced numeric ticks from left to right (scatter): the first
+    /// at the plot's left edge, the last at its right edge, the others
+    /// centred on their tick (ROADMAP 157). Where the ticks are closer than
+    /// their text, only the ends are labelled.
+    Ticks(Vec<String>),
 }
 
 /// One legend entry: a swatch colour (palette index) and a name.
@@ -355,14 +357,31 @@ pub(crate) fn decorate<M: Clone + 'static>(
             }
             chart = chart.child(slots.build());
         }
-        XLabels::Ends(min, max) if axis_labels => {
-            chart = chart.child(
-                row()
-                    .justify_between()
-                    .child(caption::<M>(min).build())
-                    .child(caption::<M>(max).build())
-                    .build(),
-            );
+        XLabels::Ticks(ticks) if axis_labels && ticks.len() >= 2 => {
+            // The end cells are half a step wide and the others a whole
+            // step, so each tick falls on its cell's aligned edge or centre.
+            let last = ticks.len() - 1;
+            let spacing = (width - 2.0 * AXIS_INSET) / last as f32;
+            let widest = ticks.iter().map(|t| t.chars().count()).max().unwrap_or(0);
+            let crowded = widest as f32 * CAPTION_SIZE * 0.6 + 8.0 > spacing;
+            let mut cells = row();
+            for (i, tick) in ticks.into_iter().enumerate() {
+                let end = i == 0 || i == last;
+                let mut cell =
+                    crate::column::<M>()
+                        .w(Length::px(0.0))
+                        .flex_grow(if end { 0.5 } else { 1.0 });
+                if end || !crowded {
+                    let align = match i {
+                        0 => TextAlign::Left,
+                        _ if i == last => TextAlign::Right,
+                        _ => TextAlign::Center,
+                    };
+                    cell = cell.child(caption::<M>(tick).text_align(align).build());
+                }
+                cells = cells.child(cell.build());
+            }
+            chart = chart.child(cells.build());
         }
         _ => {}
     }

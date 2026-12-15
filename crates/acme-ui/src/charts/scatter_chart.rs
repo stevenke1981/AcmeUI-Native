@@ -92,7 +92,9 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
     ///
     /// Since ROADMAP 144 the y axis has ticks of 1, 2 or 5 times a power
     /// of ten, each labelled on its own gridline, and both ranges widen to
-    /// the nearest ticks.
+    /// the nearest ticks. Since ROADMAP 157 the x axis has such ticks too,
+    /// each labelled under its own vertical gridline; where they are closer
+    /// than their text, only the ends are labelled.
     pub fn axis_labels(mut self, show: bool) -> Self {
         self.axis_labels = show;
         self
@@ -125,17 +127,29 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
         // ROADMAP 144: with axis labels, both ranges snap to ticks and the
         // gridlines follow the y ticks.
         let mut y_ticks = Vec::new();
+        // ROADMAP 157: the x ticks, left to right.
+        let mut x_ticks = Vec::new();
         if aligned {
             let (y, ticks) = nice_ticks(Domain {
                 min: y_range.0,
                 max: y_range.1,
             });
-            let (x, _) = nice_ticks(Domain {
+            let (x, mut xs) = nice_ticks(Domain {
                 min: x_range.0,
                 max: x_range.1,
             });
-            (x_range, y_range, y_ticks) = ((x.min, x.max), (y.min, y.max), ticks);
+            xs.reverse();
+            (x_range, y_range, y_ticks, x_ticks) = ((x.min, x.max), (y.min, y.max), ticks, xs);
         }
+        // Vertical gridlines on the x ticks, with axis labels.
+        let columns: Vec<f32> = if self.show_grid && aligned && x_range.0 < x_range.1 {
+            x_ticks
+                .iter()
+                .map(|&t| fraction(t, x_range.0, x_range.1))
+                .collect()
+        } else {
+            Vec::new()
+        };
         let grid: Vec<f32> = match (self.show_grid, aligned) {
             (false, _) => Vec::new(),
             (true, true) => tick_fractions(
@@ -164,7 +178,7 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
                 x: if x_range.0 == x_range.1 {
                     XLabels::Slots(vec![axis_value(x_range.0)])
                 } else {
-                    XLabels::Ends(axis_value(x_range.0), axis_value(x_range.1))
+                    XLabels::Ticks(x_ticks.iter().map(|&t| axis_value(t)).collect())
                 },
                 entries: Vec::new(),
             }
@@ -178,7 +192,14 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(p, rect, theme, &grid, aligned.then_some(AXIS_INSET));
+                let plot = plot(
+                    p,
+                    rect,
+                    theme,
+                    &grid,
+                    &columns,
+                    aligned.then_some(AXIS_INSET),
+                );
                 let max_radius = (plot.origin.x.get() - rect.origin.x.get())
                     .min(plot.origin.y.get() - rect.origin.y.get());
                 let ink = theme_color(theme.colors.primary);
