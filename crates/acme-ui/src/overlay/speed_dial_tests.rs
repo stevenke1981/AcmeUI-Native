@@ -288,3 +288,24 @@ fn configured_actions_have_bounded_real_layout_at_narrow_and_wide_widths() {
         }
     }
 }
+
+/// ROADMAP 187: the toggle is a round 56 px button in every direction, not
+/// a bar stretched across the column.
+#[test]
+fn the_toggle_is_a_round_56px_button() {
+    use crate::Length;
+    for direction in [
+        SpeedDialDirection::Up,
+        SpeedDialDirection::Down,
+        SpeedDialDirection::Left,
+        SpeedDialDirection::Right,
+    ] {
+        let node = directional_dial("d", false, direction);
+        let WidgetNode::Button(fab) = &node.children()[0] else {
+            panic!("expected the toggle");
+        };
+        assert_eq!(fab.style.width, Some(Length::Px(56.0)), "{direction:?}");
+        assert_eq!(fab.style.height, Some(Length::Px(56.0)), "{direction:?}");
+        assert_eq!(fab.style.border_radius, Some(28.0), "{direction:?}");
+    }
+}

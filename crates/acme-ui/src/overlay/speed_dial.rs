@@ -96,6 +96,9 @@ impl<M: Clone + 'static> SpeedDialBuilder<M> {
     }
 }
 
+/// The toggle's diameter (ROADMAP 187), a normal float button's.
+const FAB_SIZE: f32 = 56.0;
+
 impl<M: Clone + 'static> From<SpeedDialBuilder<M>> for WidgetNode<M> {
     fn from(b: SpeedDialBuilder<M>) -> Self {
         let action_prefix = b.id.as_str().to_owned();
@@ -146,10 +149,17 @@ impl<M: Clone + 'static> From<SpeedDialBuilder<M>> for WidgetNode<M> {
         } else {
             "Open actions"
         };
+        // ROADMAP 187: the toggle is a round 56 px button, as a float
+        // button's; in a column it stretched into a full-width bar.
+        use crate::style::Styled;
         let fab = crate::button("speed_dial_fab", "")
             .leading_icon(fab_icon)
             .with_accessible_name(fab_name)
-            .primary();
+            .primary()
+            .w(crate::Length::Px(FAB_SIZE))
+            .h(crate::Length::Px(FAB_SIZE))
+            .p(0.0)
+            .rounded(FAB_SIZE / 2.0);
         let fab_node = if let Some(msg) = b.on_toggle {
             fab.on_click(msg)
         } else {
