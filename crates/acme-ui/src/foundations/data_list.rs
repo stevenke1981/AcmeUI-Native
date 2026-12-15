@@ -89,16 +89,24 @@ impl<M: Clone + 'static> From<DataListBuilder<M>> for WidgetNode<M> {
             DataListDensity::Relaxed => (12.0, 8.0, 4.0, 16.0),
         };
         let mut col = crate::column::<M>().key(b.id).gap(gap).padding(padding);
+        // ROADMAP 199: the item label is secondary to its value, in the muted
+        // token; both were plain text.
+        let key = |text: &str| -> WidgetNode<M> {
+            use crate::style::Styled;
+            crate::label_builder::<M>(text)
+                .text_color(crate::style::ColorToken::MutedForeground)
+                .build()
+        };
         for item in &b.items {
             let row = match b.orientation {
                 DataListOrientation::Horizontal => crate::row::<M>()
                     .gap(horizontal_gap)
-                    .child(crate::label(item.label.clone()))
+                    .child(key(&item.label))
                     .child(crate::label(item.value.clone()))
                     .build(),
                 DataListOrientation::Vertical => crate::column::<M>()
                     .gap(vertical_gap)
-                    .child(crate::label(item.label.clone()))
+                    .child(key(&item.label))
                     .child(crate::label(item.value.clone()))
                     .build(),
             };

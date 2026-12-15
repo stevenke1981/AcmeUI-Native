@@ -58,12 +58,19 @@ fn default_density_preserves_existing_content_spacing_and_empty_behavior() {
             .map(|node| match node {
                 WidgetNode::Label(label) => {
                     assert!(label.color.is_none());
-                    label.text.as_str()
+                    (label.text.as_str(), label.style.text_color)
                 }
                 _ => panic!("Label"),
             })
             .collect();
-        assert_eq!(text, ["Name", "陳小明"]);
+        // ROADMAP 199: the label is muted, the value plain.
+        assert_eq!(
+            text,
+            [
+                ("Name", Some(crate::style::ColorToken::MutedForeground)),
+                ("陳小明", None)
+            ]
+        );
     }
     let mut builder = data_list::<()>().density(DataListDensity::Relaxed);
     builder.density = DataListDensity::Compact;
