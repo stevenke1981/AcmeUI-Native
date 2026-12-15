@@ -668,3 +668,31 @@ fn closed_modal_consumes_no_space_or_flex_gap_in_each_layout_path() {
         }
     }
 }
+
+/// ROADMAP 195: the close control sits at the header's far end; it sat
+/// right after the title. The title stays centred against it.
+#[test]
+fn the_close_control_sits_at_the_header_end() {
+    let node: WidgetNode<u8> = modal("preview", "Preview")
+        .open(true)
+        .on_close(7)
+        .width(400.0)
+        .child(crate::label::<u8>("Body"))
+        .into();
+    let (layout, snapshot, _) = bridge(&node);
+    let header = &layout.children[0].children[0];
+    let row = snapshot.get(header.id).unwrap();
+    // The title label inside its row: a stretched row would hide misalignment.
+    let title = snapshot.get(header.children[0].children[0].id).unwrap();
+    let close = snapshot.get(header.children[1].id).unwrap();
+    assert!(
+        (close.x + close.width - (row.x + row.width)).abs() < 0.5,
+        "close ends at the header's end: {close:?} in {row:?}"
+    );
+    assert!(
+        close.x > title.x + title.width + 100.0,
+        "a gap after the title"
+    );
+    let mid = |r: &acmeui_layout::LayoutRect| r.y + r.height * 0.5;
+    assert!((mid(close) - mid(title)).abs() < 0.5, "vertically centred");
+}
