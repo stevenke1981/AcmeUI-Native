@@ -162,14 +162,16 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
         let mut col = crate::column::<M>().gap(8.0).child(main_row.build());
 
         if b.show_dots && b.slides.len() > 1 {
-            let mut dots_row = crate::row::<M>().gap(4.0);
+            // ROADMAP 126: the dots read "Slides", value "1 of 2"; each dot is
+            // drawn only.
+            use crate::style::Styled;
+            let mut dots_row = crate::row::<M>()
+                .gap(4.0)
+                .access_name("Slides")
+                .access_value(format!("{} of {}", b.active_index + 1, b.slides.len()));
             for (i, _) in b.slides.iter().enumerate() {
-                let dot = if i == b.active_index {
-                    crate::label::<M>("●")
-                } else {
-                    crate::label::<M>("○")
-                };
-                dots_row = dots_row.child(dot);
+                let glyph = if i == b.active_index { "●" } else { "○" };
+                dots_row = dots_row.child(crate::label_builder::<M>(glyph).decorative().build());
             }
             col = col.child(dots_row.build());
         }
@@ -261,5 +263,27 @@ mod tests {
             "{keys:?}"
         );
         assert!(!keys.iter().any(|k| k.starts_with("carousel-")), "{keys:?}");
+    }
+
+    /// ROADMAP 126: the dots read "Slides", value "2 of 3"; each dot is drawn only.
+    #[test]
+    fn the_dots_report_a_value_instead_of_glyphs() {
+        let node: WidgetNode<TestMsg> = carousel("c")
+            .slide(carousel_slide("a", "A"))
+            .slide(carousel_slide("b", "B"))
+            .slide(carousel_slide("d", "D"))
+            .active_index(1)
+            .show_dots(true)
+            .into();
+        let column = &node.children()[0];
+        let dots = &column.children()[1];
+        let state = dots.access_state().expect("state");
+        assert_eq!(state.name.as_deref(), Some("Slides"));
+        assert_eq!(state.value.as_deref(), Some("2 of 3"));
+        assert!(
+            dots.children()
+                .iter()
+                .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+        );
     }
 }

@@ -38,12 +38,20 @@ impl<M: Clone> StepperBuilder<M> {
             if i > 0 {
                 row = row.child(crate::separator::<M>());
             }
-            let text = if i == self.active_step {
-                format!("▶ {step_label}")
+            // ROADMAP 126: the active step reports current, and its arrow is
+            // drawn only; it read "▶ Pay".
+            if i == self.active_step {
+                use crate::style::{AccessCurrent, Styled};
+                row = row
+                    .child(crate::label_builder::<M>("▶").decorative().build())
+                    .child(
+                        crate::label_builder::<M>(step_label.clone())
+                            .access_current(AccessCurrent::Step)
+                            .build(),
+                    );
             } else {
-                step_label.clone()
-            };
-            row = row.child(crate::label::<M>(text));
+                row = row.child(crate::label::<M>(step_label.clone()));
+            }
         }
         row.build()
     }
@@ -73,15 +81,37 @@ mod tests {
             .active(1)
             .into();
         let layout = node.to_layout(NodeId::new(1));
-        // Row: step1 + sep + step2 + sep + step3 = 5 children
-        assert_eq!(layout.children.len(), 5);
+        // Row: step1 + sep + arrow + step2 + sep + step3 = 6 children
+        assert_eq!(layout.children.len(), 6);
+    }
+
+    /// ROADMAP 126: the active step reports current; its arrow is drawn only.
+    #[test]
+    fn the_active_step_reports_current() {
+        use crate::style::AccessCurrent;
+        let node: WidgetNode<Msg> = stepper::<Msg>().step("Cart").step("Pay").active(1).into();
+        let children = node.children();
+        assert!(matches!(&children[2], WidgetNode::Label(l) if l.decorative && l.text == "▶"));
+        let WidgetNode::Label(pay) = &children[3] else {
+            panic!("expected the active step");
+        };
+        assert_eq!(pay.text, "Pay");
+        assert_eq!(
+            pay.style.access.as_ref().and_then(|a| a.current),
+            Some(AccessCurrent::Step)
+        );
+        assert!(
+            children[0].access_state().is_none(),
+            "other steps report nothing"
+        );
     }
 
     #[test]
     fn stepper_single_step() {
         let node: WidgetNode<Msg> = stepper::<Msg>().step("Only").into();
         let layout = node.to_layout(NodeId::new(1));
-        assert_eq!(layout.children.len(), 1);
+        // The only step is active: arrow + step.
+        assert_eq!(layout.children.len(), 2);
     }
 
     #[test]

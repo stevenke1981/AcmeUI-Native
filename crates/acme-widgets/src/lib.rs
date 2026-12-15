@@ -103,6 +103,21 @@ pub enum WidgetNode<M> {
 // ============================================================================
 
 impl<M> WidgetNode<M> {
+    /// The accessibility state this node reports (ROADMAP 126), if its
+    /// widget carries a [`Style`] and the state is not empty.
+    pub fn access_state(&self) -> Option<&acmeui_style::AccessState> {
+        let style = match self {
+            Self::Row(v) | Self::Column(v) | Self::Stack(v) => &v.style,
+            Self::Card(v) => &v.style,
+            Self::Label(v) => &v.style,
+            Self::Button(v) => &v.style,
+            Self::ScrollView(v) => &v.style,
+            Self::TextInput(v) => &v.style,
+            _ => return None,
+        };
+        style.access.as_deref().filter(|state| !state.is_empty())
+    }
+
     /// Return the optional stable key.
     pub fn key(&self) -> Option<&WidgetKey> {
         match self {

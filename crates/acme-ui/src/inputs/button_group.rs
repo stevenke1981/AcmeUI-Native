@@ -93,10 +93,14 @@ impl<M: Clone + 'static> From<ButtonGroupBuilder<M>> for WidgetNode<M> {
             b.selected.min(item_count - 1)
         };
 
+        // ROADMAP 126: a radio group of radio buttons (owner decision); the
+        // items read as tabs before.
+        use crate::style::{AccessRole, Styled};
         let mut container = match b.orientation {
             Orientation::Horizontal => row::<M>().key(b.id.clone()).gap(gap),
             Orientation::Vertical => column::<M>().key(b.id).gap(gap),
-        };
+        }
+        .access_role(AccessRole::RadioGroup);
 
         for (i, item) in b.items.iter().enumerate() {
             let is_selected = i == selected;
@@ -111,8 +115,10 @@ impl<M: Clone + 'static> From<ButtonGroupBuilder<M>> for WidgetNode<M> {
             };
 
             // Build a Button (handles label rendering & click message).
-            // The selected item is exposed, not only drawn in another card.
-            let btn = button::<M>(btn_key.as_str(), item.label.as_str()).selected(is_selected);
+            // The checked item is exposed, not only drawn in another card.
+            let btn = button::<M>(btn_key.as_str(), item.label.as_str())
+                .access_role(AccessRole::RadioButton)
+                .access_checked(is_selected);
             let btn_node = btn.on_click(item.on_click.clone());
 
             // Wrap in a Card for the visual container variant and border radius.
@@ -254,23 +260,39 @@ mod tests {
         assert_eq!(bg.selected, 0, "default selected index should be 0");
     }
 
-    /// ROADMAP 119: only the selected item's button reports selected.
+    /// ROADMAP 119 and 126: the group is a radio group, and only the selected
+    /// item's button is a checked radio button.
     #[test]
-    fn the_selected_item_is_exposed_as_selected() {
+    fn the_selected_item_is_exposed_as_checked() {
         let node: WidgetNode<TestMsg> = button_group("bg")
             .item("A", TestMsg::ClickA)
             .item("B", TestMsg::ClickB)
             .item("C", TestMsg::ClickC)
             .selected(1)
             .into();
-        let states: Vec<Option<bool>> = node
+        use crate::style::AccessRole;
+        assert_eq!(
+            node.access_state().and_then(|s| s.role),
+            Some(AccessRole::RadioGroup)
+        );
+        let states: Vec<(Option<AccessRole>, Option<bool>)> = node
             .children()
             .iter()
-            .map(|card| match &card.children()[0] {
-                WidgetNode::Button(b) => b.accessibility_selected(),
-                other => panic!("expected Button, got {other:?}"),
+            .map(|card| {
+                let button = &card.children()[0];
+                assert!(matches!(button, WidgetNode::Button(_)));
+                let state = button.access_state().expect("state");
+                (state.role, state.checked)
             })
             .collect();
-        assert_eq!(states, [Some(false), Some(true), Some(false)]);
+        let radio = Some(AccessRole::RadioButton);
+        assert_eq!(
+            states,
+            [
+                (radio, Some(false)),
+                (radio, Some(true)),
+                (radio, Some(false))
+            ]
+        );
     }
 }

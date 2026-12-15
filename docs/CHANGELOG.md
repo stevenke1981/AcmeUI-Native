@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 126
+
+- **Breaking:** acmeui-style `Style` gains `access: Option<Box<AccessState>>` (role hint, name, checked, selected, current, value) with `Styled` setters, and `WidgetNode::access_state()` reads it. The accessibility bridge reports it.
+- acmeui-ui components report state instead of glyph-prefixed names:
+  - `radio` is a named radio button reporting checked, and sends its `on_click`; `radio_group` is a radio group.
+  - `rating` reads "Rating" with value "3 of 5", and `carousel` dots read "Slides" with value "1 of 2".
+  - The active `stepper` step reports current, and `date_range_picker` glyphs are decorative.
+  - `toggle_group` items are pressed toggle buttons that send `on_select`.
+  - `button_group` is a radio group, and `taskbar` windows are pressed toggle buttons.
+
 ## Unreleased - ROADMAP 125
 
 - **Breaking:** the 14 library crates are renamed to `acmeui-*` (owner decision D2): `acmeui-core`, `acmeui-ui`, `acmeui-widgets` and so on, with Rust paths `acmeui_core::` and so on. Depend on the new names and update imports. Directories stay `crates/acme-*`, and the apps keep their names.

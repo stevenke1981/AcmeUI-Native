@@ -96,10 +96,11 @@ impl<M: Clone + 'static> TaskbarBuilder<M> {
             row = row.child(crate::button(format!("{id}_start"), &self.start_label).primary());
         }
 
-        // Window items. The active window is exposed as selected, not only
-        // drawn in the primary colour.
+        // Window items. The active window is exposed as a pressed button
+        // (ROADMAP 126, owner decision), not only drawn in the primary colour.
         for (i, item) in self.items.iter().enumerate() {
-            let btn = crate::button(format!("{id}_item_{i}"), &item.label).selected(item.active);
+            let btn = crate::button(format!("{id}_item_{i}"), &item.label)
+                .with_accessibility_toggled(item.active);
             let btn = if item.active { btn.primary() } else { btn };
             row = row.child(btn);
         }
@@ -238,7 +239,9 @@ mod tests {
             .collect();
         let keys: Vec<&str> = buttons.iter().map(|b| b.key.as_str()).collect();
         assert_eq!(keys, ["tb_start", "tb_item_0", "tb_item_1"]);
-        assert_eq!(buttons[1].accessibility_selected(), Some(true));
-        assert_eq!(buttons[2].accessibility_selected(), Some(false));
+        // ROADMAP 126: the active window is a pressed toggle button.
+        assert_eq!(buttons[1].accessibility_toggled(), Some(true));
+        assert_eq!(buttons[2].accessibility_toggled(), Some(false));
+        assert_eq!(buttons[1].accessibility_selected(), None, "not a tab");
     }
 }
