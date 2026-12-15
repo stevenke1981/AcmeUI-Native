@@ -79,8 +79,9 @@ impl<M: Clone + 'static> CheckboxCardsBuilder<M> {
     ///
     /// With a handler, every option becomes a Card keyed `"{id}:card:{value}"`
     /// holding a full-width Button keyed `"{id}:option:{value}"` that emits
-    /// `f(value)` on click. Checked options use the Primary variant with `☑`;
-    /// unchecked options use Ghost with `☐`. The host flips its checked set
+    /// `f(value)` on click. Checked options use the Primary variant with a
+    /// check icon; unchecked options use Ghost with an empty box of the same
+    /// size (ROADMAP 137). The host flips its checked set
     /// and passes it back through [`selected`](Self::selected). Without a
     /// handler, options stay passive labels.
     pub fn on_toggle(mut self, f: fn(&str) -> M) -> Self {

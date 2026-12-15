@@ -92,7 +92,7 @@ Source: [report](../team/roadmap-131/REPORT.md); [owner decisions](owner-decisio
 
 - [x] Lucide geometry generated from vendored SVGs; `IconSet` / `paint_icon`; `Button` icons typed and drawn by the hosts.
 - [x] Component glyphs replaced; no button name carries an icon glyph.
-- [ ] Selection markers remain text: ~~mobile_segmented "▣ … (selected)", slider_marks, multi_select~~ (done in ROADMAP 137), and passive labels (input_group, app_bar, search_input and speed dial; ~~passive chip and passive bottom navigation~~ done in ROADMAP 139).
+- [x] Selection markers remain text: mobile_segmented, slider_marks and multi_select (ROADMAP 137), passive chip and bottom navigation (ROADMAP 139), search_input (ROADMAP 147). Audit (ROADMAP 148): speed_dial draws no glyph, and input_group and app_bar glyphs are only caller content in their tests.
 - [ ] A Fluent `IconSet` and a theme or template hook to select it.
 - [ ] Manual: look at icon weight and alignment in a real window, light and dark.
 
@@ -164,15 +164,15 @@ Source: [report](../team/roadmap-123/REPORT.md).
 - [x] `paragraph` ellipsis counts graphemes; the byte slice panicked on Chinese text.
 - [x] Inline code is a keyed chip without backticks; `code` honours its variant.
 - [x] `text()` secondary and disabled text are muted.
-- [ ] `text()` delete, underline and mark still show markers: labels have no text decorations.
+- [x] `text()` delete, underline and mark draw decorations and a chip without markers (ROADMAP 130).
 
 ## ROADMAP 122 — Interactive command_bar; native_template (2026-12-15)
 
 Source: [report](../team/roadmap-122/REPORT.md).
 
 - [x] `command_bar` actions reach Gallery state; `native_template` is shown.
-- [ ] Button `leading_icon` and `trailing_icon` are stored but never painted: an icon-set decision.
-- [ ] `command_bar` keys are fixed (`command-bar`, `cmd-search`, `cmd-action-N`); an id needs a public API change.
+- [x] Button `leading_icon` and `trailing_icon` take an `IconName` and the hosts draw them (ROADMAP 131).
+- [x] `command_bar().id(..)` keys the bar, `{id}_search` and `{id}_action_{n}`; without it the keys are unchanged (ROADMAP 127).
 
 ## ROADMAP 121 — Native platform buttons and app templates (2026-12-15)
 
@@ -188,7 +188,7 @@ Source: [report](../team/roadmap-120/REPORT.md).
 - [x] Twelve browser stubs carry `Placeholder:` docs, enforced by `source_guards`.
 - [x] The open `lightbox` lays out at its height.
 - [x] `carousel`, `lightbox` and `zoom_view` keys carry their id.
-- [ ] `carousel` prev/next and `zoom_view` in/out each send one shared message: an API decision.
+- [x] `carousel` takes `on_prev` / `on_next` and `zoom_view` takes `on_zoom_in` / `on_zoom_out` (ROADMAP 127).
 
 ## ROADMAP 119 — Selection inputs; button_group exposes its selection (2026-12-15)
 
@@ -196,7 +196,7 @@ Source: [report](../team/roadmap-119/REPORT.md).
 
 - [x] 7 selection and transfer inputs are shown; `button_group` is interactive Gallery state.
 - [x] `button_group` items report selected. In a real window, UIA SelectionItem.Select moved the selection.
-- [ ] Single-choice item sets (`button_group`, `taskbar`) read as TabItems: a role decision if radio buttons are preferred.
+- [x] `button_group` is a radio group and `taskbar` windows are pressed toggle buttons (ROADMAP 126).
 
 ## ROADMAP 118 — A desktop catalog; taskbar keys and active state (2026-12-15)
 
@@ -205,7 +205,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
 - [x] 10 desktop components are shown on the Layout page.
 - [x] `taskbar` keys carry its id, and its active window item is exposed as selected.
 - [ ] `markdown_view` parses no inline bold, italics or links.
-- [ ] Taskbar items read as TabItems: switch to toggle buttons if preferred.
+- [x] Taskbar items are pressed toggle buttons (ROADMAP 126).
 
 ## ROADMAP 117 — Dialog titles are shown and named (2026-12-15)
 
@@ -224,7 +224,7 @@ Source: [report](../team/roadmap-116/REPORT.md).
 - [x] Seven overlay, mobile and layout components are shown.
 - [x] An open `hover_card` sits under its trigger instead of in a zero-height stack.
 - [x] ROADMAP 117: a Dialog is named by its title, and `command_palette` and `confirm_dialog` show their titles; both are in the Overlay catalog.
-- [ ] `backdrop` paints no scrim, and the theme has no scrim token: an owner decision.
+- [x] The theme has a `scrim` token and `backdrop` paints it (ROADMAP 128); `drawer` and `mobile_drawer` too (ROADMAP 145).
 - [ ] `hover_card` is not floating: it pushes later content down until there is an overlay layer.
 
 ## ROADMAP 115 — A primitives catalog and placeholder accounting (2026-12-15)
@@ -235,22 +235,22 @@ Source: [report](../team/roadmap-115/REPORT.md).
 - [x] `accordion` section titles have distinct keys.
 - [x] `skeleton_shape` takes its size and shape radius.
 - [x] Placeholder constructors are listed apart or captioned.
-- [ ] `accordion` takes no id, so two accordions on one page share title keys, and titles expose no expanded state: an API decision.
-- [ ] The 12 placeholder charts need a data API: an owner decision.
+- [x] `accordion().id(..)` keys its titles, and each title reports whether its section is expanded (ROADMAP 127).
+- [x] Decided: the 12 placeholder charts are experimental, outside the 0.3.0 promise (ROADMAP 133); line and bar data APIs came first (ROADMAP 138).
 
 ## ROADMAP 114 — An Inputs catalog of 22 input components (2026-12-15)
 
 Source: [report](../team/roadmap-114/REPORT.md).
 
 - [x] 22 input components as static previews, laid out and painted in light and dark. The `password_input` eye toggle is named, stateful and wired.
-- [ ] `toggle_group` items read "▢ Left" and `date_range_picker` fields read "📅 2026-12-01": glyph prefixes that need the state API decision.
+- [x] `toggle_group` items and `date_range_picker` fields read without glyph prefixes (ROADMAP 126). The picker still paints a decorative "📅" label.
 
 ## ROADMAP 113 — A Layout catalog of 15 layout components (2026-12-15)
 
 Source: [report](../team/roadmap-113/REPORT.md).
 
 - [x] 15 layout components, laid out and painted in light and dark; the breadcrumb link selects the first page. `image_list` painted nothing and now shows tiles `cols` to a row.
-- [ ] The active `stepper` step reads "▶ Pay": a state glyph that needs a state API.
+- [x] The active `stepper` step reports its state instead of reading "▶ Pay" (ROADMAP 126).
 
 ## ROADMAP 112 — Component inventory and a Foundations catalog (2026-12-15)
 
@@ -282,7 +282,7 @@ Source: [report](../team/roadmap-109/REPORT.md).
 
 - [x] An internal Model 2 encoder (byte mode, level M, versions 1 to 40). The painted widget decodes with `rqrr` in every theme pack and mode, and the Gallery code decodes from a CPU-rendered frame.
 - [ ] Scan the on-screen code with a physical phone.
-- [ ] Other modes (numeric, alphanumeric) and error-correction levels need an API decision.
+- [x] Decided and done: `qr_code().error_correction(..)` takes L, M, Q or H, and the mode is chosen automatically (ROADMAP 132).
 
 ## ROADMAP 108 — The Gallery tour outlines its current target (2026-12-15)
 
@@ -319,8 +319,8 @@ Source: [report](../team/roadmap-104/REPORT.md).
 - [x] `radio_cards`, `checkbox_cards` and `slider_marks` buttons are named by their text and expose a toggle state. The `combobox` toggle is named. Twelve passive glyphs are decorative. A Gallery-wide test rejects clickable nodes named only by glyphs.
 - [x] Hard-coded `Theme::light()` text colours in `search_bar`, `drag_region`, `link` and `diff_viewer` were replaced by theme tokens (ROADMAP 106). No API was needed: label `Styled::text_color(ColorToken)` already resolves against the active theme.
 - [x] Card fills resolve `style.background` tokens in every painter. `focus_ring` and `page_header` were converted (ROADMAP 107). The sparkline, qr_code and sidebar uses are test-only; native.rs and lib.rs select the theme.
-- [ ] `status_tray` foreground is a computed contrast colour with no single token. badge, alert, banner and watermark already have themed builders with a light default. Both need an API decision.
-- [ ] Passive (handler-less) radio and checkbox cards keep the glyph inside one label.
+- [x] Status foreground tokens, with the computed contrast colour as the fallback, drive `status_tray` (ROADMAP 128); the badge, alert, banner and watermark default builders follow the current theme (ROADMAP 129).
+- [x] Passive radio and checkbox cards show a check icon beside the plain label (ROADMAP 137).
 
 ## ROADMAP 103 — Assistive SetValue edits Gallery text fields (2026-12-14)
 
@@ -352,7 +352,7 @@ Source: [report](../team/roadmap-100/REPORT.md).
 - [x] `Button::with_accessible_name` and `IconName::accessible_name`. Every glyph-only button in acme-ui (27 components) has a name, and an integration test walks each component to keep it that way.
 - [ ] The names are English constants, not localized yet.
 - [x] Passive glyph labels: the modal and fullscreen "✕" without `on_close` and other decorative glyphs are decorative (ROADMAP 104). The `input_group` "✕" is caller-supplied.
-- [ ] The passive `radio()` dot, carousel dots and rating stars carry the only state, so they still read as glyphs. They need role and state APIs.
+- [x] `radio()`, carousel dots and rating report role and state (ROADMAP 126); their marks are drawn, not glyphs (ROADMAPs 146 and 147).
 
 ## ROADMAP 099 — Popover panels reachable by assistive technology (2026-12-14)
 
@@ -376,7 +376,7 @@ Source: [report](../team/roadmap-097/REPORT.md).
 
 - [x] Enabled `action_sheet` actions send `on_select(index)`. Disabled actions are disabled buttons, and destructive actions use the `Danger` variant.
 - [x] `image_gallery` wraps its thumbnails after `columns`.
-- [ ] `action_sheet` has no cancel message, so its Cancel button sends nothing. Adding `on_cancel` would expand the public API, so it is left for a decision.
+- [x] `action_sheet().on_cancel(..)` sends its message from the Cancel button (ROADMAP 127).
 
 ## ROADMAP 096 — Assistive-technology focus ring (2026-12-14)
 
