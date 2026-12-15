@@ -1,9 +1,8 @@
 //! Slider input component.
 //!
-//! Renders as a Row with a fill bar and a track remainder (both percentage‑based),
-//! optionally wrapped in a Column with a value label when `show_value` is true.
+//! Renders as a full-width drawn track with a Primary fill and a thumb
+//! (ROADMAP 162), optionally under a value label when `show_value` is true.
 
-use crate::style::Styled;
 use acmeui_core::WidgetKey;
 use acmeui_layout::Length;
 use acmeui_widgets::*;
@@ -144,46 +143,106 @@ impl<M: Clone + 'static> From<SliderBuilder<M>> for WidgetNode<M> {
             _ => 6.0, // Xs, Xl fall back to Md
         };
 
-        // ── 4. Build fill bar (accent-coloured left portion) ────────
-        let fill = row::<M>()
-            .h(Length::Px(track_h))
-            .w(Length::Percent(ratio))
-            .child(label_with_size::<M>("", 12.0));
+        // ── 4. ROADMAP 162: a drawn track ──────────────────────────────
+        // It was built from rows, which paint no background, so the slider
+        // painted nothing at all.
+        let display = format_numeric(value);
+        let mut track = track_canvas::<M>(
+            (0.0, ratio),
+            vec![ratio],
+            track_h,
+            false,
+            format!(
+                "Slider — {display} ({} to {})",
+                format_numeric(min),
+                format_numeric(max)
+            ),
+        );
 
-        // ── 5. Build track remainder (right portion) ───────────────
-        let track_remainder = row::<M>()
-            .h(Length::Px(track_h))
-            .w(Length::Percent(1.0 - ratio))
-            .child(label_with_size::<M>("", 12.0));
-
-        // ── 7. Assemble track row ──────────────────────────────────
-        let mut track_row = row::<M>().child(fill).child(track_remainder);
-
-        // ── 7b. Wire on_change to the track row ────────────────────
+        // ── 5. Wire on_change to the track ─────────────────────────────
         if let Some(msg) = b.on_change {
-            track_row = track_row.on_click(msg);
+            track = track.on_click(msg);
         }
 
-        // ── 8. Wrap with value label if show_value ──────────────────
+        // ── 6. Wrap with value label if show_value ─────────────────────
         if b.show_value {
-            let display = format_numeric(value);
             column::<M>()
                 .key(b.id)
                 .gap(4.0)
                 .child(label_with_size::<M>(display, 12.0))
-                .child(track_row)
+                .child(track.build())
                 .build()
         } else {
-            track_row.key(b.id).build()
+            track.key(b.id).build()
         }
     }
+}
+
+/// Height of a slider's drawn area: room for the thumbs (ROADMAP 162).
+pub(crate) const TRACK_AREA: f32 = 20.0;
+/// Radius of a slider thumb; the track is inset by it at both ends so the
+/// thumbs stay inside the canvas.
+pub(crate) const THUMB_RADIUS: f32 = 8.0;
+
+/// A full-width canvas drawing a slider track (ROADMAP 162): the track in
+/// the Border token, `fill` (start and end ratios) in Primary, and a
+/// Surface thumb with a Primary ring at each of `thumbs`. Disabled, the
+/// fill and rings use MutedForeground. `label` is its accessible label.
+pub(crate) fn track_canvas<M: Clone + 'static>(
+    fill: (f32, f32),
+    thumbs: Vec<f32>,
+    track_h: f32,
+    disabled: bool,
+    label: String,
+) -> acmeui_widgets::CanvasBuilder<M> {
+    use acmeui_core::{Point, Rect};
+    use acmeui_widgets::painter_bridge::theme_color;
+    acmeui_widgets::canvas::<M>()
+        .layout(acmeui_layout::LayoutStyle {
+            width: Length::Percent(1.0),
+            height: Length::px(TRACK_AREA),
+            ..Default::default()
+        })
+        .accessible_label(label)
+        .paint(move |painter, rect, theme| {
+            let c = &theme.colors;
+            let ink = theme_color(if disabled {
+                c.muted_foreground
+            } else {
+                c.primary
+            });
+            let x0 = rect.origin.x.get() + THUMB_RADIUS;
+            let span = (rect.size.width.get() - 2.0 * THUMB_RADIUS).max(0.0);
+            let cy = rect.origin.y.get() + rect.size.height.get() * 0.5;
+            let bar = |from: f32, to: f32| {
+                Rect::new(
+                    x0 + span * from,
+                    cy - track_h * 0.5,
+                    span * (to - from),
+                    track_h,
+                )
+            };
+            painter.rounded_rect(bar(0.0, 1.0), track_h * 0.5, theme_color(c.border));
+            if fill.1 > fill.0 {
+                painter.rounded_rect(bar(fill.0, fill.1), track_h * 0.5, ink);
+            }
+            for &t in &thumbs {
+                painter.circle_outline(
+                    Point::new(x0 + span * t, cy),
+                    THUMB_RADIUS,
+                    2.0,
+                    theme_color(c.surface),
+                    ink,
+                );
+            }
+        })
 }
 
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use acmeui_core::NodeId;
     use acmeui_layout::{LayoutKind, Length};
@@ -193,26 +252,46 @@ mod tests {
         ValueChanged,
     }
 
-    /// The default slider (no show_value) builds into a Row with two children:
-    /// fill container and track remainder container.
+    /// Paint `node`'s track 216 px wide (a 200 px span) and read each thumb
+    /// back as a ratio of the span (ROADMAP 162).
+    pub(crate) fn thumbs<M>(node: &WidgetNode<M>) -> Vec<f32> {
+        fn find<M>(n: &WidgetNode<M>) -> Option<&acmeui_widgets::Canvas<M>> {
+            match n {
+                WidgetNode::Canvas(c) => Some(c),
+                _ => n.children().iter().find_map(find),
+            }
+        }
+        let canvas = find(node).expect("track canvas");
+        let mut painter = acmeui_core::Painter::new();
+        let rect = acmeui_core::Rect::new(0.0, 0.0, 216.0, TRACK_AREA);
+        canvas.paint_into(&mut painter, rect, &acmeui_theme::Theme::light());
+        painter
+            .finish()
+            .commands()
+            .iter()
+            .filter_map(|c| match c {
+                acmeui_core::DrawCommand::Quad(q) if q.rect.size.width.get() == 16.0 => {
+                    Some((q.rect.origin.x.get() + 8.0 - THUMB_RADIUS) / 200.0)
+                }
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn ratio(node: &WidgetNode<TestMsg>) -> f32 {
+        let t = thumbs(node);
+        assert_eq!(t.len(), 1, "{t:?}");
+        t[0]
+    }
+
+    /// ROADMAP 162: the default slider is its full-width track canvas.
     #[test]
     fn slider_has_non_zero_layout_rect() {
         let node: WidgetNode<TestMsg> = slider("sl1").value(50.0).min(0.0).max(100.0).into();
         let layout = node.to_layout(NodeId::new(1));
-
-        // Outer container is a Row (fill + track remainder)
-        assert_eq!(layout.style.kind, LayoutKind::Row);
-
-        // Two children: fill, track remainder
-        assert_eq!(layout.children.len(), 2);
-
-        // Each child is a container with a Label leaf
-        for child in &layout.children {
-            assert!(!child.children.is_empty());
-            let leaf = &child.children[0];
-            assert!(leaf.children.is_empty());
-            assert_ne!(leaf.style.min_height, Length::px(0.0));
-        }
+        assert_eq!(layout.style.kind, LayoutKind::Leaf);
+        assert_eq!(layout.style.width, Length::Percent(1.0));
+        assert_eq!(layout.style.height, Length::px(TRACK_AREA));
     }
 
     #[test]
@@ -259,10 +338,9 @@ mod tests {
         let label = &layout.children[0];
         assert!(label.children.is_empty());
 
-        // Second child: the track Row
+        // Second child: the track canvas
         let track = &layout.children[1];
-        assert_eq!(track.style.kind, LayoutKind::Row);
-        assert_eq!(track.children.len(), 2);
+        assert_eq!(track.style.kind, LayoutKind::Leaf);
     }
 
     /// The value is step-rounded before computing the fill ratio.
@@ -291,9 +369,9 @@ mod tests {
             .max(100.0)
             .into();
         let layout = node.to_layout(NodeId::new(1));
-        // Should still be a valid Row
-        assert_eq!(layout.style.kind, LayoutKind::Row);
-        assert_eq!(layout.children.len(), 2);
+        // Clamped to the max: the thumb at the end.
+        assert_eq!(layout.style.kind, LayoutKind::Leaf);
+        assert_eq!(ratio(&node), 1.0);
     }
 
     // ── Percentage-unit fix (P0-A01) ─────────────────────────────────
@@ -302,25 +380,19 @@ mod tests {
     #[test]
     fn slider_percent_is_zero_to_one() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(100.0).value(50.0).into();
-        let layout = node.to_layout(NodeId::new(1));
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.5));
-        assert_eq!(layout.children[1].style.width, Length::Percent(0.5));
+        assert!((ratio(&node) - 0.5).abs() < 1e-4);
     }
 
     #[test]
     fn slider_percent_full_range() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(100.0).value(100.0).into();
-        let layout = node.to_layout(NodeId::new(1));
-        assert_eq!(layout.children[0].style.width, Length::Percent(1.0));
-        assert_eq!(layout.children[1].style.width, Length::Percent(0.0));
+        assert!((ratio(&node) - 1.0).abs() < 1e-4);
     }
 
     #[test]
     fn slider_percent_zero() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(100.0).value(0.0).into();
-        let layout = node.to_layout(NodeId::new(1));
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.0));
-        assert_eq!(layout.children[1].style.width, Length::Percent(1.0));
+        assert!((ratio(&node) - 0.0).abs() < 1e-4);
     }
 
     // ── on_change message wiring ─────────────────────────────────────
@@ -333,20 +405,20 @@ mod tests {
             .max(100.0)
             .on_change(TestMsg::ValueChanged)
             .into();
-        // Without show_value the outer node is the track Row itself.
-        let WidgetNode::Row(row) = &node else {
-            panic!("expected Row variant for track row");
+        // Without show_value the outer node is the track canvas itself.
+        let WidgetNode::Canvas(track) = &node else {
+            panic!("expected the track canvas");
         };
-        assert_eq!(row.message, Some(TestMsg::ValueChanged));
+        assert_eq!(track.activate(), Some(&TestMsg::ValueChanged));
     }
 
     #[test]
     fn slider_no_on_change_has_no_message() {
         let node: WidgetNode<TestMsg> = slider("s").value(50.0).min(0.0).max(100.0).into();
-        let WidgetNode::Row(row) = &node else {
-            panic!("expected Row variant");
+        let WidgetNode::Canvas(track) = &node else {
+            panic!("expected the track canvas");
         };
-        assert_eq!(row.message, None);
+        assert_eq!(track.activate(), None);
     }
 
     // ── Range-safety fix (P0-A02) ────────────────────────────────────
@@ -354,17 +426,15 @@ mod tests {
     #[test]
     fn slider_normalize_nan_value() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(100.0).value(f32::NAN).into();
-        let layout = node.to_layout(NodeId::new(1));
         // NaN → clamped to min → ratio 0.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.0));
+        assert!((ratio(&node) - 0.0).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_inf_value() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(100.0).value(f32::INFINITY).into();
-        let layout = node.to_layout(NodeId::new(1));
         // Infinity → clamped to max → ratio 1.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(1.0));
+        assert!((ratio(&node) - 1.0).abs() < 1e-4);
     }
 
     #[test]
@@ -374,25 +444,22 @@ mod tests {
             .max(100.0)
             .value(f32::NEG_INFINITY)
             .into();
-        let layout = node.to_layout(NodeId::new(1));
         // -Infinity → clamped to min → ratio 0.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.0));
+        assert!((ratio(&node) - 0.0).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_min_greater_than_max() {
         let node: WidgetNode<TestMsg> = slider("s").min(100.0).max(0.0).value(50.0).into();
-        let layout = node.to_layout(NodeId::new(1));
         // min/max swapped → 50 in [0,100] → ratio 0.5
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.5));
+        assert!((ratio(&node) - 0.5).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_zero_range() {
         let node: WidgetNode<TestMsg> = slider("s").min(50.0).max(50.0).value(50.0).into();
-        let layout = node.to_layout(NodeId::new(1));
         // Zero-range widened → value at min → ratio 0.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.0));
+        assert!((ratio(&node) - 0.0).abs() < 1e-4);
     }
 
     #[test]
@@ -403,33 +470,80 @@ mod tests {
             .value(25.0)
             .step(-1.0)
             .into();
-        let layout = node.to_layout(NodeId::new(1));
         // Negative step → reset to 1.0 → 25 stays 25 → ratio 0.25
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.25));
+        assert!((ratio(&node) - 0.25).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_nan_min() {
         let node: WidgetNode<TestMsg> = slider("s").min(f32::NAN).max(100.0).value(50.0).into();
-        let layout = node.to_layout(NodeId::new(1));
         // NaN min → fallback 0.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.5));
+        assert!((ratio(&node) - 0.5).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_nan_max() {
         let node: WidgetNode<TestMsg> = slider("s").min(0.0).max(f32::NAN).value(50.0).into();
-        let layout = node.to_layout(NodeId::new(1));
         // NaN max → fallback 100.0
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.5));
+        assert!((ratio(&node) - 0.5).abs() < 1e-4);
     }
 
     #[test]
     fn slider_normalize_zero_step() {
         let node: WidgetNode<TestMsg> =
             slider("s").min(0.0).max(100.0).value(25.5).step(0.0).into();
-        let layout = node.to_layout(NodeId::new(1));
         // Zero step → reset to 1.0 → 25.5 rounds to 26 → ratio 0.26
-        assert_eq!(layout.children[0].style.width, Length::Percent(0.26));
+        assert!((ratio(&node) - 0.26).abs() < 1e-4);
+    }
+
+    /// ROADMAP 162: the track is Border, the fill Primary up to the thumb,
+    /// and the thumb a Surface circle ringed in Primary, in light and dark.
+    #[test]
+    fn the_track_fill_and_thumb_use_theme_tokens() {
+        use acmeui_widgets::painter_bridge::theme_color;
+        let node: WidgetNode<TestMsg> = slider("s").value(25.0).into();
+        let WidgetNode::Canvas(track) = &node else {
+            panic!("expected the track canvas");
+        };
+        for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+            let mut painter = acmeui_core::Painter::new();
+            track.paint_into(
+                &mut painter,
+                acmeui_core::Rect::new(0.0, 0.0, 216.0, TRACK_AREA),
+                &theme,
+            );
+            let scene = painter.finish();
+            let quads: Vec<_> = scene
+                .commands()
+                .iter()
+                .filter_map(|c| match c {
+                    acmeui_core::DrawCommand::Quad(q) => Some(q),
+                    _ => None,
+                })
+                .collect();
+            let c = &theme.colors;
+            let bars: Vec<_> = quads
+                .iter()
+                .filter(|q| q.rect.size.height.get() == 6.0)
+                .map(|q| (q.color, q.rect.size.width.get()))
+                .collect();
+            assert_eq!(
+                bars,
+                [
+                    (theme_color(c.border), 200.0),
+                    (theme_color(c.primary), 50.0)
+                ]
+            );
+            let thumb = quads
+                .iter()
+                .find(|q| q.rect.size.width.get() == 16.0)
+                .unwrap();
+            assert_eq!(thumb.color, theme_color(c.surface));
+            assert_eq!(thumb.border_color, theme_color(c.primary));
+        }
+        assert_eq!(
+            track.accessible_label.as_deref(),
+            Some("Slider — 25 (0 to 100)")
+        );
     }
 }
