@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M34 | `tag_input` tags are Muted card chips (ROADMAP 168). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` per tag and read its `Row` child. |
 | M33 | `password_input` masks per character and its toggle is an icon button (ROADMAP 164). | `acmeui-ui` | Tree walks; behaviour | Read `leading_icon` (`Eye` / `EyeOff`) instead of the `"👁"` label; expect one `"•"` per character. |
 | M32 | `slider` and `range_slider` tracks are drawn canvases (ROADMAP 162). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Canvas` for the track: the slider node itself, or the first child of its column. |
 | M31 | `IconName::Image`; `IconName::ALL` has 35 elements; `input_otp` cells are outlined cards; lightbox and pie / donut legend markers are drawn (ROADMAP 155). | `acmeui-widgets`, `acmeui-ui` | Breaking for `[IconName; 34]` and tree walks; behaviour | Write `IconName::ALL.len()`; match `WidgetNode::Card` cells. |
@@ -873,3 +874,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Mask:** a hidden value shows one `"•"` per character, and an empty one shows nothing, so the placeholder appears. It was always six dots. The field's `password` flag is set whenever the value is hidden.
 - **Toggle:** its label is empty and its `leading_icon` is `IconName::Eye`, or `IconName::EyeOff` while shown. Its name and toggled state are unchanged.
 - **Layout:** the row takes the full width and the field grows to fill it.
+
+### M34. Tag chips (behaviour; ROADMAP 168)
+
+- **Tags:** each tag in `tag_input`'s tag row is a `WidgetNode::Card` with `CardVariant::Muted` instead of a `Row`. Its only child is the `Row` that holds the label and the remove button.
+- **Remove button:** it uses `ButtonVariant::Subtle` and `ButtonSize::XS`. Its name and message are unchanged.
+- **`max_tags`:** a non-zero `max_tags` disables the text input once that many tags are present.

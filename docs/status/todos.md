@@ -227,7 +227,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `pin_input` cells are 40 x 48 boxes and it applies `disabled` (ROADMAP 165). `on_change` and `on_complete` wait on the value-message API decision;
   - [x] `rating` clamps its value to `max`, sizes its stars from `size`, and sends `on_change` unless `readonly` (ROADMAP 166). Which star was chosen waits on the value-message API decision;
   - [x] `search_input` fills its row and carries `disabled` and `on_input`; `textarea` applies `rows` and `disabled` and mutes its placeholder (ROADMAP 167);
-  - `tag_input`: each tag's text and remove button sit apart instead of forming one chip; `toggle_button` stretches to the full row width;
+  - [x] `tag_input` draws Muted chips, mutes its placeholder and applies `max_tags`; `toggle_button` reports its pressed state, and the Gallery stops stretching it (ROADMAP 168);
   - still flagged by the field scan: `icon_button.selected`, `multi_select.disabled`, `tag_input.max_tags`, `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

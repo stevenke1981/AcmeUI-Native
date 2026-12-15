@@ -110,10 +110,15 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
         ),
         (
             "toggle_button",
-            toggle_button("catalog_toggle_view")
-                .label("Bold · 粗體")
-                .selected(true)
-                .into(),
+            // ROADMAP 168: in a row, so the column does not stretch the
+            // button across the page.
+            row()
+                .child(
+                    toggle_button("catalog_toggle_view")
+                        .label("Bold · 粗體")
+                        .selected(true),
+                )
+                .build(),
         ),
         (
             "toggle_group",

@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 168
+
+- **`tag_input` chips:** each tag is a Muted chip holding its text and a subtle XS remove button. The remove button keeps its name and message. Before, each tag was an unpainted row, so its text and remove button sat apart.
+- **`tag_input` placeholder:** the placeholder shown with no tags is muted.
+- **`tag_input` `max_tags`:** when non-zero, it disables the input once reached. It was never applied.
+- **`toggle_button`:** it reports its pressed state to assistive technology, not only by colour.
+- **Gallery:** `toggle_button` sits in a row, so the column no longer stretches it across the page.
+
 ## Unreleased - ROADMAP 167
 
 - **`search_input` field:** it fills its row, as in `input_group`. Before, an auto-width row shrank it to nothing and only the icon showed.

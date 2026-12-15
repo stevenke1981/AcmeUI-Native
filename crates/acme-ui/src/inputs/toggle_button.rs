@@ -91,7 +91,9 @@ impl<M: Clone + 'static> From<ToggleButtonBuilder<M>> for WidgetNode<M> {
         let btn = button::<M>(b.id, label)
             .variant(variant)
             .size(btn_size)
-            .disabled(b.disabled);
+            .disabled(b.disabled)
+            // ROADMAP 168: report the pressed state, not only its colour.
+            .with_accessibility_toggled(b.selected);
         if let Some(msg) = b.on_toggle {
             btn.on_click(msg)
         } else {
@@ -155,5 +157,17 @@ mod tests {
             panic!("expected Button");
         };
         assert!(b.disabled);
+    }
+
+    /// ROADMAP 168: the button reports whether it is pressed.
+    #[test]
+    fn the_toggle_reports_its_pressed_state() {
+        for selected in [false, true] {
+            let node: WidgetNode<TestMsg> = toggle_button("t").label("B").selected(selected).into();
+            let WidgetNode::Button(btn) = &node else {
+                panic!("expected Button");
+            };
+            assert_eq!(btn.accessibility_toggled(), Some(selected));
+        }
     }
 }
