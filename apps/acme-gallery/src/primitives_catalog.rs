@@ -60,6 +60,8 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
             f::list("catalog_list_view")
                 .item(f::list_item("catalog_list_inbox", "Inbox · 收件匣").description("12 unread"))
                 .item(f::list_item("catalog_list_sent", "Sent · 寄件備份"))
+                // ROADMAP 177: a disabled item draws in the disabled token.
+                .item(f::list_item("catalog_list_spam", "Spam · 垃圾郵件").disabled(true))
                 .into(),
         ),
         // ROADMAP 175: the tag sits in a row so the column does not stretch
