@@ -1,6 +1,8 @@
 //! Checkbox input component.
 //!
-//! Renders as a Row with a check indicator (Card + "✓") and a label.
+//! Renders as a Row with a check indicator (a Card holding a check icon)
+//! and a label. The row is the check box: it is named by the label,
+//! reports checked, and sends `on_click` unless disabled (ROADMAP 139).
 //! The parent app manages checked state via `on_click`.
 
 use acmeui_core::WidgetKey;
@@ -48,7 +50,9 @@ impl<M: Clone + 'static> CheckboxBuilder<M> {
 
 impl<M: Clone + 'static> From<CheckboxBuilder<M>> for WidgetNode<M> {
     fn from(b: CheckboxBuilder<M>) -> Self {
-        let check_symbol = if b.checked { "✓" } else { "" };
+        // ROADMAP 139: a check icon, not a "✓" text, and the row reports the
+        // check box role and checked state rather than reading its parts.
+        use crate::style::{AccessRole, Styled};
         let indicator = card::<M>()
             .padding(2.0)
             .variant(if b.checked {
@@ -56,14 +60,25 @@ impl<M: Clone + 'static> From<CheckboxBuilder<M>> for WidgetNode<M> {
             } else {
                 CardVariant::Outlined
             })
-            .child(label::<M>(check_symbol));
-
-        row::<M>()
+            .child(crate::foundations::icon::selection_mark::<M>(b.checked));
+        let mut text = label::<M>(b.label.clone());
+        if let WidgetNode::Label(ref mut l) = text {
+            l.decorative = true;
+        }
+        let mut checkbox = row::<M>()
             .key(b.id)
             .gap(8.0)
+            .items_center()
+            .access_role(AccessRole::CheckBox)
+            .access_name(b.label)
+            .access_checked(b.checked)
             .child(indicator)
-            .child(label::<M>(b.label))
-            .build()
+            .child(text);
+        // `on_click` was stored but never sent; a disabled box sends nothing.
+        if let Some(msg) = b.on_click.filter(|_| !b.disabled) {
+            checkbox = checkbox.on_click(msg);
+        }
+        checkbox.build()
     }
 }
 
@@ -115,5 +130,46 @@ mod tests {
             panic!("expected Label");
         };
         assert_eq!(lbl.text, "Opt");
+    }
+
+    /// ROADMAP 139: the row is a check box named by its label and reporting
+    /// checked; the card holds a check icon or an equal blank, not "✓".
+    #[test]
+    fn the_checkbox_reports_checked_and_draws_a_check_icon() {
+        use crate::style::AccessRole;
+        for checked in [true, false] {
+            let node: WidgetNode<TestMsg> = checkbox("cb", checked).label("Notify").into();
+            let state = node.access_state().expect("state");
+            assert_eq!(state.role, Some(AccessRole::CheckBox));
+            assert_eq!(state.name.as_deref(), Some("Notify"));
+            assert_eq!(state.checked, Some(checked));
+            let WidgetNode::Card(card) = &node.children()[0] else {
+                panic!("the indicator card");
+            };
+            assert_eq!(
+                crate::foundations::icon::is_icon(&card.children[0], crate::IconName::Check),
+                checked
+            );
+            assert!(
+                matches!(&node.children()[1], WidgetNode::Label(l) if l.decorative && l.text == "Notify")
+            );
+        }
+    }
+
+    /// ROADMAP 139: a checkbox sends its `on_click` unless disabled.
+    #[test]
+    fn the_checkbox_sends_its_message_unless_disabled() {
+        #[derive(Clone, Debug, PartialEq)]
+        struct Toggle;
+        let node: WidgetNode<Toggle> = checkbox("cb", false).on_click(Toggle).into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.activation_message(), Some(&Toggle));
+        let off: WidgetNode<Toggle> = checkbox("cb", false).on_click(Toggle).disabled(true).into();
+        let WidgetNode::Row(row) = &off else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.activation_message(), None);
     }
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 139
+
+- **`checkbox`:**
+  - The row is now a check box for assistive technology: `AccessRole::CheckBox`, named by its label and reporting checked. Its label text is decorative.
+  - It now sends `on_click` unless disabled. Before, the message was stored but never sent.
+  - The indicator card holds a check icon, or an equal blank, instead of a "✓" label.
+- **`AccessRole::CheckBox`:** new. The accessibility bridge reports it as a check box with its toggled state. `AccessRole` is `#[non_exhaustive]`, so this is additive.
+- **Passive `mobile_chip`** (no `on_tap`): a selected chip draws a check icon beside the plain text instead of a "✓ " prefix. It is now a row, not a label.
+- **Passive `bottom_navigation`** (no `on_select`): each item is a row named by its label, with a vector icon and a decorative label, instead of "ⓘ ▣ Label" text. The selected item reports the current page and its label is underlined, a cue that is not colour alone.
+
 ## Unreleased - ROADMAP 138
 
 - `bar_chart` and `line_chart` gain `.axis_labels(bool)` and `.legend(bool)`, both off by default. Each is also a public field of the same name.

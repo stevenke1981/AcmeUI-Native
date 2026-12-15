@@ -14,6 +14,9 @@ pub enum AccessRole {
     RadioButton,
     /// A set of radio buttons, of which one is checked.
     RadioGroup,
+    /// A check box; [`AccessState::checked`] says whether it is checked
+    /// (ROADMAP 139).
+    CheckBox,
 }
 
 /// Which kind of "current" item a node is within its set (ARIA

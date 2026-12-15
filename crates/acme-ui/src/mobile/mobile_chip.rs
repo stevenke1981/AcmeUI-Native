@@ -50,7 +50,6 @@ impl<M: Clone + 'static> MobileChipBuilder<M> {
 impl<M: Clone + 'static> From<MobileChipBuilder<M>> for WidgetNode<M> {
     fn from(b: MobileChipBuilder<M>) -> Self {
         let id = b.id.as_str();
-        let prefix = if b.selected { "✓ " } else { "" };
         let body = if let Some(msg) = b.on_tap {
             // ROADMAP 131: a selected chip draws a vector check and reports
             // itself pressed, rather than a "✓" in its name.
@@ -65,7 +64,19 @@ impl<M: Clone + 'static> From<MobileChipBuilder<M>> for WidgetNode<M> {
                 .min_h(Length::px(32.0))
                 .on_click(msg)
         } else {
-            crate::label(format!("{}{}", prefix, b.text))
+            // ROADMAP 139: a passive selected chip draws the check too,
+            // rather than a "✓ " text prefix.
+            let text = crate::label(b.text.clone());
+            if b.selected {
+                crate::row::<M>()
+                    .gap(4.0)
+                    .items_center()
+                    .child(crate::foundations::icon::selection_mark::<M>(true))
+                    .child(text)
+                    .build()
+            } else {
+                text
+            }
         };
         let mut row = crate::row::<M>()
             .key(b.id.clone())
