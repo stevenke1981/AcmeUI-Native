@@ -98,12 +98,21 @@ fn notification_demo_hit_and_paint_slots_match_theme_scale_and_visibility() {
                 let mut hits = Vec::new();
                 collect_hit_regions(&widget, &layout, &snapshot, true, &mut hits);
                 assert_eq!(hits.len(), if visible { 2 } else { 1 });
-                let mut bottom = 0.0;
+                // ROADMAP 188: the action and close buttons share a row, so
+                // each hit only has to clear the one before it, beside or
+                // below.
+                let mut previous: Option<[f32; 4]> = None;
                 for hit in &hits {
                     let r = hit.rect;
                     assert!(r.iter().all(|v| v.is_finite()));
-                    assert!(r[2] > 0.0 && r[3] > 0.0 && r[1] >= bottom);
-                    bottom = r[1] + r[3];
+                    assert!(r[2] > 0.0 && r[3] > 0.0);
+                    if let Some(p) = previous {
+                        assert!(
+                            p[0] + p[2] <= r[0] || p[1] + p[3] <= r[1],
+                            "{p:?} overlaps {r:?}"
+                        );
+                    }
+                    previous = Some(r);
                 }
                 let rect = hits[0].rect;
                 assert!(rect[0] >= 0.0 && rect[0] + rect[2] <= 600.01);

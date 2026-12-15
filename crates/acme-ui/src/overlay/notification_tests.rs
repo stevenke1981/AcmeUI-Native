@@ -2,6 +2,12 @@ use super::*;
 use acmeui_core::{FocusManager, RetainedTree};
 use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
+/// The action and close buttons: the actions row, when present (ROADMAP
+/// 188).
+fn controls(node: &WidgetNode<u8>) -> &[WidgetNode<u8>] {
+    node.children().get(1).map_or(&[], |row| row.children())
+}
+
 fn preview(key: &str, description: bool, action: bool, close: bool, message: u8) -> WidgetNode<u8> {
     let mut b = notification("Title").key(key);
     if description {
@@ -22,8 +28,7 @@ fn notification_current_typed_messages() {
         for action in [false, true] {
             for close in [false, true] {
                 let node = preview("a", true, action, close, message);
-                let messages: Vec<_> = node
-                    .children()
+                let messages: Vec<_> = controls(&node)
                     .iter()
                     .filter_map(|n| {
                         if let WidgetNode::Button(b) = n {
@@ -62,7 +67,7 @@ fn notification_instances_reorder_with_distinct_control_identity_and_focus() {
             let b = &instances[keys.iter().position(|k| *k == "b").unwrap()];
             for node in [a, b] {
                 for (index, expected) in [(1, message), (2, message + 10)] {
-                    let WidgetNode::Button(button) = &node.children()[index] else {
+                    let WidgetNode::Button(button) = &controls(node)[index - 1] else {
                         panic!("Button")
                     };
                     assert_eq!(button.activate(), Some(&expected));
@@ -70,8 +75,8 @@ fn notification_instances_reorder_with_distinct_control_identity_and_focus() {
             }
             let ids = [a, b].map(|n| {
                 [
-                    binding.id_for(&n.children()[1]).unwrap(),
-                    binding.id_for(&n.children()[2]).unwrap(),
+                    binding.id_for(&controls(n)[0]).unwrap(),
+                    binding.id_for(&controls(n)[1]).unwrap(),
                 ]
             });
             assert_ne!(
@@ -116,7 +121,7 @@ fn notification_optional_siblings_preserve_body_and_surviving_control_focus() {
             let binding = bind_retained(&roots, &tree);
             assert_eq!(binding.mismatches(), 0);
             let children = roots[0].children();
-            let control = children.iter().find(|n| matches!(n, WidgetNode::Button(b) if b.activate() == Some(&if keep_action { 1 } else { 11 }))).unwrap();
+            let control = controls(&roots[0]).iter().find(|n| matches!(n, WidgetNode::Button(b) if b.activate() == Some(&if keep_action { 1 } else { 11 }))).unwrap();
             let ids = [
                 binding.id_for(&children[0]).unwrap(),
                 binding.id_for(control).unwrap(),
