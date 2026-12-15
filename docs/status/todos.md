@@ -248,6 +248,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `image_view` placeholder fills its viewport (ROADMAP 184);
   - [x] `navigation_view` draws its divider and applies the Tab style (ROADMAP 185);
   - [x] square float buttons round their corners (ROADMAP 186);
+  - [x] the speed dial toggle is a round 56 px button (ROADMAP 187);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

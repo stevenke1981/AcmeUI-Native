@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 187
+
+- **`speed_dial` toggle:** the + / × toggle is a 56 x 56 round button with a 28 px radius, like a float button, in every direction. Before, it was a normal-size primary button, stretched into a full-width bar in the up and down directions.
+- **Not changed:** the action buttons, and the toggle's `speed_dial_fab` key.
+
 ## Unreleased - ROADMAP 186
 
 - **`float_button` square shape:** `FloatButtonShape::Square` rounds its corners at 8 px, like Ant Design's square FloatButton. Before, its radius was 0, so it read as a stray block. The circle shape is unchanged.
