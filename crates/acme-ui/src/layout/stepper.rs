@@ -32,18 +32,26 @@ impl<M: Clone> StepperBuilder<M> {
     }
 
     /// Build the widget node tree.
-    pub fn build(self) -> WidgetNode<M> {
-        let mut row = crate::row::<M>().gap(8.0);
+    pub fn build(self) -> WidgetNode<M>
+    where
+        M: 'static,
+    {
+        // ROADMAP 150: centred, so the chevron sits level with the labels.
+        let mut row = crate::style::Styled::items_center(crate::row::<M>().gap(8.0));
         for (i, step_label) in self.steps.iter().enumerate() {
             if i > 0 {
                 row = row.child(crate::separator::<M>());
             }
             // ROADMAP 126: the active step reports current, and its arrow is
-            // drawn only; it read "▶ Pay".
+            // drawn only; it read "▶ Pay". ROADMAP 150: the arrow is the
+            // ChevronRight icon, not a "▶" glyph.
             if i == self.active_step {
                 use crate::style::{AccessCurrent, Styled};
                 row = row
-                    .child(crate::label_builder::<M>("▶").decorative().build())
+                    .child(
+                        crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::ChevronRight)
+                            .build(),
+                    )
                     .child(
                         crate::label_builder::<M>(step_label.clone())
                             .access_current(AccessCurrent::Step)
@@ -91,7 +99,10 @@ mod tests {
         use crate::style::AccessCurrent;
         let node: WidgetNode<Msg> = stepper::<Msg>().step("Cart").step("Pay").active(1).into();
         let children = node.children();
-        assert!(matches!(&children[2], WidgetNode::Label(l) if l.decorative && l.text == "▶"));
+        assert!(crate::foundations::icon::is_icon(
+            &children[2],
+            acmeui_widgets::IconName::ChevronRight
+        ));
         let WidgetNode::Label(pay) = &children[3] else {
             panic!("expected the active step");
         };
@@ -118,5 +129,16 @@ mod tests {
     fn stepper_builds_row() {
         let node: WidgetNode<Msg> = stepper::<Msg>().step("A").step("B").build();
         assert!(matches!(node, WidgetNode::Row(_)));
+    }
+
+    /// ROADMAP 150: the row centres its children, so the drawn chevron sits
+    /// level with the step labels.
+    #[test]
+    fn the_row_centres_the_chevron_with_the_labels() {
+        let node: WidgetNode<Msg> = stepper::<Msg>().step("Cart").step("Pay").active(1).into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected a row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
     }
 }

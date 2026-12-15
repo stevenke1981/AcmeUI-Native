@@ -467,7 +467,8 @@ fn m20_button_icons_are_icon_names_and_icon_only_buttons_keep_a_name() {
     assert!(matches!(save, WidgetNode::Button(b) if b.leading_icon == Some(IconName::Save)));
     let glyph = canvas::<()>().size(16.0, 16.0).decorative().build();
     assert!(matches!(glyph, WidgetNode::Canvas(c) if c.decorative));
-    assert_eq!(IconName::ALL.len(), 29);
+    // ROADMAP 150 added ChevronUp; `IconName` is non-exhaustive.
+    assert_eq!(IconName::ALL.len(), 30);
 }
 
 #[test]

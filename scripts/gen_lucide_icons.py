@@ -53,6 +53,7 @@ ICONS = [
     ("Share", "share-2"),
     ("Home", "house"),
     ("Delete", "trash"),
+    ("ChevronUp", "chevron-up"),
 ]
 
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")

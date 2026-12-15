@@ -1,6 +1,6 @@
 //! Combobox input component.
 //!
-//! Renders as a Column with a Row containing a TextInput and "▾" button,
+//! Renders as a Column with a Row containing a TextInput and a chevron button,
 //! and a dropdown Card of option Labels.
 
 use crate::inputs::select::SelectOption;
@@ -82,8 +82,15 @@ impl<M: Clone + 'static> From<ComboboxBuilder<M>> for WidgetNode<M> {
         let id_str = b.id.as_str().to_string();
         let input_key = format!("{id_str}_input");
         let toggle_key = format!("{id_str}_toggle");
-        let toggle_glyph = if b.open { "▴" } else { "▾" };
-        let toggle_btn = button::<M>(toggle_key.as_str(), toggle_glyph)
+        // ROADMAP 150: the toggle draws a ChevronUp / ChevronDown icon, not
+        // "▴" / "▾" glyphs.
+        let chevron = if b.open {
+            acmeui_widgets::IconName::ChevronUp
+        } else {
+            acmeui_widgets::IconName::ChevronDown
+        };
+        let toggle_btn = button::<M>(toggle_key.as_str(), "")
+            .leading_icon(chevron)
             .with_accessible_name(if b.open {
                 "Hide options"
             } else {
@@ -220,7 +227,11 @@ mod tests {
         let WidgetNode::Button(toggle) = &input_row.children[1] else {
             panic!("expected toggle Button");
         };
-        assert_eq!(toggle.label, "▴");
+        assert_eq!(toggle.label, "");
+        assert_eq!(
+            toggle.leading_icon,
+            Some(acmeui_widgets::IconName::ChevronUp)
+        );
         assert_eq!(toggle.activate(), Some(&ComboMsg::Toggle));
 
         let WidgetNode::Card(dropdown) = &container.children[1] else {

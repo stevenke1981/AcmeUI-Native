@@ -39,11 +39,12 @@ pub enum IconName {
     Share,
     Home,
     Delete,
+    ChevronUp,
 }
 
 impl IconName {
     /// Every icon name, in declaration order.
-    pub const ALL: [IconName; 29] = [
+    pub const ALL: [IconName; 30] = [
         Self::Check,
         Self::Close,
         Self::Menu,
@@ -73,6 +74,7 @@ impl IconName {
         Self::Share,
         Self::Home,
         Self::Delete,
+        Self::ChevronUp,
     ];
 
     /// A Unicode stand-in for this icon, for plain-text contexts. Widgets
@@ -108,6 +110,7 @@ impl IconName {
             Self::Share => "⤴",
             Self::Home => "⌂",
             Self::Delete => "🗑",
+            Self::ChevronUp => "▴",
         }
     }
 
@@ -144,6 +147,7 @@ impl IconName {
             Self::Share => "Share",
             Self::Home => "Home",
             Self::Delete => "Delete",
+            Self::ChevronUp => "Collapse",
         }
     }
 }

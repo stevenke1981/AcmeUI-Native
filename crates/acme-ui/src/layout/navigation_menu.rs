@@ -171,14 +171,14 @@ impl<M: Clone> NavigationMenuBuilder<M> {
         let mut row = crate::row::<M>().key(self.id.clone()).gap(0.0);
         for item in &self.items {
             let is_selected = item.value == self.selected_value;
-            let label = if item.children.is_empty() {
-                item.label.clone()
-            } else {
-                format!("{} ▾", item.label)
-            };
-            let btn = crate::button::<M>(format!("{id}:item:{}", item.value), label)
+            // ROADMAP 150: a parent draws a trailing ChevronDown icon; its
+            // label read "Products ▾".
+            let mut btn = crate::button::<M>(format!("{id}:item:{}", item.value), &item.label)
                 .variant(variant(is_selected))
                 .disabled(item.disabled);
+            if !item.children.is_empty() {
+                btn = btn.trailing_icon(acmeui_widgets::IconName::ChevronDown);
+            }
             let btn: WidgetNode<M> = if item.disabled {
                 btn.into()
             } else {
@@ -197,16 +197,14 @@ impl<M: Clone> NavigationMenuBuilder<M> {
                     .gap(2.0);
                 for child in &item.children {
                     let is_active = self.active_child.as_deref() == Some(child.value.as_str());
-                    let label = if is_active {
-                        format!("▸ {}", child.label)
-                    } else {
-                        child.label.clone()
-                    };
+                    // ROADMAP 150: the active child reports selected and keeps
+                    // the primary colours; its label read "▸ Sub C".
                     let off = item.disabled || child.disabled;
                     let child_btn = crate::button::<M>(
                         format!("{id}:sub:{}:{}", item.value, child.value),
-                        label,
+                        &child.label,
                     )
+                    .with_navigation_item(&child.label, is_active)
                     .variant(variant(is_active))
                     .disabled(off);
                     let child_btn: WidgetNode<M> = if off {
@@ -465,8 +463,8 @@ mod tests {
         assert_eq!(node.children().len(), 4);
         let items = [
             ("home", "Home", true),
-            ("products", "Products ▾", true),
-            ("legal", "Legal ▾", false),
+            ("products", "Products", true),
+            ("legal", "Legal", false),
             ("about", "About", true),
         ];
         for (index, (value, label, enabled)) in items.into_iter().enumerate() {
@@ -486,7 +484,7 @@ mod tests {
         let children = [
             ("sub-a", "Sub A", true),
             ("sub-b", "Sub B", false),
-            ("sub-c", "▸ Sub C", true),
+            ("sub-c", "Sub C", true),
         ];
         for (value, label, enabled) in children {
             let button = button_at(card, &format!("nav:sub:products:{value}"));
@@ -778,6 +776,29 @@ mod tests {
         let production = source.split("#[cfg(test)]").next().unwrap();
         for forbidden in ["Color", "rgb(", "rgba(", "srgb", "0x"] {
             assert!(!production.contains(forbidden), "found {forbidden}");
+        }
+    }
+
+    /// ROADMAP 150: parents draw a trailing ChevronDown icon, and the active
+    /// child reports selected instead of a "▸" prefix.
+    #[test]
+    fn parents_draw_a_chevron_and_the_active_child_reports_selected() {
+        use acmeui_widgets::IconName::ChevronDown;
+        let node: WidgetNode<Nav> = menu("nav", Some("products")).active_child("sub-c").build();
+        for (index, value, icon) in [
+            (0, "home", None),
+            (1, "products", Some(ChevronDown)),
+            (2, "legal", Some(ChevronDown)),
+            (3, "about", None),
+        ] {
+            let button = button_at(&node.children()[index], &format!("nav:item:{value}"));
+            assert_eq!(button.trailing_icon, icon, "{value}");
+        }
+        let card = &node.children()[1].children()[1];
+        for (value, selected) in [("sub-a", false), ("sub-b", false), ("sub-c", true)] {
+            let button = button_at(card, &format!("nav:sub:products:{value}"));
+            assert_eq!(button.accessibility_selected(), Some(selected), "{value}");
+            assert!(!button.label.contains('▸'));
         }
     }
 }
