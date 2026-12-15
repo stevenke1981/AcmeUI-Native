@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 186
+
+- **`float_button` square shape:** `FloatButtonShape::Square` rounds its corners at 8 px, like Ant Design's square FloatButton. Before, its radius was 0, so it read as a stray block. The circle shape is unchanged.
+- **Golden:** `mobile_start_light.png` is re-blessed; only the square FAB's two top corners changed.
+
 ## Unreleased - ROADMAP 185
 
 - **`navigation_view` divider:** a decorative canvas draws a 1 px Border-token line between the navigation and the content, as tall as the view. Before, the divider was an empty column, which the painter does not fill, so nothing showed.
