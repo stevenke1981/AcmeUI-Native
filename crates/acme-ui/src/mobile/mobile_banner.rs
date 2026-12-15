@@ -120,7 +120,8 @@ impl<M: Clone + 'static> From<MobileBannerBuilder<M>> for WidgetNode<M> {
             row = row.child(btn);
         }
         if let Some(msg) = b.on_dismiss {
-            let close = crate::button(format!("{id}__dismiss"), "✕")
+            let close = crate::button(format!("{id}__dismiss"), "")
+                .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Dismiss")
                 .variant(crate::ButtonVariant::Ghost)
                 .w(Length::px(44.0))

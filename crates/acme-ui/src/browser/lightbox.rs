@@ -61,12 +61,14 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
         // Close button
         let close_key = format!("{}_close", b.id.as_str());
         let close_btn: WidgetNode<M> = if let Some(msg) = b.on_close {
-            crate::button(close_key.as_str(), "✕")
+            crate::button(close_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg)
         } else {
-            crate::button(close_key.as_str(), "✕")
+            crate::button(close_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Close")
                 .variant(ButtonVariant::Ghost)
                 .into()

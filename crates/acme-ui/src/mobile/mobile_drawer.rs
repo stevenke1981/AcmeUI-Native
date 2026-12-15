@@ -106,7 +106,8 @@ impl<M: Clone + 'static> From<MobileDrawerBuilder<M>> for WidgetNode<M> {
             }
             if let Some(msg) = b.on_close {
                 header = header.child(
-                    button::<M>(format!("{id_str}_close").as_str(), "✕")
+                    button::<M>(format!("{id_str}_close").as_str(), "")
+                        .leading_icon(acmeui_widgets::IconName::Close)
                         .with_accessible_name("Close")
                         .variant(ButtonVariant::Ghost)
                         .on_click(msg),

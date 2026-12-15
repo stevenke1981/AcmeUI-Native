@@ -96,7 +96,8 @@ impl<M: Clone + 'static> TagBuilder<M> {
         let mut r = crate::row().gap(gap).child(crate::label(&self.label));
         if self.removable {
             r = r.child(
-                crate::button("tag-close", "✕")
+                crate::button("tag-close", "")
+                    .leading_icon(acmeui_widgets::IconName::Close)
                     .with_accessible_name(format!("Remove {}", self.label)),
             );
         }

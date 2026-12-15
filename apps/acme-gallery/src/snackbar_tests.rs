@@ -136,9 +136,9 @@ fn snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through() {
                             text_count += 1;
                         }
                     }
-                    // ROADMAP 140: the message, the action and the dismiss
-                    // glyph; the tone icon is a vector, not text.
-                    assert_eq!(text_count, 3, "only overlay content follows its surface");
+                    // ROADMAP 140 / 142: the message and the action; the tone
+                    // icon and the dismiss Close icon are vectors, not text.
+                    assert_eq!(text_count, 2, "only overlay content follows its surface");
                     // The overlay's text follows all page content and retains clips.
                     let acmeui_core::DrawCommand::PopClip = scene.commands().last().unwrap() else {
                         panic!("overlay clip")

@@ -219,9 +219,21 @@ fn the_passive_glyphs_are_still_painted() {
     }
     let mut out = Vec::new();
     painted(&select::<Msg>("size").into(), &mut out);
-    painted(&modal::<Msg>("dialog", "Title").open(true).into(), &mut out);
     assert!(out.contains(&"▾".to_string()), "{out:?}");
-    assert!(out.contains(&"✕".to_string()), "{out:?}");
+    // ROADMAP 142: the passive modal close is a decorative Close icon
+    // canvas, still painted and still out of the accessibility tree.
+    fn decorative_canvases(node: &WidgetNode<Msg>) -> usize {
+        let own = usize::from(matches!(node, WidgetNode::Canvas(c) if c.decorative));
+        own + node
+            .children()
+            .iter()
+            .map(decorative_canvases)
+            .sum::<usize>()
+    }
+    let modal: WidgetNode<Msg> = modal::<Msg>("dialog", "Title").open(true).into();
+    painted(&modal, &mut out);
+    assert!(!out.contains(&"✕".to_string()), "{out:?}");
+    assert_eq!(decorative_canvases(&modal), 1);
 }
 
 #[test]
@@ -230,5 +242,121 @@ fn the_combobox_toggle_is_named_by_what_it_does() {
         let toggle = all_buttons(combobox::<Msg>("city").open(open).on_toggle(()));
         assert_eq!(toggle.len(), 1);
         assert_eq!(toggle[0].1.as_deref(), Some(name), "open={open}");
+    }
+}
+
+/// ROADMAP 142: every close, dismiss and remove button draws the Close
+/// icon and is named by what it does; none paints a "✕" label.
+#[test]
+fn close_buttons_draw_the_close_icon_and_are_named() {
+    use acmeui_ui::desktop::title_bar::title_bar;
+    use acmeui_ui::desktop::window_controls::window_controls;
+    use acmeui_ui::foundations::alert::alert;
+    use acmeui_ui::foundations::banner::banner;
+    use acmeui_ui::foundations::tag::tag;
+    use acmeui_ui::inputs::tag_input::tag_input;
+    use acmeui_ui::mobile::mobile_banner::mobile_banner;
+    use acmeui_ui::overlay::notification::notification;
+    use acmeui_ui::overlay::toast::toast;
+    fn closers(node: &WidgetNode<Msg>, out: &mut Vec<(String, Option<String>, bool)>) {
+        if let WidgetNode::Button(b) = node
+            && b.accessible_name()
+                .is_some_and(|n| n == "Close" || n == "Dismiss" || n.starts_with("Remove "))
+        {
+            out.push((
+                b.label.clone(),
+                b.accessible_name().map(str::to_owned),
+                b.leading_icon == Some(acmeui_ui::IconName::Close),
+            ));
+        }
+        for child in node.children() {
+            closers(child, out);
+        }
+    }
+    let cases: Vec<(&str, WidgetNode<Msg>, &str)> = vec![
+        (
+            "lightbox",
+            lightbox::<Msg>("lb", "Photo")
+                .open(true)
+                .on_close(())
+                .into(),
+            "Close",
+        ),
+        (
+            "lightbox passive",
+            lightbox::<Msg>("lb", "Photo").open(true).into(),
+            "Close",
+        ),
+        (
+            "title_bar",
+            title_bar::<Msg>("tb", "App").on_close(()).into(),
+            "Close",
+        ),
+        (
+            "window_controls",
+            window_controls::<Msg>("wc").on_close(()).into(),
+            "Close",
+        ),
+        (
+            "alert",
+            alert::<Msg>("Saved").dismissible().build_default(),
+            "Dismiss",
+        ),
+        (
+            "banner",
+            banner::<Msg>("Update").dismissible().build_default(),
+            "Dismiss",
+        ),
+        ("tag", tag::<Msg>("Rust").removable().build(), "Remove Rust"),
+        (
+            "tag_input",
+            tag_input::<Msg>("ti").tags(vec!["Go"]).on_remove(()).into(),
+            "Remove Go",
+        ),
+        (
+            "mobile_banner",
+            mobile_banner::<Msg>("Saved").on_dismiss(()).into(),
+            "Dismiss",
+        ),
+        (
+            "mobile_drawer",
+            mobile_drawer::<Msg>("md").open(true).on_close(()).into(),
+            "Close",
+        ),
+        (
+            "drawer",
+            drawer::<Msg>("d").open(true).on_close(()).into(),
+            "Close",
+        ),
+        (
+            "fullscreen",
+            fullscreen::<Msg>("f").on_close(()).build(),
+            "Close",
+        ),
+        (
+            "modal",
+            modal::<Msg>("m", "Title").open(true).on_close(()).into(),
+            "Close",
+        ),
+        (
+            "notification",
+            notification::<Msg>("N").on_close(()).into(),
+            "Close",
+        ),
+        (
+            "toast",
+            toast::<Msg>("Saved").on_dismiss(()).into(),
+            "Dismiss",
+        ),
+    ];
+    for (case, node, name) in cases {
+        let mut found = Vec::new();
+        closers(&node, &mut found);
+        assert!(!found.is_empty(), "{case}: no close button");
+        for (label, accessible, icon) in found {
+            assert_eq!(label, "", "{case}");
+            assert_eq!(accessible.as_deref(), Some(name), "{case}");
+            assert!(icon, "{case}: draws the Close icon");
+        }
     }
 }

@@ -30,12 +30,18 @@ fn converted_fullscreen_close_respects_current_message_and_optional_control() {
                     (Some(message), WidgetNode::Button(button)) => {
                         assert_eq!(button.activate(), Some(&message));
                         assert_eq!(button.key.as_str(), "preview_close");
-                        assert_eq!(button.label, "✕");
+                        // ROADMAP 142: a Close icon named "Close", no "✕" text.
+                        assert_eq!(button.label, "");
+                        assert_eq!(button.leading_icon, Some(crate::IconName::Close));
+                        assert_eq!(button.accessible_name(), Some("Close"));
                     }
-                    (None, WidgetNode::Label(label)) => assert_eq!(label.text, "✕"),
-                    _ => panic!(
-                        "configured close must carry its message; passive close remains Label"
-                    ),
+                    (None, icon) => assert!(crate::foundations::icon::is_icon(
+                        icon,
+                        crate::IconName::Close
+                    )),
+                    _ => {
+                        panic!("configured close must carry its message; passive close is an icon")
+                    }
                 }
             }
             assert!(

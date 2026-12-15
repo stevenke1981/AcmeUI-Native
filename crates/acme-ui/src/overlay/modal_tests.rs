@@ -276,15 +276,21 @@ fn converted_modal_close_respects_current_message_and_optional_control() {
                             "preview_close",
                             "Close Button key must be instance-keyed as '{{id}}_close'"
                         );
-                        assert_eq!(button.label, "✕", "Close Button label must be ✕");
+                        // ROADMAP 142: a Close icon named "Close", no "✕" text.
+                        assert_eq!(button.label, "");
+                        assert_eq!(button.leading_icon, Some(crate::IconName::Close));
+                        assert_eq!(button.accessible_name(), Some("Close"));
                     }
-                    (None, WidgetNode::Label(label)) => {
-                        // (b) Passive Label fallback
-                        assert_eq!(label.text, "✕", "Passive close must be Label with ✕");
+                    (None, icon) => {
+                        // (b) Passive decorative Close icon
+                        assert!(
+                            crate::foundations::icon::is_icon(icon, crate::IconName::Close),
+                            "Passive close must be a decorative Close icon"
+                        );
                     }
-                    _ => panic!(
-                        "configured close must carry its message; passive close remains Label"
-                    ),
+                    _ => {
+                        panic!("configured close must carry its message; passive close is an icon")
+                    }
                 }
             } else {
                 // (c) closable(false) - no close control

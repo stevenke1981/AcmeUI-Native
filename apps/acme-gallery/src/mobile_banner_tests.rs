@@ -154,15 +154,24 @@ fn all_banner_tones_paint_before_text_with_theme_tokens_and_viewport_clips() {
                         [0.0, -5.0, 400.0, snapshot.get(layout.id).unwrap().height]
                     );
                     assert!(frame.clipped_quads.iter().all(|q| q.clip == clip));
-                    // ROADMAP 140: the message, "Retry" and the dismiss
-                    // glyph; the tone icon is a vector, not text.
+                    // ROADMAP 140 / 142: the message and "Retry" are the only
+                    // text with glyphs; the tone and dismiss icons are vectors.
+                    // (This test renderer keeps an empty run for the icon-only
+                    // dismiss button; the scene painter skips it.)
                     assert_eq!(frame.text.len(), 3);
+                    assert_eq!(
+                        frame
+                            .text
+                            .iter()
+                            .filter(|t| !t.prepared.glyphs.is_empty())
+                            .count(),
+                        2
+                    );
                     assert!(
                         frame
                             .text
                             .iter()
-                            .all(|t| fab_tests::clip_within(t.clip, clip)
-                                && !t.prepared.glyphs.is_empty())
+                            .all(|t| fab_tests::clip_within(t.clip, clip))
                     );
                     assert_eq!(frame.text[0].color, rgba(theme.colors.foreground));
                     let scene = scene_from_frame(&frame);

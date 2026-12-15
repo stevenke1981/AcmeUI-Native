@@ -123,11 +123,12 @@ impl<M: Clone + 'static> ModalBuilder<M> {
         if self.closable {
             let close_key = format!("{}_close", self.id.as_str());
             let close = if let Some(message) = self.on_close {
-                crate::button(close_key.as_str(), "✕")
+                crate::button(close_key.as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::Close)
                     .with_accessible_name("Close")
                     .on_click(message)
             } else {
-                crate::label_builder::<M>("✕").decorative().build()
+                crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Close).build()
             };
             header = header.child(close);
         }

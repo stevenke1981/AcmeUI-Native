@@ -62,11 +62,12 @@ impl<M: Clone + 'static> FullscreenBuilder<M> {
         // Optional close control; preserve the passive Label without a callback.
         if self.close_button {
             let close = if let Some(message) = self.on_close {
-                crate::button(format!("{}_close", self.id.as_str()), "✕")
+                crate::button(format!("{}_close", self.id.as_str()), "")
+                    .leading_icon(acmeui_widgets::IconName::Close)
                     .with_accessible_name("Close")
                     .on_click(message)
             } else {
-                crate::label_builder::<M>("✕").decorative().build()
+                crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Close).build()
             };
             let header = crate::row::<M>()
                 .key(format!("{}_header", self.id.as_str()))
