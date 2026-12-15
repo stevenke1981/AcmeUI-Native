@@ -26,7 +26,7 @@ It combines:
 - **Animation engine** — tween/ease/bounce/yoyo/loop
 - **204 component source modules** — via `acmeui-ui` (shadcn/ui + Material UI + Ant Design inspired)
 
-### Default Template (acmeui-ui 0.2.0)
+### Default Template (acmeui-ui 0.3.0)
 
 New applications can start from the built-in semantic template and prelude:
 

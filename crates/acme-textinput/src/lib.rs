@@ -221,13 +221,21 @@ impl TextInputState {
 
     // ---- Mouse / touch click & drag selection ----
 
-    /// Move the cursor to a specific byte offset (clamped to `text.len()`).
+    /// Move the cursor to after the first `char_offset` characters (Unicode
+    /// scalar values), clamped to the end of the text.
     ///
-    /// Any active selection is cleared.
-    pub fn move_cursor_to_offset(&mut self, byte_offset: usize) {
-        let clamped = byte_offset.min(self.text.len());
-        // Snap down to a grapheme boundary: a caret inside a character (or a
-        // combining sequence) would make later slicing panic.
+    /// The offset counts characters, not bytes (0.3.0; owner decision D5):
+    /// in `"注音"` offset 1 is between the two characters. A caret inside a
+    /// grapheme cluster, such as between `e` and a combining accent, snaps
+    /// back to the cluster's start. Any active selection is cleared.
+    pub fn move_cursor_to_offset(&mut self, char_offset: usize) {
+        let clamped = self
+            .text
+            .char_indices()
+            .nth(char_offset)
+            .map_or(self.text.len(), |(byte, _)| byte);
+        // Snap down to a grapheme boundary: a caret inside a combining
+        // sequence would split the user-perceived character.
         self.cursor = self
             .text
             .grapheme_indices(true)

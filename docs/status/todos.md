@@ -33,6 +33,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 135 — 0.3.0 prepared (2026-12-15)
+
+Source: [report](../team/roadmap-135/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md) D5.
+
+- [x] Workspace and internal dependency versions `0.3.0`; `DESIGN_SYSTEM_VERSION` stays `0.2.0`.
+- [x] `move_cursor_to_offset` counts characters; MIGRATION M21 to M26 with compiled snippets.
+- [x] CHANGELOG v0.3.0 heading and the note that v0.2.x was never released; RELEASE.md tag commands prepared.
+- [ ] **(owner)** Tag `v0.3.0` and push it (RELEASE.md section 7, step 10). Publishing to crates.io is out of scope by decision.
+- [ ] **(owner)** Manual validation before announcing: GPU device loss, 注音 IME, DPI 125/150/200 %, screen readers.
+
 ## ROADMAP 134 — Line and bar chart data API (2026-12-15)
 
 Source: [report](../team/roadmap-134/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).

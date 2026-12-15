@@ -275,6 +275,29 @@ fn move_cursor_to_offset_basic() {
     assert_eq!(s.selection, None);
 }
 
+/// 0.3.0 (owner decision D5): the offset counts characters, so CJK text
+/// moves one character per step, and a caret inside a combining sequence
+/// snaps back to the start of its grapheme cluster.
+#[test]
+fn move_cursor_to_offset_counts_characters_not_bytes() {
+    let mut s = TextInputState::new();
+    s.text = "注音輸入".to_string();
+    for (chars, bytes) in [(0, 0), (1, 3), (2, 6), (4, 12), (9, 12)] {
+        s.move_cursor_to_offset(chars);
+        assert_eq!(s.cursor, bytes, "{chars} characters");
+    }
+    // "e" + U+0301 COMBINING ACUTE ACCENT is one grapheme of two characters.
+    s.text = "ae\u{301}b".to_string();
+    s.move_cursor_to_offset(2);
+    assert_eq!(s.cursor, 1, "inside the cluster snaps to its start");
+    s.move_cursor_to_offset(3);
+    assert_eq!(s.cursor, "ae\u{301}".len(), "after the cluster");
+    // Emoji outside the BMP are one character each.
+    s.text = "🙂🙂x".to_string();
+    s.move_cursor_to_offset(2);
+    assert_eq!(s.cursor, 8);
+}
+
 #[test]
 fn move_cursor_to_offset_clamps() {
     let mut s = TextInputState::new();

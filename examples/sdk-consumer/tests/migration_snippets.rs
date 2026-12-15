@@ -469,3 +469,67 @@ fn m20_button_icons_are_icon_names_and_icon_only_buttons_keep_a_name() {
     assert!(matches!(glyph, WidgetNode::Canvas(c) if c.decorative));
     assert_eq!(IconName::ALL.len(), 29);
 }
+
+#[test]
+fn m21_crates_are_acmeui_and_the_version_is_0_3_0() {
+    // Depend on `acmeui-ui = { .. }` and import `acmeui_ui::..`.
+    assert_eq!(acmeui_ui::VERSION, "0.3.0");
+    // The design-system contract keeps its own version.
+    assert_eq!(acmeui_ui::DESIGN_SYSTEM_VERSION, "0.2.0");
+}
+
+#[test]
+fn m22_access_state_reports_state_instead_of_glyph_names() {
+    use acmeui_widgets::row;
+    use acmeui_widgets::style::Styled;
+
+    let filters: WidgetNode<()> = row::<()>()
+        .access_name("Filters")
+        .access_expanded(false)
+        .access_value("2 active")
+        .build();
+    let state = filters.access_state().expect("an access state");
+    assert_eq!(state.name.as_deref(), Some("Filters"));
+    assert_eq!(state.expanded, Some(false));
+    assert_eq!(state.value.as_deref(), Some("2 active"));
+}
+
+#[test]
+fn m24_scrim_and_status_foreground_tokens() {
+    use acmeui_theme::{SCRIM_LIGHT, Theme};
+    use acmeui_widgets::style::ColorToken;
+
+    let light = Theme::light();
+    assert_eq!(light.colors.scrim, SCRIM_LIGHT);
+    assert_eq!(ColorToken::Scrim.resolve(&light), SCRIM_LIGHT);
+    // Built-in packs leave the status foregrounds unset: the token falls
+    // back to the computed contrast colour of the fill.
+    assert_eq!(light.colors.success_foreground, None);
+    assert_eq!(
+        ColorToken::SuccessForeground.resolve(&light),
+        light.contrasting_foreground(light.colors.success)
+    );
+}
+
+#[test]
+fn m25_default_builders_follow_the_theme_and_watermark_colour_is_a_token() {
+    use acmeui_ui::foundations::watermark;
+    use acmeui_widgets::style::ColorToken;
+
+    let draft = watermark::<()>("Draft");
+    assert_eq!(draft.color, ColorToken::MutedForeground);
+    let fixed = watermark::<()>("Draft").color(acmeui_theme::Theme::dark().colors.danger);
+    assert!(matches!(fixed.color, ColorToken::Direct(_)));
+}
+
+#[test]
+fn m26_move_cursor_to_offset_counts_characters() {
+    let mut field = TextInputState::new();
+    field.text = "注音abc".to_string();
+    field.move_cursor_to_offset(2); // after "注音", not inside "注"
+    assert_eq!(field.cursor(), "注音".len());
+    // From a byte offset, count the characters before it.
+    let byte_offset = "注音a".len();
+    field.move_cursor_to_offset(field.text[..byte_offset].chars().count());
+    assert_eq!(field.cursor(), byte_offset);
+}

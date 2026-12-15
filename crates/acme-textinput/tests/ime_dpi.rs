@@ -70,7 +70,8 @@ impl Harness {
     /// Caret rect for `state` with the cursor moved to byte offset `offset`.
     fn caret_at(&mut self, state: &TextInputState, offset: usize, scale: f32) -> [f32; 4] {
         let mut s = state.clone();
-        s.move_cursor_to_offset(offset);
+        // `move_cursor_to_offset` counts characters (0.3.0).
+        s.move_cursor_to_offset(s.text[..offset].chars().count());
         self.caret(&s, scale)
     }
 
@@ -93,7 +94,7 @@ fn grapheme_boundaries(text: &str) -> Vec<usize> {
 fn input_with(text: &str) -> TextInputState {
     let mut s = TextInputState::new();
     s.text = text.to_string();
-    s.move_cursor_to_offset(text.len());
+    s.move_cursor_to_offset(text.chars().count());
     s
 }
 
@@ -524,9 +525,10 @@ fn handle_text_commit_inserts_at_caret_with_byte_length() {
 
 #[test]
 fn move_cursor_to_mid_char_offset_is_snapped_to_boundary() {
-    // Minimal repro: offset 1 is inside the 3-byte "注".
+    // Offsets count characters since 0.3.0: offset 1 is after the 3-byte "注".
     let mut s = input_with("注音");
     s.move_cursor_to_offset(1);
+    assert_eq!(s.cursor(), "注".len(), "between the two characters");
     assert!(
         "注音".is_char_boundary(s.cursor()),
         "cursor {} is not a char boundary",
