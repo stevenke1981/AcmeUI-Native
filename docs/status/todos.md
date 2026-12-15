@@ -41,14 +41,14 @@ Source: [report](../team/roadmap-137/REPORT.md).
 - [x] Remaining text glyphs: carousel dots, radio's indicator, timeline bullets and mobile_carousel dot buttons (done in ROADMAP 146). ~~Result/status icons~~ (done in ROADMAP 140). ~~The "⚠ " error prefix in text_field and form_field~~ (done in ROADMAP 141, with form_message tone icons). ~~The "✕" close glyph on close / dismiss / remove buttons~~ (done in ROADMAP 142). ~~Passive bottom navigation ▣/▢ and checkbox ✓~~ (done in ROADMAP 139).
 - [ ] Manual: look at the Inputs page cards and marks in light and dark.
 - [x] date_picker, transfer and pagination arrows; date_range_picker, mobile search_bar and copy_button glyphs (done in ROADMAP 149).
-- [ ] Glyphs still painted that Noto Sans lacks (ROADMAP 149 cmap scan of non-test literals):
+- [x] Glyphs still painted that Noto Sans lacks (ROADMAP 149 cmap scan of non-test literals; the ROADMAP 156 rescan finds only the stand-ins below):
   - [x] disclosure glyphs in combobox, navigation_menu and stepper (done in ROADMAP 150, with `IconName::ChevronUp`);
   - [x] selection markers "▸ " in sidenav, sidebar and anchor (done in ROADMAP 152); the sidebar legacy label tree without `on_select` keeps its pinned "▸ " text;
   - [x] time_picker "▲" / "▼" (done in ROADMAP 151);
   - [x] window chrome and grips: title_bar, window_controls, resize_handle, resizable, drag_region (done in ROADMAP 153);
   - [x] status_tray chip glyphs and pull_to_refresh "↻" / "↓" (done in ROADMAP 154);
   - [x] input_otp "□", lightbox "📷", radial legend "■" (done in ROADMAP 155).
-  - mobile_banner and notification "✓" / "⚠" / "✗" (left in the ROADMAP 155 rescan; check whether they are painted or plain-text stand-ins).
+  - [x] mobile_banner and notification "✓" / "⚠" / "✗" are `icon_char()` plain-text stand-ins; both widgets paint vector icons since ROADMAP 140 (checked in ROADMAP 156).
   - `native.rs` "⌘" is shortcut text. `icon_char()` and `IndicatorStatus::glyph()` are plain-text stand-ins and stay.
 - [x] Glyphs the Gallery font drew as boxes: the browser `carousel` arrows, `rating` stars, the `select` caret, and the `search_input` and `indicator` icons (done in ROADMAP 147).
 
@@ -300,7 +300,7 @@ Source: [report](../team/roadmap-108/REPORT.md).
 
 - [x] Each step targets a keyed card. The host paints a ring outline around the current target, scrolled and clipped with the page.
 - [x] A step change scrolls its target into view (ROADMAP 111).
-- [ ] There is no dimming scrim.
+- [x] The spotlight dims the target row around the current target with the `scrim` token (ROADMAP 156). The square hole leaves the ring's rounded corners undimmed.
 
 ## ROADMAP 107 — Card background tokens follow the theme (2026-12-15)
 

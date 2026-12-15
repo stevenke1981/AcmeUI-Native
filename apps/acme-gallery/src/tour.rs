@@ -1,5 +1,6 @@
 //! A host-controlled inline tour. Each step names a target by its widget key;
-//! the Gallery outlines the current step's target (ROADMAP 108).
+//! the Gallery outlines the current step's target (ROADMAP 108) and dims
+//! the rest of the target row with the scrim token (ROADMAP 156).
 use super::*;
 use acmeui_ui::overlay::{TourStep, tour};
 
@@ -115,6 +116,24 @@ impl Gallery {
                 let rect = snapshot.get(node.id)?;
                 Some([rect.x, rect.y, rect.width, rect.height])
             });
+        // The dimmed area spans every tour target, padded past the ring.
+        self.tour_area = self.tour_spotlight.and_then(|_| {
+            let mut bounds: Option<[f32; 4]> = None;
+            for (key, _) in TOUR_TARGETS {
+                let (_, node) = overlay_preview::find_preview_node(description, root, key)?;
+                let r = snapshot.get(node.id)?;
+                let [l, t, rr, bb] = bounds.unwrap_or([r.x, r.y, r.x + r.width, r.y + r.height]);
+                bounds = Some([
+                    l.min(r.x),
+                    t.min(r.y),
+                    rr.max(r.x + r.width),
+                    bb.max(r.y + r.height),
+                ]);
+            }
+            let [l, t, r, b] = bounds?;
+            let pad = 2.0 * SPOTLIGHT_GAP;
+            Some([l - pad, t - pad, r - l + 2.0 * pad, b - t + 2.0 * pad])
+        });
         if std::mem::take(&mut self.tour.reveal)
             && let Some([_, y, _, h]) = self.tour_spotlight
         {
@@ -122,12 +141,15 @@ impl Gallery {
         }
     }
 
-    /// Outline the tour target with the ring colour, scrolled with the page.
+    /// Dim the target row around the tour target with the scrim token, then
+    /// outline the target with the ring colour, scrolled with the page.
     pub(super) fn paint_tour_spotlight(&self, painter: &mut Painter<'_>, theme: &Theme) {
         let Some([x, y, w, h]) = self.tour_spotlight else {
             return;
         };
-        let gap = 3.0;
+        let gap = SPOTLIGHT_GAP;
+        let hole = [x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap];
+        let scrim = theme_color(theme.colors.scrim);
         let style = acmeui_core::RectStyle {
             fill: acmeui_core::Color::TRANSPARENT,
             radius: theme.radii.md + gap,
@@ -138,6 +160,11 @@ impl Gallery {
         let scroll = self.scroll;
         painter.with_clip(Rect::new(cx, cy, cw, ch), |painter| {
             painter.with_offset(0.0, -scroll, |painter| {
+                if let Some(area) = self.tour_area {
+                    for [px, py, pw, ph] in scrim_pieces(area, hole) {
+                        painter.fill_rect(Rect::new(px, py, pw, ph), scrim);
+                    }
+                }
                 painter.rect(
                     Rect::new(x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap),
                     style,
@@ -145,6 +172,33 @@ impl Gallery {
             });
         });
     }
+}
+
+/// Space between the tour target and its ring outline.
+const SPOTLIGHT_GAP: f32 = 3.0;
+
+/// `area` minus `hole` as up to four rectangles: the bands above and below
+/// the hole, then the parts left and right of it. `hole` is clipped to
+/// `area` first; a hole outside it leaves `area` whole.
+pub(super) fn scrim_pieces(area: [f32; 4], hole: [f32; 4]) -> Vec<[f32; 4]> {
+    let [ax, ay, aw, ah] = area;
+    let (ar, ab) = (ax + aw, ay + ah);
+    let left = hole[0].clamp(ax, ar);
+    let right = (hole[0] + hole[2]).clamp(ax, ar);
+    let top = hole[1].clamp(ay, ab);
+    let bottom = (hole[1] + hole[3]).clamp(ay, ab);
+    if left >= right || top >= bottom {
+        return vec![area];
+    }
+    [
+        [ax, ay, aw, top - ay],
+        [ax, bottom, aw, ab - bottom],
+        [ax, top, left - ax, bottom - top],
+        [right, top, ar - right, bottom - top],
+    ]
+    .into_iter()
+    .filter(|[_, _, w, h]| *w > 0.0 && *h > 0.0)
+    .collect()
 }
 
 /// Space kept between a revealed target and the viewport edge.
