@@ -88,7 +88,11 @@ impl<M: Clone + 'static> TaskbarBuilder<M> {
     /// Build the taskbar widget.
     pub fn build(self) -> WidgetNode<M> {
         let id = self.id.as_str().to_string();
-        let mut row = crate::row::<M>().key(self.id.clone()).gap(4.0);
+        use crate::style::Styled;
+        let mut row = crate::row::<M>()
+            .key(self.id.clone())
+            .gap(4.0)
+            .items_center();
 
         // Start button. Keys carry the taskbar id: fixed keys gave two
         // taskbars the same retained identity.
@@ -105,8 +109,9 @@ impl<M: Clone + 'static> TaskbarBuilder<M> {
             row = row.child(btn);
         }
 
-        // Spacer before tray
-        row = row.child(crate::row::<M>().build());
+        // Spacer before tray. ROADMAP 182: it grows, so the tray sits at the
+        // right; an empty row took no space.
+        row = row.child(crate::row::<M>().flex_1().build());
 
         // Tray icons
         for icon in self.tray_icons {
@@ -114,11 +119,15 @@ impl<M: Clone + 'static> TaskbarBuilder<M> {
         }
 
         // Wrap in a Card with the inner row
+        // ROADMAP 182: the bar is at least `height` tall with its items
+        // centred; `height` was never applied.
         crate::card::<M>()
             .variant(crate::CardVariant::Muted)
             .border_radius(0.0)
             .padding(4.0)
-            .child(row)
+            .min_h(crate::Length::Px(self.height))
+            .justify_center()
+            .child(row.build())
             .build()
     }
 }
@@ -243,5 +252,35 @@ mod tests {
         assert_eq!(buttons[1].accessibility_toggled(), Some(true));
         assert_eq!(buttons[2].accessibility_toggled(), Some(false));
         assert_eq!(buttons[1].accessibility_selected(), None, "not a tab");
+    }
+
+    /// ROADMAP 182: the bar is at least `height` tall with its items
+    /// centred, and the spacer before the tray grows.
+    #[test]
+    fn the_bar_takes_its_height_and_the_spacer_grows() {
+        let node: WidgetNode<TestMsg> = taskbar("t")
+            .height(56.0)
+            .item(TaskbarItem::new("Notes"))
+            .build();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected Card");
+        };
+        assert_eq!(card.style.min_height, Some(crate::Length::Px(56.0)));
+        assert_eq!(
+            card.style.justify_content,
+            Some(acmeui_layout::JustifyContent::Center)
+        );
+        let WidgetNode::Row(row) = &card.children[0] else {
+            panic!("expected the inner row");
+        };
+        assert_eq!(
+            row.style.align_items,
+            Some(acmeui_layout::AlignItems::Center)
+        );
+        // Start button, one item, then the spacer.
+        let WidgetNode::Row(spacer) = &row.children[2] else {
+            panic!("expected the spacer");
+        };
+        assert_eq!(spacer.style.flex_grow, Some(1.0));
     }
 }

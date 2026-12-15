@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 182
+
+- **`taskbar` `height`:** the taskbar is at least `height` tall with its content centred. Before, `height` was never applied.
+- **`taskbar` tray:** the spacer before the tray grows, so the tray sits at the right end. Before, the spacer had no width and the tray followed the window buttons.
+- **`taskbar` buttons:** the window buttons are centred in the row.
+- **Not changed:** the default height 40 is below the content's height, so the default taskbar looks the same.
+
 ## Unreleased - ROADMAP 181
 
 - **`descriptions` `column`:** `column(n)` lays every n label-value pairs out in one row, 16 px apart; the last row may be short. Before, `column` was never applied and each pair had its own row.
