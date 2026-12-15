@@ -1,7 +1,7 @@
 //! Lightbox component — a full-screen overlay for viewing images/media.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a Lightbox (full-screen media overlay).
 pub struct LightboxBuilder<M> {
@@ -109,7 +109,7 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
@@ -122,7 +122,7 @@ mod tests {
             .into();
         // ROADMAP 120: the open lightbox lays out at the height of its bar,
         // media card and caption. As a stack it laid out at zero height.
-        let ctx = acme_layout::WidgetLayoutContext {
+        let ctx = acmeui_layout::WidgetLayoutContext {
             body_font_size: 16.0,
             body_line_height: 22.0,
             label_font_size: 14.0,
@@ -131,8 +131,8 @@ mod tests {
         };
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
         assert_eq!(layout.children.len(), 3, "bar, media card, caption");
-        let mut fonts = acme_text::FontSystem::new();
-        let snapshot = acme_layout::LayoutEngine::new()
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
             .unwrap();
         let root = snapshot.get(layout.id).unwrap();

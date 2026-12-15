@@ -2,8 +2,8 @@
 
 use std::collections::{HashMap, HashSet};
 
-use acme_layout::LayoutSnapshot;
-use acme_widgets::retained_binding::is_synthetic;
+use acmeui_layout::LayoutSnapshot;
+use acmeui_widgets::retained_binding::is_synthetic;
 
 use super::*;
 
@@ -370,7 +370,7 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
             if expected.scrolled {
                 y -= gallery.scroll;
             }
-            let rect = acme_core::Rect::new(x, y, width, height);
+            let rect = acmeui_core::Rect::new(x, y, width, height);
             if expected.message == GalleryMessage::CollapsibleToggle {
                 // This header preserves a transparent Row: the chevron and
                 // title are its paint evidence, rather than a button surface.
@@ -378,7 +378,7 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
                     .commands()
                     .iter()
                     .filter_map(|command| match command {
-                        acme_core::DrawCommand::Text(text)
+                        acmeui_core::DrawCommand::Text(text)
                             if (x..x + width).contains(&text.origin.x.get())
                                 && (y..y + height).contains(&text.origin.y.get()) =>
                         {
@@ -401,7 +401,7 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
             }
             assert!(
                 scene.commands().iter().any(|command| matches!(command,
-                    acme_core::DrawCommand::Quad(quad) if quad.rect == rect
+                    acmeui_core::DrawCommand::Quad(quad) if quad.rect == rect
                 )),
                 "button {:?} missing from scene",
                 expected.message

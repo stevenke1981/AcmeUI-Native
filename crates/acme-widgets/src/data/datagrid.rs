@@ -1,5 +1,5 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 // ============================================================================
 // Re-use types from table module
@@ -167,7 +167,7 @@ pub struct DataGrid<M> {
     /// Independent of the laid-out grid height.
     pub viewport_height: f32,
     /// Optional style overrides for the table or grid's outer layout box.
-    pub style: acme_style::Style,
+    pub style: acmeui_style::Style,
     /// Flat list of all cell widgets (for reconciliation / children()).
     pub(crate) all_cells: Vec<WidgetNode<M>>,
 }
@@ -259,15 +259,15 @@ pub fn datagrid<M>(key: impl Into<WidgetKey>) -> DataGrid<M> {
         viewport_width: 0.0,
         viewport_height: 0.0,
         all_cells: Vec::new(),
-        style: acme_style::Style::default(),
+        style: acmeui_style::Style::default(),
     }
 }
 
-impl<M> acme_style::Styled for DataGrid<M> {
-    fn style(&self) -> &acme_style::Style {
+impl<M> acmeui_style::Styled for DataGrid<M> {
+    fn style(&self) -> &acmeui_style::Style {
         &self.style
     }
-    fn style_mut(&mut self) -> &mut acme_style::Style {
+    fn style_mut(&mut self) -> &mut acmeui_style::Style {
         &mut self.style
     }
 }
@@ -599,7 +599,7 @@ mod tests {
 
     #[test]
     fn flex_sized_grid_needs_a_viewport_for_row_virtualization() {
-        use acme_style::Styled;
+        use acmeui_style::Styled;
 
         let mut grid = sample_grid().flex_1();
         grid.overscan = 0;

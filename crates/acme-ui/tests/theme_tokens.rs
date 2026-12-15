@@ -2,12 +2,12 @@
 //! theme tokens, resolved against the active theme when painted.
 #![cfg(all(feature = "foundations", feature = "mobile"))]
 
-use acme_ui::WidgetNode;
-use acme_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
-use acme_ui::foundations::drag_region::drag_region;
-use acme_ui::foundations::link::link;
-use acme_ui::mobile::search_bar::search_bar;
-use acme_ui::style::ColorToken;
+use acmeui_ui::WidgetNode;
+use acmeui_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
+use acmeui_ui::foundations::drag_region::drag_region;
+use acmeui_ui::foundations::link::link;
+use acmeui_ui::mobile::search_bar::search_bar;
+use acmeui_ui::style::ColorToken;
 
 type Msg = ();
 
@@ -93,7 +93,7 @@ fn the_search_bar_and_drag_grip_use_muted_and_foreground_tokens() {
 #[test]
 fn the_tokens_follow_the_theme() {
     // The point of a token: dark resolves differently from light.
-    let (light, dark) = (acme_theme::Theme::light(), acme_theme::Theme::dark());
+    let (light, dark) = (acmeui_theme::Theme::light(), acmeui_theme::Theme::dark());
     for token in [
         ColorToken::MutedForeground,
         ColorToken::Primary,

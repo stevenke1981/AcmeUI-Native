@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use acme_core::{DrawCommand, ImageKey, Rgba8Image, Scene};
+use acmeui_core::{DrawCommand, ImageKey, Rgba8Image, Scene};
 
 pub(crate) struct ImageResource {
     pub(crate) image: Rgba8Image,

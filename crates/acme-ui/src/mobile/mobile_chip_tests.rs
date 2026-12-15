@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -74,7 +74,7 @@ fn chip_actions_are_separate_and_surface_uses_semantic_tokens() {
 
 #[test]
 fn chip_layout_has_separate_nonzero_hit_targets_and_compact_height() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [320.0, 640.0] {
         let node: WidgetNode<Msg> = mobile_chip("Rust · 原生")
             .on_tap(Msg::Tap)

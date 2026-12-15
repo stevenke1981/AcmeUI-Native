@@ -1,6 +1,6 @@
 //! Scene atlas upload validation and bytes-per-texel helpers.
 
-use acme_core::GlyphFormat as SceneGlyphFormat;
+use acmeui_core::GlyphFormat as SceneGlyphFormat;
 
 use crate::atlas_pages::{UploadKey, UploadReject, check_upload, upload_key};
 
@@ -15,7 +15,7 @@ pub(crate) fn scene_bytes_per_pixel(format: SceneGlyphFormat) -> usize {
 /// Validates one scene atlas upload and returns its dedup key. The key includes
 /// page and format, so the same rectangle on another page is a distinct region.
 pub(crate) fn validate_scene_upload(
-    upload: &acme_core::AtlasUpload,
+    upload: &acmeui_core::AtlasUpload,
 ) -> Result<UploadKey, UploadReject> {
     check_upload(
         upload.page,

@@ -1,9 +1,9 @@
 //! Optional metallic and glass finishes for Canvas and custom painting.
 
-use acme_core::{ImageFit, ImageKey, Logical, Painter, Rect, Rgba8Image};
-use acme_theme::{Theme, ThemeColor};
-use acme_widgets::painter_bridge::theme_color;
-use acme_widgets::{CanvasBuilder, canvas};
+use acmeui_core::{ImageFit, ImageKey, Logical, Painter, Rect, Rgba8Image};
+use acmeui_theme::{Theme, ThemeColor};
+use acmeui_widgets::painter_bridge::theme_color;
+use acmeui_widgets::{CanvasBuilder, canvas};
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 const GRADIENT_SAMPLES: u32 = 512;
@@ -27,7 +27,7 @@ impl SurfaceFinish {
     /// Build a passive Canvas swatch. Add a visible semantic label if the
     /// finish conveys information. Set dimensions with the Canvas builder.
     ///
-    ///     use acme_ui::foundations::SurfaceFinish;
+    ///     use acmeui_ui::foundations::SurfaceFinish;
     ///
     ///     let swatch = SurfaceFinish::Metallic
     ///         .swatch::<()>()
@@ -123,9 +123,9 @@ impl SurfaceFinish {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::DrawCommand;
-    use acme_theme::contrast_ratio;
-    use acme_theme::packs::{ThemePack, high_contrast::HighContrastPack};
+    use acmeui_core::DrawCommand;
+    use acmeui_theme::contrast_ratio;
+    use acmeui_theme::packs::{ThemePack, high_contrast::HighContrastPack};
 
     #[test]
     fn metallic_has_opaque_highlights_and_shadows() {

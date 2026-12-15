@@ -1,10 +1,10 @@
 //! Multi-page glyph atlas behavior of the CPU renderer (ROADMAP 011, SPEC section 3).
 
-use acme_core::{
+use acmeui_core::{
     ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, AtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat,
     Point, Scene, TextPrimitive,
 };
-use acme_render_cpu::{CpuRenderError, CpuRenderer};
+use acmeui_render_cpu::{CpuRenderError, CpuRenderer};
 
 fn red() -> Color {
     Color::rgba(1.0, 0.0, 0.0, 1.0)

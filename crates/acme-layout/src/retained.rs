@@ -9,14 +9,14 @@
 //! cache of the node and its ancestors (stopping at one that is already
 //! dirty). `set_children` does the same for the parent.
 //!
-//! Text is measured by a caller-supplied [`FontSystem`](acme_text::FontSystem)
+//! Text is measured by a caller-supplied [`FontSystem`](acmeui_text::FontSystem)
 //! that can change between calls (another instance, another default family,
 //! another scale), so every text leaf is re-measured on every
 //! `compute_with_text` call. Its shaping is cached by the font system.
 
 use std::collections::{HashMap, HashSet};
 
-use acme_core::NodeId;
+use acmeui_core::NodeId;
 use taffy::prelude::TaffyTree;
 use taffy::style::Position;
 use taffy::{Style, TraversePartialTree};

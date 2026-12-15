@@ -18,7 +18,7 @@
 //! panel rectangles.
 
 use super::*;
-use acme_accessibility::{AccessibilityAction, AccessibilityAdapter};
+use acmeui_accessibility::{AccessibilityAction, AccessibilityAdapter};
 
 /// Width of the assistive-technology focus ring, and its gap to the control.
 const FOCUS_RING_WIDTH: f32 = 2.0;
@@ -66,7 +66,7 @@ pub(super) struct GalleryAccessibility {
     /// The visible snackbar, refreshed when it is painted.
     pub(super) overlay: Option<OverlayTree>,
     /// Page-content rectangles of open popover panel widgets, by retained ID.
-    pub(super) panel_bounds: Vec<(NodeId, acme_layout::LayoutRect)>,
+    pub(super) panel_bounds: Vec<(NodeId, acmeui_layout::LayoutRect)>,
     /// Every page node's rectangle and whether it moves with the page
     /// scroll, refreshed each frame while AT is active. Focused text and
     /// other nodes without a hit region are outlined and scrolled with it.
@@ -105,7 +105,7 @@ impl GalleryAccessibility {
     }
 
     fn contains(&self, node: NodeId) -> bool {
-        let id = acme_accessibility::to_access_id(node);
+        let id = acmeui_accessibility::to_access_id(node);
         self.overlay
             .as_ref()
             .is_some_and(|overlay| overlay.contains(id))
@@ -134,7 +134,7 @@ impl Gallery {
         self.accessibility.wanted = true;
         let mut tree = self.accessibility.adapter.build_tree_update()?;
         for (node, rect) in &self.accessibility.panel_bounds {
-            let id = acme_accessibility::to_access_id(*node);
+            let id = acmeui_accessibility::to_access_id(*node);
             if let Some((_, exported)) = tree.nodes.iter_mut().find(|(existing, _)| *existing == id)
             {
                 exported.set_bounds(accesskit::Rect {
@@ -158,7 +158,7 @@ impl Gallery {
             if let Some(focus) = self
                 .accessibility
                 .focus
-                .map(acme_accessibility::to_access_id)
+                .map(acmeui_accessibility::to_access_id)
                 && overlay.contains(focus)
             {
                 tree.focus = focus;
@@ -217,8 +217,8 @@ impl Gallery {
         let [x, y, w, h] = rect;
         let gap = FOCUS_RING_WIDTH;
         let ring = Rect::new(x - gap, y - gap, w + 2.0 * gap, h + 2.0 * gap);
-        let style = acme_core::RectStyle {
-            fill: acme_core::Color::TRANSPARENT,
+        let style = acmeui_core::RectStyle {
+            fill: acmeui_core::Color::TRANSPARENT,
             radius: theme.radii.md + gap,
             border_width: FOCUS_RING_WIDTH,
             border_color: theme_color(theme.colors.ring),
@@ -304,7 +304,7 @@ fn scroll_page_body(tree: &mut accesskit::TreeUpdate, scroll_view: NodeId, scrol
     if scroll == 0.0 {
         return;
     }
-    let id = acme_accessibility::to_access_id(scroll_view);
+    let id = acmeui_accessibility::to_access_id(scroll_view);
     let Some(children) = tree
         .nodes
         .iter()
@@ -331,7 +331,7 @@ fn scroll_page_body(tree: &mut accesskit::TreeUpdate, scroll_view: NodeId, scrol
 pub(super) fn panel_ids(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    binding: &acme_widgets::retained_binding::RetainedBinding<'_>,
+    binding: &acmeui_widgets::retained_binding::RetainedBinding<'_>,
     out: &mut Vec<(NodeId, NodeId)>,
 ) {
     let widget = match widget {
@@ -357,7 +357,7 @@ pub(super) fn panel_ids(
 /// the page scroll (the scroll view itself does not).
 pub(super) fn collect_page_bounds(
     node: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     scroll_view: NodeId,
     scrolled: bool,
     out: &mut Vec<(NodeId, [f32; 4], bool)>,

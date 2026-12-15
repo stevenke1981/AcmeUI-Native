@@ -1,8 +1,8 @@
 //! Style rendering — background, shadow, and resolved colour/size helpers.
 
-use acme_core::{Color, Painter, Rect, RectStyle};
-use acme_style::{ColorToken, ShadowDef, Style};
-use acme_theme::{Theme, ThemeColor};
+use acmeui_core::{Color, Painter, Rect, RectStyle};
+use acmeui_style::{ColorToken, ShadowDef, Style};
+use acmeui_theme::{Theme, ThemeColor};
 
 /// Push shadow quads for a given [`ShadowDef`] and base rect.
 /// Draws a semi-transparent offset rectangle behind the content.

@@ -4,7 +4,7 @@
 //! here in the app, behind a small seam so tests never touch the OS clipboard.
 
 use super::*;
-use acme_ui::foundations::{CopyState, copy_button};
+use acmeui_ui::foundations::{CopyState, copy_button};
 
 /// Sample text shown next to the Copy button and written on click.
 pub(super) const COPY_SAMPLE: &str = "cargo test --locked -p acme-ui-gallery";
@@ -17,13 +17,13 @@ pub(super) trait ClipboardWriter {
 /// Real clipboard, created lazily on first use.
 #[derive(Default)]
 pub(super) struct SystemClipboard {
-    inner: Option<acme_platform::Clipboard>,
+    inner: Option<acmeui_platform::Clipboard>,
 }
 
 impl ClipboardWriter for SystemClipboard {
     fn set_text(&mut self, text: &str) -> Result<(), String> {
         if self.inner.is_none() {
-            self.inner = Some(acme_platform::Clipboard::new()?);
+            self.inner = Some(acmeui_platform::Clipboard::new()?);
         }
         match &self.inner {
             Some(clipboard) => clipboard.set_text(text),
@@ -54,8 +54,8 @@ impl Gallery {
             );
         if let Some(error) = &self.copy_error {
             demo = demo.child(
-                acme_widgets::label_builder(format!("Copy failed: {error}"))
-                    .text_color(acme_widgets::style::ColorToken::Danger)
+                acmeui_widgets::label_builder(format!("Copy failed: {error}"))
+                    .text_color(acmeui_widgets::style::ColorToken::Danger)
                     .build(),
             );
         }

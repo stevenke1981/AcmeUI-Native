@@ -5,7 +5,7 @@
 //! Suitable for desktop application shells.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A taskbar item representing a window or application.
 #[derive(Clone, Debug)]
@@ -131,8 +131,8 @@ impl<M: Clone + 'static> From<TaskbarBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -228,7 +228,7 @@ mod tests {
         let WidgetNode::Card(card) = &node else {
             panic!("expected Card");
         };
-        let buttons: Vec<&acme_widgets::Button<TestMsg>> = card.children[0]
+        let buttons: Vec<&acmeui_widgets::Button<TestMsg>> = card.children[0]
             .children()
             .iter()
             .filter_map(|child| match child {

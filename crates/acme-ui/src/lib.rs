@@ -1,6 +1,6 @@
 //! AcmeUI-Native Component Library — V2
 //!
-//! High-level UI components built on acme-widgets primitives.
+//! High-level UI components built on acmeui-widgets primitives.
 //! Design system inspired by shadcn/ui, Material UI, and Ant Design.
 
 pub mod native;
@@ -24,12 +24,12 @@ pub mod mobile;
 pub mod overlay;
 
 // Re-export common types
-pub use acme_core::{NodeId, WidgetKey};
-pub use acme_layout::{
+pub use acmeui_core::{NodeId, WidgetKey};
+pub use acmeui_layout::{
     AlignItems, JustifyContent, LayoutEngine, LayoutKind, LayoutNode, LayoutStyle, Length, Overflow,
 };
-pub use acme_theme::ThemeColor;
-pub use acme_widgets::*;
+pub use acmeui_theme::ThemeColor;
+pub use acmeui_widgets::*;
 pub use native::{
     NativeDensity, NativeMetrics, NativePlatform, NativeProfile, PrimaryShortcutModifier,
     native_button, native_button_for, native_layout_context, native_profile, native_theme,
@@ -49,8 +49,8 @@ pub const DESIGN_SYSTEM_VERSION: &str = "0.2.0";
 ///
 /// Use [`native_theme`] when the application should automatically select an
 /// operating-system-aware palette, geometry, typography, and control scale.
-pub fn default_theme() -> acme_theme::Theme {
-    acme_theme::Theme::light()
+pub fn default_theme() -> acmeui_theme::Theme {
+    acmeui_theme::Theme::light()
 }
 
 /// Convenient imports for applications using the AcmeUI component layer.
@@ -64,8 +64,8 @@ pub mod prelude {
     };
     pub use crate::{ControlSize, Tone, resolve_tone, tone_color};
     pub use crate::{button, card, column, label, row, scroll_view, separator, stack};
-    pub use acme_theme::{Theme, ThemeMode};
-    pub use acme_widgets::WidgetNode;
+    pub use acmeui_theme::{Theme, ThemeMode};
+    pub use acmeui_widgets::WidgetNode;
 }
 
 // Re-export foundation types expected at the crate root
@@ -86,13 +86,16 @@ pub enum Tone {
 
 /// Resolve tone → foreground/background pair from theme
 pub struct ToneColors {
-    pub bg: acme_theme::ThemeColor,
-    pub fg: acme_theme::ThemeColor,
-    pub soft_bg: Option<acme_theme::ThemeColor>,
-    pub soft_fg: Option<acme_theme::ThemeColor>,
+    pub bg: acmeui_theme::ThemeColor,
+    pub fg: acmeui_theme::ThemeColor,
+    pub soft_bg: Option<acmeui_theme::ThemeColor>,
+    pub soft_fg: Option<acmeui_theme::ThemeColor>,
 }
 
-fn contrasting_fg(theme: &acme_theme::Theme, bg: acme_theme::ThemeColor) -> acme_theme::ThemeColor {
+fn contrasting_fg(
+    theme: &acmeui_theme::Theme,
+    bg: acmeui_theme::ThemeColor,
+) -> acmeui_theme::ThemeColor {
     let c = &theme.colors;
     let tokens = [
         c.foreground,
@@ -118,8 +121,8 @@ fn contrasting_fg(theme: &acme_theme::Theme, bg: acme_theme::ThemeColor) -> acme
     }
     // Some status fills have no AA text/surface token. Only then use
     // the monochrome endpoint with the higher contrast against the fill.
-    let white = acme_theme::ThemeColor::rgb(255, 255, 255);
-    let black = acme_theme::ThemeColor::rgb(0, 0, 0);
+    let white = acmeui_theme::ThemeColor::rgb(255, 255, 255);
+    let black = acmeui_theme::ThemeColor::rgb(0, 0, 0);
     if theme.contrast(white, bg) > theme.contrast(black, bg) {
         white
     } else {
@@ -129,7 +132,11 @@ fn contrasting_fg(theme: &acme_theme::Theme, bg: acme_theme::ThemeColor) -> acme
 
 // Keep the status hue if readable. Otherwise find the first of 64 sRGB steps
 // toward a readable theme ink, testing the same 8-bit colour the CPU paints.
-fn soft_status_ink(theme: &acme_theme::Theme, status: ThemeColor, fill: ThemeColor) -> ThemeColor {
+fn soft_status_ink(
+    theme: &acmeui_theme::Theme,
+    status: ThemeColor,
+    fill: ThemeColor,
+) -> ThemeColor {
     if theme.contrast(status, fill) >= 4.5 {
         return status;
     }
@@ -153,7 +160,7 @@ fn soft_status_ink(theme: &acme_theme::Theme, status: ThemeColor, fill: ThemeCol
 
 /// Resolve solid and soft colours. Soft status text keeps the status colour
 /// when readable and otherwise moves toward a contrasting ink on the soft fill.
-pub fn resolve_tone(theme: &acme_theme::Theme, tone: Tone, _solid: bool) -> ToneColors {
+pub fn resolve_tone(theme: &acmeui_theme::Theme, tone: Tone, _solid: bool) -> ToneColors {
     let c = &theme.colors;
     let status = |bg, soft_bg| ToneColors {
         bg,
@@ -194,7 +201,7 @@ pub enum ControlSize {
 
 impl ControlSize {
     /// Map to theme control heights
-    pub fn height(&self, theme: &acme_theme::Theme) -> f32 {
+    pub fn height(&self, theme: &acmeui_theme::Theme) -> f32 {
         match self {
             Self::Xs => theme.control_heights.xs,
             Self::Sm => theme.control_heights.sm,
@@ -206,19 +213,19 @@ impl ControlSize {
 }
 
 /// Access theme helper — retrieves the current theme's color for a tone.
-pub fn tone_color(theme: &acme_theme::Theme, tone: Tone) -> acme_theme::ThemeColor {
+pub fn tone_color(theme: &acmeui_theme::Theme, tone: Tone) -> acmeui_theme::ThemeColor {
     resolve_tone(theme, tone, true).bg
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_theme::packs::ThemePack;
-    use acme_theme::packs::high_contrast::HighContrastPack;
+    use acmeui_theme::packs::ThemePack;
+    use acmeui_theme::packs::high_contrast::HighContrastPack;
 
     #[test]
     fn soft_badge_status_ink_meets_aa_in_every_theme() {
-        use acme_theme::{Theme, ThemeMode, packs};
+        use acmeui_theme::{Theme, ThemeMode, packs};
 
         let mut failures = Vec::new();
         for pack in std::iter::once(&"default").chain(packs::available_themes()) {
@@ -247,7 +254,7 @@ mod tests {
 
     #[test]
     fn status_ink_prefers_readable_theme_tokens_across_packs() {
-        use acme_theme::{
+        use acmeui_theme::{
             ThemeMode, contrast_ratio,
             packs::{available_themes, theme_by_name},
         };
@@ -285,8 +292,8 @@ mod tests {
                     {
                         assert_eq!(ink, expected, "{pack}/{mode:?}/{tone}");
                     } else {
-                        let black = acme_theme::ThemeColor::rgb(0, 0, 0);
-                        let white = acme_theme::ThemeColor::rgb(255, 255, 255);
+                        let black = acmeui_theme::ThemeColor::rgb(0, 0, 0);
+                        let white = acmeui_theme::ThemeColor::rgb(255, 255, 255);
                         let expected = if contrast_ratio(white, fill) > contrast_ratio(black, fill)
                         {
                             white
@@ -320,7 +327,7 @@ mod tests {
             Tone::Info,
         ] {
             let resolved = resolve_tone(&hc_dark, tone, true);
-            let ratio = acme_theme::contrast_ratio(resolved.fg, resolved.bg);
+            let ratio = acmeui_theme::contrast_ratio(resolved.fg, resolved.bg);
             assert!(
                 ratio >= 4.5,
                 "tone {tone:?} on HighContrastPack::dark() has insufficient contrast {ratio}"

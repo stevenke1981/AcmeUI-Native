@@ -1,6 +1,6 @@
-use acme_core::NodeId;
-use acme_layout::{Edges, LayoutEngine, LayoutNode, LayoutStyle, Length};
-use acme_style::{Style, Styled, h, w};
+use acmeui_core::NodeId;
+use acmeui_layout::{Edges, LayoutEngine, LayoutNode, LayoutStyle, Length};
+use acmeui_style::{Style, Styled, h, w};
 
 #[derive(Default)]
 struct BoxStyle(Style);

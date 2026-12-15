@@ -1,9 +1,9 @@
 //! BarChart — immediate-mode bar chart rendered via [`WidgetNode::Canvas`].
 
 use crate::WidgetNode;
-use acme_core::{Point, Rect, RectStyle, WidgetKey};
-use acme_widgets::canvas;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{Point, Rect, RectStyle, WidgetKey};
+use acmeui_widgets::canvas;
+use acmeui_widgets::painter_bridge::theme_color;
 
 /// A single bar entry in the chart.
 #[derive(Clone, Debug)]
@@ -150,8 +150,8 @@ impl<M: Clone + 'static> From<BarChartBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter};
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Painter};
+    use acmeui_theme::Theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

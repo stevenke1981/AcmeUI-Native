@@ -85,12 +85,12 @@ fn a_card_surface_is_painted_before_its_interactive_media() {
     );
     let rect = |layout: &LayoutNode| {
         let r = snapshot.get(layout.id).unwrap();
-        acme_core::Rect::new(r.x, r.y, r.width, r.height)
+        acmeui_core::Rect::new(r.x, r.y, r.width, r.height)
     };
     let scene = scene_from_frame(&frame);
     let position = |rect| {
         scene.commands().iter().position(|command| {
-        matches!(command, acme_core::DrawCommand::Quad(quad) if quad.rect == rect)
+        matches!(command, acmeui_core::DrawCommand::Quad(quad) if quad.rect == rect)
     }).unwrap()
     };
     assert!(

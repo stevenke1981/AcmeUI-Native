@@ -37,17 +37,17 @@ pub use prelude::*;
 pub use visual_state::*;
 
 /// Re-export core identifiers for convenience.
-pub use acme_core::{NodeId, WidgetKey};
+pub use acmeui_core::{NodeId, WidgetKey};
 
-/// Re-export the acme-style styling system.
-pub use acme_style as style;
-pub use acme_style::Style;
+/// Re-export the acmeui-style styling system.
+pub use acmeui_style as style;
+pub use acmeui_style::Style;
 
 // ============================================================================
 // Imports used by WidgetNode and RuntimeNode
 // ============================================================================
 
-use acme_layout::{
+use acmeui_layout::{
     Edges, LayoutKind, LayoutNode, LayoutStyle, Length, Overflow, TextMeasureSpec, TextWrapMode,
     WidgetLayoutContext,
 };
@@ -883,8 +883,8 @@ impl LayoutIdSource for BoundIds<'_, '_> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::Rect;
-    use acme_theme::Theme;
+    use acmeui_core::Rect;
+    use acmeui_theme::Theme;
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
         Save,
@@ -921,7 +921,7 @@ mod tests {
 
     #[test]
     fn full_width_button_fills_the_parent_and_allows_an_explicit_override() {
-        use acme_style::Styled;
+        use acmeui_style::Styled;
         let context = WidgetLayoutContext {
             body_font_size: 14.0,
             body_line_height: 21.0,
@@ -937,7 +937,7 @@ mod tests {
                 }
                 let node = column().width(width).padding(12.0).child(button).build();
                 let layout = node.to_layout_with_context(NodeId::new(1), &context);
-                let snapshot = acme_layout::LayoutEngine::new()
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute(&layout, (800.0, 600.0))
                     .unwrap();
                 assert_eq!(
@@ -990,8 +990,8 @@ mod tests {
     }
     #[test]
     fn button_text_meets_aa_in_every_pack_mode_variant_state() {
-        use acme_theme::ThemeMode;
-        use acme_theme::packs::{available_themes, theme_by_name};
+        use acmeui_theme::ThemeMode;
+        use acmeui_theme::packs::{available_themes, theme_by_name};
         let mut themes = vec![
             ("default".to_string(), ThemeMode::Light, Theme::light()),
             ("default".to_string(), ThemeMode::Dark, Theme::dark()),
@@ -1065,7 +1065,7 @@ mod tests {
     }
     #[test]
     fn subtle_button_selection_and_styled_overrides_survive_build() {
-        use acme_style::{ColorToken, Styled};
+        use acmeui_style::{ColorToken, Styled};
         let theme = Theme::light();
         let builder = button::<()>("choice", "Choice").variant(ButtonVariant::Subtle);
         let unselected = builder.clone().selected(false);
@@ -1109,7 +1109,7 @@ mod tests {
 
     #[test]
     fn custom_button_colors_show_pointer_feedback_and_yield_to_disabled_colors() {
-        use acme_style::{ColorToken, Styled};
+        use acmeui_style::{ColorToken, Styled};
 
         for theme in [Theme::light(), Theme::dark()] {
             let button = button::<()>("custom", "Custom")
@@ -2040,7 +2040,7 @@ mod tests {
 #[cfg(test)]
 mod text_input_style_tests {
     use super::*;
-    use acme_style::prelude::*;
+    use acmeui_style::prelude::*;
 
     #[test]
     fn text_input_style_is_applied_in_both_layout_paths() {
@@ -2067,7 +2067,7 @@ mod text_input_style_tests {
     }
 }
 
-fn data_viewport_layout(style: &acme_style::Style) -> LayoutStyle {
+fn data_viewport_layout(style: &acmeui_style::Style) -> LayoutStyle {
     let mut layout = LayoutStyle::column();
     if style.flex_grow.unwrap_or_default() > 0.0 || matches!(style.height, Some(Length::Percent(_)))
     {
@@ -2125,7 +2125,7 @@ fn label_layout(label: &Label, id: NodeId, default_size: f32, default_height: f3
 #[cfg(test)]
 mod label_style_tests {
     use super::*;
-    use acme_style::prelude::*;
+    use acmeui_style::prelude::*;
     #[test]
     fn zero_size_labels_take_no_layout_space() {
         let context = WidgetLayoutContext {
@@ -2149,7 +2149,7 @@ mod label_style_tests {
                 tree.to_layout(NodeId::new(1)),
                 tree.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = acme_layout::LayoutEngine::new()
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute(&layout, (300.0, 200.0))
                     .expect("layout");
                 let hidden = snapshot.get(layout.children[0].id).expect("hidden rect");
@@ -2203,8 +2203,8 @@ mod label_style_tests {
 #[cfg(test)]
 mod button_label_x_tests {
     use super::*;
-    use acme_style::TextAlign;
-    use acme_style::prelude::*;
+    use acmeui_style::TextAlign;
+    use acmeui_style::prelude::*;
 
     /// Today's painter formula (centred, overflow pinned at the left edge).
     fn centred(x: f32, w: f32, t: f32) -> f32 {
@@ -2270,8 +2270,8 @@ mod button_label_x_tests {
 #[cfg(test)]
 mod flex_container_tests {
     use super::*;
-    use acme_layout::{LayoutEngine, LayoutRect};
-    use acme_style::Styled;
+    use acmeui_layout::{LayoutEngine, LayoutRect};
+    use acmeui_style::Styled;
 
     fn child_rects(widget: WidgetNode<()>) -> Vec<LayoutRect> {
         let layout = widget.to_layout(NodeId::new(1));
@@ -2312,7 +2312,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = acme_layout::LayoutEngine::new()
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute(&layout, (100.0, 120.0))
                     .unwrap();
                 for child in &layout.children {
@@ -2360,7 +2360,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = acme_layout::LayoutEngine::new()
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute(&layout, (200.0, 100.0))
                     .unwrap();
                 let child = &layout.children[0];
@@ -2405,7 +2405,7 @@ mod flex_container_tests {
                 parent.to_layout(NodeId::new(1)),
                 parent.to_layout_with_context(NodeId::new(1), &context),
             ] {
-                let snapshot = acme_layout::LayoutEngine::new()
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute(&layout, (200.0, 100.0))
                     .unwrap();
                 assert_eq!(snapshot.get(layout.id).unwrap().height, 100.0);

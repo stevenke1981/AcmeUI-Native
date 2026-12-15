@@ -5,8 +5,8 @@
 //! Colours are read back from the painted `Scene`: the quad behind the category
 //! button and the text run drawn on top of it.
 
-use acme_core::{DrawCommand, TextPrimitive};
-use acme_theme::{ThemeColor, contrast_ratio};
+use acmeui_core::{DrawCommand, TextPrimitive};
+use acmeui_theme::{ThemeColor, contrast_ratio};
 
 use super::*;
 
@@ -214,7 +214,7 @@ fn text_runs(scene: &Scene) -> Vec<TextPrimitive> {
 fn unaligned_content_buttons(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     out: &mut Vec<[f32; 2]>,
 ) {
     match widget {

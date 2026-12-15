@@ -1,10 +1,10 @@
 //! Mobile avatar — circular initials or image placeholder with size variants.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::TextAlign;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::TextAlign;
+use acmeui_widgets::style::prelude::*;
 
 /// Size preset for mobile avatars.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

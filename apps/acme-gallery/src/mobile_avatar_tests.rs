@@ -1,6 +1,6 @@
 //! Automated geometry/paint evidence, not human/physical-DPI acceptance.
 use super::*;
-use acme_widgets::style::{Styled, TextAlign};
+use acmeui_widgets::style::{Styled, TextAlign};
 
 fn context(theme: &Theme) -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -124,12 +124,12 @@ fn avatars_paint_themed_circles_before_centered_clipped_initials() {
                     let circle = scene
                         .commands()
                         .iter()
-                        .position(|c| matches!(c, acme_core::DrawCommand::Quad(_)))
+                        .position(|c| matches!(c, acmeui_core::DrawCommand::Quad(_)))
                         .unwrap();
                     let ink = scene
                         .commands()
                         .iter()
-                        .position(|c| matches!(c, acme_core::DrawCommand::Text(_)))
+                        .position(|c| matches!(c, acmeui_core::DrawCommand::Text(_)))
                         .unwrap();
                     assert!(circle < ink);
                 }
@@ -144,7 +144,7 @@ fn explicit_single_line_alignment_uses_existing_style_and_bounds_long_text() {
     let theme = gallery.current_theme();
     for align in [TextAlign::Center, TextAlign::Right] {
         for text in ["AB", "VeryLongInitialsThatMustBeClipped"] {
-            let widget = acme_widgets::label_builder(text)
+            let widget = acmeui_widgets::label_builder(text)
                 .w(Length::px(40.0))
                 .h(Length::px(32.0))
                 .line_height(32.0)

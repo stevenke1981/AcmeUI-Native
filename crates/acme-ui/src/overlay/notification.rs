@@ -2,7 +2,7 @@
 //! Aligns with Ant Design Notification component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Notification placement.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -116,7 +116,7 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
         let close_key = format!("{}_close", b.id.as_str());
         let mut card = crate::card::<M>()
             .key(b.id)
-            .variant(acme_widgets::CardVariant::Elevated)
+            .variant(acmeui_widgets::CardVariant::Elevated)
             .padding(16.0)
             .gap(12.0);
 

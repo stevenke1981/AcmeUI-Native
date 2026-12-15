@@ -3,8 +3,8 @@
 //! When open, renders a Column with the currently selected value (or placeholder)
 //! and a dropdown Card containing a tree of option nodes with indentation.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// A node in the tree select hierarchy.
 #[derive(Clone, Debug)]
@@ -178,8 +178,8 @@ impl<M: Clone + 'static> From<TreeSelectBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

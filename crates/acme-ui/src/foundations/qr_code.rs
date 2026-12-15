@@ -10,9 +10,9 @@
 
 use super::qr_encode::{QrMatrix, encode};
 use crate::WidgetNode;
-use acme_core::{Rect, WidgetKey};
-use acme_widgets::painter_bridge::theme_color;
-use acme_widgets::{canvas, stack};
+use acmeui_core::{Rect, WidgetKey};
+use acmeui_widgets::painter_bridge::theme_color;
+use acmeui_widgets::{canvas, stack};
 
 /// Modules of light margin the standard requires around the symbol.
 const QUIET_ZONE: usize = 4;
@@ -135,9 +135,9 @@ impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter};
-    use acme_theme::Theme;
-    use acme_widgets::painter_bridge::paint_canvas_with_theme;
+    use acmeui_core::{DrawCommand, Painter};
+    use acmeui_theme::Theme;
+    use acmeui_widgets::painter_bridge::paint_canvas_with_theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
@@ -171,7 +171,7 @@ mod tests {
         paint_canvas_with_theme(c, Rect::new(0.0, 0.0, side, side), theme, &mut painter);
         let n = side as usize;
         let grey =
-            |c: acme_core::Color| ((0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0) as u8;
+            |c: acmeui_core::Color| ((0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * 255.0) as u8;
         let mut pixels = vec![0u8; n * n];
         for command in painter.finish().commands() {
             let DrawCommand::Quad(q) = command else {
@@ -196,9 +196,12 @@ mod tests {
 
     #[test]
     fn the_painted_code_scans_dark_on_light_in_every_theme() {
-        for name in acme_theme::packs::available_themes() {
-            for mode in [acme_theme::ThemeMode::Light, acme_theme::ThemeMode::Dark] {
-                let theme = acme_theme::packs::theme_by_name(name, mode).expect("pack");
+        for name in acmeui_theme::packs::available_themes() {
+            for mode in [
+                acmeui_theme::ThemeMode::Light,
+                acmeui_theme::ThemeMode::Dark,
+            ] {
+                let theme = acmeui_theme::packs::theme_by_name(name, mode).expect("pack");
                 for (value, side) in [("https://acme-ui.native", 128.0), ("繁體中文 · 掃描", 96.0)]
                 {
                     assert_eq!(scan(value, side, &theme), value, "{name} {mode:?}");

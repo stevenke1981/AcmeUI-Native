@@ -1,6 +1,6 @@
 //! Overlay category page builders.
 
-use acme_widgets::WidgetNode;
+use acmeui_widgets::WidgetNode;
 
 use crate::types::*;
 

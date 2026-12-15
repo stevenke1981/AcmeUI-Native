@@ -44,7 +44,7 @@ pub fn labeled_divider<M: Clone + 'static>(label: impl Into<String>) -> WidgetNo
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_widgets::WidgetNode;
+    use acmeui_widgets::WidgetNode;
 
     #[test]
     fn divider_is_a_full_width_border_coloured_rule() {

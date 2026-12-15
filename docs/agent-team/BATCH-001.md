@@ -49,8 +49,8 @@ The post-fix CI run must be associated with its exact head/merge SHA. This sourc
 ```sh
 python -m unittest discover -s scripts/tests -p test_verify_sdk.py -v
 python scripts/verify_sdk.py --profile cpu
-cargo check --locked -p acme-platform --no-default-features
-cargo run --locked -p acme-render-cpu --example cpu_snapshot -- cpu-frame.ppm
+cargo check --locked -p acmeui-platform --no-default-features
+cargo run --locked -p acmeui-render-cpu --example cpu_snapshot -- cpu-frame.ppm
 ```
 
 The CPU profile runs pinned-toolchain formatting, tests and Clippy. The read-only CI job uploads raw logs, report JSON, exact tested SHA, toolchain metadata, a source archive and a CPU-rendered PPM fixture. A missing Cargo installation is BLOCKED; dry-run checks are NOT_RUN. The fixture is not a native application screenshot, performance benchmark, or golden-reference comparison.

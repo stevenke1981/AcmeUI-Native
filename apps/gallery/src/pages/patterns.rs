@@ -1,6 +1,6 @@
 //! Patterns category page builders (Settings, Dashboard, IDE Layout, SpeakType).
 
-use acme_widgets::{
+use acmeui_widgets::{
     ButtonVariant, WidgetNode, button, column, label, label_with_size, row, separator,
 };
 
@@ -189,8 +189,8 @@ impl crate::Gallery {
             .gap(2.0)
             .padding(6.0)
             .child(label("$ cargo build --release"))
-            .child(label("   Compiling acme-core v0.1.0"))
-            .child(label("   Compiling acme-widgets v0.1.0"))
+            .child(label("   Compiling acmeui-core v0.1.0"))
+            .child(label("   Compiling acmeui-widgets v0.1.0"))
             .child(label("    Finished release [optimized] target"))
             .build()
     }

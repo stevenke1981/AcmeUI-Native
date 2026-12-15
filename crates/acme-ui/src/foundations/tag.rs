@@ -8,7 +8,7 @@ pub struct TagBuilder<M> {
     pub removable: bool,
     pub size: crate::ControlSize,
     pub tone: crate::Tone,
-    pub color: Option<acme_theme::ThemeColor>,
+    pub color: Option<acmeui_theme::ThemeColor>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -80,7 +80,7 @@ impl<M: Clone + 'static> TagBuilder<M> {
     }
 
     /// Set the tag color (overrides tone-based color).
-    pub fn color(mut self, color: acme_theme::ThemeColor) -> Self {
+    pub fn color(mut self, color: acmeui_theme::ThemeColor) -> Self {
         self.color = Some(color);
         self
     }
@@ -114,8 +114,8 @@ impl<M: Clone + 'static> From<TagBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -135,7 +135,7 @@ mod tests {
         let node: WidgetNode<TestMsg> = tag("rust").build();
         let ctx = test_context();
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();

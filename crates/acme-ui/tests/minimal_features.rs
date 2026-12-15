@@ -3,7 +3,7 @@
 #[cfg(feature = "inputs")]
 #[test]
 fn inputs_exposes_its_icon_dependency_and_preserves_activation() {
-    use acme_ui::{IconName, WidgetNode, inputs::icon_button};
+    use acmeui_ui::{IconName, WidgetNode, inputs::icon_button};
     let node: WidgetNode<&str> = icon_button("search", IconName::Search)
         .on_click("search")
         .into();
@@ -17,7 +17,7 @@ fn inputs_exposes_its_icon_dependency_and_preserves_activation() {
 #[cfg(feature = "layout")]
 #[test]
 fn layout_exposes_form_validation_without_extra_feature_flags() {
-    use acme_ui::{
+    use acmeui_ui::{
         WidgetNode, label,
         layout::{form, form_field},
     };

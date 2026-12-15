@@ -5,9 +5,9 @@
 //! whose editing state the host owns by that key; see ADR 0007.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::prelude::*;
 
 /// Builder for an input group.
 pub struct InputGroupBuilder<M> {
@@ -138,7 +138,7 @@ mod tests {
 
     #[test]
     fn input_group_input_is_a_flexible_text_input_between_its_addons() {
-        use acme_core::NodeId;
+        use acmeui_core::NodeId;
         let node: WidgetNode<Msg> = input_group("0.00")
             .key("amount")
             .prefix("$")
@@ -160,7 +160,7 @@ mod tests {
         assert_eq!(input.message, Some(Msg::Input));
 
         let layout = node.to_layout(NodeId::new(1));
-        let snapshot = acme_layout::LayoutEngine::new()
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute(&layout, (400.0, 100.0))
             .expect("layout");
         let rect = |i: usize| *snapshot.get(layout.children[i].id).expect("rect");

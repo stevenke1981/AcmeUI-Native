@@ -4,9 +4,9 @@
 //! content column while the trailing icon keeps a fixed box.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 /// Builder for a mobile list item.
 pub struct MobileListItemBuilder<M> {

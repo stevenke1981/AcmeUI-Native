@@ -1,8 +1,10 @@
 //! Text rendering helpers — shape, prepare, and emit text runs via [`Painter`].
 
-use acme_core::{AtlasUpload, Color, GlyphDraw, GlyphFormat, Painter, Point, Rect, TextPrimitive};
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
-use acme_theme::ThemeColor;
+use acmeui_core::{
+    AtlasUpload, Color, GlyphDraw, GlyphFormat, Painter, Point, Rect, TextPrimitive,
+};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
+use acmeui_theme::ThemeColor;
 
 /// Shape text and emit it as a [`TextPrimitive`] through [`Painter`].
 #[allow(clippy::too_many_arguments)]
@@ -31,7 +33,7 @@ pub(super) fn add_shaped_text(
     fonts: &mut FontSystem,
     atlas: &mut GlyphAtlas,
     painter: &mut Painter<'_>,
-    layout: &acme_text::TextLayout,
+    layout: &acmeui_text::TextLayout,
     origin: [f32; 2],
     color: ThemeColor,
     clip: Option<[f32; 4]>,
@@ -43,8 +45,8 @@ pub(super) fn add_shaped_text(
     let mut uploads = Vec::new();
     for region in &prepared.uploads {
         let pfmt = match region.format {
-            acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-            acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+            acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+            acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
         };
         uploads.push(AtlasUpload {
             page: region.page,
@@ -56,8 +58,8 @@ pub(super) fn add_shaped_text(
     }
     for glyph in &prepared.glyphs {
         let gfmt = match glyph.format {
-            acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-            acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+            acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+            acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
         };
         glyphs.push(GlyphDraw {
             x: glyph.x as f32,

@@ -1,5 +1,5 @@
 [package]
-name = "acme-widgets"
+name = "acmeui-widgets"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,7 +10,7 @@ keywords = ["acmeui", "gui", "widgets"]
 categories = ["gui"]
 
 [dependencies]
-acme-core.workspace = true
-acme-layout.workspace = true
-acme-theme.workspace = true
-acme-style.workspace = true
+acmeui-core.workspace = true
+acmeui-layout.workspace = true
+acmeui-theme.workspace = true
+acmeui-style.workspace = true

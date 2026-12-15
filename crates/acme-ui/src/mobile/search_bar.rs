@@ -4,7 +4,7 @@
 //! and an optional cancel button. Designed for mobile / compact layouts.
 
 use crate::style::{ColorToken, Styled};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a SearchBar component.
 pub struct SearchBarBuilder<M> {
@@ -70,7 +70,7 @@ impl<M: Clone + 'static> SearchBarBuilder<M> {
 
 impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
     fn from(b: SearchBarBuilder<M>) -> Self {
-        let theme = acme_theme::Theme::light();
+        let theme = acmeui_theme::Theme::light();
 
         // Search icon
         // Colours are theme tokens, resolved against the active theme when
@@ -134,7 +134,7 @@ impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {

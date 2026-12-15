@@ -133,7 +133,10 @@ fn accessibility_focus_follows_keyboard_focus() {
             .accessibility
             .build_tree_update()
             .expect("tree built by frame");
-        assert_eq!(update.focus, acme_accessibility::to_access_id(region.node));
+        assert_eq!(
+            update.focus,
+            acmeui_accessibility::to_access_id(region.node)
+        );
     }
 }
 

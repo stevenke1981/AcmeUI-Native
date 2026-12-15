@@ -5,7 +5,7 @@ framework one renderer across DirectX, Metal, Vulkan, and WebGPU, but a single
 set of hard-coded dimensions can still make every operating system feel like
 the same web design wearing a different color theme.
 
-The `acme_ui::native` module provides a backend-neutral adaptation contract.
+The `acmeui_ui::native` module provides a backend-neutral adaptation contract.
 It changes semantic defaults without exposing Win32, AppKit, UIKit, GTK,
 Android, browser, `winit`, or renderer types.
 

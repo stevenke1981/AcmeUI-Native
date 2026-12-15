@@ -1,6 +1,6 @@
 # AcmeUI Native application templates v0.2.0
 
-`acme-ui` is the application-facing component library. Its default feature set
+`acmeui-ui` is the application-facing component library. Its default feature set
 ships the foundations, inputs, layout and overlay families. Optional chart,
 desktop, mobile and browser families remain opt-in so a small application does
 not pay for every category.
@@ -11,7 +11,7 @@ Use `default_template(...)` when screenshots, examples, or products require the
 same geometry on every target:
 
 ```rust
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 let view = default_template::<AppMessage>("Ledger")
     .subtitle("A calm, keyboard-friendly workspace")
@@ -30,7 +30,7 @@ page rhythm, typography, control scale, corner geometry, theme pack, and
 shortcut-label convention:
 
 ```rust
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 let profile = native_profile();
 let theme = native_theme(ThemeMode::Light);

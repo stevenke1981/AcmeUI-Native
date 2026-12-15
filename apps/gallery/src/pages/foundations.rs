@@ -1,10 +1,10 @@
 //! Foundations category page builders.
 
-use acme_style::FontWeight;
-use acme_style::ShadowDef;
-use acme_style::prelude::ColorToken;
-use acme_style::prelude::Styled;
-use acme_widgets::{WidgetNode, card, column, label, label_builder, row};
+use acmeui_style::FontWeight;
+use acmeui_style::ShadowDef;
+use acmeui_style::prelude::ColorToken;
+use acmeui_style::prelude::Styled;
+use acmeui_widgets::{WidgetNode, card, column, label, label_builder, row};
 
 use crate::types::*;
 
@@ -21,7 +21,7 @@ impl crate::Gallery {
 
     /// Style / Tailwind demo page — shows off the new Styled trait + utility API.
     pub fn style_page(&self) -> WidgetNode<GalleryMessage> {
-        use acme_layout::Length as L;
+        use acmeui_layout::Length as L;
 
         // ── Background colour cards ──
         let bg_cards = row()
@@ -143,7 +143,7 @@ impl crate::Gallery {
                 ox,
                 oy,
                 blur,
-                ColorToken::Direct(acme_theme::ThemeColor::rgba(0.0, 0.0, 0.0, a)),
+                ColorToken::Direct(acmeui_theme::ThemeColor::rgba(0.0, 0.0, 0.0, a)),
             )
         };
         let shadow_demo = row()

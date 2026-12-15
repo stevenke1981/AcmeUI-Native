@@ -1,6 +1,6 @@
 //! Public data types, statistics, surface state and error values of the renderer.
 
-use acme_text::PreparedText;
+use acmeui_text::PreparedText;
 use thiserror::Error;
 
 /// A renderer-owned rectangle expressed in logical pixels.

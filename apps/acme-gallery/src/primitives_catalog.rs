@@ -1,8 +1,8 @@
-//! ROADMAP 115: the rest of `acme_ui::foundations` (layout primitives,
+//! ROADMAP 115: the rest of `acmeui_ui::foundations` (layout primitives,
 //! typography and lists) that had no Gallery evidence, shown through
 //! [`super::foundations_catalog::catalog`].
 use super::*;
-use acme_ui::foundations as f;
+use acmeui_ui::foundations as f;
 
 /// The primitives catalog entries in display order: (name, node).
 pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
@@ -44,7 +44,7 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
                 .into(),
         ),
         ("tag", f::tag("Stable · 穩定").success().build()),
-        ("icon", f::icon(acme_ui::IconName::Search).build()),
+        ("icon", f::icon(acmeui_ui::IconName::Search).build()),
         ("spinner", f::spinner().build()),
         ("button_hint", f::button_hint("Save · 儲存", "Ctrl+S")),
         (

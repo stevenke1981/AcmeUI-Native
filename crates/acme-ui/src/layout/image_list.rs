@@ -3,7 +3,7 @@
 
 use crate::WidgetNode;
 use crate::style::Styled;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Image list variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -148,16 +148,16 @@ mod tests {
         let per_row: Vec<usize> = c.children.iter().map(|r| r.children().len()).collect();
         assert_eq!(per_row, [2, 1]);
 
-        let ctx = acme_layout::WidgetLayoutContext {
+        let ctx = acmeui_layout::WidgetLayoutContext {
             body_font_size: 16.0,
             body_line_height: 22.0,
             label_font_size: 14.0,
             control_height: 32.0,
             scale_factor: 1.0,
         };
-        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
-        let snapshot = acme_layout::LayoutEngine::new()
+        let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &ctx);
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
             .unwrap();
         for row in &layout.children {

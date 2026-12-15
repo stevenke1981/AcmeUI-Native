@@ -3,8 +3,8 @@
 
 mod retained;
 
-use acme_core::NodeId;
-use acme_text::{FontSystem, TextConstraints, TextStyle, TextWrap};
+use acmeui_core::NodeId;
+use acmeui_text::{FontSystem, TextConstraints, TextStyle, TextWrap};
 use retained::{Measure, RetainedTree};
 use std::collections::HashMap;
 use taffy::prelude::{
@@ -61,7 +61,7 @@ fn map_wrap(mode: TextWrapMode) -> TextWrap {
     }
 }
 
-/// Resolve the effective positive logical line height matching `acme-text`'s
+/// Resolve the effective positive logical line height matching `acmeui-text`'s
 /// `FontSystem::shape` fallback rules (`font_size` -> `16.0`, `line_height` -> `font_size * 1.25`).
 fn effective_line_height(spec: &TextMeasureSpec) -> f32 {
     let font_size = if spec.font_size.is_finite() && spec.font_size > 0.0 {
@@ -77,7 +77,7 @@ fn effective_line_height(spec: &TextMeasureSpec) -> f32 {
 }
 
 /// Compute the unstyled intrinsic height of `shaped` honoring `spec.max_lines`.
-fn measured_text_height(shaped: &acme_text::TextLayout, spec: &TextMeasureSpec) -> f32 {
+fn measured_text_height(shaped: &acmeui_text::TextLayout, spec: &TextMeasureSpec) -> f32 {
     match spec.max_lines {
         None => shaped.height.max(spec.line_height).ceil(),
         Some(0) => 0.0,
@@ -696,15 +696,15 @@ pub struct ShapedText {
 /// again when text or style changes.
 pub fn measure_text(
     text: &str,
-    fonts: &mut acme_text::FontSystem,
-    style: &acme_text::TextStyle,
+    fonts: &mut acmeui_text::FontSystem,
+    style: &acmeui_text::TextStyle,
     scale: f32,
     max_width: Option<f32>,
 ) -> ShapedText {
-    use acme_text::TextConstraints;
+    use acmeui_text::TextConstraints;
     let constraints = TextConstraints {
         max_width,
-        wrap: acme_text::TextWrap::None,
+        wrap: acmeui_text::TextWrap::None,
     };
     let layout = fonts.shape(text, style, constraints, scale);
     let line_h = style.line_height;
@@ -1202,7 +1202,7 @@ mod tests {
     fn constrained_text_wraps_to_more_lines() {
         let mut fonts = FontSystem::new();
         // Keep this integration test independent of optional system font
-        // coverage. Script-specific fallback is tested in acme-text.
+        // coverage. Script-specific fallback is tested in acmeui-text.
         let text = "AcmeUI native components wrap consistently across platforms";
         let style = TextStyle {
             font_size: 16.0,
@@ -1284,7 +1284,7 @@ mod tests {
         line_height: f32,
         wrap: TextWrapMode,
         max_width: Option<f32>,
-    ) -> acme_text::TextLayout {
+    ) -> acmeui_text::TextLayout {
         let mut fonts = FontSystem::new();
         fonts.shape(
             text,
@@ -1662,7 +1662,7 @@ mod tests {
             61.0
         );
 
-        // Zero spec.line_height falls back in acme-text to font_size * 1.25 (= 20.0).
+        // Zero spec.line_height falls back in acmeui-text to font_size * 1.25 (= 20.0).
         assert_eq!(
             measure_leaf_layout(
                 seven_lines,

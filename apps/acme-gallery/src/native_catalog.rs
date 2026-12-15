@@ -1,9 +1,9 @@
 //! ROADMAP 121: platform adaptation and application templates from
-//! `acme_ui::native` and `acme_ui::template`, shown for every platform
+//! `acmeui_ui::native` and `acmeui_ui::template`, shown for every platform
 //! profile so the differences are visible side by side.
 use super::*;
-use acme_ui::native::{NativePlatform, NativeProfile, native_button, native_button_for};
-use acme_ui::{default_template, native_template, native_template_for};
+use acmeui_ui::native::{NativePlatform, NativeProfile, native_button, native_button_for};
+use acmeui_ui::{default_template, native_template, native_template_for};
 
 /// The platforms whose button profile is shown, in display order.
 pub(super) const PLATFORMS: [(NativePlatform, &str); 6] = [

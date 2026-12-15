@@ -1,5 +1,5 @@
 //! Binding between a frame's [`WidgetNode`] description and the stable node
-//! identities of an [`acme_core::RetainedTree`].
+//! identities of an [`acmeui_core::RetainedTree`].
 //!
 //! The retained tree is reconciled from [`crate::view_bridge::widget_to_views`]
 //! every frame. [`bind_retained`] then walks the *same* borrowed description in
@@ -16,7 +16,7 @@
 use std::collections::HashMap;
 use std::marker::PhantomData;
 
-use acme_core::{NodeId, RetainedTree};
+use acmeui_core::{NodeId, RetainedTree};
 
 use crate::WidgetNode;
 use crate::view_bridge::view_child_widgets;
@@ -244,7 +244,7 @@ mod tests {
 
     #[test]
     fn view_child_widgets_matches_view_bridge_child_counts() {
-        fn check(widget: &WidgetNode<()>, view: &acme_core::ViewNode) {
+        fn check(widget: &WidgetNode<()>, view: &acmeui_core::ViewNode) {
             let children = view_child_widgets(widget);
             assert_eq!(children.len(), view.children.len(), "kind {}", view.kind);
             for (c, v) in children.into_iter().zip(&view.children) {

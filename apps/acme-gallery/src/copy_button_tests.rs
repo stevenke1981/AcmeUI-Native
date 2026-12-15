@@ -1,6 +1,6 @@
 use super::*;
 use crate::copy_button_demo::COPY_SAMPLE;
-use acme_ui::foundations::CopyState;
+use acmeui_ui::foundations::CopyState;
 use std::sync::{Arc, Mutex};
 
 #[derive(Default)]

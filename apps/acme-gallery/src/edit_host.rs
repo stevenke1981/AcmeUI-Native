@@ -1,11 +1,11 @@
 //! Private Gallery host for one editable `TextInput` and its action buttons
 //! (the Mobile search, the Inputs text field and input group). It finds the
 //! widgets by key; editing and grapheme boundaries remain owned by
-//! acme-textinput (ADR 0007).
+//! acmeui-textinput (ADR 0007).
 use super::*;
-use acme_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
-use acme_platform::{Clipboard, PlatformKey};
-use acme_textinput::{
+use acmeui_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
+use acmeui_platform::{Clipboard, PlatformKey};
+use acmeui_textinput::{
     TextInputState, handle_key, handle_keyboard_shortcut, handle_text, render_text_input,
     scroll_caret_into_view,
 };
@@ -329,7 +329,7 @@ impl EditHost {
         scene: &mut Scene,
         widget: &WidgetNode<GalleryMessage>,
         layout: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
         theme: &Theme,
         scale: f32,
         scroll: f32,
@@ -432,7 +432,7 @@ fn find_node(
 fn find_rect(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     key: &str,
 ) -> Option<[f32; 4]> {
     if widget.key().is_some_and(|k| k.as_str() == key) {

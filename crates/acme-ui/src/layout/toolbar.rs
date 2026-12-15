@@ -43,7 +43,7 @@ impl<M: Clone + 'static> From<ToolbarBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::{WidgetNode, label};
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::{ClickDetector, FocusManager, Logical, NodeId, Point, Rect, RetainedTree};
-use acme_layout::{LayoutEngine, LayoutNode, LayoutSnapshot, WidgetLayoutContext};
-use acme_widgets::hit_bridge::{HitRegistry, build_hit_layer};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{ClickDetector, FocusManager, Logical, NodeId, Point, Rect, RetainedTree};
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutSnapshot, WidgetLayoutContext};
+use acmeui_widgets::hit_bridge::{HitRegistry, build_hit_layer};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn bridge_context() -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -14,10 +14,10 @@ fn bridge_context() -> WidgetLayoutContext {
     }
 }
 
-/// Lay out `root` for real and build the public acme-widgets hit layer for it.
+/// Lay out `root` for real and build the public acmeui-widgets hit layer for it.
 fn bridge(root: &WidgetNode<u8>) -> (LayoutNode, LayoutSnapshot, HitRegistry<u8>) {
     let layout = root.to_layout_with_context(NodeId::new(1), &bridge_context());
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     let snapshot = LayoutEngine::new()
         .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
         .unwrap();
@@ -45,13 +45,13 @@ fn backdrop_handler_preserves_the_entire_dialog_subtree() {
     assert!(matches!(plain, WidgetNode::Dialog(_)));
     assert_eq!(
         dialog().on_backdrop_click(3).build(),
-        acme_widgets::dismissible_backdrop("preview_backdrop", plain, 3)
+        acmeui_widgets::dismissible_backdrop("preview_backdrop", plain, 3)
     );
 }
 
 #[test]
 fn modal_backdrop_click_is_opt_in_and_excludes_dialog_interior() {
-    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    use acmeui_widgets::hit_bridge::build_hit_layer_with_context;
     let ctx = bridge_context();
     for (open, backdrop, handler) in [
         (true, true, true),
@@ -475,7 +475,7 @@ fn modal_gallery_layout_close_has_finite_positive_non_overlapping_rect() {
 
         assert_alignment(&roots[0], &layout);
 
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();

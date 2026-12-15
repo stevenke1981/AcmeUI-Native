@@ -1,9 +1,9 @@
 //! Gauge — immediate-mode semi-circular gauge rendered via [`WidgetNode::Canvas`].
 
 use crate::WidgetNode;
-use acme_core::{Point, WidgetKey};
-use acme_widgets::canvas;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{Point, WidgetKey};
+use acmeui_widgets::canvas;
+use acmeui_widgets::painter_bridge::theme_color;
 
 /// Builder for a gauge widget.
 pub struct GaugeBuilder<M> {
@@ -129,8 +129,8 @@ impl<M: Clone + 'static> From<GaugeBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter, Rect};
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Painter, Rect};
+    use acmeui_theme::Theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

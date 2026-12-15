@@ -2,7 +2,7 @@
 //! Aligns with MUI Paper component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Paper elevation level (0–24).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -83,9 +83,9 @@ impl<M: Clone + 'static> PaperBuilder<M> {
 impl<M: Clone + 'static> From<PaperBuilder<M>> for WidgetNode<M> {
     fn from(b: PaperBuilder<M>) -> Self {
         let variant = if b.outlined {
-            acme_widgets::CardVariant::Outlined
+            acmeui_widgets::CardVariant::Outlined
         } else {
-            acme_widgets::CardVariant::Elevated
+            acmeui_widgets::CardVariant::Elevated
         };
         let mut card = crate::card::<M>()
             .key(b.id)
@@ -140,6 +140,6 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card");
         };
-        assert_eq!(c.variant, acme_widgets::CardVariant::Outlined);
+        assert_eq!(c.variant, acmeui_widgets::CardVariant::Outlined);
     }
 }

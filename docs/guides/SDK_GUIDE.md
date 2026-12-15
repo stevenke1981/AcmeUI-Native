@@ -15,10 +15,10 @@ relative path dependencies. Copy the pattern for a sibling checkout:
 
 ```toml
 [dependencies]
-acme-platform = { path = "../AcmeUI-Native/crates/acme-platform" }
-acme-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
-acme-core = { path = "../AcmeUI-Native/crates/acme-core" }
-acme-render-wgpu = { path = "../AcmeUI-Native/crates/acme-render-wgpu" }
+acmeui-platform = { path = "../AcmeUI-Native/crates/acme-platform" }
+acmeui-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
+acmeui-core = { path = "../AcmeUI-Native/crates/acme-core" }
+acmeui-render-wgpu = { path = "../AcmeUI-Native/crates/acme-render-wgpu" }
 ```
 
 Path dependencies inherit `version`, `edition`, `license`, `repository`, and
@@ -29,26 +29,26 @@ root must be present (a standalone copy of a single crate is not supported).
 
 ```toml
 [dependencies]
-acme-ui = { git = "https://github.com/stevenke1981/AcmeUI-Native", rev = "<commit-sha>" }
+acmeui-ui = { git = "https://github.com/stevenke1981/AcmeUI-Native", rev = "<commit-sha>" }
 ```
 
 Pin a `rev` or tag. ROADMAP 007 checked this form with a scratch crate that
-depended on `acme-ui` and `acme-core` through `git = "file:///..."` at a fixed
+depended on `acmeui-ui` and `acmeui-core` through `git = "file:///..."` at a fixed
 `rev` (`cargo check` PASS, Windows). CI does not run it, and the GitHub URL form
 was not checked. No crate is published to crates.io; every library crate
 packages (`python scripts/check_package.py`), see [RELEASE.md](RELEASE.md).
 
 ### 1.3 Minimal application
 
-The consumer example implements `acme_platform::Application`, builds a
-`WidgetNode` tree with `acme_ui::prelude`, lays it out, and returns a `Scene`
-from `frame`. `acme_platform::run` opens the window and returns a `Result`:
+The consumer example implements `acmeui_platform::Application`, builds a
+`WidgetNode` tree with `acmeui_ui::prelude`, lays it out, and returns a `Scene`
+from `frame`. `acmeui_platform::run` opens the window and returns a `Result`:
 
 Sketch only (`ignore`): see `examples/sdk-consumer/src/main.rs` for a compiling app.
 
 ```rust,ignore
-use acme_platform::{run, Application, FrameContext};
-use acme_core::Scene;
+use acmeui_platform::{run, Application, FrameContext};
+use acmeui_core::Scene;
 
 struct App;
 
@@ -80,20 +80,20 @@ cargo run
 
 | Crate | Role | Typical use |
 |-------|------|-------------|
-| `acme-ui` | High-level components and templates (`default_template`, `card`, `button`, …) | Application screens |
-| `acme-widgets` | `WidgetNode` enum and builder DSL | Lower-level widget trees |
-| `acme-layout` | Taffy-based layout facade (`LayoutEngine`, `LayoutSnapshot`) | Layout pass |
-| `acme-platform` | `Application` trait, `run`, window events, renderer selection | Application entry point |
-| `acme-core` | Platform-independent tree, geometry, events, `Scene` | Shared data model |
-| `acme-render-wgpu` | GPU surface lifecycle and batched renderer; `Frame`, `scene_from_frame` | GPU path |
-| `acme-render-cpu` | Headless software rasterizer for `Scene` | CPU path (through `acme-platform`) |
-| `acme-text` | Text shaping and glyph atlas (`FontSystem`, `GlyphAtlas`) | Text drawing |
-| `acme-textinput` | Text input state: cursor, selection, clipboard, IME preedit/commit, undo/redo | Editable fields |
-| `acme-theme` | Semantic tokens (`Theme`, `ThemeColor`) and theme packs | Colors and typography |
-| `acme-animation` | Tween engine and easing | Motion |
-| `acme-style` | Styling helpers (`Style`, `Styled`) | Styling layer |
-| `acme-accessibility` | AccessKit bridge (tree builder, adapter) | Accessibility tree |
-| `acme-devtools` | Frame metrics, widget-tree dumps, diagnostics | Debugging |
+| `acmeui-ui` | High-level components and templates (`default_template`, `card`, `button`, …) | Application screens |
+| `acmeui-widgets` | `WidgetNode` enum and builder DSL | Lower-level widget trees |
+| `acmeui-layout` | Taffy-based layout facade (`LayoutEngine`, `LayoutSnapshot`) | Layout pass |
+| `acmeui-platform` | `Application` trait, `run`, window events, renderer selection | Application entry point |
+| `acmeui-core` | Platform-independent tree, geometry, events, `Scene` | Shared data model |
+| `acmeui-render-wgpu` | GPU surface lifecycle and batched renderer; `Frame`, `scene_from_frame` | GPU path |
+| `acmeui-render-cpu` | Headless software rasterizer for `Scene` | CPU path (through `acmeui-platform`) |
+| `acmeui-text` | Text shaping and glyph atlas (`FontSystem`, `GlyphAtlas`) | Text drawing |
+| `acmeui-textinput` | Text input state: cursor, selection, clipboard, IME preedit/commit, undo/redo | Editable fields |
+| `acmeui-theme` | Semantic tokens (`Theme`, `ThemeColor`) and theme packs | Colors and typography |
+| `acmeui-animation` | Tween engine and easing | Motion |
+| `acmeui-style` | Styling helpers (`Style`, `Styled`) | Styling layer |
+| `acmeui-accessibility` | AccessKit bridge (tree builder, adapter) | Accessibility tree |
+| `acmeui-devtools` | Frame metrics, widget-tree dumps, diagnostics | Debugging |
 
 Each crate's `description` in `Cargo.toml` is one line taken from its role above.
 
@@ -118,11 +118,11 @@ Plan mapping (`plan_renderer`), with `cpu-renderer` compiled in or not:
 | `auto` / `gpu` | GPU, then CPU on init failure | GPU only |
 | `cpu` | CPU only | Window creation fails with `CPU backend requires the acme-platform/cpu-renderer feature`, reported through `PlatformError::NoWindows` |
 
-The `cpu-renderer` Cargo feature is **enabled by default** on `acme-platform`.
+The `cpu-renderer` Cargo feature is **enabled by default** on `acmeui-platform`.
 To omit it:
 
 ```toml
-acme-platform = { path = "...", default-features = false }
+acmeui-platform = { path = "...", default-features = false }
 ```
 
 Windows forced software smoke test (from the repository README):
@@ -139,7 +139,7 @@ manual GPU device-loss checklist and is **not manually validated**.
 
 ## 4. Error handling for `run()`
 
-`acme_platform::run(app)` returns `Result<(), PlatformError>`:
+`acmeui_platform::run(app)` returns `Result<(), PlatformError>`:
 
 | Result | Meaning |
 |--------|---------|
@@ -154,9 +154,9 @@ application code will need new arms when upgrading. Treat this as a breaking
 change in 0.x (see the compatibility policy).
 
 ```rust
-match acme_platform::run(app) {
+match acmeui_platform::run(app) {
     Ok(()) => {}
-    Err(acme_platform::PlatformError::NoWindows { reasons }) => {
+    Err(acmeui_platform::PlatformError::NoWindows { reasons }) => {
         eprintln!("no window could be opened: {}", reasons.join("; "));
         std::process::exit(1);
     }
@@ -167,27 +167,27 @@ match acme_platform::run(app) {
 }
 ```
 
-## 5. `acme-ui` feature flags
+## 5. `acmeui-ui` feature flags
 
 From `crates/acme-ui/Cargo.toml`:
 
 | Feature | Enables | Notes |
 |---------|---------|-------|
 | `default` | `foundations`, `inputs`, `layout`, `overlay` | |
-| `foundations` | `acme_ui::foundations` module | |
-| `inputs` | `acme_ui::inputs` module | Implies `foundations` for icon controls |
-| `layout` | `acme_ui::layout` module | Implies `inputs` (Form validation), transitively `foundations` |
-| `overlay` | `acme_ui::overlay` module | |
-| `charts` | `acme_ui::charts` module | |
-| `desktop` | `acme_ui::desktop` module | |
-| `mobile` | `acme_ui::mobile` module | Implies `foundations` |
-| `browser` | `acme_ui::browser` module | |
+| `foundations` | `acmeui_ui::foundations` module | |
+| `inputs` | `acmeui_ui::inputs` module | Implies `foundations` for icon controls |
+| `layout` | `acmeui_ui::layout` module | Implies `inputs` (Form validation), transitively `foundations` |
+| `overlay` | `acmeui_ui::overlay` module | |
+| `charts` | `acmeui_ui::charts` module | |
+| `desktop` | `acmeui_ui::desktop` module | |
+| `mobile` | `acmeui_ui::mobile` module | Implies `foundations` |
+| `browser` | `acmeui_ui::browser` module | |
 | `full` | All of the above | |
 
 Example:
 
 ```toml
-acme-ui = { path = "crates/acme-ui", default-features = false, features = ["inputs"] }
+acmeui-ui = { path = "crates/acme-ui", default-features = false, features = ["inputs"] }
 ```
 
 ## 6. Supported targets and verification status
@@ -197,9 +197,9 @@ acme-ui = { path = "crates/acme-ui", default-features = false, features = ["inpu
 | Windows 10, MSVC (authoring host) | Yes: `cargo check` and `cargo test --workspace` on `windows-latest` | `cargo check --locked --workspace` PASS; `examples/sdk-consumer` `cargo test` PASS and `cargo build` PASS | Native window run: **NOT_RUN** |
 | macOS desktop | Yes: same CI matrix (`macos-latest`) | Not run here | CI result must be checked in the workflow run |
 | Linux desktop | Yes: same CI matrix (`ubuntu-latest`) | Not run here | CI result must be checked in the workflow run |
-| `wasm32-unknown-unknown` | Cross-target `cargo check -p acme-ui --lib --all-features` | Not run here | Library compile only; no browser runtime claim |
-| `aarch64-linux-android` | Cross-target `cargo check -p acme-ui --lib --all-features` | Not run here | Library compile only; no Android runtime claim |
-| `aarch64-apple-ios` | Cross-target `cargo check -p acme-ui --lib --all-features` | Not run here | Library compile only; no iOS runtime claim |
+| `wasm32-unknown-unknown` | Cross-target `cargo check -p acmeui-ui --lib --all-features` | Not run here | Library compile only; no browser runtime claim |
+| `aarch64-linux-android` | Cross-target `cargo check -p acmeui-ui --lib --all-features` | Not run here | Library compile only; no Android runtime claim |
+| `aarch64-apple-ios` | Cross-target `cargo check -p acmeui-ui --lib --all-features` | Not run here | Library compile only; no iOS runtime claim |
 
 Rules for claiming support:
 

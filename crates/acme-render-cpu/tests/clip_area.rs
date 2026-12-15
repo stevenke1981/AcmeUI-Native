@@ -1,10 +1,10 @@
 //! Sharp and rounded quads use exact clip intersections; image and glyph paths use a clip-area mask.
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, ImageFit, ImageKey, ImagePrimitive,
     LayerParams, Logical, Point, QuadPrimitive, Rect, Rgba8Image, Scene, TextPrimitive,
 };
-use acme_render_cpu::CpuRenderer;
+use acmeui_render_cpu::CpuRenderer;
 
 #[derive(Clone, Copy, Debug)]
 enum Content {

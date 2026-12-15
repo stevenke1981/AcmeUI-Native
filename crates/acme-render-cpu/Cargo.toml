@@ -1,5 +1,5 @@
 [package]
-name = "acme-render-cpu"
+name = "acmeui-render-cpu"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ categories = ["rendering"]
 rust-version.workspace = true
 
 [dependencies]
-acme-core.workspace = true
+acmeui-core.workspace = true

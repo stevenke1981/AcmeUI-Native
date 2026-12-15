@@ -1,6 +1,6 @@
 //! Optional subtitles must not replace PageHeader's keyed actions.
 use super::*;
-use acme_ui::layout::{HeaderAction, page_header};
+use acmeui_ui::layout::{HeaderAction, page_header};
 
 impl Gallery {
     pub(super) fn page_header_examples(&self) -> WidgetNode<GalleryMessage> {

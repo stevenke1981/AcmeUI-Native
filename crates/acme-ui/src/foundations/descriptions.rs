@@ -2,8 +2,8 @@
 //!
 //! Renders as a Column with optional title and a list of label-value item Rows.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 use std::marker::PhantomData;
 
 /// A single description item with label and value.
@@ -103,8 +103,8 @@ impl<M: Clone + 'static> From<DescriptionsBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

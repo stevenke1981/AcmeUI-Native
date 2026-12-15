@@ -2,7 +2,7 @@
 //! Aligns with shadcn/ui Date Picker (range mode).
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a date range picker.
 pub struct DateRangePickerBuilder<M> {

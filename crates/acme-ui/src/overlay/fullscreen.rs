@@ -5,7 +5,7 @@
 //! The host owns viewport placement, backdrop painting and dismissal state.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a fullscreen overlay.
 pub struct FullscreenBuilder<M> {
@@ -104,8 +104,8 @@ impl<M: Clone + 'static> From<FullscreenBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {

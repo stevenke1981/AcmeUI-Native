@@ -343,8 +343,8 @@ impl<M: Clone + 'static> From<DatePickerBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {
@@ -891,7 +891,7 @@ mod tests {
 
     fn collect_day_buttons<'a, M>(
         node: &'a WidgetNode<M>,
-        out: &mut Vec<&'a acme_widgets::Button<M>>,
+        out: &mut Vec<&'a acmeui_widgets::Button<M>>,
     ) {
         if let WidgetNode::Button(button) = node
             && button.key.as_str().contains("-d")
@@ -907,9 +907,9 @@ mod tests {
     /// message as keyboard activation; filler cells send nothing.
     #[test]
     fn clicking_each_day_cell_in_real_layout_sends_its_date() {
-        use acme_core::{ClickDetector, Point, Rect};
-        use acme_layout::{LayoutEngine, WidgetLayoutContext};
-        use acme_widgets::hit_bridge::build_hit_layer_with_context;
+        use acmeui_core::{ClickDetector, Point, Rect};
+        use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+        use acmeui_widgets::hit_bridge::build_hit_layer_with_context;
 
         let node: WidgetNode<DateMsg> = date_picker("dp")
             .year(2026)
@@ -926,7 +926,7 @@ mod tests {
             scale_factor: 1.0,
         };
         let layout = node.to_layout_with_context(NodeId::new(1), &context);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (600.0, 600.0), &mut fonts, 1.0)
             .expect("layout");

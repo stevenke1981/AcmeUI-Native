@@ -1,5 +1,5 @@
-//! Headless focus lifecycle demo: cargo run -p acme-core --example focus_navigation
-use acme_core::{FocusManager, NodeId, PointerId};
+//! Headless focus lifecycle demo: cargo run -p acmeui-core --example focus_navigation
+use acmeui_core::{FocusManager, NodeId, PointerId};
 
 fn main() {
     let search = NodeId::new(1);

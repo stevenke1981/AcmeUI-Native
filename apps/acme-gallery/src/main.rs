@@ -1,4 +1,4 @@
-//! AcmeUI Gallery — showcase app for acme-ui components including Charts.
+//! AcmeUI Gallery — showcase app for acmeui-ui components including Charts.
 //!
 //! Architecture:
 //!   Row (root)
@@ -9,41 +9,41 @@
 
 #![allow(clippy::collapsible_if)]
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload, ClickDetector, Color, CursorHint, DrawCommand, GlyphDraw, GlyphFormat,
     HitRegionSpec, HitTestLayer, HitZLayer, NodeId, Painter, Point, PointerOutcome, Rect,
     RectStyle, RetainedTree, TextPrimitive,
 };
-use acme_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length, Overflow, WidgetLayoutContext};
-use acme_platform::{Application, FrameContext, PlatformEvent, WindowConfig, WindowId};
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length, Overflow, WidgetLayoutContext};
+use acmeui_platform::{Application, FrameContext, PlatformEvent, WindowConfig, WindowId};
 #[cfg(test)]
-use acme_render_wgpu::{ClippedQuad, Frame, Quad, TextRun, scene_from_frame};
-use acme_text::{FontSystem, GlyphAtlas, PreparedText, TextConstraints, TextStyle};
-use acme_theme::packs::{available_themes, theme_by_name};
-use acme_theme::{Theme, ThemeColor, ThemeMode};
-use acme_ui::charts::{
+use acmeui_render_wgpu::{ClippedQuad, Frame, Quad, TextRun, scene_from_frame};
+use acmeui_text::{FontSystem, GlyphAtlas, PreparedText, TextConstraints, TextStyle};
+use acmeui_theme::packs::{available_themes, theme_by_name};
+use acmeui_theme::{Theme, ThemeColor, ThemeMode};
+use acmeui_ui::charts::{
     BarEntry, ChartPoint, DonutSlice, PieSlice, ScatterPoint, area_chart, bar_chart, donut_chart,
     gauge, line_chart, pie_chart, scatter_chart, sparkline,
 };
-use acme_ui::foundations::{
+use acmeui_ui::foundations::{
     LiveRegionPoliteness, live_region, progress_ring, qr_code, visually_hidden,
 };
-use acme_ui::inputs::{
+use acmeui_ui::inputs::{
     CalendarDate, SelectOption, SliderMark, combobox, date_picker, slider_marks,
 };
-use acme_ui::mobile::{
+use acmeui_ui::mobile::{
     MobileAvatarSize, MobileBannerTone, MobileButtonSize, MobileDrawerSide, mobile_action,
     mobile_avatar, mobile_banner, mobile_button, mobile_card, mobile_carousel, mobile_chip,
     mobile_drawer, mobile_list_item, mobile_loader, mobile_notification, mobile_progress,
     mobile_search, mobile_segmented, mobile_sheet_handle, mobile_stepper, mobile_tab_bar,
     mobile_toggle,
 };
-use acme_ui::overlay::{DrawerPlacement, MenuFocus, drawer};
-use acme_widgets::painter_bridge::{paint_canvas_with_theme, theme_color};
-use acme_widgets::retained_binding::{RetainedBinding, bind_retained};
-use acme_widgets::style::{Styled, TextAlign};
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{
+use acmeui_ui::overlay::{DrawerPlacement, MenuFocus, drawer};
+use acmeui_widgets::painter_bridge::{paint_canvas_with_theme, theme_color};
+use acmeui_widgets::retained_binding::{RetainedBinding, bind_retained};
+use acmeui_widgets::style::{Styled, TextAlign};
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{
     ButtonSize, ButtonState, ButtonVariant, CardVariant, WidgetNode, button, canvas, card, column,
     label, label_with_size, row, scroll_view, separator,
 };
@@ -107,8 +107,8 @@ use swipe_actions::SwipeDemo;
 #[path = "mobile_list_item.rs"]
 mod list_examples;
 
-fn main() -> Result<(), acme_platform::PlatformError> {
-    acme_platform::run(Gallery::new())
+fn main() -> Result<(), acmeui_platform::PlatformError> {
+    acmeui_platform::run(Gallery::new())
 }
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -392,7 +392,7 @@ struct Gallery {
     menu_focus: MenuFocus,
     menu_preedit: bool,
     context_menu_position: (f32, f32),
-    preview_hits: Option<acme_widgets::hit_bridge::HitRegistry<GalleryMessage>>,
+    preview_hits: Option<acmeui_widgets::hit_bridge::HitRegistry<GalleryMessage>>,
     context_menu_cuts: usize,
     context_menu_copies: usize,
     anchor_selected: usize,
@@ -401,7 +401,7 @@ struct Gallery {
     collapsible_disabled: bool,
     collapsible_toggles: usize,
     clipboard: Box<dyn ClipboardWriter + Send>,
-    copy_state: acme_ui::foundations::CopyState,
+    copy_state: acmeui_ui::foundations::CopyState,
     copy_error: Option<String>,
     calendar_range: bool,
     snackbar: SnackbarDemo,
@@ -437,7 +437,7 @@ struct Gallery {
     layout: LayoutEngine,
     retained: RetainedLayoutState,
     #[cfg(test)]
-    last_frame_layout: Option<(LayoutNode, acme_layout::LayoutSnapshot)>,
+    last_frame_layout: Option<(LayoutNode, acmeui_layout::LayoutSnapshot)>,
 }
 
 impl Gallery {
@@ -522,7 +522,7 @@ impl Gallery {
             collapsible_disabled: false,
             collapsible_toggles: 0,
             clipboard: Box::new(SystemClipboard::default()),
-            copy_state: acme_ui::foundations::CopyState::Idle,
+            copy_state: acmeui_ui::foundations::CopyState::Idle,
             copy_error: None,
             calendar_range: true,
             snackbar: SnackbarDemo::new(),
@@ -1079,7 +1079,7 @@ impl Gallery {
                                 .gap(8.0)
                                 .items_center()
                                 .child(
-                                    acme_widgets::label_builder(
+                                    acmeui_widgets::label_builder(
                                         "很長的說明文字，空間不足時顯示省略號",
                                     )
                                     .truncate(true)
@@ -1089,7 +1089,7 @@ impl Gallery {
                                 .build(),
                         )
                         .child(
-                            acme_widgets::label_builder("Right-aligned label")
+                            acmeui_widgets::label_builder("Right-aligned label")
                                 .text_align(TextAlign::Right)
                                 .build(),
                         )
@@ -1229,7 +1229,7 @@ impl Gallery {
                     column()
                         .key("watermark_preview")
                         .child(
-                            acme_ui::foundations::watermark_with_theme(
+                            acmeui_ui::foundations::watermark_with_theme(
                                 "DRAFT",
                                 &self.current_theme(),
                             )
@@ -1314,7 +1314,7 @@ impl Gallery {
     }
 
     fn status_color_examples(&self) -> WidgetNode<GalleryMessage> {
-        use acme_ui::{Tone, foundations::badge};
+        use acmeui_ui::{Tone, foundations::badge};
 
         let theme = self.current_theme();
         let mut badges = row().gap(8.);
@@ -1644,8 +1644,8 @@ impl Gallery {
                         .on_submit(GalleryMessage::MobileSearchSubmit)
                         .on_clear(GalleryMessage::MobileSearchClear))
                     .child(label("Tab to focus; type a query, Enter to search; Tab to Search / Clear."))
-                    .child(acme_widgets::label_builder(format!("Last search: {}", self.search.submitted))
-                        .wrap(acme_widgets::LabelWrap::Character)
+                    .child(acmeui_widgets::label_builder(format!("Last search: {}", self.search.submitted))
+                        .wrap(acmeui_widgets::LabelWrap::Character)
                         .build())
                     .build(),
             ))
@@ -1946,7 +1946,7 @@ impl Gallery {
                         .gap(8.0)
                         .child(
                             Styled::font_size(
-                                acme_widgets::label_builder("Heading 1 (h1) — 28px  Page title"),
+                                acmeui_widgets::label_builder("Heading 1 (h1) — 28px  Page title"),
                                 28.0,
                             )
                             .build(),
@@ -2044,8 +2044,8 @@ impl Gallery {
                     .rounded_lg()
                     .p(8.0)
                     .child(
-                        acme_widgets::label_builder("w_full + h_full")
-                            .text_color(acme_widgets::style::ColorToken::PrimaryForeground)
+                        acmeui_widgets::label_builder("w_full + h_full")
+                            .text_color(acmeui_widgets::style::ColorToken::PrimaryForeground)
                             .build(),
                     )
                     .build(),
@@ -2369,7 +2369,7 @@ impl Gallery {
                 true
             }
             GalleryMessage::SpeedDialDirection => {
-                use acme_ui::overlay::SpeedDialDirection;
+                use acmeui_ui::overlay::SpeedDialDirection;
                 self.speed_dial.direction = match self.speed_dial.direction {
                     SpeedDialDirection::Up => SpeedDialDirection::Down,
                     SpeedDialDirection::Down => SpeedDialDirection::Left,
@@ -2720,7 +2720,7 @@ impl Gallery {
             if matches!(
                 event,
                 PlatformEvent::Key {
-                    key: acme_platform::PlatformKey::Function(_),
+                    key: acmeui_platform::PlatformKey::Function(_),
                     pressed: true,
                     ..
                 }
@@ -2900,7 +2900,7 @@ impl Application for Gallery {
         }
     }
 
-    fn frame(&mut self, context: FrameContext) -> acme_core::Scene {
+    fn frame(&mut self, context: FrameContext) -> acmeui_core::Scene {
         let theme = self.current_theme();
         let layout = self.build_frame_layout(&context, &theme);
         self.collect_frame_hit_regions(&layout);
@@ -3049,7 +3049,7 @@ fn gallery_page_nodes<'a>(
 
 fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
     root.style = LayoutStyle {
-        kind: acme_layout::LayoutKind::Row,
+        kind: acmeui_layout::LayoutKind::Row,
         width: Length::px(width),
         height: Length::px(height),
         gap: 0.0,
@@ -3058,11 +3058,11 @@ fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
 
     let sb = &mut root.children[0];
     sb.style = LayoutStyle {
-        kind: acme_layout::LayoutKind::Column,
+        kind: acmeui_layout::LayoutKind::Column,
         width: Length::px(SIDEBAR_WIDTH),
         height: Length::px(height),
         gap: 4.0,
-        padding: acme_layout::Edges {
+        padding: acmeui_layout::Edges {
             left: 12.0,
             right: 12.0,
             top: 16.0,
@@ -3078,7 +3078,7 @@ fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
     let cw = (width - SIDEBAR_WIDTH).max(400.0);
     let ca = &mut root.children[1];
     ca.style = LayoutStyle {
-        kind: acme_layout::LayoutKind::Column,
+        kind: acmeui_layout::LayoutKind::Column,
         width: Length::px(cw),
         height: Length::px(height),
         gap: 0.0,
@@ -3087,11 +3087,11 @@ fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
 
     let tb = &mut ca.children[0];
     tb.style = LayoutStyle {
-        kind: acme_layout::LayoutKind::Row,
+        kind: acmeui_layout::LayoutKind::Row,
         width: Length::px(cw),
         height: Length::px(TOOLBAR_HEIGHT),
         gap: 8.0,
-        padding: acme_layout::Edges {
+        padding: acmeui_layout::Edges {
             left: 12.0,
             right: 12.0,
             top: 6.0,
@@ -3107,7 +3107,7 @@ fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
     let sh = (height - TOOLBAR_HEIGHT).max(100.0);
     let sv = &mut ca.children[1];
     sv.style = LayoutStyle {
-        kind: acme_layout::LayoutKind::Column,
+        kind: acmeui_layout::LayoutKind::Column,
         width: Length::px(cw),
         height: Length::px(sh),
         overflow: Overflow::Scroll,
@@ -3127,7 +3127,7 @@ struct SceneClipGuard<'a, 'b> {
 }
 
 impl<'a, 'b> SceneClipGuard<'a, 'b> {
-    fn push(painter: &'a mut Painter<'b>, clip_rect: Rect<acme_core::Logical>) -> Self {
+    fn push(painter: &'a mut Painter<'b>, clip_rect: Rect<acmeui_core::Logical>) -> Self {
         painter.scene_mut().push(DrawCommand::PushClip(clip_rect));
         Self { painter }
     }
@@ -3159,7 +3159,7 @@ fn render_content(
     frame: &mut Frame,
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     theme: &Theme,
     scale: f32,
     scroll_y: f32,
@@ -3185,14 +3185,14 @@ fn render_content(
         {
             let fill = match row_index {
                 Some(index) if pressed == Some(index) => {
-                    if background == acme_widgets::style::ColorToken::DangerSoft {
+                    if background == acmeui_widgets::style::ColorToken::DangerSoft {
                         colors.danger_soft
                     } else {
                         colors.ghost_pressed
                     }
                 }
                 Some(index) if hovered == Some(index) => {
-                    if background == acme_widgets::style::ColorToken::DangerSoft {
+                    if background == acmeui_widgets::style::ColorToken::DangerSoft {
                         colors.danger_soft
                     } else {
                         colors.ghost_hover
@@ -3232,11 +3232,11 @@ fn render_content(
                 // Wrapped text must use the same content width as layout.
                 // Keep the existing inset for unwrapped labels and swatches.
                 let wrap = match l.wrap {
-                    acme_widgets::LabelWrap::None => acme_text::TextWrap::None,
-                    acme_widgets::LabelWrap::Word => acme_text::TextWrap::Word,
-                    acme_widgets::LabelWrap::Character => acme_text::TextWrap::Glyph,
+                    acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
+                    acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::Word,
+                    acmeui_widgets::LabelWrap::Character => acmeui_text::TextWrap::Glyph,
                 };
-                let wrapped = l.wrap != acme_widgets::LabelWrap::None;
+                let wrapped = l.wrap != acmeui_widgets::LabelWrap::None;
                 let alignment = layout.style.text_align.or(l.style.text_align);
                 let truncated = l.style.truncate == Some(true) && !wrapped;
                 let mut text_x = rect.x;
@@ -3287,7 +3287,7 @@ fn render_content(
                         scale,
                     )
                 };
-                text_x += acme_widgets::label_align_offset(
+                text_x += acmeui_widgets::label_align_offset(
                     alignment.unwrap_or_default(),
                     available,
                     shaped.width,
@@ -3331,7 +3331,7 @@ fn render_content(
                     },
                     TextConstraints {
                         max_width: None,
-                        wrap: acme_text::TextWrap::None,
+                        wrap: acmeui_text::TextWrap::None,
                     },
                     scale,
                 );
@@ -3451,7 +3451,7 @@ fn render_content(
 }
 
 fn button_state_for_render(
-    button: &acme_widgets::Button<GalleryMessage>,
+    button: &acmeui_widgets::Button<GalleryMessage>,
     interactive_index: &mut usize,
     hovered: Option<usize>,
     pressed: Option<usize>,
@@ -3474,7 +3474,7 @@ fn button_state_for_render(
 fn collect_hit_regions(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     scrolled: bool,
     result: &mut Vec<HitRegion>,
 ) {
@@ -3484,7 +3484,7 @@ fn collect_hit_regions(
 fn collect_hit_regions_with_nodes(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     scrolled: bool,
     result: &mut Vec<HitRegion>,
     mut nodes: Option<&mut Vec<NodeId>>,
@@ -3688,11 +3688,11 @@ mod intrinsic_label_tests {
     #[test]
     fn styled_font_size_changes_shaped_label_width_and_minimum_height() {
         let text = "Styled label";
-        let normal = acme_widgets::label_builder::<()>(text)
+        let normal = acmeui_widgets::label_builder::<()>(text)
             .font_size(14.0)
             .build();
         let large = Styled::font_size(
-            acme_widgets::label_builder::<()>(text).font_size(14.0),
+            acmeui_widgets::label_builder::<()>(text).font_size(14.0),
             28.0,
         )
         .build();
@@ -3703,11 +3703,11 @@ mod intrinsic_label_tests {
             control_height: 36.0,
             scale_factor: 1.0,
         };
-        let mut fonts = acme_text::FontSystem::new();
-        let expected = acme_layout::measure_text(
+        let mut fonts = acmeui_text::FontSystem::new();
+        let expected = acmeui_layout::measure_text(
             text,
             &mut fonts,
-            &acme_text::TextStyle {
+            &acmeui_text::TextStyle {
                 font_size: 28.0,
                 line_height: context.body_line_height,
                 ..Default::default()
@@ -3716,7 +3716,7 @@ mod intrinsic_label_tests {
             None,
         );
         let id = NodeId::new(1);
-        let mut engine = acme_layout::LayoutEngine::new();
+        let mut engine = acmeui_layout::LayoutEngine::new();
         let normal_snapshot = engine
             .compute_with_text(&normal.to_layout(id), (400.0, 100.0), &mut fonts, 1.0)
             .unwrap();
@@ -3767,9 +3767,13 @@ mod intrinsic_label_tests {
         ] {
             let layout = row::<()>()
                 .width(width)
-                .child(acme_widgets::label_builder(text).truncate(truncate).build())
                 .child(
-                    acme_widgets::text_input("field")
+                    acmeui_widgets::label_builder(text)
+                        .truncate(truncate)
+                        .build(),
+                )
+                .child(
+                    acmeui_widgets::text_input("field")
                         .w(Length::px(100.0))
                         .build(),
                 )
@@ -3795,7 +3799,7 @@ fn font_family_example() -> WidgetNode<GalleryMessage> {
     row()
         .gap(8.0)
         .child(label(FONT_FAMILY_SAMPLE))
-        .child(acme_widgets::text_input("font-family-sample").w(Length::px(100.0)))
+        .child(acmeui_widgets::text_input("font-family-sample").w(Length::px(100.0)))
         .build()
 }
 
@@ -3803,7 +3807,7 @@ fn paint_card_shadow_painter(
     painter: &mut Painter<'_>,
     rect: [f32; 4],
     radius: f32,
-    shadow: acme_theme::ShadowDef,
+    shadow: acmeui_theme::ShadowDef,
 ) {
     for layer in (1..=4).rev() {
         let spread = shadow.spread + shadow.blur * layer as f32 / 8.0;
@@ -3867,8 +3871,8 @@ fn text_primitive_from_prepared(
             atlas_y: glyph.atlas_y,
             atlas_page: glyph.atlas_page,
             format: match glyph.format {
-                acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-                acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+                acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+                acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
             },
         })
         .collect();
@@ -3880,8 +3884,8 @@ fn text_primitive_from_prepared(
             origin: [region.x, region.y],
             size: [region.width, region.height],
             format: match region.format {
-                acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-                acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+                acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+                acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
             },
             pixels: region.pixels.clone(),
         })
@@ -3901,7 +3905,7 @@ fn paint_card_shadow(
     frame: &mut Frame,
     rect: [f32; 4],
     radius: f32,
-    shadow: acme_theme::ShadowDef,
+    shadow: acmeui_theme::ShadowDef,
     clip: [f32; 4],
 ) {
     for layer in (1..=4).rev() {
@@ -4427,7 +4431,7 @@ mod tests {
                     top >= 0. && top + bounds.height <= 620.,
                     "{key} should be visible"
                 );
-                let in_plot = |q: &acme_core::QuadPrimitive| {
+                let in_plot = |q: &acmeui_core::QuadPrimitive| {
                     q.rect.origin.x.get() >= bounds.x
                         && q.rect.origin.x.get() + q.rect.size.width.get()
                             <= bounds.x + bounds.width + 0.01

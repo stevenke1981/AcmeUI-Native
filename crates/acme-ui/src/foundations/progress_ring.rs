@@ -2,9 +2,9 @@
 //! Absorbs gpui-component's circular progress strength (complements linear progress).
 
 use crate::WidgetNode;
-use acme_core::{Point, WidgetKey};
-use acme_widgets::painter_bridge::theme_color;
-use acme_widgets::{canvas, label, stack};
+use acmeui_core::{Point, WidgetKey};
+use acmeui_widgets::painter_bridge::theme_color;
+use acmeui_widgets::{canvas, label, stack};
 
 /// Builder for a circular progress ring.
 pub struct ProgressRingBuilder<M> {
@@ -89,8 +89,8 @@ impl<M: Clone + 'static> From<ProgressRingBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter, Rect};
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Painter, Rect};
+    use acmeui_theme::Theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

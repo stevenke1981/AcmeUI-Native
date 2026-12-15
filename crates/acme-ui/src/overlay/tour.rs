@@ -2,7 +2,7 @@
 //! Aligns with Ant Design Tour component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single tour step.
 #[derive(Clone, Debug)]
@@ -92,7 +92,7 @@ impl<M: Clone + 'static> From<TourBuilder<M>> for WidgetNode<M> {
     fn from(b: TourBuilder<M>) -> Self {
         let mut card = crate::card::<M>()
             .key(b.id)
-            .variant(acme_widgets::CardVariant::Elevated)
+            .variant(acmeui_widgets::CardVariant::Elevated)
             .padding(16.0)
             .gap(8.0);
 

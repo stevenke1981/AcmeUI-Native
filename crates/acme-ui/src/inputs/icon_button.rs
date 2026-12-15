@@ -4,8 +4,8 @@
 //! The parent app manages selected state via `on_click`.
 
 use crate::{ControlSize, IconName};
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for an IconButton component.
 pub struct IconButtonBuilder<M> {

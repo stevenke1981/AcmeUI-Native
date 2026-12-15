@@ -26,8 +26,8 @@
 //! Every frame here uses a logical size whose product with the scale is an integer,
 //! so no host rounding choice enters the pixel expectations.
 
-use acme_core::{Color, DrawCommand, Logical, QuadPrimitive, Rect, Scene};
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::{Color, DrawCommand, Logical, QuadPrimitive, Rect, Scene};
+use acmeui_render_cpu::CpuRenderer;
 
 /// The DPI matrix from BRIEF D2. 1.75 is included because it is cheap.
 const SCALES: [f32; 5] = [1.0, 1.25, 1.5, 1.75, 2.0];

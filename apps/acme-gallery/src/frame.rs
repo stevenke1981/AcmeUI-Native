@@ -10,7 +10,7 @@ use super::*;
 pub(super) struct FrameLayout {
     description: WidgetNode<GalleryMessage>,
     root: LayoutNode,
-    snapshot: acme_layout::LayoutSnapshot,
+    snapshot: acmeui_layout::LayoutSnapshot,
     ids: GalleryNodeIds,
     layout_context: WidgetLayoutContext,
     /// Whether `root` uses retained IDs (see [`retained_layout_root_bound`]).
@@ -438,7 +438,7 @@ impl Gallery {
     /// Paint search and snackbar layers on top of the finished scene.
     pub(super) fn paint_scene_overlays(
         &mut self,
-        scene: &mut acme_core::Scene,
+        scene: &mut acmeui_core::Scene,
         layout: &FrameLayout,
         context: &FrameContext,
         theme: &Theme,

@@ -1,7 +1,7 @@
 //! Shared types and constants for the Gallery application.
 
-use acme_core::NodeId;
-use acme_theme::ThemeMode;
+use acmeui_core::NodeId;
+use acmeui_theme::ThemeMode;
 
 // ── Constants ────────────────────────────────────────────────────────────────
 

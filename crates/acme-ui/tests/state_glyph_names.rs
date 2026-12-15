@@ -19,23 +19,23 @@
     feature = "browser"
 ))]
 
-use acme_ui::WidgetNode;
-use acme_ui::browser::lightbox::lightbox;
-use acme_ui::desktop::markdown_view::markdown_view;
-use acme_ui::foundations::drag_region::drag_region;
-use acme_ui::inputs::checkbox_cards::{CheckboxCardOption, checkbox_cards};
-use acme_ui::inputs::combobox::combobox;
-use acme_ui::inputs::date_range_picker::date_range_picker;
-use acme_ui::inputs::multi_select::{multi_select, multi_select_option};
-use acme_ui::inputs::radio_cards::{RadioCardOption, radio_cards};
-use acme_ui::inputs::search_input::search_input;
-use acme_ui::inputs::select::{SelectOption, select};
-use acme_ui::inputs::slider_marks::{SliderMark, slider_marks};
-use acme_ui::mobile::mobile_drawer::mobile_drawer;
-use acme_ui::mobile::search_bar::search_bar;
-use acme_ui::overlay::drawer::drawer;
-use acme_ui::overlay::fullscreen::fullscreen;
-use acme_ui::overlay::modal::modal;
+use acmeui_ui::WidgetNode;
+use acmeui_ui::browser::lightbox::lightbox;
+use acmeui_ui::desktop::markdown_view::markdown_view;
+use acmeui_ui::foundations::drag_region::drag_region;
+use acmeui_ui::inputs::checkbox_cards::{CheckboxCardOption, checkbox_cards};
+use acmeui_ui::inputs::combobox::combobox;
+use acmeui_ui::inputs::date_range_picker::date_range_picker;
+use acmeui_ui::inputs::multi_select::{multi_select, multi_select_option};
+use acmeui_ui::inputs::radio_cards::{RadioCardOption, radio_cards};
+use acmeui_ui::inputs::search_input::search_input;
+use acmeui_ui::inputs::select::{SelectOption, select};
+use acmeui_ui::inputs::slider_marks::{SliderMark, slider_marks};
+use acmeui_ui::mobile::mobile_drawer::mobile_drawer;
+use acmeui_ui::mobile::search_bar::search_bar;
+use acmeui_ui::overlay::drawer::drawer;
+use acmeui_ui::overlay::fullscreen::fullscreen;
+use acmeui_ui::overlay::modal::modal;
 
 type Msg = ();
 

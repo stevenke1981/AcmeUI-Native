@@ -4,7 +4,7 @@
 //! rich content on top of the trigger using a Stack.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a hover card with a trigger and rich content overlay.
 pub struct HoverCardBuilder<M> {
@@ -183,16 +183,16 @@ mod tests {
             .content(crate::label("content"))
             .open(true)
             .build();
-        let ctx = acme_layout::WidgetLayoutContext {
+        let ctx = acmeui_layout::WidgetLayoutContext {
             body_font_size: 16.0,
             body_line_height: 22.0,
             label_font_size: 14.0,
             control_height: 32.0,
             scale_factor: 1.0,
         };
-        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
-        let snapshot = acme_layout::LayoutEngine::new()
+        let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &ctx);
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
             .unwrap();
         let root = snapshot.get(layout.id).unwrap();

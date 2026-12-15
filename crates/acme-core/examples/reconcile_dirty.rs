@@ -1,5 +1,5 @@
-//! Headless retained-tree update cycle: cargo run -p acme-core --example reconcile_dirty
-use acme_core::{DirtyFlags, RetainedTree, ViewNode};
+//! Headless retained-tree update cycle: cargo run -p acmeui-core --example reconcile_dirty
+use acmeui_core::{DirtyFlags, RetainedTree, ViewNode};
 
 fn main() {
     let view = |reversed: bool| {

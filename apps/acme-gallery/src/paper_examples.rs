@@ -1,5 +1,5 @@
 use super::*;
-use acme_ui::layout::{PaperElevation, paper};
+use acmeui_ui::layout::{PaperElevation, paper};
 
 impl Gallery {
     pub(super) fn paper_examples(&self) -> WidgetNode<GalleryMessage> {

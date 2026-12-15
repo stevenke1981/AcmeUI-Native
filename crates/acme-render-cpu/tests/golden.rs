@@ -8,7 +8,7 @@
 //! Regenerate fixtures (only after an intentional rendering change):
 //!
 //! ```text
-//! ACME_BLESS_GOLDEN=1 cargo test --locked -p acme-render-cpu --test golden
+//! ACME_BLESS_GOLDEN=1 cargo test --locked -p acmeui-render-cpu --test golden
 //! ```
 //!
 //! On mismatch the rendered frame is written to `target/golden-actual/<name>.ppm`.
@@ -17,11 +17,11 @@ use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use acme_core::{
+use acmeui_core::{
     Color, DrawCommand, ImageFit, ImageKey, ImagePrimitive, LayerParams, QuadPrimitive, Rect,
     Rgba8Image, Scene,
 };
-use acme_render_cpu::CpuRenderer;
+use acmeui_render_cpu::CpuRenderer;
 
 /// Maximum per-channel difference (0..=255) that still counts as equal. Must stay <= 2.
 const CHANNEL_TOLERANCE: u8 = 2;
@@ -31,7 +31,7 @@ const MAX_DIFFERING_PIXELS: usize = 0;
 const BLESS_ENV: &str = "ACME_BLESS_GOLDEN";
 /// Command shown to whoever needs to create or refresh a fixture.
 const BLESS_COMMAND: &str =
-    "ACME_BLESS_GOLDEN=1 cargo test --locked -p acme-render-cpu --test golden";
+    "ACME_BLESS_GOLDEN=1 cargo test --locked -p acmeui-render-cpu --test golden";
 /// Largest edge allowed for a committed fixture.
 const MAX_FIXTURE_EDGE: u32 = 128;
 

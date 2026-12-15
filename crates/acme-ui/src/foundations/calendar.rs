@@ -8,8 +8,8 @@
 //! (prev/next month) and click handling.
 
 use crate::WidgetNode;
-use acme_layout::Length;
-use acme_widgets::style::{ColorToken, Styled, TextAlign};
+use acmeui_layout::Length;
+use acmeui_widgets::style::{ColorToken, Styled, TextAlign};
 
 /// Builder for a calendar grid widget.
 pub struct CalendarBuilder<M> {

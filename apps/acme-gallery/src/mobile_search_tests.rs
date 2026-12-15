@@ -1,10 +1,10 @@
 //! Automated host-event evidence, separate from physical keyboard/IME acceptance.
 use super::*;
-use acme_core::DrawCommand;
-use acme_core::PreeditCursor;
-use acme_platform::PlatformKey;
+use acmeui_core::DrawCommand;
+use acmeui_core::PreeditCursor;
+use acmeui_platform::PlatformKey;
 
-fn frame(gallery: &mut Gallery, scale: f32) -> acme_core::Scene {
+fn frame(gallery: &mut Gallery, scale: f32) -> acmeui_core::Scene {
     gallery.frame(FrameContext {
         window: WindowId(1),
         logical_width: 1100.0,
@@ -220,7 +220,10 @@ fn long_query_scrolls_and_paints_inside_viewport_across_themes_and_scales() {
                     key(&mut gallery, PlatformKey::Tab, None, false, false);
                 }
                 gallery.search.input.select_all();
-                acme_textinput::handle_text(&mut gallery.search.input, &"LongQuery搜尋".repeat(50));
+                acmeui_textinput::handle_text(
+                    &mut gallery.search.input,
+                    &"LongQuery搜尋".repeat(50),
+                );
                 let scene = frame(&mut gallery, scale);
                 assert!(scene.validate().is_ok());
                 assert!(gallery.search.input.scroll_offset > 0.0);

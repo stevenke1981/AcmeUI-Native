@@ -5,7 +5,7 @@
 //! bounds, so a synthesised pointer press could land on another control.
 
 use super::*;
-use acme_accessibility::AccessibilityAction;
+use acmeui_accessibility::AccessibilityAction;
 
 impl Gallery {
     /// Handle one request on the UI thread. Returns `true` to redraw.

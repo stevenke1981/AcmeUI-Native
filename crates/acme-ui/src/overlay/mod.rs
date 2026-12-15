@@ -1,4 +1,4 @@
-//! Overlay components built from acme-widgets primitives.
+//! Overlay components built from acmeui-widgets primitives.
 
 pub mod about_dialog;
 pub mod backdrop;

@@ -146,7 +146,7 @@ pub(crate) async fn request_device_with_igpu_limits(
     let required_limits = igpu_safe_limits(&adapter_limits);
     adapter
         .request_device(&wgpu::DeviceDescriptor {
-            label: Some("acme-render-wgpu device"),
+            label: Some("acmeui-render-wgpu device"),
             required_features: wgpu::Features::empty(),
             required_limits,
             ..Default::default()

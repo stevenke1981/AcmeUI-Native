@@ -6,9 +6,9 @@
 
 use super::*;
 use crate::WidgetNode;
-use acme_core::NodeId;
-use acme_layout::{LayoutKind, LayoutNode, Length};
-use acme_theme::{Theme, ThemeColor};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutKind, LayoutNode, Length};
+use acmeui_theme::{Theme, ThemeColor};
 
 type Node = WidgetNode<()>;
 

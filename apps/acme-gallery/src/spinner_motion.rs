@@ -36,7 +36,7 @@ impl SpinnerDemo {
 pub(super) fn visible(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     scroll: f32,
     height: f32,
 ) -> bool {

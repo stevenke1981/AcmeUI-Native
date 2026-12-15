@@ -1,5 +1,5 @@
 use super::*;
-use acme_platform::PlatformKey;
+use acmeui_platform::PlatformKey;
 
 fn frame(g: &mut Gallery) {
     g.frame(FrameContext {

@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::NodeId;
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
 #[test]
 fn spinner_tones_use_semantic_tokens_without_actions() {

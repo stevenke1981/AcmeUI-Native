@@ -1,8 +1,8 @@
 //! Rough frame-cost probe for a CrewDesk-like scene (large rounded panels under clips).
 //! Ignored by default; run with
-//! `cargo test --release -p acme-render-cpu --test frame_timing -- --ignored --nocapture`.
-use acme_core::{Color, DrawCommand, Logical, QuadPrimitive, Rect, Scene};
-use acme_render_cpu::CpuRenderer;
+//! `cargo test --release -p acmeui-render-cpu --test frame_timing -- --ignored --nocapture`.
+use acmeui_core::{Color, DrawCommand, Logical, QuadPrimitive, Rect, Scene};
+use acmeui_render_cpu::CpuRenderer;
 use std::time::Instant;
 
 fn quad(x: f32, y: f32, w: f32, h: f32, radius: f32, border: f32) -> DrawCommand {

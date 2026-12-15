@@ -1,10 +1,10 @@
 //! ROADMAP 106 evidence: components whose text uses theme tokens, so switching
 //! the theme pack or dark mode recolours them.
 use super::*;
-use acme_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
-use acme_ui::foundations::focus_ring::focus_ring;
-use acme_ui::foundations::link::link;
-use acme_ui::layout::page_header::page_header;
+use acmeui_ui::foundations::diff_viewer::{DiffLineKind, diff_line, diff_viewer};
+use acmeui_ui::foundations::focus_ring::focus_ring;
+use acmeui_ui::foundations::link::link;
+use acmeui_ui::layout::page_header::page_header;
 
 pub(super) fn theme_token_text_examples() -> WidgetNode<GalleryMessage> {
     column()

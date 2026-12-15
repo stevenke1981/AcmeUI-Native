@@ -10,8 +10,8 @@
 //! quad inside three nested layers. Their allocation bytes show what each
 //! `BeginLayer` costs next to the area the layer actually covers.
 
-use acme_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
+use acmeui_render_cpu::CpuRenderer;
 use anyhow::Result;
 
 use crate::harness::{CaseResult, MetaValue, RunConfig, measure};

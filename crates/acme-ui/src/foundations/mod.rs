@@ -1,4 +1,4 @@
-// Foundations module — high-level UI components built on acme-widgets primitives.
+// Foundations module — high-level UI components built on acmeui-widgets primitives.
 
 pub mod accordion;
 pub mod alert;

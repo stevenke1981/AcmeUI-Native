@@ -8,7 +8,7 @@
 //! with more flexible content layout.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a modal dialog.
 pub struct ModalBuilder<M> {
@@ -70,7 +70,7 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
     /// Enable/disable the backdrop. Maps to the dialog's `modal` flag: with a
     /// backdrop, an open modal paints a themed full-viewport backdrop scrim
-    /// behind the dialog panel in `acme_widgets::painter_bridge` (using the
+    /// behind the dialog panel in `acmeui_widgets::painter_bridge` (using the
     /// explicit viewport in `paint_widget_tree_with_viewport` or falling back to
     /// the root node's snapshot rect) and blocks pointer input to the content
     /// beneath it.
@@ -166,7 +166,7 @@ impl<M: Clone + 'static> ModalBuilder<M> {
             && self.backdrop
             && let Some(msg) = self.on_backdrop_click
         {
-            acme_widgets::dismissible_backdrop(
+            acmeui_widgets::dismissible_backdrop(
                 format!("{}_backdrop", self.id.as_str()),
                 dialog,
                 msg,
@@ -186,8 +186,8 @@ impl<M: Clone + 'static> From<ModalBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {

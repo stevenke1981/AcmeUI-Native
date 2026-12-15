@@ -1,6 +1,6 @@
 //! Window input and painting for the interactive Overlay page previews.
 use super::*;
-use acme_widgets::hit_bridge::{
+use acmeui_widgets::hit_bridge::{
     build_hit_layer_with_context, build_hit_layer_with_context_and_scroll,
 };
 
@@ -20,14 +20,14 @@ pub(super) fn find_preview_node<'a>(
 
 fn copy_rects(
     layout: &LayoutNode,
-    src: &acme_layout::LayoutSnapshot,
-    dst: &mut acme_layout::LayoutSnapshot,
+    src: &acmeui_layout::LayoutSnapshot,
+    dst: &mut acmeui_layout::LayoutSnapshot,
     scroll: f32,
 ) {
     if let Some(&r) = src.get(layout.id) {
         dst.insert(
             layout.id,
-            acme_layout::LayoutRect {
+            acmeui_layout::LayoutRect {
                 y: r.y - scroll,
                 ..r
             },
@@ -47,13 +47,13 @@ impl Gallery {
         &mut self,
         widget: &WidgetNode<GalleryMessage>,
         layout: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
         context: &WidgetLayoutContext,
         scroll_id: NodeId,
         frame: &FrameContext,
         theme: &Theme,
         painter: &mut Painter<'_>,
-        binding: Option<&acme_widgets::retained_binding::RetainedBinding<'_>>,
+        binding: Option<&acmeui_widgets::retained_binding::RetainedBinding<'_>>,
     ) {
         self.preview_hits = None;
         self.accessibility.panel_bounds.clear();
@@ -68,7 +68,7 @@ impl Gallery {
                 find_preview_node(widget, layout, "gallery_modal_backdrop")
         {
             // Floating modal paint and hit testing share window-space geometry.
-            let mut screen = acme_layout::LayoutSnapshot::default();
+            let mut screen = acmeui_layout::LayoutSnapshot::default();
             copy_rects(panel_layout, snapshot, &mut screen, self.scroll);
             self.preview_hits = Some(build_hit_layer_with_context(
                 panel,
@@ -77,7 +77,7 @@ impl Gallery {
                 &screen,
                 viewport,
             ));
-            acme_widgets::painter_bridge::paint_widget_tree_with_viewport(
+            acmeui_widgets::painter_bridge::paint_widget_tree_with_viewport(
                 panel,
                 panel_layout,
                 &screen,
@@ -148,12 +148,12 @@ impl Gallery {
         &mut self,
         widget: &WidgetNode<GalleryMessage>,
         layout: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
         context: &WidgetLayoutContext,
         scale: f32,
         theme: &Theme,
         painter: &mut Painter<'_>,
-        binding: Option<&acme_widgets::retained_binding::RetainedBinding<'_>>,
+        binding: Option<&acmeui_widgets::retained_binding::RetainedBinding<'_>>,
     ) {
         if let WidgetNode::Popover(popup) = widget {
             if let Some((child_layout, child_snapshot)) =

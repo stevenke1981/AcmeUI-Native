@@ -5,7 +5,7 @@
 //! Suitable for battery, network, notification, clock, and VPN status.
 
 use crate::{Tone, WidgetNode};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single status indicator descriptor.
 #[derive(Clone, Debug)]
@@ -78,7 +78,7 @@ impl<M: Clone + 'static> StatusTrayBuilder<M> {
 
 impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
     fn from(b: StatusTrayBuilder<M>) -> Self {
-        let theme = acme_theme::Theme::light();
+        let theme = acmeui_theme::Theme::light();
         let mut row = crate::row::<M>().key(b.id).gap(4.0);
 
         for indicator in &b.indicators {
@@ -126,7 +126,7 @@ impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

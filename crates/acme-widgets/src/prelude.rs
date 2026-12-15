@@ -29,4 +29,4 @@ pub use crate::painter_bridge::{
     paint_widget_tree_with_viewport_and_scroll, theme_color,
 };
 pub use crate::visual_state::VisualState;
-pub use acme_core::WidgetKey;
+pub use acmeui_core::WidgetKey;

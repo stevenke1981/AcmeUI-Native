@@ -1,9 +1,9 @@
 //! ScrollArea component — a styled scroll container wrapping child content.
 //!
-//! Wraps the [`ScrollView`] primitive from `acme-widgets` with the AcmeUIKit builder pattern.
+//! Wraps the [`ScrollView`] primitive from `acmeui-widgets` with the AcmeUIKit builder pattern.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a scroll area.
 pub struct ScrollAreaBuilder<M> {
@@ -58,7 +58,7 @@ impl<M: Clone + 'static> From<ScrollAreaBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

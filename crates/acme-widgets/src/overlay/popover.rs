@@ -1,5 +1,5 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 // Only a submenu constructed here owns the suffix on its anchor.
 struct SubmenuScope;
@@ -80,10 +80,10 @@ impl<M> Popover<M> {
     /// snapshot are local to this detached layout.
     pub fn overlay_layout(
         &self,
-        anchor: &acme_layout::LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
-        context: &acme_layout::WidgetLayoutContext,
-    ) -> Option<(acme_layout::LayoutNode, acme_layout::LayoutSnapshot)> {
+        anchor: &acmeui_layout::LayoutNode,
+        snapshot: &acmeui_layout::LayoutSnapshot,
+        context: &acmeui_layout::WidgetLayoutContext,
+    ) -> Option<(acmeui_layout::LayoutNode, acmeui_layout::LayoutSnapshot)> {
         let mut next = crate::painter_bridge::OVERLAY_SYNTHETIC_BASE;
         crate::painter_bridge::resolve_popover_overlay(self, anchor, snapshot, context, &mut next)
             .map(|(_, layout, snapshot)| (layout, snapshot))

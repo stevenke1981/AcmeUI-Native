@@ -88,16 +88,16 @@ mod tests {
     #[test]
     fn the_muted_card_fills_the_skeleton() {
         let node: WidgetNode<TestMsg> = skeleton(160.0, 12.0).build();
-        let ctx = acme_layout::WidgetLayoutContext {
+        let ctx = acmeui_layout::WidgetLayoutContext {
             body_font_size: 16.0,
             body_line_height: 22.0,
             label_font_size: 14.0,
             control_height: 32.0,
             scale_factor: 1.0,
         };
-        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
-        let snapshot = acme_layout::LayoutEngine::new()
+        let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &ctx);
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();
         let card = snapshot.get(layout.children[0].id).unwrap();

@@ -1,8 +1,8 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_style::prelude::*;
-use acme_style::{Style, TextAlign};
-use acme_theme::{Theme, ThemeColor};
+use acmeui_core::WidgetKey;
+use acmeui_style::prelude::*;
+use acmeui_style::{Style, TextAlign};
+use acmeui_theme::{Theme, ThemeColor};
 
 /// Horizontal label inset (logical px) used by [`Button::label_x`] for
 /// `TextAlign::Left` / `TextAlign::Right` when `style.padding` is unset.
@@ -227,7 +227,7 @@ impl<M> Button<M> {
     /// or explicitly padded buttons; on an auto-width button (laid out with
     /// 10px side padding) the 12.0 default leaves `Right` clamped to `Left`.
     pub fn label_x(&self, rect_x: f32, rect_width: f32, text_width: f32) -> f32 {
-        let pad = |side: fn(&acme_layout::Edges) -> f32| {
+        let pad = |side: fn(&acmeui_layout::Edges) -> f32| {
             self.style.padding.as_ref().map_or(DEFAULT_LABEL_PAD, side)
         };
         match self.style.text_align {

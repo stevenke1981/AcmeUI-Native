@@ -1,7 +1,7 @@
 use super::*;
 use crate::WidgetNode;
-use acme_core::{FocusManager, RetainedTree};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{FocusManager, RetainedTree};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn header(key: &str, description: bool, version: usize) -> WidgetNode<usize> {
     let mut builder = page_header(key, "文件 · Document")

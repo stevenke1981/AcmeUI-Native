@@ -2,7 +2,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use acme_core::{Rgba8Image, Scene};
+use acmeui_core::{Rgba8Image, Scene};
 
 use crate::images::{
     ImageResourceKey, ImageUploadLayout, collect_scene_images, create_image_resource,

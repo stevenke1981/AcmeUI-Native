@@ -6,7 +6,7 @@ use crate::clip::physical_clip_bounds;
 use crate::draws::DrawBatchDesc;
 use crate::instances::{GlyphInstance, normalize_color};
 use crate::pipelines::{LAYER_TEXTURE_FORMAT, LayerTarget};
-use acme_core::{Color, Logical, Point};
+use acmeui_core::{Color, Logical, Point};
 
 pub(crate) struct MeshDraw {
     vertices: std::ops::Range<u32>,

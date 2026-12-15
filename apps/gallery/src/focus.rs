@@ -6,8 +6,8 @@
 //! After each frame rebuilds the regions, [`resolve_focus`] maps the target
 //! back to an index in the new list.
 
-use acme_core::NodeId;
-use acme_widgets::retained_binding::is_synthetic;
+use acmeui_core::NodeId;
+use acmeui_widgets::retained_binding::is_synthetic;
 
 use crate::types::{GalleryMessage, HitRegion};
 
@@ -74,7 +74,7 @@ fn find_by_target(regions: &[HitRegion], target: Option<FocusTarget>) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_widgets::retained_binding::SYNTHETIC_ID_BASE;
+    use acmeui_widgets::retained_binding::SYNTHETIC_ID_BASE;
 
     fn region(node: u64, message: GalleryMessage) -> HitRegion {
         HitRegion {

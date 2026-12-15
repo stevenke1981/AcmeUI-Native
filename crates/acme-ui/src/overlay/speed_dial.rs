@@ -2,7 +2,7 @@
 //! Aligns with MUI SpeedDial component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Direction in which the actions extend from the toggle.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

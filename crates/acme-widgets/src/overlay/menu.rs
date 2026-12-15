@@ -1,5 +1,5 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A menu item.
 #[derive(Clone, Debug, PartialEq)]

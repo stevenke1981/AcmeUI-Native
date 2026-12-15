@@ -1,8 +1,8 @@
 //! Render deterministic pixels without a window or GPU. Output: binary PPM.
 use std::io::Write;
 
-use acme_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
+use acmeui_render_cpu::CpuRenderer;
 
 fn quad(x: f32, y: f32, w: f32, h: f32, color: Color) -> DrawCommand {
     DrawCommand::Quad(QuadPrimitive {

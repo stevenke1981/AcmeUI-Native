@@ -1,8 +1,8 @@
-use acme_core::Rect;
-use acme_ui::foundations::SurfaceFinish;
-use acme_widgets::painter_bridge::theme_color;
-use acme_widgets::style::{ColorToken, Styled};
-use acme_widgets::{WidgetNode, canvas, card, label_builder, row};
+use acmeui_core::Rect;
+use acmeui_ui::foundations::SurfaceFinish;
+use acmeui_widgets::painter_bridge::theme_color;
+use acmeui_widgets::style::{ColorToken, Styled};
+use acmeui_widgets::{WidgetNode, canvas, card, label_builder, row};
 
 use super::{Gallery, GalleryMessage};
 
@@ -67,9 +67,9 @@ impl Gallery {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::DrawCommand;
-    use acme_platform::{Application, FrameContext, WindowId};
-    use acme_theme::contrast_ratio;
+    use acmeui_core::DrawCommand;
+    use acmeui_platform::{Application, FrameContext, WindowId};
+    use acmeui_theme::contrast_ratio;
 
     #[test]
     fn foundations_gallery_paints_finishes_and_high_contrast_fallback() {

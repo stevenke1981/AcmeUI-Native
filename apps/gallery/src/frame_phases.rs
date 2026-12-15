@@ -6,8 +6,8 @@
 
 use super::*;
 use crate::render::GalleryNodeIds;
-use acme_layout::LayoutSnapshot;
-use acme_theme::Theme;
+use acmeui_layout::LayoutSnapshot;
+use acmeui_theme::Theme;
 
 /// Layout products shared by every phase of one frame.
 pub(crate) struct FrameLayout {
@@ -138,7 +138,7 @@ impl Gallery {
         // AccessKit panics on a focus ID outside its node list.
         let tree_has = |node: NodeId| {
             self.accessibility.tree_ref().is_some_and(|tree| {
-                let id = acme_accessibility::to_access_id(node);
+                let id = acmeui_accessibility::to_access_id(node);
                 tree.nodes.iter().any(|(existing, _)| *existing == id)
             })
         };

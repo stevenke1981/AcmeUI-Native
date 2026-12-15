@@ -1,7 +1,7 @@
 //! Pagination component — prev / page labels / next controls.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for pagination controls.
 pub struct PaginationBuilder<M> {
@@ -158,7 +158,7 @@ impl<M: Clone + 'static> From<PaginationBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {

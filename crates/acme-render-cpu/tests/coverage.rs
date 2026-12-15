@@ -6,8 +6,8 @@
 //! over black keeps that value in the red byte, so `red_coverage` reads it back.
 //! Each byte carries at most 1/255 of quantisation error, which the tolerances allow.
 
-use acme_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::{Color, DrawCommand, QuadPrimitive, Rect, Scene};
+use acmeui_render_cpu::CpuRenderer;
 
 /// One red byte step, used as the quantisation tolerance for byte comparisons.
 const BYTE_STEP: f64 = 1.0 / 255.0;
@@ -157,7 +157,7 @@ fn coverage_is_monotone_non_increasing_in_radius() {
 
 #[test]
 fn non_finite_and_empty_quads_paint_nothing_and_do_not_panic() {
-    // acme-core maps non-finite origins and sizes to zero before they reach this
+    // acmeui-core maps non-finite origins and sizes to zero before they reach this
     // crate, so non-finite *extents* are the inputs that reach the rasterizer.
     let cases = [
         quad(0.0, 0.0, f32::NAN, 4.0, 0.0),

@@ -31,9 +31,9 @@ jobs:
       - name: Locked CPU checks with machine-readable evidence
         run: python scripts/verify_sdk.py --profile cpu --output target/cpu-evidence/checks
       - name: GPU-only platform still compiles
-        run: cargo check --locked -p acme-platform --no-default-features
+        run: cargo check --locked -p acmeui-platform --no-default-features
       - name: Render a headless CPU snapshot
-        run: cargo run --locked -p acme-render-cpu --example cpu_snapshot -- target/cpu-evidence/frame.ppm
+        run: cargo run --locked -p acmeui-render-cpu --example cpu_snapshot -- target/cpu-evidence/frame.ppm
       - name: Headless benchmark with allocation budgets (timings not gated; they are noisy)
         run: cargo run --locked --release -p acme-benchmark -- --quick --json target/cpu-evidence/benchmark.json --check-budgets
       - name: Capture exact tested source

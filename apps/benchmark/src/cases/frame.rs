@@ -1,9 +1,9 @@
 //! CPU-side construction cases: a 1200-quad / 100-clipped / 50-text `Frame`
 //! and a 50-row widget tree. Neither touches a GPU or a window.
 
-use acme_render_wgpu::{ClippedQuad, Frame, Quad, TextRun};
-use acme_text::PreparedText;
-use acme_widgets::{WidgetNode, button, column, label, row};
+use acmeui_render_wgpu::{ClippedQuad, Frame, Quad, TextRun};
+use acmeui_text::PreparedText;
+use acmeui_widgets::{WidgetNode, button, column, label, row};
 use anyhow::Result;
 
 use crate::harness::{CaseResult, MetaValue, RunConfig, measure};

@@ -4,7 +4,7 @@
 //! Follows the AcmeUIKit alignment builder pattern.
 
 use crate::*;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single menu entry with a label and its items.
 #[derive(Clone, Debug, PartialEq)]
@@ -111,8 +111,8 @@ impl<M: Clone + 'static> From<MenubarBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     /// Empty message enum for builder-only tests.
     #[derive(Clone, Debug, PartialEq)]

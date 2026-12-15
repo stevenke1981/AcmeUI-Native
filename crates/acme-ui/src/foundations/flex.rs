@@ -6,7 +6,7 @@
 //! padding, and explicit sizing. It builds into a `Row` or `Column` widget.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Flex direction.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

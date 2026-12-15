@@ -6,11 +6,11 @@
 
 use std::collections::HashSet;
 
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutNode, WidgetLayoutContext};
-use acme_widgets::retained_binding::{SYNTHETIC_ID_BASE, bind_retained, is_synthetic};
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutNode, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::{SYNTHETIC_ID_BASE, bind_retained, is_synthetic};
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{
     DataGridColumn, DataGridRow, TableColumn, TableRow, TreeNode, WidgetNode, breadcrumb, button,
     card, column, dialog, label, menu, menu_item, nav_item, nav_rail, popover, row, scroll_view,
     separator, sidebar, stack, tab_bar, table, text_input, tooltip, tree, virtual_list,
@@ -181,7 +181,7 @@ fn parity_cases() -> Vec<(&'static str, Vec<WidgetNode<Msg>>)> {
         ]))
         .build();
 
-    let grid_widget = acme_widgets::datagrid::<Msg>("grid")
+    let grid_widget = acmeui_widgets::datagrid::<Msg>("grid")
         .column(DataGridColumn::new("g_name", label::<Msg>("Name"), 140.0))
         .column(DataGridColumn::new("g_qty", label::<Msg>("Qty"), 80.0))
         .add_row(DataGridRow::new(vec![
@@ -558,10 +558,13 @@ fn popover_layout_node_carries_anchor_retained_id() {
 #[test]
 fn dialog_content_and_following_sibling_keep_layout_id_alignment_and_lengths() {
     for (width, height) in [
-        (acme_layout::Length::px(320.0), acme_layout::Length::Auto),
         (
-            acme_layout::Length::Percent(0.5),
-            acme_layout::Length::px(180.0),
+            acmeui_layout::Length::px(320.0),
+            acmeui_layout::Length::Auto,
+        ),
+        (
+            acmeui_layout::Length::Percent(0.5),
+            acmeui_layout::Length::px(180.0),
         ),
     ] {
         let mut dialog =

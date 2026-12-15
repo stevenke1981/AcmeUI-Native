@@ -1,9 +1,9 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::style::ColorToken;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::style::ColorToken;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -85,7 +85,7 @@ fn defaults_tones_and_public_optional_fields_preserve_separate_actions() {
 
 #[test]
 fn full_width_long_unicode_text_wraps_without_overlapping_actions() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [240.0, 400.0, 640.0] {
         for text in [
             "",

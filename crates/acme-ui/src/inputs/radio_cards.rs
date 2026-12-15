@@ -2,7 +2,7 @@
 //! Aligns with Radix Themes Radio Cards.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single radio card option.
 #[derive(Clone, Debug)]
@@ -106,7 +106,7 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
             let marker = if is_selected { "◉" } else { "○" };
             let title = format!("{} {}", marker, option.title);
             let card = crate::card::<M>()
-                .variant(acme_widgets::CardVariant::Outlined)
+                .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
                 .gap(4.0);
             let mut card = if let Some(select) = b.on_select {
@@ -221,7 +221,7 @@ mod tests {
             let is_selected = b.selected.as_deref() == Some(&option.value);
             let marker = if is_selected { "◉" } else { "○" };
             let mut card = crate::card::<Msg>()
-                .variant(acme_widgets::CardVariant::Outlined)
+                .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
                 .gap(4.0)
                 .child(crate::label(format!("{} {}", marker, option.title)));
@@ -300,8 +300,8 @@ mod tests {
 
     #[test]
     fn radio_cards_retained_ids_survive_selection_change_and_keyed_reorder() {
-        use acme_core::RetainedTree;
-        use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+        use acmeui_core::RetainedTree;
+        use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
         let mut tree = RetainedTree::new();
         let mut saved = None;
         let steps: [(&[&str], Option<&str>, bool); 4] = [

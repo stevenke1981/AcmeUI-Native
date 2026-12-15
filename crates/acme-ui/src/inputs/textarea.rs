@@ -1,12 +1,12 @@
 //! Placeholder: Textarea is a read-only multi-line display, not an editor.
 //!
 //! Renders as a Card containing a Label with the value, or the placeholder
-//! when the value is empty. `acme-textinput` edits a single line only, so the
+//! when the value is empty. `acmeui-textinput` edits a single line only, so the
 //! component does not accept focus, a caret or IME text, and `on_input` is
 //! never sent (ADR 0007). Use `text_field` for editable single-line text.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a Textarea component.
 pub struct TextareaBuilder<M> {
@@ -86,8 +86,8 @@ impl<M: Clone + 'static> From<TextareaBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

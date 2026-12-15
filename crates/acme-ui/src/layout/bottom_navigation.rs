@@ -2,7 +2,7 @@
 //! Aligns with MUI Bottom Navigation component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single bottom navigation action.
 #[derive(Clone, Debug)]

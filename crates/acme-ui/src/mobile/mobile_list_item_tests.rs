@@ -1,9 +1,9 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::style::ColorToken;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::style::ColorToken;
+use acmeui_widgets::view_bridge::widget_to_views;
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
     Tap,
@@ -74,7 +74,7 @@ fn defaults_public_fields_optional_detail_icon_and_tap_are_preserved() {
 }
 #[test]
 fn full_width_wrapped_text_and_fixed_trailing_icon_fit_real_narrow_layouts() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [180.0, 320.0, 640.0] {
         for detail in [
             None,

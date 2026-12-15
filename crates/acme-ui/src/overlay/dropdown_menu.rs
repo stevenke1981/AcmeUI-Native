@@ -1,10 +1,10 @@
 //! DropdownMenu component — a trigger button that shows a popup menu.
 //!
-//! Built on the Popover and Menu primitives from acme-widgets.
+//! Built on the Popover and Menu primitives from acmeui-widgets.
 
 use super::{MenuFocus, MenuIntent, menu_keyboard::MenuLevel};
 use crate::{MenuItem, WidgetNode};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a dropdown menu.
 pub struct DropdownMenuBuilder<M> {

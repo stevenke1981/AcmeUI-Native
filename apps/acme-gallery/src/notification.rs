@@ -1,6 +1,6 @@
 //! Host-controlled desktop notification preview.
 use super::*;
-use acme_ui::overlay::{NotificationBuilder, notification};
+use acmeui_ui::overlay::{NotificationBuilder, notification};
 use std::time::{Duration, Instant};
 
 /// The desktop notification preview. The component is stateless: the Gallery
@@ -26,7 +26,7 @@ impl Gallery {
         &mut self,
         description: &WidgetNode<GalleryMessage>,
         root: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
     ) {
         self.notification_rect = (self.selected_category == 4 && self.notification_visible)
             .then(|| {

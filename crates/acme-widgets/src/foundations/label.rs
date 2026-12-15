@@ -1,10 +1,10 @@
 use crate::WidgetNode;
-use acme_layout::ShapedText;
-use acme_layout::TextWrapMode;
-use acme_style::Style;
-use acme_style::TextAlign;
-use acme_style::prelude::*;
-use acme_theme::ThemeColor;
+use acmeui_layout::ShapedText;
+use acmeui_layout::TextWrapMode;
+use acmeui_style::Style;
+use acmeui_style::TextAlign;
+use acmeui_style::prelude::*;
+use acmeui_theme::ThemeColor;
 
 /// Controls how text wraps when the label's content exceeds its available width.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -59,7 +59,7 @@ impl<M: Clone + 'static> From<StepperBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

@@ -2,7 +2,7 @@
 //! frames are rasterised by the CPU renderer, the code's rectangle is cut out
 //! and an independent decoder (`rqrr`) reads it, in every theme pack and mode.
 use super::*;
-use acme_render_cpu::CpuRenderer;
+use acmeui_render_cpu::CpuRenderer;
 
 const WIDTH: u32 = 1100;
 const HEIGHT: u32 = 760;

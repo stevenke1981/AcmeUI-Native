@@ -1,7 +1,7 @@
 //! Layout ID extractors and style application for the fixed gallery frame.
 
-use acme_core::NodeId;
-use acme_layout::{LayoutKind, LayoutNode, LayoutStyle, Length};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutKind, LayoutNode, LayoutStyle, Length};
 
 use crate::types::{SIDEBAR_WIDTH, TOOLBAR_HEIGHT};
 
@@ -66,7 +66,7 @@ pub fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
         width: Length::px(SIDEBAR_WIDTH),
         height: Length::px(height),
         gap: 4.0,
-        padding: acme_layout::Edges {
+        padding: acmeui_layout::Edges {
             left: 12.0,
             right: 12.0,
             top: 16.0,
@@ -98,7 +98,7 @@ pub fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
         width: Length::px(cw),
         height: Length::px(TOOLBAR_HEIGHT),
         gap: 8.0,
-        padding: acme_layout::Edges {
+        padding: acmeui_layout::Edges {
             left: 16.0,
             right: 16.0,
             top: 8.0,
@@ -118,7 +118,7 @@ pub fn apply_gallery_styles(root: &mut LayoutNode, width: f32, height: f32) {
         kind: LayoutKind::Column,
         width: Length::px(cw),
         height: Length::px(sh),
-        overflow: acme_layout::Overflow::Scroll,
+        overflow: acmeui_layout::Overflow::Scroll,
         flex_grow: 1.0,
         ..Default::default()
     };

@@ -22,14 +22,14 @@ pub struct WatermarkBuilder<M> {
 /// Create a watermark using the light theme's muted foreground at 30% opacity.
 /// Use [`watermark_with_theme`] when building for a different theme.
 pub fn watermark<M>(text: impl Into<String>) -> WatermarkBuilder<M> {
-    watermark_with_theme(text, &acme_theme::Theme::light())
+    watermark_with_theme(text, &acmeui_theme::Theme::light())
 }
 
 /// Create a watermark using the active theme's muted foreground.
 /// [`WatermarkBuilder::color`] overrides the ink while retaining its opacity.
 pub fn watermark_with_theme<M>(
     text: impl Into<String>,
-    theme: &acme_theme::Theme,
+    theme: &acmeui_theme::Theme,
 ) -> WatermarkBuilder<M> {
     WatermarkBuilder {
         text: text.into(),
@@ -105,8 +105,8 @@ impl<M: Clone + 'static> From<WatermarkBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -149,7 +149,7 @@ mod tests {
 
     #[test]
     fn active_theme_and_override_keep_the_same_watermark_layout_and_opacity() {
-        for theme in [acme_theme::Theme::light(), acme_theme::Theme::dark()] {
+        for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
             let default = watermark_with_theme::<TestMsg>("Draft", &theme).build();
             let custom = watermark_with_theme::<TestMsg>("Draft", &theme)
                 .color(theme.colors.info)
@@ -191,7 +191,10 @@ mod tests {
     #[test]
     fn watermark_builder_defaults() {
         let w = watermark::<TestMsg>("DRAFT");
-        assert_eq!(w.color, acme_theme::Theme::light().colors.muted_foreground);
+        assert_eq!(
+            w.color,
+            acmeui_theme::Theme::light().colors.muted_foreground
+        );
         assert_eq!(w.text, "DRAFT");
         assert!((w.opacity - 0.3).abs() < f32::EPSILON);
         assert!((w.font_size - 48.0).abs() < f32::EPSILON);

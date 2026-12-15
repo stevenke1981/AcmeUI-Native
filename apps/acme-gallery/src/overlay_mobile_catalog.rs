@@ -2,9 +2,9 @@
 //! Gallery evidence, shown inline as static previews through
 //! [`super::foundations_catalog::catalog`].
 use super::*;
-use acme_ui::layout::{resizable, section};
-use acme_ui::mobile::{bottom_nav, bottom_nav_item, bottom_sheet, pull_to_refresh, search_bar};
-use acme_ui::overlay::{command_palette, confirm_dialog, hover_card};
+use acmeui_ui::layout::{resizable, section};
+use acmeui_ui::mobile::{bottom_nav, bottom_nav_item, bottom_sheet, pull_to_refresh, search_bar};
+use acmeui_ui::overlay::{command_palette, confirm_dialog, hover_card};
 
 /// A dialog shown open as a modeless inline preview: a modal one would put
 /// a scrim over the whole page and block it.
@@ -63,11 +63,11 @@ pub(super) fn mobile_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
             bottom_nav("catalog_bottom_nav_view")
                 .item(
                     bottom_nav_item("catalog_nav_home", "Home · 首頁")
-                        .icon(acme_ui::IconName::User),
+                        .icon(acmeui_ui::IconName::User),
                 )
                 .item(
                     bottom_nav_item("catalog_nav_search", "Search · 搜尋")
-                        .icon(acme_ui::IconName::Search),
+                        .icon(acmeui_ui::IconName::Search),
                 )
                 .selected_index(0)
                 .into(),

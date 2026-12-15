@@ -1,8 +1,8 @@
 //! Mobile tab bar component — horizontal row of keyed selectable tab buttons.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::{ButtonVariant, button, row};
+use acmeui_core::WidgetKey;
+use acmeui_widgets::{ButtonVariant, button, row};
 
 /// Builder for a mobile tab bar.
 pub struct MobileTabBarBuilder<M> {
@@ -82,8 +82,8 @@ impl<M: Clone + 'static> From<MobileTabBarBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {

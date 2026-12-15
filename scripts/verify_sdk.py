@@ -23,16 +23,16 @@ def now() -> str:
 def profiles() -> dict[str, list[list[str]]]:
     return {
         "cpu": [
-            ["cargo", "fmt", "-p", "acme-render-cpu", "--", "--check"],
-            ["cargo", "test", "--locked", "-p", "acme-render-cpu"],
-            ["cargo", "clippy", "--locked", "-p", "acme-render-cpu", "--all-targets", "--no-deps", "--", "-D", "warnings"],
+            ["cargo", "fmt", "-p", "acmeui-render-cpu", "--", "--check"],
+            ["cargo", "test", "--locked", "-p", "acmeui-render-cpu"],
+            ["cargo", "clippy", "--locked", "-p", "acmeui-render-cpu", "--all-targets", "--no-deps", "--", "-D", "warnings"],
         ],
         "milestone": [
             ["cargo", "fmt", "--all", "--", "--check"],
             ["cargo", "check", "--locked", "--workspace", "--all-targets"],
-            ["cargo", "check", "--locked", "-p", "acme-platform", "--no-default-features"],
+            ["cargo", "check", "--locked", "-p", "acmeui-platform", "--no-default-features"],
             ["cargo", "test", "--locked", "--workspace"],
-            ["cargo", "test", "--locked", "-p", "acme-ui", "--all-features"],
+            ["cargo", "test", "--locked", "-p", "acmeui-ui", "--all-features"],
             ["cargo", "build", "--locked", "--release", "--workspace"],
         ],
     }

@@ -1,10 +1,10 @@
-//! ROADMAP 112: an inventory of `acme-ui` public constructors that the Gallery
+//! ROADMAP 112: an inventory of `acmeui-ui` public constructors that the Gallery
 //! does not call yet. Adding a component without Gallery evidence, or
 //! removing one the Gallery shows, fails until this list is updated, so the
 //! gap only shrinks deliberately.
 use std::path::{Path, PathBuf};
 
-/// `acme-ui` constructors with no call in `apps/acme-gallery/src`. Matching
+/// `acmeui-ui` constructors with no call in `apps/acme-gallery/src`. Matching
 /// is by name, so `inputs::form_field` counts as shown through the
 /// same-named `layout::form_field`; `.name(` method calls do not count.
 const NOT_YET_IN_GALLERY: &[&str] = &[
@@ -108,7 +108,7 @@ fn placeholders_are_listed_or_captioned_as_placeholders() {
     let mut unmarked = Vec::new();
     let mut seen = Vec::new();
     for file in &files {
-        let source = std::fs::read_to_string(file).expect("acme-ui source");
+        let source = std::fs::read_to_string(file).expect("acmeui-ui source");
         if !module_doc(&source).starts_with("Placeholder:") {
             continue;
         }
@@ -156,7 +156,7 @@ fn the_gallery_inventory_matches_the_known_gaps() {
     rust_files(&ui, &mut files);
     let mut missing = Vec::new();
     for file in &files {
-        let source = std::fs::read_to_string(file).expect("acme-ui source");
+        let source = std::fs::read_to_string(file).expect("acmeui-ui source");
         let module = file
             .strip_prefix(&ui)
             .unwrap()
@@ -184,5 +184,22 @@ fn the_gallery_inventory_matches_the_known_gaps() {
          not in the Gallery (show it, or list it): {newly_missing:?}\n\
          total missing: {}",
         missing.len()
+    );
+}
+
+/// ROADMAP 125 (D2): every workspace library crate is named `acmeui-*`, and
+/// no dependency key goes back to the old `acme-*` names.
+#[test]
+fn every_library_crate_is_named_acmeui() {
+    let manifest = include_str!("../../../Cargo.toml");
+    let deps: Vec<&str> = manifest
+        .lines()
+        .filter(|line| line.contains("path = \"crates/"))
+        .map(|line| line.split('=').next().unwrap().trim())
+        .collect();
+    assert_eq!(deps.len(), 14, "{deps:?}");
+    assert!(
+        deps.iter().all(|name| name.starts_with("acmeui-")),
+        "{deps:?}"
     );
 }

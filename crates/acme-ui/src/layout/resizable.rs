@@ -2,7 +2,7 @@
 //! Aligns with shadcn/ui Resizable.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Resize direction.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

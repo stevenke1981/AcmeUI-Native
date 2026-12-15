@@ -273,7 +273,7 @@ impl<M: Clone + 'static> From<NavigationMenuBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
@@ -648,8 +648,8 @@ mod tests {
 
     #[test]
     fn navigation_menu_retained_ids_survive_selection_change_and_dropdown_toggle() {
-        use acme_core::RetainedTree;
-        use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+        use acmeui_core::RetainedTree;
+        use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
         let values = ["home", "products", "legal", "about"];
         let mut tree = RetainedTree::new();
         let mut saved_items = None;

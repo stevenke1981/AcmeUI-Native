@@ -1,9 +1,9 @@
 //! Mobile progress — determinate progress bar with optional label.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 const TRACK_HEIGHT: f32 = 6.0;
 

@@ -7,7 +7,7 @@
 //! ## Usage
 //!
 //! ```
-//! use acme_render_wgpu::golden::{GoldenConfig, max_pixel_diff, pixels_match};
+//! use acmeui_render_wgpu::golden::{GoldenConfig, max_pixel_diff, pixels_match};
 //!
 //! let config = GoldenConfig::new("button_primary", 200.0, 60.0).tolerance(2);
 //! assert_eq!(config.golden_path(), "tests/golden/button_primary.png");

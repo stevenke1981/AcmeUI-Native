@@ -5,10 +5,10 @@
 //! category list start at the left padding / just after the marker gutter.
 //! All positions are read back from the painted `Scene`.
 use super::*;
-use acme_core::DrawCommand;
-use acme_text::TextWrap;
+use acmeui_core::DrawCommand;
+use acmeui_text::TextWrap;
 
-type Snapshot = acme_layout::LayoutSnapshot;
+type Snapshot = acmeui_layout::LayoutSnapshot;
 
 fn context(theme: &Theme) -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -24,7 +24,7 @@ fn context(theme: &Theme) -> WidgetLayoutContext {
 fn paint(
     g: &mut Gallery,
     widget: &WidgetNode<GalleryMessage>,
-) -> (LayoutNode, Snapshot, acme_core::Scene) {
+) -> (LayoutNode, Snapshot, acmeui_core::Scene) {
     let theme = g.current_theme();
     let layout = widget.to_layout_with_context(NodeId::new(1), &context(&theme));
     let snapshot = g
@@ -51,7 +51,7 @@ fn paint(
     (layout, snapshot, painter.finish())
 }
 
-fn texts(scene: &acme_core::Scene) -> Vec<acme_core::TextPrimitive> {
+fn texts(scene: &acmeui_core::Scene) -> Vec<acmeui_core::TextPrimitive> {
     scene
         .commands()
         .iter()
@@ -87,7 +87,7 @@ fn unaligned_buttons(
     }
 }
 
-fn shape(g: &mut Gallery, text: &str, size: f32) -> acme_text::TextLayout {
+fn shape(g: &mut Gallery, text: &str, size: f32) -> acmeui_text::TextLayout {
     let theme = g.current_theme();
     g.fonts.shape(
         text,
@@ -160,13 +160,13 @@ fn gallery_toolbar_unaligned_buttons_paint_identically() {
 }
 
 /// Ink-start x (window space) of each glyph in a run, sorted.
-fn glyph_xs(t: &acme_core::TextPrimitive) -> Vec<f32> {
+fn glyph_xs(t: &acmeui_core::TextPrimitive) -> Vec<f32> {
     let mut xs: Vec<f32> = t.glyphs.iter().map(|g| t.origin.x.get() + g.x).collect();
     xs.sort_by(f32::total_cmp);
     xs
 }
 
-fn inside(t: &acme_core::TextPrimitive, rect: [f32; 4]) -> bool {
+fn inside(t: &acmeui_core::TextPrimitive, rect: [f32; 4]) -> bool {
     let (x, y) = (t.origin.x.get(), t.origin.y.get());
     x >= rect[0] && x < rect[0] + rect[2] && y > rect[1] && y <= rect[1] + rect[3]
 }
@@ -174,7 +174,7 @@ fn inside(t: &acme_core::TextPrimitive, rect: [f32; 4]) -> bool {
 fn demo_hits(
     g: &mut Gallery,
     widget: &WidgetNode<GalleryMessage>,
-) -> (acme_core::Scene, Vec<HitRegion>) {
+) -> (acmeui_core::Scene, Vec<HitRegion>) {
     let (layout, snapshot, scene) = paint(g, widget);
     let mut hits = Vec::new();
     collect_hit_regions(widget, &layout, &snapshot, false, &mut hits);
@@ -327,7 +327,7 @@ fn label_and_button_alignment_survive_layout_and_set_scene_text_origins() {
         let widget = column()
             .width(160.0)
             .child(
-                acme_widgets::label_builder("Label")
+                acmeui_widgets::label_builder("Label")
                     .text_align(alignment)
                     .build(),
             )

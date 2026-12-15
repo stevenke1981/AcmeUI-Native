@@ -1,6 +1,6 @@
 //! Automated CPU/layout/event evidence; manual device acceptance is separate.
 use super::*;
-use acme_core::PreeditCursor;
+use acmeui_core::PreeditCursor;
 
 fn frame(gallery: &mut Gallery) {
     gallery.frame(FrameContext {
@@ -57,7 +57,7 @@ fn find<'a>(
         .find_map(|(w, l)| find(w, l, key))
 }
 
-fn key(gallery: &mut Gallery, key: acme_platform::PlatformKey, shift: bool) -> bool {
+fn key(gallery: &mut Gallery, key: acmeui_platform::PlatformKey, shift: bool) -> bool {
     gallery.event(PlatformEvent::Key {
         window: WindowId(1),
         key,
@@ -76,8 +76,12 @@ fn key(gallery: &mut Gallery, key: acme_platform::PlatformKey, shift: bool) -> b
 fn keyboard_scrolled_page_text_retains_the_viewport_clip_in_the_actual_scene() {
     let mut gallery = Gallery::new();
     frame(&mut gallery);
-    key(&mut gallery, acme_platform::PlatformKey::Function(6), false);
-    key(&mut gallery, acme_platform::PlatformKey::ArrowDown, false);
+    key(
+        &mut gallery,
+        acmeui_platform::PlatformKey::Function(6),
+        false,
+    );
+    key(&mut gallery, acmeui_platform::PlatformKey::ArrowDown, false);
     let scene = gallery.frame(FrameContext {
         window: WindowId(1),
         logical_width: 1100.0,
@@ -94,11 +98,11 @@ fn keyboard_scrolled_page_text_retains_the_viewport_clip_in_the_actual_scene() {
     let mut checked = 0;
     for command in scene.commands() {
         match command {
-            acme_core::DrawCommand::PushClip(r) => clips.push(*r),
-            acme_core::DrawCommand::PopClip => {
+            acmeui_core::DrawCommand::PushClip(r) => clips.push(*r),
+            acmeui_core::DrawCommand::PopClip => {
                 clips.pop().unwrap();
             }
-            acme_core::DrawCommand::Text(t)
+            acmeui_core::DrawCommand::Text(t)
                 if t.origin.x.get() >= SIDEBAR_WIDTH && t.origin.y.get() < 0.0 =>
             {
                 assert!(
@@ -202,7 +206,7 @@ fn list_rows_dispatch_pointer_taps_and_keep_identity_after_detail_changes_and_re
 }
 #[test]
 fn gallery_list_keyboard_navigation_activation_reorder_and_composition_guard_use_real_events() {
-    use acme_platform::PlatformKey::*;
+    use acmeui_platform::PlatformKey::*;
     let mut gallery = Gallery::new();
     frame(&mut gallery);
     assert!(key(&mut gallery, Function(6), false));
@@ -256,7 +260,7 @@ fn list_row_hits_and_paint_indices_preserve_following_buttons_theme_and_scroll_c
                     .child(
                         mobile_list_item("Wi-Fi · 無線網路", Some("Connected · 已連線"))
                             .key("active")
-                            .trailing_icon(acme_ui::IconName::ChevronRight)
+                            .trailing_icon(acmeui_ui::IconName::ChevronRight)
                             .on_tap(GalleryMessage::MobileListItemTap(0)),
                     )
                     .child(button("after", "After").on_click(GalleryMessage::DpiInfo))

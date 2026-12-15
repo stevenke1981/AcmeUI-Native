@@ -1,6 +1,6 @@
 //! Media/editor workspace starter.
 
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum MediaStudioMessage {

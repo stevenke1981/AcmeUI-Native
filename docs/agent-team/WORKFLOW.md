@@ -27,10 +27,10 @@ Start with the modified crate and direct dependents. Keep new checks separate fr
 Suggested commands for this CPU slice:
 
 ```sh
-cargo fmt -p acme-render-cpu -- --check
-cargo test --locked -p acme-render-cpu
-cargo clippy --locked -p acme-render-cpu --all-targets --no-deps -- -D warnings
-cargo check --locked -p acme-platform --no-default-features
+cargo fmt -p acmeui-render-cpu -- --check
+cargo test --locked -p acmeui-render-cpu
+cargo clippy --locked -p acmeui-render-cpu --all-targets --no-deps -- -D warnings
+cargo check --locked -p acmeui-platform --no-default-features
 cargo check --locked --workspace --all-targets
 cargo test --locked --workspace
 ```

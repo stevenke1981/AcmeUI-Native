@@ -1,7 +1,7 @@
 //! Navigation category page builders.
 
-use acme_widgets::TabItem;
-use acme_widgets::{
+use acmeui_widgets::TabItem;
+use acmeui_widgets::{
     WidgetNode, breadcrumb, button, column, label, nav_item, nav_rail, sidebar, tab_bar,
 };
 

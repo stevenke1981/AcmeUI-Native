@@ -22,19 +22,19 @@
 
 | Crate | 符號數 | 佔比 |
 |-------|--------|------|
-| **acme-ui** | **3,555** | **48.0%** |
-| acme-widgets | 1,146 | 15.5% |
-| acme-textinput | 321 | 4.3% |
-| acme-core | 320 | 4.3% |
-| acme-render-wgpu | 210 | 2.8% |
-| acme-style | 182 | 2.5% |
-| acme-platform | 142 | 1.9% |
-| acme-layout | 135 | 1.8% |
-| acme-text | 117 | 1.6% |
-| acme-accessibility | 113 | 1.5% |
-| acme-animation | 102 | 1.4% |
-| acme-devtools | 100 | 1.3% |
-| acme-theme | 88 | 1.2% |
+| **acmeui-ui** | **3,555** | **48.0%** |
+| acmeui-widgets | 1,146 | 15.5% |
+| acmeui-textinput | 321 | 4.3% |
+| acmeui-core | 320 | 4.3% |
+| acmeui-render-wgpu | 210 | 2.8% |
+| acmeui-style | 182 | 2.5% |
+| acmeui-platform | 142 | 1.9% |
+| acmeui-layout | 135 | 1.8% |
+| acmeui-text | 117 | 1.6% |
+| acmeui-accessibility | 113 | 1.5% |
+| acmeui-animation | 102 | 1.4% |
+| acmeui-devtools | 100 | 1.3% |
+| acmeui-theme | 88 | 1.2% |
 
 ---
 
@@ -46,24 +46,24 @@
 
 | Crate | 測試數 | 符號數 | 覆蓋狀態 |
 |-------|--------|--------|----------|
-| acme-animation | 44 | 102 | ✅ 有測試 |
-| acme-ui | 33 | 3,555 | ⚠️ 嚴重不足 (0.9%) |
-| acme-widgets | 6 | 1,146 | ⚠️ 嚴重不足 (0.5%) |
-| acme-core | 0 | 320 | ❌ 零測試 |
-| acme-platform | 0 | 142 | ❌ 零測試 |
-| acme-render-wgpu | 0 | 210 | ❌ 零測試 |
-| acme-layout | 0 | 135 | ❌ 零測試 |
-| acme-text | 0 | 117 | ❌ 零測試 |
-| acme-accessibility | 0 | 113 | ❌ 零測試 |
-| acme-style | 0 | 182 | ❌ 零測試 |
-| acme-theme | 0 | 88 | ❌ 零測試 |
-| acme-textinput | 0 | 321 | ❌ 零測試 |
-| acme-devtools | 0 | 100 | ❌ 零測試 |
+| acmeui-animation | 44 | 102 | ✅ 有測試 |
+| acmeui-ui | 33 | 3,555 | ⚠️ 嚴重不足 (0.9%) |
+| acmeui-widgets | 6 | 1,146 | ⚠️ 嚴重不足 (0.5%) |
+| acmeui-core | 0 | 320 | ❌ 零測試 |
+| acmeui-platform | 0 | 142 | ❌ 零測試 |
+| acmeui-render-wgpu | 0 | 210 | ❌ 零測試 |
+| acmeui-layout | 0 | 135 | ❌ 零測試 |
+| acmeui-text | 0 | 117 | ❌ 零測試 |
+| acmeui-accessibility | 0 | 113 | ❌ 零測試 |
+| acmeui-style | 0 | 182 | ❌ 零測試 |
+| acmeui-theme | 0 | 88 | ❌ 零測試 |
+| acmeui-textinput | 0 | 321 | ❌ 零測試 |
+| acmeui-devtools | 0 | 100 | ❌ 零測試 |
 
 **建議：**
-1. **優先為核心 crate 補測試：** `acme-core`（tree reconcile、geometry、scene）、`acme-layout`（布局演算法）、`acme-style`（樣式計算）是底層基礎，任何回歸都會波及全部上層。
-2. **為 `acme-textinput` 補測試：** 321 個符號、2,555 行程式碼、零測試。文字輸入是使用者互動的核心路徑，`handle_key` 有 14 個 outgoing calls，需要鍵盤事件的單元測試。
-3. **為 `acme-render-wgpu` 補測試：** 渲染管線至少需要 snapshot 測試或整合測試。
+1. **優先為核心 crate 補測試：** `acmeui-core`（tree reconcile、geometry、scene）、`acmeui-layout`（布局演算法）、`acmeui-style`（樣式計算）是底層基礎，任何回歸都會波及全部上層。
+2. **為 `acmeui-textinput` 補測試：** 321 個符號、2,555 行程式碼、零測試。文字輸入是使用者互動的核心路徑，`handle_key` 有 14 個 outgoing calls，需要鍵盤事件的單元測試。
+3. **為 `acmeui-render-wgpu` 補測試：** 渲染管線至少需要 snapshot 測試或整合測試。
 4. **目標：** 每個 crate 至少對公開 API 有基本測試覆蓋。
 
 ---
@@ -88,9 +88,9 @@
 
 ---
 
-### 🟠 P1 — `acme-ui` 是 God Crate
+### 🟠 P1 — `acmeui-ui` 是 God Crate
 
-**現況：** `acme-ui` 包含 **3,555 個符號（佔全專案 48%）**、120 個檔案、8 個模組：
+**現況：** `acmeui-ui` 包含 **3,555 個符號（佔全專案 48%）**、120 個檔案、8 個模組：
 
 - `browser/` — carousel, image_gallery, lightbox, zoom_view
 - `charts/` — area, bar, donut, line, pie, scatter, sparkline
@@ -102,7 +102,7 @@
 - `overlay/` — about_dialog, confirm_dialog, context_menu, dropdown_menu, fullscreen, hover_card, modal, toast
 
 **建議：**
-1. **將 `acme-ui` 拆分為多個 crate：**
+1. **將 `acmeui-ui` 拆分為多個 crate：**
    - `acme-ui-foundations` — 基礎元件（alert, badge, tag, progress, spinner...）
    - `acme-ui-inputs` — 輸入元件（date_picker, slider, cascader, tree_select...）
    - `acme-ui-charts` — 圖表元件（獨立性高，無 UI 框架依賴）
@@ -128,9 +128,9 @@
 | `crates/acme-layout/src/lib.rs` | **759** |
 
 **建議：**
-1. **`acme-textinput` (2,555 行)：** 拆分為 `input.rs`（核心狀態）、`keys.rs`（鍵盤處理）、`render.rs`（渲染）、`selection.rs`（選取邏輯）、`clipboard.rs`（剪貼簿）。
-2. **`acme-widgets` (1,753 行)：** 已有 `data/`、`inputs/`、`navigation/`、`overlay/` 子模組，但 `lib.rs` 仍包含核心的 `to_layout` 轉換邏輯（fan-in 147！）。應將 `to_layout` 拆分為獨立的 `layout_bridge.rs`。
-3. **`acme-render-wgpu` (1,360 行)：** 拆分為 `pipeline.rs`、`scene.rs`、`resources.rs`、`batch.rs`（已有 batch.rs，但主 lib.rs 仍過大）。
+1. **`acmeui-textinput` (2,555 行)：** 拆分為 `input.rs`（核心狀態）、`keys.rs`（鍵盤處理）、`render.rs`（渲染）、`selection.rs`（選取邏輯）、`clipboard.rs`（剪貼簿）。
+2. **`acmeui-widgets` (1,753 行)：** 已有 `data/`、`inputs/`、`navigation/`、`overlay/` 子模組，但 `lib.rs` 仍包含核心的 `to_layout` 轉換邏輯（fan-in 147！）。應將 `to_layout` 拆分為獨立的 `layout_bridge.rs`。
+3. **`acmeui-render-wgpu` (1,360 行)：** 拆分為 `pipeline.rs`、`scene.rs`、`resources.rs`、`batch.rs`（已有 batch.rs，但主 lib.rs 仍過大）。
 
 ---
 
@@ -221,10 +221,10 @@
 
 | 優先級 | 項目 | 影響 | 工作量 |
 |--------|------|------|--------|
-| **P0** | 為核心 crate 補測試 (acme-core, acme-layout, acme-style) | 防止回歸 | 中 |
-| **P0** | 為 acme-textinput 補測試 | 核心互動路徑 | 中 |
+| **P0** | 為核心 crate 補測試 (acmeui-core, acmeui-layout, acmeui-style) | 防止回歸 | 中 |
+| **P0** | 為 acmeui-textinput 補測試 | 核心互動路徑 | 中 |
 | **P0** | 拆分巨型函式 (window_event, to_layout_alloc) | 可維護性 | 中 |
-| **P1** | 拆分 acme-ui God Crate | 編譯時間、依賴管理 | 大 |
+| **P1** | 拆分 acmeui-ui God Crate | 編譯時間、依賴管理 | 大 |
 | **P1** | 拆分單檔案 crate (textinput, widgets, render-wgpu) | 可維護性 | 中 |
 | **P1** | 重構 to_layout 為 trait dispatch | 降低耦合 | 中 |
 | **P2** | 合併/分離 Gallery apps | 減少混淆 | 小 |
@@ -240,6 +240,6 @@
 - ✅ **清晰的 crate 分層：** core → layout/style/text → widgets → platform/render → apps，依賴方向正確。
 - ✅ **CI 完善：** 跨三平台、包含 fmt/clippy/test/audit/deny。
 - ✅ **技術債極少：** 僅 1 個 TODO，程式碼庫乾淨。
-- ✅ **acme-animation 測試典範：** 44 個測試函式覆蓋 tween、loop、easing、engine，可作為其他 crate 的參考。
-- ✅ **acme-ui 模組化良好：** 8 個模組、120 個檔案，元件按功能分類（雖然應進一步拆 crate）。
+- ✅ **acmeui-animation 測試典範：** 44 個測試函式覆蓋 tween、loop、easing、engine，可作為其他 crate 的參考。
+- ✅ **acmeui-ui 模組化良好：** 8 個模組、120 個檔案，元件按功能分類（雖然應進一步拆 crate）。
 - ✅ **Rust Edition 2024 + MSRV 1.85：** 使用最新穩定版。

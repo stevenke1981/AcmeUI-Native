@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::{FocusManager, RetainedTree};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{FocusManager, RetainedTree};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn section(key: &str, open: bool, disabled: bool, message: u8) -> WidgetNode<u8> {
     collapsible(key)

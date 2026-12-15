@@ -2,7 +2,7 @@
 //! per clipped pixel row retain fractional horizontal coverage; shared edges
 //! and overlapping joins are merged before the source color is blended.
 use super::{Bounds, blend, pack};
-use acme_core::{Color, Logical, Point};
+use acmeui_core::{Color, Logical, Point};
 
 struct Triangle {
     vertices: [(f64, f64); 3],

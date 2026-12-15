@@ -1,5 +1,5 @@
 use super::*;
-use acme_core::{DrawCommand, Rect};
+use acmeui_core::{DrawCommand, Rect};
 
 fn frame(g: &mut Gallery) -> Scene {
     g.frame(FrameContext {
@@ -83,7 +83,7 @@ fn container_focus_ring_and_following_button_use_the_actual_hit_indices() {
     assert!(g.retained.tree().get(target.node).unwrap().focusable);
     assert_eq!(
         g.accessibility.build_tree_update().unwrap().focus,
-        acme_accessibility::to_access_id(target.node)
+        acmeui_accessibility::to_access_id(target.node)
     );
     key(&mut g, PlatformKey::Tab, false);
     frame(&mut g);

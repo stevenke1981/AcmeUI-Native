@@ -298,7 +298,7 @@ mod tests {
     use crate::instances::{
         collect_text_glyphs, image_primitive_to_instance, quad_primitive_to_instance,
     };
-    use acme_core::{
+    use acmeui_core::{
         AtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, ImageFit, ImageKey,
         ImagePrimitive, Logical, Point, QuadPrimitive, Rect, Rgba8Image, Scene, TextPrimitive,
     };

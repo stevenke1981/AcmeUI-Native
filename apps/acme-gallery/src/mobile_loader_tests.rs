@@ -1,7 +1,7 @@
 //! Automated Gallery evidence; human/device acceptance remains separate.
 use super::*;
-use acme_ui::mobile::mobile_loader;
-use acme_widgets::LabelWrap;
+use acmeui_ui::mobile::mobile_loader;
+use acmeui_widgets::LabelWrap;
 
 fn context(theme: &Theme) -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -226,7 +226,7 @@ fn gallery_label_paint_respects_existing_wrap_modes_and_line_height() {
     let mut gallery = Gallery::new();
     let theme = gallery.current_theme();
     for wrap in [LabelWrap::None, LabelWrap::Word, LabelWrap::Character] {
-        let text = acme_widgets::label_builder("AAAAAAAA AAAA AAAAAAAA AAAA AAAAAAAA")
+        let text = acmeui_widgets::label_builder("AAAAAAAA AAAA AAAAAAAA AAAA AAAAAAAA")
             .wrap(wrap)
             .line_height(25.0)
             .build();

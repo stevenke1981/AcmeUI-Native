@@ -11,7 +11,7 @@ class AccessibilityDependencies(unittest.TestCase):
         metadata = subprocess.check_output(
             ["cargo", "metadata", "--format-version", "1", "--locked", "--no-deps"], cwd=root,
         )
-        bridge = next(p for p in json.loads(metadata)["packages"] if p["name"] == "acme-accessibility")
+        bridge = next(p for p in json.loads(metadata)["packages"] if p["name"] == "acmeui-accessibility")
         names = {dep["name"] for dep in bridge["dependencies"]}
         self.assertIn("accesskit", names)
         self.assertNotIn("accesskit_winit", names)

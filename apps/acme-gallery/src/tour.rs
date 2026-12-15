@@ -1,7 +1,7 @@
 //! A host-controlled inline tour. Each step names a target by its widget key;
 //! the Gallery outlines the current step's target (ROADMAP 108).
 use super::*;
-use acme_ui::overlay::{TourStep, tour};
+use acmeui_ui::overlay::{TourStep, tour};
 
 /// The widget each tour step points at: (key, painted text).
 pub(super) const TOUR_TARGETS: [(&str, &str); 3] = [
@@ -105,7 +105,7 @@ impl Gallery {
         &mut self,
         description: &WidgetNode<GalleryMessage>,
         root: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
     ) {
         self.tour_spotlight = (self.selected_category == 4)
             .then(|| self.tour.target())
@@ -128,8 +128,8 @@ impl Gallery {
             return;
         };
         let gap = 3.0;
-        let style = acme_core::RectStyle {
-            fill: acme_core::Color::TRANSPARENT,
+        let style = acmeui_core::RectStyle {
+            fill: acmeui_core::Color::TRANSPARENT,
             radius: theme.radii.md + gap,
             border_width: 2.0,
             border_color: theme_color(theme.colors.ring),

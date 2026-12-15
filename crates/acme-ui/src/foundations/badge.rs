@@ -95,12 +95,12 @@ impl<M: Clone + 'static> BadgeBuilder<M> {
     /// - Pill-shaped border radius
     /// - Padding proportional to the badge size
     pub fn build(self) -> WidgetNode<M> {
-        self.build_with_theme(&acme_theme::Theme::light())
+        self.build_with_theme(&acmeui_theme::Theme::light())
     }
 
     /// Build with the host's current palette, caption size and pill radius.
     /// Rebuild on theme changes. [`build()`](Self::build) uses the default light theme.
-    pub fn build_with_theme(self, theme: &acme_theme::Theme) -> WidgetNode<M> {
+    pub fn build_with_theme(self, theme: &acmeui_theme::Theme) -> WidgetNode<M> {
         let padding = match self.size {
             crate::ControlSize::Xs => 2.0,
             crate::ControlSize::Sm => 3.0,
@@ -151,8 +151,8 @@ impl<M: Clone + 'static> From<BadgeBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -169,7 +169,7 @@ mod tests {
 
     #[test]
     fn soft_badge_uses_the_active_fill_and_readable_ink() {
-        use acme_theme::{Theme, ThemeMode, packs};
+        use acmeui_theme::{Theme, ThemeMode, packs};
         for &pack in packs::available_themes() {
             for mode in [ThemeMode::Light, ThemeMode::Dark] {
                 let theme = packs::theme_by_name(pack, mode).unwrap();

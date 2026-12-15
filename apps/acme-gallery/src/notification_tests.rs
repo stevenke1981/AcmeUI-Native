@@ -395,7 +395,7 @@ fn focus_inside_pauses_the_countdown_and_leaving_resumes_it() {
             WindowId(1),
             accesskit::ActionRequest {
                 action: accesskit::Action::Focus,
-                target: acme_accessibility::to_access_id(node),
+                target: acmeui_accessibility::to_access_id(node),
                 data: None,
             },
         )
@@ -419,7 +419,7 @@ fn focus_inside_pauses_the_countdown_and_leaving_resumes_it() {
     assert!(g.notification_paused.is_some());
     g.event(PlatformEvent::Key {
         window: WindowId(1),
-        key: acme_platform::PlatformKey::Escape,
+        key: acmeui_platform::PlatformKey::Escape,
         pressed: true,
         shift: false,
         ctrl: false,

@@ -2,7 +2,7 @@
 //! Aligns with Radix Themes Checkbox Cards.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single checkbox card option.
 #[derive(Clone, Debug)]
@@ -133,12 +133,12 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                 let is_focused = b.focused.as_deref() == Some(option.value.as_str());
                 let (card_variant, title) = if is_focused {
                     (
-                        acme_widgets::CardVariant::Interactive,
+                        acmeui_widgets::CardVariant::Interactive,
                         format!("▸ {} {}", marker, option.title),
                     )
                 } else {
                     (
-                        acme_widgets::CardVariant::Outlined,
+                        acmeui_widgets::CardVariant::Outlined,
                         format!("{} {}", marker, option.title),
                     )
                 };
@@ -162,7 +162,7 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     )
             } else {
                 crate::card::<M>()
-                    .variant(acme_widgets::CardVariant::Outlined)
+                    .variant(acmeui_widgets::CardVariant::Outlined)
                     .padding(12.0)
                     .gap(4.0)
                     .child(crate::label(format!("{} {}", marker, option.title)))
@@ -259,14 +259,14 @@ mod tests {
         b
     }
 
-    fn button<'a>(node: &'a WidgetNode<Msg>, key: &str) -> &'a acme_widgets::Button<Msg> {
+    fn button<'a>(node: &'a WidgetNode<Msg>, key: &str) -> &'a acmeui_widgets::Button<Msg> {
         match find_by_key(node, key) {
             Some(WidgetNode::Button(b)) => b,
             _ => panic!("missing Button {key}"),
         }
     }
 
-    fn card_variant(node: &WidgetNode<Msg>, key: &str) -> acme_widgets::CardVariant {
+    fn card_variant(node: &WidgetNode<Msg>, key: &str) -> acmeui_widgets::CardVariant {
         match find_by_key(node, key) {
             Some(WidgetNode::Card(c)) => c.variant,
             _ => panic!("missing Card {key}"),
@@ -283,7 +283,7 @@ mod tests {
             let is_checked = b.selected.contains(&option.value);
             let marker = if is_checked { "☑" } else { "☐" };
             let mut card = crate::card::<Msg>()
-                .variant(acme_widgets::CardVariant::Outlined)
+                .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
                 .gap(4.0)
                 .child(crate::label(format!("{} {}", marker, option.title)));
@@ -358,7 +358,7 @@ mod tests {
             assert!(b.label.starts_with(marker), "option {value}: {}", b.label);
             assert_eq!(
                 card_variant(&node, &format!("c:card:{value}")),
-                acme_widgets::CardVariant::Outlined
+                acmeui_widgets::CardVariant::Outlined
             );
         }
         // Theme tokens only: production code must not construct colors directly.
@@ -374,12 +374,12 @@ mod tests {
         let node: WidgetNode<Msg> = group("f", &["a", "b", "c"], &["c"], Some("b")).into();
         assert_eq!(
             card_variant(&node, "f:card:b"),
-            acme_widgets::CardVariant::Interactive
+            acmeui_widgets::CardVariant::Interactive
         );
         for other in ["a", "c"] {
             assert_eq!(
                 card_variant(&node, &format!("f:card:{other}")),
-                acme_widgets::CardVariant::Outlined
+                acmeui_widgets::CardVariant::Outlined
             );
         }
         assert_eq!(button(&node, "f:option:b").label, "▸ ☐ Item b · 項目");
@@ -399,7 +399,7 @@ mod tests {
         );
         assert_eq!(
             card_variant(&node, "f:card:c"),
-            acme_widgets::CardVariant::Interactive
+            acmeui_widgets::CardVariant::Interactive
         );
 
         // An unknown focused value marks nothing.
@@ -407,7 +407,7 @@ mod tests {
         for v in ["a", "b"] {
             assert_eq!(
                 card_variant(&node, &format!("f:card:{v}")),
-                acme_widgets::CardVariant::Outlined
+                acmeui_widgets::CardVariant::Outlined
             );
             assert!(
                 !button(&node, &format!("f:option:{v}"))

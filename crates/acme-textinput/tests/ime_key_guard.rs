@@ -2,7 +2,7 @@
 //! IME owns must not edit the committed text underneath it, and the shortcut
 //! handler must report only changes that actually happened.
 //!
-//! Uses only the public API of `acme-textinput`. Cursor positions are moved
+//! Uses only the public API of `acmeui-textinput`. Cursor positions are moved
 //! with the grapheme-based cursor methods and compared as `cursor()` /
 //! `selection()` snapshots; no byte offsets are written here.
 //!
@@ -14,9 +14,9 @@
 //! - This is library behaviour only. Real 注音 composition under a Windows IME
 //!   is NOT covered; manual IME validation remains NOT_RUN.
 
-use acme_core::PreeditCursor;
-use acme_platform::PlatformKey;
-use acme_textinput::{TextInputState, handle_key, handle_keyboard_shortcut, handle_text};
+use acmeui_core::PreeditCursor;
+use acmeui_platform::PlatformKey;
+use acmeui_textinput::{TextInputState, handle_key, handle_keyboard_shortcut, handle_text};
 
 /// Bopomofo preedit for the first syllable of 注.
 const PREEDIT: &str = "ㄓ";

@@ -1,7 +1,7 @@
 //! Layer damage and buffer reuse against the whole-frame compositing oracle.
 
 use super::*;
-use acme_core::{GlyphDraw, ImageFit, ImageKey, LayerParams, Logical, Point, Rgba8Image};
+use acmeui_core::{GlyphDraw, ImageFit, ImageKey, LayerParams, Logical, Point, Rgba8Image};
 
 /// Small deterministic generator (xorshift64*).
 struct Rng(u64);

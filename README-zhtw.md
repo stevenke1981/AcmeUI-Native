@@ -24,7 +24,7 @@ AcmeUI Native 是一套 **Rust 原生桌面 UI 框架**，透過 **wgpu**（Dire
 - **語意化設計 Token** — 淺色/深色/高對比主題
 - **AccessKit 無障礙** — 保留式 ID 樹狀橋接，螢幕閱讀器仍待人工驗證
 - **動畫引擎** — 補間/緩動/彈跳/迴圈
-- **204 個元件原始碼模組** — 經由 `acme-ui`（受 shadcn/ui + Material UI + Ant Design 啟發）
+- **204 個元件原始碼模組** — 經由 `acmeui-ui`（受 shadcn/ui + Material UI + Ant Design 啟發）
 
 ### 架構
 
@@ -34,25 +34,25 @@ App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu →
 
 | 圖層 | Crate | 角色 |
 |------|-------|------|
-| UI 元件 | `acme-ui` | 204 個元件原始碼模組（Slider、Switch、DatePicker、Toast、Dock、Masonry、FileUpload、VideoPlayer、Heatmap、MobileCard…） |
-| Widget 基礎 | `acme-widgets` | WidgetNode 列舉、Builder DSL、Overlay 管理、視覺狀態 |
-| 文字編輯 | `acme-textinput` | 游標、選取、剪貼簿、IME 預編輯/提交、復原/重做 |
-| 排版 | `acme-layout` | 基於 Taffy 的 Flexbox 排版引擎 |
-| 文字 | `acme-text` | cosmic-text 塑形、字形圖集、中日韓 + 表情符號後備 |
-| 主題 | `acme-theme` | 語意色彩 Token V1 + V2、淺色/深色/高對比 |
-| 動畫 | `acme-animation` | 補間引擎、緩動、迴圈、延遲 |
-| 渲染 | `acme-render-wgpu` | GPU Surface 生命週期、批次矩形/路徑渲染、裁剪堆疊 |
-| 平台 | `acme-platform` | winit 事件迴圈、Application Trait、WindowId、IME、GPU 復原鉤子 |
-| 無障礙 | `acme-accessibility` | AccessKit 橋接、焦點管理、動作路由 |
-| 核心 | `acme-core` | 樹、幾何、事件、場景模型 —— 平台無關 |
-| 開發工具 | `acme-devtools` | Widget 檢查器、排版除錯器、幀指標、Surface 狀態 |
+| UI 元件 | `acmeui-ui` | 204 個元件原始碼模組（Slider、Switch、DatePicker、Toast、Dock、Masonry、FileUpload、VideoPlayer、Heatmap、MobileCard…） |
+| Widget 基礎 | `acmeui-widgets` | WidgetNode 列舉、Builder DSL、Overlay 管理、視覺狀態 |
+| 文字編輯 | `acmeui-textinput` | 游標、選取、剪貼簿、IME 預編輯/提交、復原/重做 |
+| 排版 | `acmeui-layout` | 基於 Taffy 的 Flexbox 排版引擎 |
+| 文字 | `acmeui-text` | cosmic-text 塑形、字形圖集、中日韓 + 表情符號後備 |
+| 主題 | `acmeui-theme` | 語意色彩 Token V1 + V2、淺色/深色/高對比 |
+| 動畫 | `acmeui-animation` | 補間引擎、緩動、迴圈、延遲 |
+| 渲染 | `acmeui-render-wgpu` | GPU Surface 生命週期、批次矩形/路徑渲染、裁剪堆疊 |
+| 平台 | `acmeui-platform` | winit 事件迴圈、Application Trait、WindowId、IME、GPU 復原鉤子 |
+| 無障礙 | `acmeui-accessibility` | AccessKit 橋接、焦點管理、動作路由 |
+| 核心 | `acmeui-core` | 樹、幾何、事件、場景模型 —— 平台無關 |
+| 開發工具 | `acmeui-devtools` | Widget 檢查器、排版除錯器、幀指標、Surface 狀態 |
 
 ### Gallery 應用程式
 
 | 應用 | 套件 | 用途 |
 |------|------|------|
 | `apps/gallery` | `acme-gallery` | 主要展示 —— 8 類別導覽、即時 Data/Nav 展示（Tree、Table、DataGrid、VirtualList）、截圖模式 |
-| `apps/acme-gallery` | `acme-ui-gallery` | V2 的 `acme-ui` 元件展示 |
+| `apps/acme-gallery` | `acme-ui-gallery` | V2 的 `acmeui-ui` 元件展示 |
 | `apps/playground` | `playground` | 最小開發沙盒，快速實驗 |
 | `apps/benchmark` | `benchmark` | 無頭排版/調和/幀建置基準測試 |
 
@@ -66,7 +66,7 @@ App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu →
 
 ## CPU 軟體渲染後端
 
-專案新增 `acme-render-cpu` 無 GPU 的像素渲染器，並使用 `softbuffer`
+專案新增 `acmeui-render-cpu` 無 GPU 的像素渲染器，並使用 `softbuffer`
 將結果顯示在原生桌面視窗。原本的 `wgpu` GPU 渲染仍為預設；
 GPU 初始化或裝置復原失敗時，會嘗試切換到 CPU。
 
@@ -84,7 +84,7 @@ macOS／Linux：
 ACME_RENDER_BACKEND=cpu cargo run -p acme-gallery
 ```
 
-CPU 純測試：`cargo test -p acme-render-cpu`。
+CPU 純測試：`cargo test -p acmeui-render-cpu`。
 支援繪製矩形、圓角、邊框、圖片、裁剪、字形與透明圖層。
 效能及抗鋸齒效果不保證與 GPU 完全相同，仍須實機視覺驗證。
 參閱 [CPU 渲染實作與驗收計畫](docs/plans/P1-cpu-renderer.md)。
@@ -124,7 +124,7 @@ cargo test --workspace
 
 ## 元件庫使用說明
 
-`acme-ui` 是具備型別安全的宣告式元件層。使用元件時依序完成三件事：
+`acmeui-ui` 是具備型別安全的宣告式元件層。使用元件時依序完成三件事：
 建立 Builder、用鏈式方法設定選項、將產生的 `WidgetNode<M>` 放入父容器。
 應用程式自行管理訊息列舉與狀態；元件透過 `on_click` 等事件方法送出訊息。
 
@@ -132,7 +132,7 @@ cargo test --workspace
 
 ```toml
 [dependencies]
-acme-ui = { path = "crates/acme-ui", features = ["foundations", "inputs", "layout", "overlay"] }
+acmeui-ui = { path = "crates/acme-ui", features = ["foundations", "inputs", "layout", "overlay"] }
 ```
 
 上述四個 feature 為預設功能。`desktop`、`charts`、`mobile`、`browser` 為選用
@@ -141,7 +141,7 @@ acme-ui = { path = "crates/acme-ui", features = ["foundations", "inputs", "layou
 ### 2. 組合畫面
 
 ```rust
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 enum AppMessage { Save, Cancel }
@@ -226,7 +226,7 @@ assert!(theme.validate().is_ok());
 | 無障礙（AccessKit 樹） | 🧪 **實驗性** — 樹與動作已建置並通過無視窗測試；尚未接上平台 adapter，螢幕閱讀器驗證待辦 |
 | 文字輸入 | 🧪 **僅自動化測試** — 游標、選取、復原／重做、游標幾何與預編輯／提交有自動化測試；IME 行為尚未經人工驗證（見下方注音列） |
 | 資料元件 | 🧪 **實驗性** — Tree、Table、DataGrid、VirtualList 附 Gallery 即時展示 |
-| UI 元件庫 | 🧪 **實驗性** — 204 個原始碼模組（acme-ui），實作深度不一 |
+| UI 元件庫 | 🧪 **實驗性** — 204 個原始碼模組（acmeui-ui），實作深度不一 |
 | GPU 裝置遺失復原 | 🧪 **已接線** — 純測試狀態機 + `on_gpu_recovered` 鉤子；**手動驗證待完成** |
 | 繁體中文注音 IME | 🧪 **架構完成** — **手動驗證待完成** |
 | 螢幕截圖黃金測試 | 🧪 **部分完成** — CPU 渲染器的無文字像素黃金測試已在 CI 執行；Gallery 與文字截圖尚未納入 CI |
@@ -322,7 +322,7 @@ AcmeUI-Native/
 | 渲染步驟 | 內聯於 `frame()` | **23 個自由函式**於 `render/`（8 個檔案） |
 | 頁面建構器 | 內聯 | **9 個檔案**於 `pages/` |
 
-### 資料元件（acme-widgets）
+### 資料元件（acmeui-widgets）
 
 | 元件 | 行數 | Builder API | 狀態管理 | 測試數 |
 |------|------|-------------|----------|--------|
@@ -332,7 +332,7 @@ AcmeUI-Native/
 | `data/virtual_list.rs` | 562 | ✅ 項目高度、overscan | ✅ 可視範圍、錨點、高度快取 | 15 |
 | **總計** | **2,612** | — | — | **65 項測試** |
 
-### UI 元件庫（acme-ui）
+### UI 元件庫（acmeui-ui）
 
 | 模組 | 原始碼模組數 | 功能閘門 | 預設啟用 |
 |------|--------|----------|---------|

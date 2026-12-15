@@ -1,14 +1,14 @@
 use super::*;
-use acme_core::RetainedTree;
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::{SYNTHETIC_ID_BASE, bind_retained};
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{button, column, label, row, stack};
+use acmeui_core::RetainedTree;
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::{SYNTHETIC_ID_BASE, bind_retained};
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{button, column, label, row, stack};
 
 #[test]
 fn decorative_labels_skip_export_and_names_but_keep_layout_slots() {
     let mark = || {
-        acme_widgets::label_builder("■")
+        acmeui_widgets::label_builder("■")
             .font_size(19.)
             .decorative()
             .build()
@@ -22,7 +22,7 @@ fn decorative_labels_skip_export_and_names_but_keep_layout_slots() {
             .build()
     };
     let root = sample(mark());
-    let original = sample(acme_widgets::label_with_size("■", 19.));
+    let original = sample(acmeui_widgets::label_with_size("■", 19.));
     let layout = root.to_layout(NodeId::new(1));
     assert_eq!(layout, original.to_layout(NodeId::new(1)));
     let update = build_tree_update(&root, &Default::default(), Some(NodeId::new(2)), None);
@@ -188,7 +188,7 @@ fn typed_activation_uses_current_handlers_and_ids_after_reorder_removal_and_pass
         if reverse {
             children.reverse();
         }
-        let roots = [WidgetNode::Column(acme_widgets::Container {
+        let roots = [WidgetNode::Column(acmeui_widgets::Container {
             key: Some("root".into()),
             children,
             ..Default::default()

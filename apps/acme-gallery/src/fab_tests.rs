@@ -194,7 +194,7 @@ fn gallery_fab_pointer_press_release_and_cancel_dispatch_once() {
 
 #[test]
 fn passive_buttons_never_acquire_hover_or_press_from_absent_hit_indices() {
-    let passive = acme_widgets::button::<GalleryMessage>("passive", "Info");
+    let passive = acmeui_widgets::button::<GalleryMessage>("passive", "Info");
     let mut index = 7;
     for (hovered, pressed) in [(None, None), (Some(7), None), (None, Some(7))] {
         let state = button_state_for_render(&passive, &mut index, hovered, pressed);

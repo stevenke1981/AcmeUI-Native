@@ -1,7 +1,7 @@
 //! ROADMAP 112: every Foundations catalog entry is laid out and paints
 //! something inside its own rectangle, in light and dark.
 use super::*;
-use acme_core::DrawCommand;
+use acmeui_core::DrawCommand;
 
 fn context() -> FrameContext {
     FrameContext {
@@ -115,7 +115,7 @@ fn the_dialog_previews_are_modeless_titled_and_named() {
             panic!("{name} is a Dialog");
         };
         assert!(dialog.open && !dialog.modal, "{name}: open and modeless");
-        let tree = acme_accessibility::build_tree_update(&node, &Default::default(), None, None);
+        let tree = acmeui_accessibility::build_tree_update(&node, &Default::default(), None, None);
         let labels = |role: accesskit::Role| -> Vec<String> {
             tree.nodes
                 .iter()
@@ -203,7 +203,7 @@ fn native_buttons_lay_out_at_their_platform_control_height() {
         let (_, node) = overlay_preview::find_preview_node(&desc, layout, &key)
             .unwrap_or_else(|| panic!("{key} is on the page"));
         let height = snapshot.get(node.id).unwrap().height;
-        let expected = acme_ui::native::NativeProfile::for_platform(platform)
+        let expected = acmeui_ui::native::NativeProfile::for_platform(platform)
             .metrics
             .control_height;
         assert_eq!(height, expected, "{name}");

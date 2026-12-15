@@ -100,8 +100,8 @@ impl<M: Clone + 'static> From<DropZoneBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

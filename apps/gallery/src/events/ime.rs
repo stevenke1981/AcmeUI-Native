@@ -3,9 +3,9 @@
 //! Computes the window-client [`ime_caret_window_rect`][..] from the text
 //! input field origin and the text-input crate's content-local caret geometry.
 
-use acme_text::{FontSystem, TextStyle};
-use acme_textinput::TextInputState;
-use acme_theme::Theme;
+use acmeui_text::{FontSystem, TextStyle};
+use acmeui_textinput::TextInputState;
+use acmeui_theme::Theme;
 
 /// Compute the window-client IME caret rectangle.
 ///
@@ -60,7 +60,7 @@ pub fn scroll_text_input_to_caret(
         return;
     }
     let content_width = fw - 2.0 * theme.spacing.px2;
-    acme_textinput::scroll_caret_into_view(
+    acmeui_textinput::scroll_caret_into_view(
         text_input,
         fonts,
         &field_text_style(theme),
@@ -107,7 +107,7 @@ fn field_text_style(theme: &Theme) -> TextStyle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::PreeditCursor;
+    use acmeui_core::PreeditCursor;
 
     const FIELD: [f32; 4] = [40.0, 10.0, 120.0, 36.0];
 

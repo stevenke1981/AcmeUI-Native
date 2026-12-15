@@ -50,16 +50,16 @@ mod render;
 mod rt_shadow;
 mod types;
 
-use acme_accessibility::AccessibilityAdapter;
-use acme_core::{ClickDetector, Color, HitTestLayer, NodeId, Point, Scene};
-use acme_layout::{LayoutEngine, LayoutNode, WidgetLayoutContext};
-use acme_platform::{
+use acmeui_accessibility::AccessibilityAdapter;
+use acmeui_core::{ClickDetector, Color, HitTestLayer, NodeId, Point, Scene};
+use acmeui_layout::{LayoutEngine, LayoutNode, WidgetLayoutContext};
+use acmeui_platform::{
     Application, Clipboard, FrameContext, PlatformEvent, PlatformKey, WindowConfig, WindowId,
 };
-use acme_text::{FontSystem, GlyphAtlas};
-use acme_textinput::TextInputState;
-use acme_widgets::retained_binding::{RetainedBinding, bind_retained, is_synthetic};
-use acme_widgets::{WidgetNode, column, row, scroll_view};
+use acmeui_text::{FontSystem, GlyphAtlas};
+use acmeui_textinput::TextInputState;
+use acmeui_widgets::retained_binding::{RetainedBinding, bind_retained, is_synthetic};
+use acmeui_widgets::{WidgetNode, column, row, scroll_view};
 
 #[cfg(test)]
 use crate::events::hit_test;
@@ -109,7 +109,7 @@ fn main() -> anyhow::Result<()> {
         .with_target(false)
         .compact()
         .init();
-    acme_platform::run(Gallery::new())?;
+    acmeui_platform::run(Gallery::new())?;
     Ok(())
 }
 
@@ -279,7 +279,7 @@ impl Gallery {
         if !self.retained.accept_binding(binding.mismatches()) {
             return None;
         }
-        acme_accessibility::AccessibilityAction::Activate(target)
+        acmeui_accessibility::AccessibilityAction::Activate(target)
             .activation_message(&description, &binding)
     }
 
@@ -575,10 +575,10 @@ mod container_actions_tests;
 mod stage3_tests {
     use super::*;
     use crate::render::{render_content, tree_key_static};
-    use acme_core::{DrawCommand, Painter, PointerOutcome, Rect};
-    use acme_layout::Length;
-    use acme_widgets::painter_bridge::theme_color;
-    use acme_widgets::{canvas, label};
+    use acmeui_core::{DrawCommand, Painter, PointerOutcome, Rect};
+    use acmeui_layout::Length;
+    use acmeui_widgets::painter_bridge::theme_color;
+    use acmeui_widgets::{canvas, label};
 
     #[test]
     fn painter_canvas_and_hit_layer_integrate_under_scroll_clip() {

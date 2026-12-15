@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::DrawCommand;
+use acmeui_core::DrawCommand;
 
 // Ignore upload transport: a later frame may reuse the same atlas glyphs.
-fn header_paint(scene: &acme_core::Scene) -> Vec<DrawCommand> {
+fn header_paint(scene: &acmeui_core::Scene) -> Vec<DrawCommand> {
     let mut depth = 0;
     let mut paint = Vec::new();
     for command in scene.commands() {

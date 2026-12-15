@@ -1,4 +1,4 @@
-//! Every acme-ui button that paints only a glyph names itself for assistive
+//! Every acmeui-ui button that paints only a glyph names itself for assistive
 //! technology: a screen reader would otherwise read "✕" or "◀".
 //!
 //! The components span every feature, so the test runs only when all of them
@@ -13,34 +13,34 @@
     feature = "browser"
 ))]
 
-use acme_ui::browser::carousel::{carousel, carousel_slide};
-use acme_ui::browser::lightbox::lightbox;
-use acme_ui::browser::zoom_view::zoom_view;
-use acme_ui::desktop::title_bar::title_bar;
-use acme_ui::desktop::window_controls::window_controls;
-use acme_ui::foundations::alert::alert;
-use acme_ui::foundations::banner::banner;
-use acme_ui::foundations::tag::tag;
-use acme_ui::inputs::date_picker::date_picker;
-use acme_ui::inputs::icon_button::icon_button;
-use acme_ui::inputs::number_input::number_input;
-use acme_ui::inputs::tag_input::tag_input;
-use acme_ui::inputs::time_picker::time_picker;
-use acme_ui::inputs::transfer::transfer;
-use acme_ui::layout::bottom_navigation::{BottomNavigationAction, bottom_navigation};
-use acme_ui::layout::pagination::pagination;
-use acme_ui::mobile::mobile_banner::mobile_banner;
-use acme_ui::mobile::mobile_carousel::mobile_carousel;
-use acme_ui::mobile::mobile_drawer::mobile_drawer;
-use acme_ui::mobile::mobile_stepper::mobile_stepper;
-use acme_ui::overlay::drawer::drawer;
-use acme_ui::overlay::float_button::{FloatButtonSize, float_button};
-use acme_ui::overlay::fullscreen::fullscreen;
-use acme_ui::overlay::modal::modal;
-use acme_ui::overlay::notification::notification;
-use acme_ui::overlay::speed_dial::speed_dial;
-use acme_ui::overlay::toast::toast;
-use acme_ui::{IconName, WidgetNode};
+use acmeui_ui::browser::carousel::{carousel, carousel_slide};
+use acmeui_ui::browser::lightbox::lightbox;
+use acmeui_ui::browser::zoom_view::zoom_view;
+use acmeui_ui::desktop::title_bar::title_bar;
+use acmeui_ui::desktop::window_controls::window_controls;
+use acmeui_ui::foundations::alert::alert;
+use acmeui_ui::foundations::banner::banner;
+use acmeui_ui::foundations::tag::tag;
+use acmeui_ui::inputs::date_picker::date_picker;
+use acmeui_ui::inputs::icon_button::icon_button;
+use acmeui_ui::inputs::number_input::number_input;
+use acmeui_ui::inputs::tag_input::tag_input;
+use acmeui_ui::inputs::time_picker::time_picker;
+use acmeui_ui::inputs::transfer::transfer;
+use acmeui_ui::layout::bottom_navigation::{BottomNavigationAction, bottom_navigation};
+use acmeui_ui::layout::pagination::pagination;
+use acmeui_ui::mobile::mobile_banner::mobile_banner;
+use acmeui_ui::mobile::mobile_carousel::mobile_carousel;
+use acmeui_ui::mobile::mobile_drawer::mobile_drawer;
+use acmeui_ui::mobile::mobile_stepper::mobile_stepper;
+use acmeui_ui::overlay::drawer::drawer;
+use acmeui_ui::overlay::float_button::{FloatButtonSize, float_button};
+use acmeui_ui::overlay::fullscreen::fullscreen;
+use acmeui_ui::overlay::modal::modal;
+use acmeui_ui::overlay::notification::notification;
+use acmeui_ui::overlay::speed_dial::speed_dial;
+use acmeui_ui::overlay::toast::toast;
+use acmeui_ui::{IconName, WidgetNode};
 
 type Msg = ();
 
@@ -226,8 +226,8 @@ fn glyph_buttons_carry_names() {
         (
             names(
                 mobile_carousel("mc")
-                    .item(acme_ui::label("A"))
-                    .item(acme_ui::label("B"))
+                    .item(acmeui_ui::label("A"))
+                    .item(acmeui_ui::label("B"))
                     .on_prev(())
                     .on_next(()),
             ),

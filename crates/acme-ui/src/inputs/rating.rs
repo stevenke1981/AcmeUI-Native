@@ -4,8 +4,8 @@
 //! an optional "{value}/{max}" text suffix.
 
 use crate::ControlSize;
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a Rating component.
 pub struct RatingBuilder<M> {

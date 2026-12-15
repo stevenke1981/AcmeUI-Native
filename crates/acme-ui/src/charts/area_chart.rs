@@ -5,8 +5,8 @@ use super::{
     plot::{fraction, plot},
 };
 use crate::WidgetNode;
-use acme_core::{Point, WidgetKey};
-use acme_widgets::{canvas, painter_bridge::theme_color};
+use acmeui_core::{Point, WidgetKey};
+use acmeui_widgets::{canvas, painter_bridge::theme_color};
 
 /// Builder for an area chart widget.
 pub struct AreaChartBuilder<M> {

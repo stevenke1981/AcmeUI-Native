@@ -1,6 +1,6 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
 
 /// A dialog/modal widget.
 #[derive(Clone, Debug, PartialEq)]

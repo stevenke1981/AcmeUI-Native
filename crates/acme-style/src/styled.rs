@@ -4,7 +4,7 @@
 //! gains tailwind‑like utility methods:
 //!
 //! ```ignore
-//! use acme_style::prelude::*;
+//! use acmeui_style::prelude::*;
 //!
 //! row()
 //!     .w_full()
@@ -17,7 +17,7 @@
 
 use crate::color::ColorToken;
 use crate::style::{FontWeight, ShadowDef, Style, TextAlign};
-use acme_layout::{AlignItems, Edges, JustifyContent, LayoutKind, Length, Overflow};
+use acmeui_layout::{AlignItems, Edges, JustifyContent, LayoutKind, Length, Overflow};
 
 /// Trait that provides chainable, Tailwind‑inspired style methods.
 ///
@@ -518,7 +518,7 @@ mod tests {
                 0.0,
                 4.0,
                 12.0,
-                ColorToken::Direct(acme_theme::ThemeColor::rgba(0.0, 0.0, 0.0, 0.1)),
+                ColorToken::Direct(acmeui_theme::ThemeColor::rgba(0.0, 0.0, 0.0, 0.1)),
             ))
             .text_foreground()
             .font_size(16.0);

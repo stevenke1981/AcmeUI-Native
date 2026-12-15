@@ -1,4 +1,4 @@
-use acme_core::{Logical, NodeId, Rect};
+use acmeui_core::{Logical, NodeId, Rect};
 
 /// Z-order layers for overlay widgets.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]

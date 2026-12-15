@@ -1,8 +1,8 @@
-//! ROADMAP 119: the remaining input components from `acme_ui::inputs`.
+//! ROADMAP 119: the remaining input components from `acmeui_ui::inputs`.
 //! `button_group` is interactive: its selection is Gallery state. The rest
 //! are static previews.
 use super::*;
-use acme_ui::inputs::{
+use acmeui_ui::inputs::{
     SelectOption, autocomplete, autocomplete_option, button_group, cascader, cascader_option,
     mentions, multi_select, multi_select_option, transfer, transfer_item, tree_select,
     tree_select_node,

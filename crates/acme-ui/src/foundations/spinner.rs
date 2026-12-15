@@ -5,8 +5,8 @@
 //! the indicator stays at its initial pose. No timer is created by this builder.
 
 use crate::WidgetNode;
-use acme_layout::Length;
-use acme_widgets::style::{ColorToken, Styled};
+use acmeui_layout::Length;
+use acmeui_widgets::style::{ColorToken, Styled};
 use std::time::Duration;
 
 /// Builder for a spinner widget.

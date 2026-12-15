@@ -1,4 +1,4 @@
-use acme_widgets::{MenuItem, WidgetKey};
+use acmeui_widgets::{MenuItem, WidgetKey};
 
 /// A platform-independent navigation operation in the currently visible menu level.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

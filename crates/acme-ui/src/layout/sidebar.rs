@@ -2,7 +2,7 @@
 //! Aligns with shadcn/ui Sidebar.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Sidebar variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -198,7 +198,7 @@ impl<M: Clone + 'static> SidebarBuilder<M> {
 
 /// Handler-mode prefix for unmarked expanded items. The `▸ ` marker shapes to
 /// ~1.14 em in the Windows default font (14.76px at the 13px label size,
-/// measured with `acme-text`; other font stacks may differ), while two spaces are only ~0.55 em (7.12px); four spaces
+/// measured with `acmeui-text`; other font stacks may differ), while two spaces are only ~0.55 em (7.12px); four spaces
 /// (14.24px) keep every label in the same column within 0.6px at 12–16px.
 const UNMARKED_PREFIX: &str = "    ";
 
@@ -267,9 +267,9 @@ impl<M: Clone + 'static> From<SidebarBuilder<M>> for WidgetNode<M> {
                 .disabled(item.disabled);
                 // Expanded labels read as a list; collapsed glyphs stay centred.
                 if b.state == SidebarState::Expanded {
-                    btn = acme_widgets::style::Styled::text_align(
+                    btn = acmeui_widgets::style::Styled::text_align(
                         btn,
-                        acme_widgets::style::TextAlign::Left,
+                        acmeui_widgets::style::TextAlign::Left,
                     );
                 }
                 col = col.child(if item.disabled {
@@ -695,8 +695,8 @@ mod tests {
 
     #[test]
     fn sidebar_item_keys_stable_across_collapse_and_distinct_per_instance() {
-        use acme_core::RetainedTree;
-        use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+        use acmeui_core::RetainedTree;
+        use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
         let keys_of = |key: &str, state: SidebarState, current: Option<&str>| {
             let node: WidgetNode<Nav> = typed(key, state, with_current(current))
                 .header(crate::label("Logo"))
@@ -871,13 +871,13 @@ mod tests {
     }
 
     /// Advance of the shaped glyphs before byte `start` in `text`.
-    fn label_start(fonts: &mut acme_text::FontSystem, text: &str, prefix_len: usize) -> f32 {
-        let theme = acme_theme::Theme::light();
-        let style = acme_text::TextStyle {
+    fn label_start(fonts: &mut acmeui_text::FontSystem, text: &str, prefix_len: usize) -> f32 {
+        let theme = acmeui_theme::Theme::light();
+        let style = acmeui_text::TextStyle {
             font_size: theme.typography.label,
-            ..acme_text::TextStyle::default()
+            ..acmeui_text::TextStyle::default()
         };
-        let layout = fonts.shape(text, &style, acme_text::TextConstraints::default(), 1.0);
+        let layout = fonts.shape(text, &style, acmeui_text::TextConstraints::default(), 1.0);
         layout
             .glyphs
             .iter()
@@ -892,7 +892,7 @@ mod tests {
         // default font, so handler mode pads unmarked items with
         // UNMARKED_PREFIX; the label must then start in the same column
         // (≤ 2px) whether or not the item is current, at both builders' labels.
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let two = label_start(&mut fonts, "  Inbox", 2);
         let marked = label_start(&mut fonts, "▸ Inbox", "▸ ".len());
         eprintln!("063 prefix width: marker={marked} two_spaces={two}");

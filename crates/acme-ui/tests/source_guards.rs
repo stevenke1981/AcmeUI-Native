@@ -186,8 +186,8 @@ fn placeholder_components_declare_placeholder_in_module_doc() {
 #[cfg(feature = "foundations")]
 #[test]
 fn hero_subtitle_uses_muted_foreground_token() {
-    use acme_ui::style::ColorToken;
-    use acme_ui::{WidgetNode, foundations::hero};
+    use acmeui_ui::style::ColorToken;
+    use acmeui_ui::{WidgetNode, foundations::hero};
 
     let node: WidgetNode<()> = hero("h", "Title").subtitle("Sub").build();
     let WidgetNode::Card(card) = &node else {
@@ -207,8 +207,8 @@ fn hero_subtitle_uses_muted_foreground_token() {
 #[cfg(feature = "layout")]
 #[test]
 fn section_description_uses_muted_foreground_token() {
-    use acme_ui::style::ColorToken;
-    use acme_ui::{WidgetNode, layout::section};
+    use acmeui_ui::style::ColorToken;
+    use acmeui_ui::{WidgetNode, layout::section};
 
     fn walk(node: &WidgetNode<()>, found: &mut bool) {
         match node {

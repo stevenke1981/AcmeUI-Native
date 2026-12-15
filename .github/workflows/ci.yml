@@ -30,10 +30,10 @@ jobs:
       - name: Verify committed Cargo.lock is synchronized
         if: matrix.os == 'ubuntu-latest'
         run: git diff --exit-code -- Cargo.lock
-      - run: cargo check --locked -p acme-ui --all-targets --all-features
+      - run: cargo check --locked -p acmeui-ui --all-targets --all-features
       # The whole workspace is Clippy-clean, so every warning now fails CI.
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
-      - run: cargo clippy --locked -p acme-ui --all-targets --all-features -- -D warnings
+      - run: cargo clippy --locked -p acmeui-ui --all-targets --all-features -- -D warnings
       - run: cargo test --locked --workspace
       # Gallery screenshot goldens (apps/acme-gallery/tests/golden) run in the
       # workspace tests above; on a mismatch keep the rendered frames for review.
@@ -44,13 +44,13 @@ jobs:
           name: gallery-golden-actual-${{ matrix.os }}
           path: target/gallery-golden-actual/
           if-no-files-found: ignore
-      - run: cargo test --locked -p acme-ui --all-features
+      - run: cargo test --locked -p acmeui-ui --all-features
       - name: Test minimal UI feature dependencies
         if: matrix.os == 'ubuntu-latest'
         run: |
-          cargo test --locked -p acme-ui --no-default-features --features inputs
-          cargo test --locked -p acme-ui --no-default-features --features layout
-          for f in foundations overlay charts desktop mobile browser; do cargo check --locked -p acme-ui --no-default-features --features "$f"; done
+          cargo test --locked -p acmeui-ui --no-default-features --features inputs
+          cargo test --locked -p acmeui-ui --no-default-features --features layout
+          for f in foundations overlay charts desktop mobile browser; do cargo check --locked -p acmeui-ui --no-default-features --features "$f"; done
 
   sdk-consumer:
     # Builds the standalone external-consumer example against the SDK crates
@@ -104,7 +104,7 @@ jobs:
         with:
           key: ${{ matrix.target }}
       - run: >-
-          cargo check --locked -p acme-ui
+          cargo check --locked -p acmeui-ui
           --lib
           --all-features
           --target ${{ matrix.target }}

@@ -2,8 +2,8 @@
 
 use super::plot::{fraction, plot};
 use crate::WidgetNode;
-use acme_core::{Point, WidgetKey};
-use acme_widgets::{canvas, painter_bridge::theme_color};
+use acmeui_core::{Point, WidgetKey};
+use acmeui_widgets::{canvas, painter_bridge::theme_color};
 
 /// A single data point in the scatter chart.
 #[derive(Clone, Debug)]
@@ -141,8 +141,8 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {

@@ -3,7 +3,7 @@
 
 use crate::WidgetNode;
 use crate::style::Styled;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Skeleton shape variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -68,8 +68,8 @@ impl<M: Clone + 'static> SkeletonShapeBuilder<M> {
 impl<M: Clone + 'static> From<SkeletonShapeBuilder<M>> for WidgetNode<M> {
     fn from(b: SkeletonShapeBuilder<M>) -> Self {
         let variant = match b.shape {
-            SkeletonShape::Rounded | SkeletonShape::Circle => acme_widgets::CardVariant::Elevated,
-            _ => acme_widgets::CardVariant::Muted,
+            SkeletonShape::Rounded | SkeletonShape::Circle => acmeui_widgets::CardVariant::Elevated,
+            _ => acmeui_widgets::CardVariant::Muted,
         };
         // The width and height used to be dropped, so the card laid out
         // at zero size and painted nothing.
@@ -83,8 +83,8 @@ impl<M: Clone + 'static> From<SkeletonShapeBuilder<M>> for WidgetNode<M> {
             .key(b.id)
             .variant(variant)
             .border_radius(radius)
-            .w(acme_layout::Length::px(b.width))
-            .h(acme_layout::Length::px(b.height))
+            .w(acmeui_layout::Length::px(b.width))
+            .h(acmeui_layout::Length::px(b.height))
             .build()
     }
 }
@@ -119,14 +119,14 @@ mod tests {
     /// ROADMAP 115: the card takes the builder's size and shape radius.
     #[test]
     fn the_card_lays_out_at_the_builder_size_and_radius() {
-        let ctx = acme_layout::WidgetLayoutContext {
+        let ctx = acmeui_layout::WidgetLayoutContext {
             body_font_size: 16.0,
             body_line_height: 22.0,
             label_font_size: 14.0,
             control_height: 32.0,
             scale_factor: 1.0,
         };
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         for (builder, size, radius) in [
             (
                 skeleton_shape::<Msg>().width(160.0).height(16.0),
@@ -148,8 +148,8 @@ mod tests {
                 panic!("expected Card");
             };
             assert_eq!(card.border_radius, Some(radius));
-            let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &ctx);
-            let snapshot = acme_layout::LayoutEngine::new()
+            let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &ctx);
+            let snapshot = acmeui_layout::LayoutEngine::new()
                 .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
                 .unwrap();
             let r = snapshot.get(layout.id).unwrap();

@@ -167,12 +167,12 @@ fn all_banner_tones_paint_before_text_with_theme_tokens_and_viewport_clips() {
                     let surface = scene
                         .commands()
                         .iter()
-                        .position(|c| matches!(c, acme_core::DrawCommand::Quad(_)))
+                        .position(|c| matches!(c, acmeui_core::DrawCommand::Quad(_)))
                         .unwrap();
                     let ink = scene
                         .commands()
                         .iter()
-                        .position(|c| matches!(c, acme_core::DrawCommand::Text(_)))
+                        .position(|c| matches!(c, acmeui_core::DrawCommand::Text(_)))
                         .unwrap();
                     assert!(surface < ink);
                 }

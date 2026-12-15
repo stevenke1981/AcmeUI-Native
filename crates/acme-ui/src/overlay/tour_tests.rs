@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Message {
@@ -89,7 +89,7 @@ fn valid_steps_preserve_content_and_current_typed_navigation_messages() {
 fn keyed_card_identity_and_finite_layout_survive_valid_invalid_transitions() {
     let mut tree = RetainedTree::new();
     let mut saved = None;
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for current in [0, usize::MAX, 3, 1, 2] {
         let roots = vec![WidgetNode::from(builder(current))];
         tree.reconcile_roots(&widget_to_views(&roots)).unwrap();
@@ -101,7 +101,7 @@ fn keyed_card_identity_and_finite_layout_survive_valid_invalid_transitions() {
         }
         saved = Some(id);
         let layout = roots[0].to_layout(NodeId::new(1));
-        let snapshot = acme_layout::LayoutEngine::new()
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (320.0, 400.0), &mut fonts, 1.0)
             .unwrap();
         let rect = snapshot.get(layout.id).unwrap();

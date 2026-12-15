@@ -3,8 +3,8 @@
 //! Renders as a [`Column`] inside a [`Card`] with a handle bar,
 //! optional title, and child content.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a bottom sheet component.
 pub struct BottomSheetBuilder<M> {
@@ -86,8 +86,8 @@ impl<M: Clone + 'static> From<BottomSheetBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

@@ -2,7 +2,7 @@
 //! Aligns with Radix Themes Code component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Code display variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -56,7 +56,7 @@ impl<M: Clone + 'static> From<CodeBuilder<M>> for WidgetNode<M> {
         if b.block {
             crate::card::<M>()
                 .key(b.id)
-                .variant(acme_widgets::CardVariant::Muted)
+                .variant(acmeui_widgets::CardVariant::Muted)
                 .padding(12.0)
                 .child(crate::label(b.text))
                 .build()
@@ -69,8 +69,8 @@ impl<M: Clone + 'static> From<CodeBuilder<M>> for WidgetNode<M> {
             }
             let card_variant = match b.variant {
                 CodeVariant::Ghost => return text,
-                CodeVariant::Outline => acme_widgets::CardVariant::Outlined,
-                CodeVariant::Soft | CodeVariant::Solid => acme_widgets::CardVariant::Muted,
+                CodeVariant::Outline => acmeui_widgets::CardVariant::Outlined,
+                CodeVariant::Soft | CodeVariant::Solid => acmeui_widgets::CardVariant::Muted,
             };
             crate::card::<M>()
                 .key(b.id)
@@ -117,7 +117,7 @@ mod tests {
         let outline: WidgetNode<Msg> = code("x").variant(CodeVariant::Outline).into();
         assert!(matches!(
             &outline,
-            WidgetNode::Card(c) if c.variant == acme_widgets::CardVariant::Outlined
+            WidgetNode::Card(c) if c.variant == acmeui_widgets::CardVariant::Outlined
         ));
     }
 

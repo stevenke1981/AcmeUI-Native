@@ -73,8 +73,8 @@ fn toast_defaults_tones_and_independent_actions_are_preserved() {
 
 #[test]
 fn toast_unicode_message_and_long_action_fit_real_narrow_layouts() {
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
     let context = WidgetLayoutContext {
         body_font_size: 14.0,
         body_line_height: 20.0,
@@ -82,7 +82,7 @@ fn toast_unicode_message_and_long_action_fit_real_narrow_layouts() {
         control_height: 36.0,
         scale_factor: 1.0,
     };
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [120.0, 240.0, 600.0] {
         let node = crate::column()
             .width(width)
@@ -115,8 +115,8 @@ fn toast_unicode_message_and_long_action_fit_real_narrow_layouts() {
 
 #[test]
 fn toast_content_and_dismiss_ids_survive_optional_action_and_reorder() {
-    use acme_core::RetainedTree;
-    use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+    use acmeui_core::RetainedTree;
+    use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
     let mut tree = RetainedTree::new();
     let mut saved = None;
     for changed in [false, true, false] {

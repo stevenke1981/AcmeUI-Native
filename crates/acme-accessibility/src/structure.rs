@@ -19,9 +19,9 @@
 use std::collections::HashMap;
 
 use accesskit::{Action, Node as AccessNode, NodeId as AccessNodeId, Rect, Role};
-use acme_core::{NodeId, WidgetKey};
-use acme_layout::LayoutRect;
-use acme_widgets::{TableSelectionMode, Tree, TreeNode, VisibleNode, WidgetNode};
+use acmeui_core::{NodeId, WidgetKey};
+use acmeui_layout::LayoutRect;
+use acmeui_widgets::{TableSelectionMode, Tree, TreeNode, VisibleNode, WidgetNode};
 
 use super::{Ctx, IdSource, Lowering, Slot, Walked, non_empty, walk};
 

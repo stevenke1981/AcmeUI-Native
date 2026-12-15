@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{FocusManager, NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, LayoutNode, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{FocusManager, NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, LayoutNode, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn preview(value: u8, active: bool) -> WidgetNode<u8> {
     let mut builder = confirm_dialog("confirm_preview")
@@ -98,7 +98,7 @@ fn confirm_dialog_gallery_layout_controls_are_reachable() {
             roots[0].to_layout_with_context(NodeId::new(1), &context)
         };
         assert_alignment(&roots[0], &layout);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();

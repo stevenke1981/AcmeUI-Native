@@ -7,10 +7,10 @@
 use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
-use acme_core::NodeId;
-use acme_layout::{LayoutRect, LayoutSnapshot};
-use acme_render_wgpu::{Frame, SurfaceStatus};
-use acme_widgets::WidgetNode;
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutRect, LayoutSnapshot};
+use acmeui_render_wgpu::{Frame, SurfaceStatus};
+use acmeui_widgets::WidgetNode;
 
 /// Rolling average window for FPS computation.
 const FPS_WINDOW: usize = 60;
@@ -419,8 +419,8 @@ impl RenderDiagnostics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length};
-    use acme_render_wgpu::Quad;
+    use acmeui_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length};
+    use acmeui_render_wgpu::Quad;
 
     // ── FrameMetrics ────────────────────────────────────────────────
 
@@ -534,8 +534,8 @@ mod tests {
     #[test]
     fn dump_empty_trivial_tree() {
         // A column wrapping a single label.
-        let tree = acme_widgets::column::<()>()
-            .child(acme_widgets::label::<()>("Hello"))
+        let tree = acmeui_widgets::column::<()>()
+            .child(acmeui_widgets::label::<()>("Hello"))
             .build();
         let layout = tree.to_layout(NodeId::new(1));
         let snapshot = LayoutEngine::new()
@@ -560,9 +560,9 @@ mod tests {
         #[derive(Debug, Clone, PartialEq)]
         enum Msg {}
 
-        let tree = acme_widgets::row::<Msg>()
+        let tree = acmeui_widgets::row::<Msg>()
             .key("root")
-            .child(acme_widgets::button::<Msg>("btn", "Click"))
+            .child(acmeui_widgets::button::<Msg>("btn", "Click"))
             .build();
         let layout = tree.to_layout(NodeId::new(1));
         let snapshot = LayoutEngine::new()
@@ -583,7 +583,7 @@ mod tests {
 
     #[test]
     fn dump_has_rects_for_layout_nodes() {
-        let tree = acme_widgets::label::<()>("Hello");
+        let tree = acmeui_widgets::label::<()>("Hello");
         let layout = tree.to_layout(NodeId::new(1));
         let snapshot = LayoutEngine::new()
             .compute(&layout, (800.0, 600.0))
@@ -689,7 +689,7 @@ mod tests {
 
     #[test]
     fn widget_tree_dump_includes_canvas_kind_key_and_extra_info() {
-        let node = acme_widgets::canvas::<()>()
+        let node = acmeui_widgets::canvas::<()>()
             .key("spark")
             .size(100.0, 24.0)
             .accessible_label("Sparkline")

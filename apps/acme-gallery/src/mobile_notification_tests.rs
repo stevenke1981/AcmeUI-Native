@@ -242,12 +242,12 @@ fn notification_surface_text_and_actions_keep_themed_paint_order_and_scroll_clip
                 let surface = scene
                     .commands()
                     .iter()
-                    .position(|c| matches!(c, acme_core::DrawCommand::Quad(_)))
+                    .position(|c| matches!(c, acmeui_core::DrawCommand::Quad(_)))
                     .unwrap();
                 let ink = scene
                     .commands()
                     .iter()
-                    .position(|c| matches!(c, acme_core::DrawCommand::Text(_)))
+                    .position(|c| matches!(c, acmeui_core::DrawCommand::Text(_)))
                     .unwrap();
                 assert!(surface < ink);
             }

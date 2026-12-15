@@ -1,6 +1,6 @@
 //! A controlled SpeedDial; selecting an action leaves closing to the host.
 use super::*;
-use acme_ui::overlay::{SpeedDialAction, SpeedDialDirection, speed_dial};
+use acmeui_ui::overlay::{SpeedDialAction, SpeedDialDirection, speed_dial};
 
 #[derive(Default)]
 pub(super) struct SpeedDialDemo {
@@ -14,9 +14,9 @@ impl Gallery {
         column()
             .key("gallery_speed_dial")
             .gap(8.0)
-            .child(acme_ui::label_builder(
+            .child(acmeui_ui::label_builder(
                 "Expand the dial, choose a direction, then an action. Close with the same toggle.",
-            ).wrap(acme_ui::LabelWrap::Word).build())
+            ).wrap(acmeui_ui::LabelWrap::Word).build())
             .child(
                 button(
                     "gallery_speed_dial_direction",
@@ -29,7 +29,7 @@ impl Gallery {
                     .key("gallery_speed_dial_control")
                     .open(self.speed_dial.open)
                     .direction(self.speed_dial.direction)
-                    .action(SpeedDialAction::new("Edit · 編輯").icon(acme_ui::IconName::Plus))
+                    .action(SpeedDialAction::new("Edit · 編輯").icon(acmeui_ui::IconName::Plus))
                     .action(SpeedDialAction::new("Share · 分享"))
                     .on_toggle(GalleryMessage::SpeedDialToggle)
                     .on_action(GalleryMessage::SpeedDialAction),

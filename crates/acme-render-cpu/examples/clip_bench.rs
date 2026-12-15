@@ -2,13 +2,13 @@
 use std::hint::black_box;
 use std::time::Instant;
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, ImageFit, ImageKey, ImagePrimitive,
     Point, QuadPrimitive, Rect, Rgba8Image, Scene, TextPrimitive,
 };
-use acme_render_cpu::CpuRenderer;
+use acmeui_render_cpu::CpuRenderer;
 
-fn scene(path: &str, clip: Option<Rect<acme_core::Logical>>) -> Scene {
+fn scene(path: &str, clip: Option<Rect<acmeui_core::Logical>>) -> Scene {
     let mut scene = Scene::with_clear(Color::rgba(0.1, 0.2, 0.3, 1.0));
     if let Some(clip) = clip {
         scene.push(DrawCommand::PushClip(clip));

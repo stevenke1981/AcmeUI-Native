@@ -1,9 +1,9 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::LabelWrap;
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::LabelWrap;
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 #[derive(Clone)]
 enum Msg {}
@@ -22,7 +22,7 @@ fn defaults_optional_messages_and_public_field_edits_preserve_the_indicator() {
             panic!("loader must be a column");
         };
         assert_eq!(node.key().unwrap().as_str(), "request");
-        assert_eq!(column.padding, acme_layout::Edges::all(24.0));
+        assert_eq!(column.padding, acmeui_layout::Edges::all(24.0));
         assert_eq!(column.gap, 8.0);
         assert!(column.message.is_none());
         assert!(column.style.background.is_none());
@@ -51,7 +51,7 @@ fn defaults_optional_messages_and_public_field_edits_preserve_the_indicator() {
 
 #[test]
 fn long_messages_wrap_inside_the_loader_at_narrow_and_wide_widths() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [120.0, 240.0, 400.0] {
         for text in [
             "Loading the next page. Please wait while the request finishes.",

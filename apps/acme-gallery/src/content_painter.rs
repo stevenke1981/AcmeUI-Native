@@ -8,7 +8,7 @@ use super::*;
 
 /// State shared by one content walk.
 struct ContentPaint<'a> {
-    snapshot: &'a acme_layout::LayoutSnapshot,
+    snapshot: &'a acmeui_layout::LayoutSnapshot,
     theme: &'a Theme,
     scale: f32,
     scroll_y: f32,
@@ -26,7 +26,7 @@ pub(super) fn render_content_painter(
     painter: &mut Painter<'_>,
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
     theme: &Theme,
     scale: f32,
     scroll_y: f32,
@@ -112,14 +112,14 @@ fn paint_row_background(
         {
             let fill = match row_index {
                 Some(index) if pressed == Some(index) => {
-                    if background == acme_widgets::style::ColorToken::DangerSoft {
+                    if background == acmeui_widgets::style::ColorToken::DangerSoft {
                         colors.danger_soft
                     } else {
                         colors.ghost_pressed
                     }
                 }
                 Some(index) if hovered == Some(index) => {
-                    if background == acme_widgets::style::ColorToken::DangerSoft {
+                    if background == acmeui_widgets::style::ColorToken::DangerSoft {
                         colors.danger_soft
                     } else {
                         colors.ghost_hover
@@ -139,7 +139,7 @@ fn paint_row_background(
 fn paint_label(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
-    l: &acme_widgets::Label,
+    l: &acmeui_widgets::Label,
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =
@@ -165,11 +165,11 @@ fn paint_label(
 
         let mut display_text = l.text.as_str();
         let wrap = match l.wrap {
-            acme_widgets::LabelWrap::None => acme_text::TextWrap::None,
-            acme_widgets::LabelWrap::Word => acme_text::TextWrap::Word,
-            acme_widgets::LabelWrap::Character => acme_text::TextWrap::Glyph,
+            acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
+            acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::Word,
+            acmeui_widgets::LabelWrap::Character => acmeui_text::TextWrap::Glyph,
         };
-        let wrapped = l.wrap != acme_widgets::LabelWrap::None;
+        let wrapped = l.wrap != acmeui_widgets::LabelWrap::None;
         let alignment = layout.style.text_align.or(l.style.text_align);
         let truncated = l.style.truncate == Some(true) && !wrapped;
         let mut text_x = rect.x;
@@ -215,7 +215,7 @@ fn paint_label(
                 scale,
             )
         };
-        text_x += acme_widgets::label_align_offset(
+        text_x += acmeui_widgets::label_align_offset(
             alignment.unwrap_or_default(),
             available,
             shaped.width,
@@ -240,7 +240,7 @@ fn paint_label(
 fn paint_button(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
-    btn: &acme_widgets::Button<GalleryMessage>,
+    btn: &acmeui_widgets::Button<GalleryMessage>,
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =
@@ -267,7 +267,7 @@ fn paint_button(
             },
             TextConstraints {
                 max_width: None,
-                wrap: acme_text::TextWrap::None,
+                wrap: acmeui_text::TextWrap::None,
             },
             scale,
         );
@@ -304,7 +304,7 @@ fn paint_separator(painter: &mut Painter<'_>, cx: &mut ContentPaint<'_>, layout:
 fn paint_card_surface(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
-    c: &acme_widgets::Card<GalleryMessage>,
+    c: &acmeui_widgets::Card<GalleryMessage>,
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scroll_y) = (cx.snapshot, cx.theme, cx.scroll_y);
@@ -351,7 +351,7 @@ fn paint_card_surface(
 fn paint_canvas(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
-    c: &acme_widgets::Canvas<GalleryMessage>,
+    c: &acmeui_widgets::Canvas<GalleryMessage>,
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scroll_y, clip) = (cx.snapshot, cx.theme, cx.scroll_y, cx.clip);
@@ -375,7 +375,7 @@ fn paint_canvas(
 fn paint_text_input(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
-    ti: &acme_widgets::TextInput<GalleryMessage>,
+    ti: &acmeui_widgets::TextInput<GalleryMessage>,
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =

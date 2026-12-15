@@ -2,9 +2,9 @@
 
 use std::hash::{Hash, Hasher};
 
-use acme_core::{CursorHint, HitRegionSpec, HitTestLayer, Rect};
-use acme_layout::{LayoutNode, LayoutSnapshot};
-use acme_widgets::WidgetNode;
+use acmeui_core::{CursorHint, HitRegionSpec, HitTestLayer, Rect};
+use acmeui_layout::{LayoutNode, LayoutSnapshot};
+use acmeui_widgets::WidgetNode;
 
 use crate::helpers::table_display_order;
 use crate::render::tree_key_static;
@@ -245,7 +245,7 @@ pub fn hit_layer_fingerprint(
     hasher.finish()
 }
 
-/// Construct an [`acme_core::HitTestLayer`] from collected [`HitRegion`]s,
+/// Construct an [`acmeui_core::HitTestLayer`] from collected [`HitRegion`]s,
 /// wrapping `scrolled` regions in `with_scroll_viewport` when a viewport clip
 /// rect is present.
 pub fn build_hit_layer(

@@ -2,14 +2,14 @@
 //!
 //! Every frame the declarative widget tree is converted into `ViewNode`s and
 //! reconciled into the Gallery's `RetainedTree`. On success the frame binds the
-//! description to the retained node IDs (`acme_widgets::retained_binding`), so
+//! description to the retained node IDs (`acmeui_widgets::retained_binding`), so
 //! layout, hit regions and accessibility share one stable `NodeId` per widget
 //! across frames. On a reconcile error the frame falls back to the sequential
 //! layout IDs; the error is logged once until a later reconcile succeeds.
 
-use acme_core::{ReconcileReport, RetainedTree};
-use acme_widgets::WidgetNode;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{ReconcileReport, RetainedTree};
+use acmeui_widgets::WidgetNode;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 use crate::types::GalleryMessage;
 

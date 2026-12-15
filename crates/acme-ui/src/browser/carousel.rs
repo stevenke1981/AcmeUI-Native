@@ -1,7 +1,7 @@
 //! Carousel component — a slide carousel with previous/next navigation and dots.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a single carousel slide.
 pub struct CarouselSlideBuilder<M> {
@@ -188,7 +188,7 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

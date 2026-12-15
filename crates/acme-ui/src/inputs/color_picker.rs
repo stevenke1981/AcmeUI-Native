@@ -3,8 +3,8 @@
 //! When open, renders a Column with a preview Card and a grid of color swatch
 //! Cards. When closed, collapses to a single Card showing the selected color name.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// A single color swatch preset.
 #[derive(Clone, Debug)]

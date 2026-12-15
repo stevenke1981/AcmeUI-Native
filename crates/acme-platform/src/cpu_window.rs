@@ -4,8 +4,8 @@
 use std::num::NonZeroU32;
 use std::sync::Arc;
 
-use acme_core::Scene;
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::Scene;
+use acmeui_render_cpu::CpuRenderer;
 use softbuffer::{Context, Surface};
 use winit::window::Window;
 
@@ -141,7 +141,7 @@ impl CpuWindowRenderer {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{Color, DrawCommand, QuadPrimitive, Rect};
+    use acmeui_core::{Color, DrawCommand, QuadPrimitive, Rect};
 
     fn full_window_scene(logical_width: f32, logical_height: f32, color: Color) -> Scene {
         let mut scene = Scene::with_clear(Color::rgba(0.0, 0.0, 0.0, 1.0));

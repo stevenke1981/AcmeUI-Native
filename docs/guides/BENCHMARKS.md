@@ -213,8 +213,8 @@ are the only automatic gate.
 
 ## Limitations
 
-- **CPU only.** The rasterizer is the software `acme-render-cpu` backend. The
-  GPU path (`acme-render-wgpu`) is not measured, so checklist B5 (per-frame GPU
+- **CPU only.** The rasterizer is the software `acmeui-render-cpu` backend. The
+  GPU path (`acmeui-render-wgpu`) is not measured, so checklist B5 (per-frame GPU
   scratch and image reuse) has no case here. `frame_build` constructs
   `Frame` values but does not submit them.
 - **Fonts are system fonts.** `text/shape_prepare_4_strings` uses the fonts the
@@ -248,7 +248,7 @@ are the only automatic gate.
 | Version | Date | Change |
 |---------|------|--------|
 | 7 | 2026-12-14 | `LayoutEngine` retains its Taffy tree (ROADMAP 087): `layout/*_nodes` now use a new engine per call to keep measuring a full build; `layout_frame/*` show the retained cost (no-op 4,149 → 1 allocation). Budgets lowered. |
-| 6 | 2026-12-14 | `meta.shape_cache_hits_per_frame` for the label cases; their budgets were lowered after the `acme-text` shape cache (ROADMAP 086): `text/layout_50_labels` 100,680 → 680 allocations per call. |
+| 6 | 2026-12-14 | `meta.shape_cache_hits_per_frame` for the label cases; their budgets were lowered after the `acmeui-text` shape cache (ROADMAP 086): `text/layout_50_labels` 100,680 → 680 allocations per call. |
 | 5 | 2026-12-14 | `--check-budgets`: per-case allocation budgets (baseline + 10 %, zero stays zero) gate CI in the CPU evidence workflow and the `quick_suite` test (ROADMAP 085, checklist B6). Timings stay ungated. |
 | 4 | 2026-12-14 | Schema v2: per-call allocation events and bytes from a counting global allocator. Cases for checklist B1 (`layout_frame/*`), B3 (`text/layout_*_labels`, `FontSystem::shape_calls`) and B4 (`render_cpu/layer_*`) (ROADMAP 083). |
 | 3 | 2026-11-07 | `text/atlas_pressure_multipage` case (ROADMAP 011). Windows host, `--quick`: median 14.20 ms; 1 page: 2 evictions, 986 drawn; 4 pages: 3 pages open, 0 evictions, 1584 drawn (all non-space glyphs). |

@@ -3,8 +3,8 @@
 //! Renders as a Column with a muted title, a Row with (prefix + value + suffix)
 //! in large text, and an optional description.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 use std::marker::PhantomData;
 
 /// Builder for a Statistic component.
@@ -87,8 +87,8 @@ impl<M: Clone + 'static> From<StatisticBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

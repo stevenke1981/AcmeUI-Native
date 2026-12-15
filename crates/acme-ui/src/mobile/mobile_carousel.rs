@@ -1,8 +1,8 @@
 //! Mobile carousel component — paged card viewport with prev/next and dot controls.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::{ButtonVariant, CardVariant, button, card, column, label, row};
+use acmeui_core::WidgetKey;
+use acmeui_widgets::{ButtonVariant, CardVariant, button, card, column, label, row};
 
 /// Builder for a mobile carousel.
 pub struct MobileCarouselBuilder<M> {
