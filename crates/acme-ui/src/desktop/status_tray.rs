@@ -1,7 +1,8 @@
 //! StatusTray component — a compact system tray for status indicators.
 //!
 //! Renders as a Row of small badge-like indicators. Each indicator
-//! shows an icon character and label with a configurable tone color.
+//! shows a vector icon or an icon character, and a label, with a
+//! configurable tone color.
 //! Suitable for battery, network, notification, clock, and VPN status.
 
 use crate::style::{ColorToken, Styled};
@@ -11,8 +12,14 @@ use acmeui_core::WidgetKey;
 /// A single status indicator descriptor.
 #[derive(Clone, Debug)]
 pub struct StatusIndicator {
-    /// Icon or symbol character (e.g. "🔋", "📶", "🔒").
+    /// Icon or symbol character (e.g. "🔋", "📶", "🔒"), drawn as text
+    /// before the label. Ignored when [`StatusIndicator::vector_icon`] is
+    /// set; an empty string draws no prefix.
     pub icon: String,
+    /// A vector icon drawn in the chip's ink before the label (ROADMAP 154),
+    /// instead of `icon`. Text symbols depend on the font: the golden font
+    /// lacks "●", "↻" and "✕", for one.
+    pub vector_icon: Option<acmeui_widgets::IconName>,
     /// Short label (e.g. "85%", "WiFi", "Connected").
     pub label: String,
     /// Semantic tone for coloring.
@@ -27,6 +34,7 @@ impl StatusIndicator {
         Self {
             icon: icon.into(),
             label: label.into(),
+            vector_icon: None,
             tone: Tone::Neutral,
             key: None,
         }
@@ -35,6 +43,13 @@ impl StatusIndicator {
     /// Set the indicator tone.
     pub fn tone(mut self, value: Tone) -> Self {
         self.tone = value;
+        self
+    }
+
+    /// Draw `name` as a decorative vector icon in the chip's ink instead of
+    /// the `icon` text; the chip then reads as its label alone.
+    pub fn vector_icon(mut self, name: acmeui_widgets::IconName) -> Self {
+        self.vector_icon = Some(name);
         self
     }
 
@@ -93,11 +108,33 @@ impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
 
         for indicator in &b.indicators {
             let (fill, ink) = tone_tokens(indicator.tone);
-            let label_text = format!("{} {}", indicator.icon, indicator.label);
+            let label_text = if indicator.vector_icon.is_some() || indicator.icon.is_empty() {
+                indicator.label.clone()
+            } else {
+                format!("{} {}", indicator.icon, indicator.label)
+            };
             let text = crate::label_builder(&label_text)
                 .font_size(theme.typography.caption)
                 .text_color(ink)
                 .build();
+            // ROADMAP 154: a vector icon sits before the label in the same
+            // ink token, so it follows the theme like the text.
+            let text = match indicator.vector_icon {
+                Some(name) => {
+                    use crate::style::Styled;
+                    crate::row::<M>()
+                        .items_center()
+                        .gap(4.0)
+                        .child(crate::foundations::icon::token_icon::<M>(
+                            name,
+                            theme.typography.caption,
+                            ink,
+                        ))
+                        .child(text)
+                        .build()
+                }
+                None => text,
+            };
             let mut chip = crate::card::<M>();
             if let Some(ref key) = indicator.key {
                 chip = chip.key(key.as_str());
@@ -268,5 +305,70 @@ mod tests {
             own,
             "without it, the computed contrast colour"
         );
+    }
+
+    /// ROADMAP 154: a vector icon is a decorative canvas in the chip's ink
+    /// token before the label, the chip reads as its label alone, and an
+    /// empty text icon adds no leading space.
+    #[test]
+    fn a_vector_icon_draws_in_the_chips_ink_before_the_label() {
+        use acmeui_widgets::IconName::Success;
+        let node: WidgetNode<()> = status_tray::<()>("tray")
+            .indicator(
+                StatusIndicator::new("●", "Online")
+                    .tone(Tone::Success)
+                    .vector_icon(Success),
+            )
+            .indicator(StatusIndicator::new("", "Idle"))
+            .into();
+        let WidgetNode::Card(chip) = &node.children()[0] else {
+            panic!("expected a chip card");
+        };
+        let WidgetNode::Row(content) = &chip.children[0] else {
+            panic!("expected the icon and label row");
+        };
+        let (_, ink) = tone_tokens(Tone::Success);
+        let WidgetNode::Canvas(icon) = &content.children[0] else {
+            panic!("expected the icon canvas");
+        };
+        assert!(icon.decorative);
+        assert!(crate::foundations::icon::draws_icon(
+            &content.children[0],
+            Success
+        ));
+        // In both modes, so an ink that only matches Foreground in light
+        // cannot pass.
+        let mut differs = false;
+        for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+            let mut painter = acmeui_core::Painter::new();
+            icon.paint_into(
+                &mut painter,
+                acmeui_core::Rect::new(0.0, 0.0, 12.0, 12.0),
+                &theme,
+            );
+            let expected = acmeui_widgets::painter_bridge::theme_color(ink.resolve(&theme));
+            differs |= ink.resolve(&theme) != ColorToken::Foreground.resolve(&theme);
+            let drawn = painter.finish();
+            assert!(!drawn.commands().is_empty());
+            assert!(drawn.commands().iter().all(|c| match c {
+                acmeui_core::DrawCommand::Mesh { color, .. } => *color == expected,
+                acmeui_core::DrawCommand::Quad(q) =>
+                    q.color == expected || q.border_color == expected,
+                _ => true,
+            }));
+        }
+        assert!(
+            differs,
+            "the chip ink must differ from Foreground in some mode"
+        );
+        let WidgetNode::Label(text) = &content.children[1] else {
+            panic!("expected the chip label");
+        };
+        assert_eq!(text.text, "Online");
+        assert_eq!(text.style.text_color, Some(ink));
+        let WidgetNode::Card(idle) = &node.children()[1] else {
+            panic!("expected a chip card");
+        };
+        assert!(matches!(&idle.children[0], WidgetNode::Label(l) if l.text == "Idle"));
     }
 }

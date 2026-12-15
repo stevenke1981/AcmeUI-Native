@@ -42,6 +42,7 @@ pub(crate) fn shapes(name: IconName) -> &'static [IconShape] {
         IconName::Maximize => MAXIMIZE,
         IconName::MoreHorizontal => MOREHORIZONTAL,
         IconName::MoreVertical => MOREVERTICAL,
+        IconName::Refresh => REFRESH,
     }
 }
 
@@ -724,4 +725,42 @@ const MOREVERTICAL: &[IconShape] = &[
         center: [12.0, 19.0],
         radius: 1.0,
     },
+];
+
+/// Lucide `refresh-cw`.
+const REFRESH: &[IconShape] = &[
+    IconShape::Line(&[
+        [3.0, 12.0],
+        [3.173, 10.244],
+        [3.685, 8.556],
+        [4.517, 7.0],
+        [5.636, 5.636],
+        [7.0, 4.517],
+        [8.556, 3.685],
+        [10.244, 3.173],
+        [12.0, 3.0],
+        [13.852, 3.185],
+        [15.635, 3.718],
+        [17.285, 4.58],
+        [18.74, 5.74],
+        [21.0, 8.0],
+    ]),
+    IconShape::Line(&[[21.0, 3.0], [21.0, 8.0], [16.0, 8.0]]),
+    IconShape::Line(&[
+        [21.0, 12.0],
+        [20.827, 13.756],
+        [20.315, 15.444],
+        [19.483, 17.0],
+        [18.364, 18.364],
+        [17.0, 19.483],
+        [15.444, 20.315],
+        [13.756, 20.827],
+        [12.0, 21.0],
+        [10.148, 20.815],
+        [8.365, 20.282],
+        [6.715, 19.42],
+        [5.26, 18.26],
+        [3.0, 16.0],
+    ]),
+    IconShape::Line(&[[8.0, 16.0], [3.0, 16.0], [3.0, 21.0]]),
 ];

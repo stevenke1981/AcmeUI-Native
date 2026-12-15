@@ -61,9 +61,21 @@ pub(super) fn desktop_catalog_entries(
             // ROADMAP 128: theme fill and foreground tokens per tone.
             "status_tray",
             status_tray("catalog_status_tray_view")
-                .indicator(StatusIndicator::new("●", "Online · 在線").tone(Tone::Success))
-                .indicator(StatusIndicator::new("↻", "Syncing · 同步").tone(Tone::Warning))
-                .indicator(StatusIndicator::new("✕", "Offline · 離線").tone(Tone::Danger))
+                .indicator(
+                    StatusIndicator::new("", "Online · 在線")
+                        .tone(Tone::Success)
+                        .vector_icon(acmeui_ui::IconName::Success),
+                )
+                .indicator(
+                    StatusIndicator::new("", "Syncing · 同步")
+                        .tone(Tone::Warning)
+                        .vector_icon(acmeui_ui::IconName::Refresh),
+                )
+                .indicator(
+                    StatusIndicator::new("", "Offline · 離線")
+                        .tone(Tone::Danger)
+                        .vector_icon(acmeui_ui::IconName::Error),
+                )
                 .into(),
         ),
         (

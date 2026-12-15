@@ -57,6 +57,7 @@ ICONS = [
     ("Maximize", "square"),
     ("MoreHorizontal", "ellipsis"),
     ("MoreVertical", "ellipsis-vertical"),
+    ("Refresh", "refresh-cw"),
 ]
 
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")

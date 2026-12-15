@@ -46,8 +46,8 @@ Source: [report](../team/roadmap-137/REPORT.md).
   - [x] selection markers "▸ " in sidenav, sidebar and anchor (done in ROADMAP 152); the sidebar legacy label tree without `on_select` keeps its pinned "▸ " text;
   - [x] time_picker "▲" / "▼" (done in ROADMAP 151);
   - [x] window chrome and grips: title_bar, window_controls, resize_handle, resizable, drag_region (done in ROADMAP 153);
-  - status_tray chips still prefix emoji status glyphs (seen in the ROADMAP 153 Layout frame);
-  - input_otp "□", lightbox "📷", radial chart "■", pull_to_refresh "↻" / "↓".
+  - [x] status_tray chip glyphs and pull_to_refresh "↻" / "↓" (done in ROADMAP 154);
+  - input_otp "□", lightbox "📷", radial chart "■".
   - `native.rs` "⌘" is shortcut text. `icon_char()` and `IndicatorStatus::glyph()` are plain-text stand-ins and stay.
 - [x] Glyphs the Gallery font drew as boxes: the browser `carousel` arrows, `rating` stars, the `select` caret, and the `search_input` and `indicator` icons (done in ROADMAP 147).
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 154
+
+- **`IconName::Refresh`:** a new icon, Lucide `refresh-cw`. `IconName::ALL` now lists 34 icons.
+- **`StatusIndicator::vector_icon(IconName)`, with the new `vector_icon` field:**
+  - The chip draws the icon in its ink token before the label, and reads as the label alone.
+  - Without it, an empty `icon` string no longer leaves a leading space.
+  - The Gallery tray uses Success, Refresh and Error icons instead of "●" / "↻" / "✕".
+  - See MIGRATION M30.
+- **`pull_to_refresh`:** the indicator is the Refresh icon while refreshing and the ArrowDown icon otherwise, both in MutedForeground. It replaces "↻" / "↓" labels.
+
 ## Unreleased - ROADMAP 153
 
 Window chrome and resize grips draw vectors instead of glyphs that the golden font lacks:
