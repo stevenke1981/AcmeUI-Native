@@ -47,7 +47,8 @@ Source: [report](../team/roadmap-137/REPORT.md).
   - [x] time_picker "▲" / "▼" (done in ROADMAP 151);
   - [x] window chrome and grips: title_bar, window_controls, resize_handle, resizable, drag_region (done in ROADMAP 153);
   - [x] status_tray chip glyphs and pull_to_refresh "↻" / "↓" (done in ROADMAP 154);
-  - input_otp "□", lightbox "📷", radial chart "■".
+  - [x] input_otp "□", lightbox "📷", radial legend "■" (done in ROADMAP 155).
+  - mobile_banner and notification "✓" / "⚠" / "✗" (left in the ROADMAP 155 rescan; check whether they are painted or plain-text stand-ins).
   - `native.rs` "⌘" is shortcut text. `icon_char()` and `IndicatorStatus::glyph()` are plain-text stand-ins and stay.
 - [x] Glyphs the Gallery font drew as boxes: the browser `carousel` arrows, `rating` stars, the `select` caret, and the `search_input` and `indicator` icons (done in ROADMAP 147).
 

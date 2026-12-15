@@ -4447,6 +4447,8 @@ mod tests {
         let (_, pie) =
             overlay_preview::find_preview_node(&description, layout, "demo_pie_chart").unwrap();
         let bounds = snapshot.get(pie.id).unwrap();
+        // ROADMAP 155: the legend markers are drawn 10 px swatches in each
+        // slice ink, not "■" text.
         for ink in [
             g.current_theme().colors.info,
             g.current_theme().colors.success,
@@ -4455,10 +4457,11 @@ mod tests {
                 scene
                     .commands()
                     .iter()
-                    .any(|c| matches!(c, DrawCommand::Text(text)
-                if text.color == theme_color(ink) && !text.glyphs.is_empty()
-                && (bounds.y..bounds.y+bounds.height).contains(&text.origin.y.get())
-                && (bounds.x..bounds.x+bounds.width).contains(&text.origin.x.get())))
+                    .any(|c| matches!(c, DrawCommand::Quad(q)
+                if q.color == theme_color(ink)
+                && q.rect.size.width.get() == 10.0 && q.rect.size.height.get() == 10.0
+                && (bounds.y..bounds.y+bounds.height).contains(&q.rect.origin.y.get())
+                && (bounds.x..bounds.x+bounds.width).contains(&q.rect.origin.x.get())))
             );
         }
     }

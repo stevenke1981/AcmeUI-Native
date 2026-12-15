@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M31 | `IconName::Image`; `IconName::ALL` has 35 elements; `input_otp` cells are outlined cards; lightbox and pie / donut legend markers are drawn (ROADMAP 155). | `acmeui-widgets`, `acmeui-ui` | Breaking for `[IconName; 34]` and tree walks; behaviour | Write `IconName::ALL.len()`; match `WidgetNode::Card` cells. |
 | M30 | `StatusIndicator` gains `vector_icon`; `IconName::Refresh`; `IconName::ALL` has 34 elements; `pull_to_refresh` loses its glyph label (ROADMAP 154). | `acmeui-ui`, `acmeui-widgets` | Breaking for `StatusIndicator { .. }` literals and `[IconName; 33]`; behaviour | Add `vector_icon: None`, or build with `StatusIndicator::new`. |
 | M29 | `IconName::Maximize`, `MoreHorizontal` and `MoreVertical`; `IconName::ALL` is a 33-element array; window controls, resize grips and the drag region lose their glyph labels (ROADMAP 153). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 30]` or reads labels; behaviour | Write `IconName::ALL.len()`; read `leading_icon`. |
 | M28 | Navigation labels lose the "▸ " marker and space pads; the current item is reported as state (ROADMAP 152). | `acmeui-ui` | Behaviour | Read `accessibility_selected()`, the variant or the label's `access.current` instead of the text. |
@@ -850,3 +851,10 @@ let tray: WidgetNode<()> = status_tray("tray")
     .indicator(StatusIndicator::new("", "Online").tone(Tone::Success).vector_icon(IconName::Success))
     .into();
 ```
+
+### M31. Image icon, OTP cells and drawn legend swatches (behaviour; ROADMAP 155)
+
+- **`IconName::Image`:** a new icon, so `IconName::ALL` is `[IconName; 35]`.
+- **`input_otp`:** each cell is a `WidgetNode::Card` with `CardVariant::Outlined` instead of a `Stack`. A filled cell holds one label; an empty cell holds nothing instead of a "□" label.
+- **Closed `lightbox`:** the indicator is a decorative canvas instead of a "📷" label.
+- **`pie_chart` and `donut_chart` legend rows:** each starts with a decorative 10 × 10 canvas filled with the slice colour instead of a coloured "■" label.

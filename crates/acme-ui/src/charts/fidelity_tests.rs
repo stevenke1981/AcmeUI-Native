@@ -2,17 +2,32 @@ use super::*;
 use crate::WidgetNode;
 use acmeui_core::NodeId;
 use acmeui_layout::LayoutEngine;
-use acmeui_theme::{Theme, ThemeColor};
+use acmeui_theme::Theme;
 
-fn colored_labels(node: &WidgetNode<()>, ink: &mut Vec<(String, ThemeColor)>) {
-    if let WidgetNode::Label(l) = node
-        && let Some(color) = l.color
+/// The fill of every decorative legend swatch in `node`, painted in a 10 px
+/// square: one solid quad each.
+pub(super) fn swatches(node: &WidgetNode<()>, theme: &Theme) -> Vec<acmeui_core::Color> {
+    let mut out = Vec::new();
+    if let WidgetNode::Canvas(c) = node
+        && c.decorative
     {
-        ink.push((l.text.clone(), color));
+        let mut painter = acmeui_core::Painter::new();
+        c.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(0.0, 0.0, 10.0, 10.0),
+            theme,
+        );
+        let drawn = painter.finish();
+        if let [acmeui_core::DrawCommand::Quad(q)] = drawn.commands() {
+            if q.rect.size.width.get() == 10.0 && q.rect.size.height.get() == 10.0 {
+                out.push(q.color);
+            }
+        }
     }
     for c in node.children() {
-        colored_labels(c, ink);
+        out.extend(swatches(c, theme));
     }
+    out
 }
 
 #[test]
@@ -29,10 +44,13 @@ fn fidelity_pie_and_donut_use_each_slice_color_for_legend_markers() {
             .slice(DonutSlice::new("Two", 2., b))
             .build(),
     ] {
-        let mut ink = Vec::new();
-        colored_labels(&node, &mut ink);
+        // ROADMAP 155: the markers are drawn swatches in each slice colour.
+        let swatches = swatches(&node, &Theme::dark());
         for color in [a, b] {
-            assert!(ink.contains(&("■".to_owned(), color)));
+            assert!(
+                swatches.contains(&acmeui_widgets::painter_bridge::theme_color(color)),
+                "{swatches:?}"
+            );
         }
     }
 }
