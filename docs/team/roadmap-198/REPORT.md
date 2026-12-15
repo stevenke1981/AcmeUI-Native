@@ -1,6 +1,6 @@
 # ROADMAP 198 — radio_cards 和 checkbox_cards 的說明文字改用 muted
 
-2026-12-15。基底 `master` @ `8cbc43f`，分支 `sdk/roadmap-198-card-descriptions`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 197 期間看到的 Inputs 頁 RadioCards。
+2026-12-15。基底 `master` @ `8cbc43f`，#222 合併後 rebase 到 `3dd1364`。分支 `sdk/roadmap-198-card-descriptions`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 197 期間看到的 Inputs 頁 RadioCards。
 
 ## 變更
 
@@ -19,5 +19,5 @@
 | 單元測試 | 兩個元件既有的說明測試增加顏色檢查（MutedForeground） |
 | Mutation | 以下 3 種改動都會讓測試失敗：<br>• 輔助函式用 Foreground<br>• checkbox_cards 的 production 改回一般 label<br>• radio_cards 的 production 改回一般 label |
 | 畫面 | 看過 Inputs 頁 RadioCards 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,715 個<br>• acmeui-ui full 1,162 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,731 個<br>• acmeui-ui full 1,177 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、inputs 和 foundations 單一 feature 檢查 | PASS |

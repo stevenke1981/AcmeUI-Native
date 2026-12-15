@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 198
+
+- **`radio_cards` and `checkbox_cards` descriptions:** use the MutedForeground token, as secondary text, like the list and image view descriptions. Before, they were the same colour as the title.
+- **Not changed:** the tree. Both use a new `pub(crate)` helper, `foundations::icon::option_description`, beside `marked_label`; it is not public API.
+
 ## Unreleased - ROADMAP 197
 
 - **`anchor` links with `on_navigate`:** full-width, left-aligned buttons; the current link stays Primary and the others are Ghost. Before, they were default Secondary buttons with centred text, so a child link's "  · " prefix did not read as an indent.
