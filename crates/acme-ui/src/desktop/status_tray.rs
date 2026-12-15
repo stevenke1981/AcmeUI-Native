@@ -4,6 +4,7 @@
 //! shows an icon character and label with a configurable tone color.
 //! Suitable for battery, network, notification, clock, and VPN status.
 
+use crate::style::{ColorToken, Styled};
 use crate::{Tone, WidgetNode};
 use acmeui_core::WidgetKey;
 
@@ -76,45 +77,49 @@ impl<M: Clone + 'static> StatusTrayBuilder<M> {
     }
 }
 
+/// The fill and text tokens for a tone (ROADMAP 128). Tokens resolve at
+/// paint time, so the tray follows the current theme; a status text token
+/// is the theme's own foreground, or else the computed contrast colour.
+fn tone_tokens(tone: Tone) -> (ColorToken, ColorToken) {
+    match tone {
+        Tone::Neutral => (ColorToken::Secondary, ColorToken::SecondaryForeground),
+        Tone::Primary => (ColorToken::Primary, ColorToken::PrimaryForeground),
+        Tone::Success => (ColorToken::Success, ColorToken::SuccessForeground),
+        Tone::Warning => (ColorToken::Warning, ColorToken::WarningForeground),
+        Tone::Danger => (ColorToken::Danger, ColorToken::DangerForeground),
+        Tone::Info => (ColorToken::Info, ColorToken::InfoForeground),
+    }
+}
+
 impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {
     fn from(b: StatusTrayBuilder<M>) -> Self {
+        // Sizes only: the colours are theme tokens.
         let theme = acmeui_theme::Theme::light();
         let mut row = crate::row::<M>().key(b.id).gap(4.0);
 
         for indicator in &b.indicators {
-            let resolved = crate::resolve_tone(&theme, indicator.tone, true);
+            let (fill, ink) = tone_tokens(indicator.tone);
             let label_text = format!("{} {}", indicator.icon, indicator.label);
-
-            let indicator_widget = if let Some(ref key) = indicator.key {
-                // Clickable indicator
-                crate::card::<M>()
-                    .key(key.as_str())
-                    .child(
-                        crate::label_builder(&label_text)
-                            .font_size(theme.typography.caption)
-                            .color(resolved.fg)
-                            .build(),
-                    )
-                    .padding(3.0)
-                    .variant(crate::CardVariant::Interactive)
-                    .background_color(resolved.bg)
-                    .border_radius(theme.radii.full)
-                    .build()
-            } else {
-                // Non-interactive indicator
-                crate::card::<M>()
-                    .child(
-                        crate::label_builder(&label_text)
-                            .font_size(theme.typography.caption)
-                            .color(resolved.fg)
-                            .build(),
-                    )
-                    .padding(3.0)
-                    .variant(crate::CardVariant::Plain)
-                    .background_color(resolved.bg)
-                    .border_radius(theme.radii.full)
-                    .build()
-            };
+            let text = crate::label_builder(&label_text)
+                .font_size(theme.typography.caption)
+                .text_color(ink)
+                .build();
+            let mut chip = crate::card::<M>();
+            if let Some(ref key) = indicator.key {
+                chip = chip.key(key.as_str());
+            }
+            let indicator_widget = chip
+                .child(text)
+                .padding(3.0)
+                .variant(if indicator.key.is_some() {
+                    // Clickable indicator
+                    crate::CardVariant::Interactive
+                } else {
+                    crate::CardVariant::Plain
+                })
+                .bg(fill)
+                .border_radius(theme.radii.full)
+                .build();
 
             row = row.child(indicator_widget);
         }
@@ -180,5 +185,94 @@ mod tests {
             .tone(Tone::Danger)
             .key("notif");
         assert_eq!(ind.key.unwrap().as_str(), "notif");
+    }
+
+    fn chips(tray: WidgetNode<()>) -> Vec<(Option<ColorToken>, Option<ColorToken>, bool)> {
+        tray.children()
+            .iter()
+            .map(|chip| {
+                let WidgetNode::Card(card) = chip else {
+                    panic!("expected a chip card");
+                };
+                let WidgetNode::Label(text) = &card.children[0] else {
+                    panic!("expected the chip label");
+                };
+                (
+                    card.style.background,
+                    text.style.text_color,
+                    card.background_color.is_none() && text.color.is_none(),
+                )
+            })
+            .collect()
+    }
+
+    fn tray() -> WidgetNode<()> {
+        status_tray::<()>("tray")
+            .indicator(StatusIndicator::new("●", "Online").tone(Tone::Success))
+            .indicator(
+                StatusIndicator::new("!", "Sync")
+                    .tone(Tone::Warning)
+                    .key("sync"),
+            )
+            .indicator(StatusIndicator::new("i", "Idle"))
+            .into()
+    }
+
+    #[test]
+    fn chips_use_theme_tokens_instead_of_fixed_light_colours() {
+        assert_eq!(
+            chips(tray()),
+            [
+                (
+                    Some(ColorToken::Success),
+                    Some(ColorToken::SuccessForeground),
+                    true
+                ),
+                (
+                    Some(ColorToken::Warning),
+                    Some(ColorToken::WarningForeground),
+                    true
+                ),
+                (
+                    Some(ColorToken::Secondary),
+                    Some(ColorToken::SecondaryForeground),
+                    true
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn status_text_is_readable_in_every_pack_and_mode() {
+        use acmeui_theme::{ThemeMode, packs};
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                for tone in [Tone::Success, Tone::Warning, Tone::Danger, Tone::Info] {
+                    let (fill, ink) = super::tone_tokens(tone);
+                    let (fill, ink) = (fill.resolve(&theme), ink.resolve(&theme));
+                    assert!(
+                        theme.contrast(ink, fill) >= 4.5,
+                        "{pack}/{mode:?}/{tone:?}: {}",
+                        theme.contrast(ink, fill)
+                    );
+                    assert_eq!(ink, crate::resolve_tone(&theme, tone, true).fg);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_themes_own_status_foreground_wins_over_the_computed_one() {
+        let mut theme = acmeui_theme::Theme::dark();
+        let own = acmeui_theme::ThemeColor::rgb(255, 255, 0);
+        theme.colors.danger_foreground = Some(own);
+        assert_eq!(ColorToken::DangerForeground.resolve(&theme), own);
+        assert_eq!(crate::resolve_tone(&theme, Tone::Danger, true).fg, own);
+        assert_ne!(
+            ColorToken::DangerForeground.resolve(&acmeui_theme::Theme::dark()),
+            own,
+            "without it, the computed contrast colour"
+        );
     }
 }

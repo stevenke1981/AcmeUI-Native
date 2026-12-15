@@ -206,7 +206,28 @@ pub struct ColorTokens {
     pub disabled_text: ThemeColor,
     /// Accessible disabled text on disabled_bg.
     pub disabled_foreground: ThemeColor,
+
+    // ── Scrim and status ink (ROADMAP 128) ──
+    /// Translucent fill behind modals and dialogs: [`SCRIM_LIGHT`],
+    /// [`SCRIM_DARK`] or [`SCRIM_HIGH_CONTRAST`] in the built-in packs.
+    pub scrim: ThemeColor,
+    /// Text on a solid `success` fill. `None` (every built-in pack) uses
+    /// [`Theme::contrasting_foreground`] of the fill.
+    pub success_foreground: Option<ThemeColor>,
+    /// Text on a solid `warning` fill; `None` uses the computed contrast colour.
+    pub warning_foreground: Option<ThemeColor>,
+    /// Text on a solid `danger` fill; `None` uses the computed contrast colour.
+    pub danger_foreground: Option<ThemeColor>,
+    /// Text on a solid `info` fill; `None` uses the computed contrast colour.
+    pub info_foreground: Option<ThemeColor>,
 }
+
+/// The scrim of the built-in light themes: black at 40 %.
+pub const SCRIM_LIGHT: ThemeColor = ThemeColor::rgba(0.0, 0.0, 0.0, 0.4);
+/// The scrim of the built-in dark themes: black at 60 %.
+pub const SCRIM_DARK: ThemeColor = ThemeColor::rgba(0.0, 0.0, 0.0, 0.6);
+/// The scrim of the high-contrast pack, light and dark: black at 80 %.
+pub const SCRIM_HIGH_CONTRAST: ThemeColor = ThemeColor::rgba(0.0, 0.0, 0.0, 0.8);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Spacing, Radius, Typography, Shadow, Animation
@@ -424,6 +445,42 @@ impl Theme {
     /// WCAG contrast ratio between two colors in this theme's palette.
     pub fn contrast(&self, fg: ThemeColor, bg: ThemeColor) -> f32 {
         contrast_ratio(fg, bg)
+    }
+
+    /// The first text or surface token of this theme with AA contrast
+    /// (4.5:1) on `bg`; when none has it, white or black, whichever
+    /// contrasts more. The fallback for the status foregrounds (ROADMAP 128).
+    pub fn contrasting_foreground(&self, bg: ThemeColor) -> ThemeColor {
+        let c = &self.colors;
+        let tokens = [
+            c.foreground,
+            c.primary_foreground,
+            c.surface_foreground,
+            c.secondary_foreground,
+            c.accent_foreground,
+            c.selection_foreground,
+            c.muted_foreground,
+            c.disabled_foreground,
+            c.background,
+            c.surface,
+            c.muted,
+            c.surface_elevated,
+            c.surface_overlay,
+            c.surface_tooltip,
+        ];
+        if let Some(ink) = tokens
+            .into_iter()
+            .find(|&ink| contrast_ratio(ink, bg) >= 4.5)
+        {
+            return ink;
+        }
+        let white = ThemeColor::rgb(255, 255, 255);
+        let black = ThemeColor::rgb(0, 0, 0);
+        if contrast_ratio(white, bg) > contrast_ratio(black, bg) {
+            white
+        } else {
+            black
+        }
     }
 
     /// Token pair for a selected item in a list or nav, as `(bg, fg)`.
@@ -692,6 +749,11 @@ impl Theme {
             disabled_bg: ThemeColor::rgb(240, 241, 243), // #F0F1F3
             disabled_text: ThemeColor::rgb(156, 163, 175), // #9CA3AF
             disabled_foreground: ThemeColor::rgb(103, 108, 116),
+            scrim: SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
 
         let shadow_base = ThemeColor::rgba(0.0, 0.0, 0.0, 1.0);
@@ -784,6 +846,11 @@ impl Theme {
             disabled_bg: ThemeColor::rgb(28, 33, 40), // #1C2128
             disabled_text: ThemeColor::rgb(75, 85, 99), // #4B5563
             disabled_foreground: ThemeColor::rgb(131, 138, 147),
+            scrim: SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
 
         let shadow_base = ThemeColor::rgba(0.0, 0.0, 0.0, 1.0);

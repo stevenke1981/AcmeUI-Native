@@ -57,6 +57,11 @@ impl ThemePack for NordPack {
             disabled_bg: ThemeColor::rgb(229, 233, 240),
             disabled_text: ThemeColor::rgb(156, 163, 175),
             disabled_foreground: ThemeColor::rgb(98, 103, 110),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -110,6 +115,11 @@ impl ThemePack for NordPack {
             disabled_bg: ThemeColor::rgb(67, 76, 94),
             disabled_text: ThemeColor::rgb(76, 86, 106),
             disabled_foreground: ThemeColor::rgb(187, 191, 198),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

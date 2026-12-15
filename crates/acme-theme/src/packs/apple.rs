@@ -56,6 +56,11 @@ impl ThemePack for ApplePack {
             disabled_bg: ThemeColor::rgb(229, 229, 234),
             disabled_text: ThemeColor::rgb(199, 199, 204),
             disabled_foreground: ThemeColor::rgb(101, 101, 104),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Light,
@@ -115,6 +120,11 @@ impl ThemePack for ApplePack {
             disabled_bg: ThemeColor::rgb(44, 44, 46),
             disabled_text: ThemeColor::rgb(72, 72, 74),
             disabled_foreground: ThemeColor::rgb(149, 149, 150),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         let mut t = Theme::from_colors(
             ThemeMode::Dark,

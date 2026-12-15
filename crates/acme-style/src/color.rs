@@ -106,6 +106,19 @@ pub enum ColorToken {
     SurfaceOverlay,
     /// Elevation‑4 (tooltip).
     SurfaceTooltip,
+
+    // ── Scrim and status ink (ROADMAP 128) ──
+    /// Translucent fill behind modals and dialogs.
+    Scrim,
+    /// Text on a solid success fill: the theme's own, or the computed
+    /// contrast colour.
+    SuccessForeground,
+    /// Text on a solid warning fill.
+    WarningForeground,
+    /// Text on a solid danger fill.
+    DangerForeground,
+    /// Text on a solid info fill.
+    InfoForeground,
 }
 
 impl ColorToken {
@@ -159,6 +172,20 @@ impl ColorToken {
             SurfaceElevated => c.surface_elevated,
             SurfaceOverlay => c.surface_overlay,
             SurfaceTooltip => c.surface_tooltip,
+
+            Scrim => c.scrim,
+            SuccessForeground => c
+                .success_foreground
+                .unwrap_or_else(|| theme.contrasting_foreground(c.success)),
+            WarningForeground => c
+                .warning_foreground
+                .unwrap_or_else(|| theme.contrasting_foreground(c.warning)),
+            DangerForeground => c
+                .danger_foreground
+                .unwrap_or_else(|| theme.contrasting_foreground(c.danger)),
+            InfoForeground => c
+                .info_foreground
+                .unwrap_or_else(|| theme.contrasting_foreground(c.info)),
         }
     }
 

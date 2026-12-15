@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 128
+
+- **Breaking:** acmeui-theme `ColorTokens` gains `scrim` (`SCRIM_LIGHT` 40%, `SCRIM_DARK` 60%, `SCRIM_HIGH_CONTRAST` 80% black in the built-in packs) and optional `success_foreground`, `warning_foreground`, `danger_foreground` and `info_foreground`. Theme JSON reads and writes them.
+- **Breaking:** acmeui-style `ColorToken` gains `Scrim` and the four status foreground tokens. A status foreground token is the theme's own colour, or else `Theme::contrasting_foreground` (new) of the fill.
+- `backdrop` paints the theme's scrim over its whole area; it was transparent. `status_tray` chips use theme tokens, so they follow the current theme. `resolve_tone` prefers a theme's own status foreground.
+
 ## Unreleased - ROADMAP 127
 
 - **Breaking:** `carousel` sends `on_prev` and `on_next` in place of one `on_change`, and `zoom_view` sends `on_zoom_in` and `on_zoom_out` in place of `on_zoom_change`.

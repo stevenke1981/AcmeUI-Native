@@ -62,6 +62,11 @@ impl ThemePack for ClassicPack {
             disabled_bg: ThemeColor::rgb(240, 240, 240),
             disabled_text: ThemeColor::rgb(109, 109, 109),
             disabled_foreground: ThemeColor::rgb(109, 109, 109),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Self::finish(ThemeMode::Light, colors)
     }
@@ -112,6 +117,11 @@ impl ThemePack for ClassicPack {
             disabled_bg: ThemeColor::rgb(51, 51, 74),
             disabled_text: ThemeColor::rgb(109, 109, 128),
             disabled_foreground: ThemeColor::rgb(168, 168, 184),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Self::finish(ThemeMode::Dark, colors)
     }

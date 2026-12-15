@@ -135,7 +135,7 @@ fn the_dialog_previews_are_modeless_titled_and_named() {
 #[test]
 fn every_desktop_catalog_entry_is_laid_out_and_painted() {
     let names = names(desktop_catalog::desktop_catalog_entries(None));
-    assert_eq!(names.len(), 11);
+    assert_eq!(names.len(), 12);
     check_catalog(3, &names);
 }
 
@@ -237,4 +237,47 @@ fn the_command_bar_action_is_reported() {
             .any(|t| t == "Command bar last action: Filter · 篩選"),
         "{out:?}"
     );
+}
+
+/// ROADMAP 128: the catalog backdrop paints the current theme's translucent
+/// scrim over its whole rectangle, in light, dark and high contrast.
+#[test]
+fn the_catalog_backdrop_paints_the_current_themes_scrim() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    let mut alphas = vec![];
+    for (pack, dark) in [
+        ("windows11", false),
+        ("windows11", true),
+        ("high-contrast", true),
+    ] {
+        g.theme_pack = pack.to_string();
+        g.dark = dark;
+        g.scroll = 0.0;
+        g.frame(context());
+        let desc = g.description();
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let (_, node) =
+            overlay_preview::find_preview_node(&desc, layout, "catalog_backdrop_scrim_scrim")
+                .expect("the backdrop's scrim is on the Overlay page");
+        let r = *snapshot.get(node.id).unwrap();
+        assert!(
+            r.width > 100.0 && r.height > 50.0,
+            "fills the preview: {r:?}"
+        );
+        g.scroll = (r.y - 200.0).clamp(0.0, g.max_scroll);
+        let scene = g.frame(context());
+        let scrim = acmeui_widgets::painter_bridge::theme_color(g.current_theme().colors.scrim);
+        let top = r.y - g.scroll;
+        let painted = scene.commands().iter().any(|command| {
+            matches!(command, DrawCommand::Quad(q)
+                if q.color == scrim
+                    && (q.rect.origin.x.get() - r.x).abs() < 0.5
+                    && (q.rect.origin.y.get() - top).abs() < 0.5
+                    && (q.rect.size.width.get() - r.width).abs() < 0.5)
+        });
+        assert!(painted, "{pack} dark={dark}: no {scrim:?} quad over {r:?}");
+        alphas.push(scrim.a);
+    }
+    assert!(alphas[0] < alphas[1] && alphas[1] < alphas[2], "{alphas:?}");
 }

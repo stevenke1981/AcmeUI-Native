@@ -56,6 +56,11 @@ impl ThemePack for GruvboxPack {
             disabled_bg: ThemeColor::rgb(235, 219, 178),
             disabled_text: ThemeColor::rgb(124, 111, 100),
             disabled_foreground: ThemeColor::rgb(104, 93, 84),
+            scrim: crate::SCRIM_LIGHT,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -111,6 +116,11 @@ impl ThemePack for GruvboxPack {
             disabled_bg: ThemeColor::rgb(60, 56, 54),
             disabled_text: ThemeColor::rgb(168, 153, 132),
             disabled_foreground: ThemeColor::rgb(176, 162, 143),
+            scrim: crate::SCRIM_DARK,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

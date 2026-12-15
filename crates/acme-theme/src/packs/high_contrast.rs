@@ -56,6 +56,11 @@ impl ThemePack for HighContrastPack {
             disabled_bg: ThemeColor::rgb(235, 235, 235),
             disabled_text: ThemeColor::rgb(89, 89, 89),
             disabled_foreground: ThemeColor::rgb(72, 72, 72),
+            scrim: crate::SCRIM_HIGH_CONTRAST,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Light,
@@ -109,6 +114,11 @@ impl ThemePack for HighContrastPack {
             disabled_bg: ThemeColor::rgb(20, 20, 20),
             disabled_text: ThemeColor::rgb(140, 140, 140),
             disabled_foreground: ThemeColor::rgb(170, 170, 170),
+            scrim: crate::SCRIM_HIGH_CONTRAST,
+            success_foreground: None,
+            warning_foreground: None,
+            danger_foreground: None,
+            info_foreground: None,
         };
         Theme::from_colors(
             ThemeMode::Dark,

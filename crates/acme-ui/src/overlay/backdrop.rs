@@ -49,7 +49,23 @@ impl<M: Clone + 'static> From<BackdropBuilder<M>> for WidgetNode<M> {
         if !b.visible {
             return crate::label("");
         }
-        let mut stack = crate::stack::<M>().key(b.id);
+        use acmeui_widgets::style::Styled;
+        // ROADMAP 128: the scrim fills the backdrop with the theme's
+        // translucent `scrim` token, painted at paint time, so it follows
+        // light, dark and high contrast. It was transparent before.
+        let scrim = acmeui_widgets::canvas::<M>()
+            .key(format!("{}_scrim", b.id.as_str()).as_str())
+            .layout(acmeui_layout::LayoutStyle {
+                width: acmeui_layout::Length::Percent(1.0),
+                height: acmeui_layout::Length::Percent(1.0),
+                ..Default::default()
+            })
+            .paint(|painter, rect, theme| {
+                let color = acmeui_widgets::style::ColorToken::Scrim.resolve(theme);
+                painter.fill_rect(rect, acmeui_widgets::painter_bridge::theme_color(color));
+            })
+            .build();
+        let mut stack = crate::stack::<M>().key(b.id).w_full().h_full().child(scrim);
         if let Some(child) = b.child {
             stack = stack.child(child);
         }
@@ -87,7 +103,50 @@ mod tests {
         let WidgetNode::Stack(s) = &node else {
             panic!("expected Stack");
         };
-        assert_eq!(s.children.len(), 1);
+        // The scrim, then the child on top.
+        assert_eq!(s.children.len(), 2);
+        assert!(matches!(s.children[0], WidgetNode::Canvas(_)));
+    }
+
+    #[test]
+    fn the_scrim_paints_the_current_themes_scrim_token() {
+        use acmeui_theme::{ThemeMode, packs};
+        let node: WidgetNode<Msg> = backdrop().into();
+        let WidgetNode::Stack(s) = &node else {
+            panic!("expected Stack");
+        };
+        let WidgetNode::Canvas(scrim) = &s.children[0] else {
+            panic!("expected the scrim canvas");
+        };
+        let rect = acmeui_core::Rect::new(0.0, 0.0, 40.0, 30.0);
+        let themes = [
+            packs::theme_by_name("windows11", ThemeMode::Light).expect("pack"),
+            packs::theme_by_name("windows11", ThemeMode::Dark).expect("pack"),
+            packs::theme_by_name("high-contrast", ThemeMode::Dark).expect("pack"),
+        ];
+        let mut painted = vec![];
+        for theme in &themes {
+            let mut painter = acmeui_core::Painter::new();
+            scrim.paint_into(&mut painter, rect, theme);
+            let fills: Vec<_> = painter
+                .finish()
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    acmeui_core::DrawCommand::Quad(quad) => Some(quad.color),
+                    _ => None,
+                })
+                .collect();
+            let expected = acmeui_widgets::painter_bridge::theme_color(theme.colors.scrim);
+            assert_eq!(fills, vec![expected]);
+            assert!(expected.a > 0.0 && expected.a < 1.0, "translucent");
+            painted.push(expected.a);
+        }
+        // Light, dark and high contrast each paint their own scrim.
+        assert!(
+            painted[0] < painted[1] && painted[1] < painted[2],
+            "{painted:?}"
+        );
     }
 
     #[test]

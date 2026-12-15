@@ -146,6 +146,32 @@ mod tests {
     }
 
     #[test]
+    fn every_pack_has_a_translucent_scrim_per_mode() {
+        for &name in available_themes() {
+            for (mode, expected) in [
+                (ThemeMode::Light, crate::SCRIM_LIGHT),
+                (ThemeMode::Dark, crate::SCRIM_DARK),
+            ] {
+                let theme = theme_by_name(name, mode).unwrap();
+                let expected = if name == "high-contrast" {
+                    crate::SCRIM_HIGH_CONTRAST
+                } else {
+                    expected
+                };
+                assert_eq!(theme.colors.scrim, expected, "{name}/{mode:?}");
+                assert!(
+                    theme.colors.scrim.alpha > 0.0 && theme.colors.scrim.alpha < 1.0,
+                    "{name}/{mode:?}"
+                );
+            }
+        }
+        // Light dims least, high contrast most.
+        let alpha = |name, mode| theme_by_name(name, mode).unwrap().colors.scrim.alpha;
+        assert!(alpha("windows11", ThemeMode::Light) < alpha("windows11", ThemeMode::Dark));
+        assert!(alpha("windows11", ThemeMode::Dark) < alpha("high-contrast", ThemeMode::Light));
+    }
+
+    #[test]
     fn light_and_dark_variants_differ() {
         for name in available_themes() {
             let light = theme_by_name(name, ThemeMode::Light).unwrap();
