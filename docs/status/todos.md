@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 132 — QR code error-correction levels and automatic mode (2026-12-15)
+
+Source: [report](../team/roadmap-132/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `QrErrorCorrection` L/M/Q/H on `qr_code()`, default M; numeric, alphanumeric or byte mode chosen for the whole value.
+- [x] Every version and level decodes at full capacity in an independent decoder; the Gallery shows a level-H code.
+- [ ] Mixed segments (for example a URL with a long digit run) and Kanji mode are not used; the whole value takes one mode.
+- [ ] Manual: scan the Gallery's two codes with a phone, light and dark.
+
 ## ROADMAP 131 — Lucide vector button icons (2026-12-15)
 
 Source: [report](../team/roadmap-131/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).

@@ -1,20 +1,126 @@
-//! A QR Code Model 2 encoder: byte mode, error-correction level M, versions
-//! 1 to 40 (ISO/IEC 18004). Internal to [`super::qr_code`].
+//! A QR Code Model 2 encoder (ISO/IEC 18004): one numeric, alphanumeric or
+//! byte segment, whichever is most compact for the whole value, at error
+//! correction level L, M, Q or H, versions 1 to 40. Internal to
+//! [`super::qr_code`].
 
-/// Error-correction codewords per block at level M, by version.
-const ECC_PER_BLOCK: [u8; 41] = [
-    0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28,
-    28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+use super::qr_code::QrErrorCorrection;
+
+/// Error-correction codewords per block, by level (L, M, Q, H) and version.
+const ECC_PER_BLOCK: [[u8; 41]; 4] = [
+    [
+        0, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28,
+        30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+    ],
+    [
+        0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28,
+        28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+    ],
+    [
+        0, 13, 22, 18, 26, 18, 24, 18, 22, 20, 24, 28, 26, 24, 20, 30, 24, 28, 28, 26, 30, 28, 30,
+        30, 30, 30, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+    ],
+    [
+        0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28, 24, 28, 22, 24, 24, 30, 28, 28, 26, 28, 30, 24,
+        30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30,
+    ],
 ];
 
-/// Error-correction blocks at level M, by version.
-const ECC_BLOCKS: [u8; 41] = [
-    0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23,
-    25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
+/// Error-correction blocks, by level (L, M, Q, H) and version.
+const ECC_BLOCKS: [[u8; 41]; 4] = [
+    [
+        0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13,
+        14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25,
+    ],
+    [
+        0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21,
+        23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49,
+    ],
+    [
+        0, 1, 1, 2, 2, 4, 4, 6, 6, 8, 8, 8, 10, 12, 16, 12, 17, 16, 18, 21, 20, 23, 23, 25, 27, 29,
+        34, 34, 35, 38, 40, 43, 45, 48, 51, 53, 56, 59, 62, 65, 68,
+    ],
+    [
+        0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8, 11, 11, 16, 16, 18, 16, 19, 21, 25, 25, 25, 34, 30, 32,
+        35, 37, 40, 42, 45, 48, 51, 54, 57, 60, 63, 66, 70, 74, 77, 81,
+    ],
 ];
 
-/// Format bits for level M.
-const ECL_M_FORMAT_BITS: u32 = 0;
+/// The 45 characters of alphanumeric mode, in code order.
+const ALPHANUMERIC: &[u8; 45] = b"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+
+impl QrErrorCorrection {
+    fn index(self) -> usize {
+        match self {
+            Self::L => 0,
+            Self::M => 1,
+            Self::Q => 2,
+            Self::H => 3,
+        }
+    }
+
+    /// The level's two format-information bits.
+    pub(crate) fn format_bits(self) -> u32 {
+        match self {
+            Self::L => 1,
+            Self::M => 0,
+            Self::Q => 3,
+            Self::H => 2,
+        }
+    }
+}
+
+/// The segment mode, chosen for the whole value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Mode {
+    Numeric,
+    Alphanumeric,
+    Byte,
+}
+
+impl Mode {
+    /// The most compact mode that holds every byte of `data`.
+    pub(crate) fn for_data(data: &[u8]) -> Self {
+        if data.is_empty() {
+            Self::Byte
+        } else if data.iter().all(u8::is_ascii_digit) {
+            Self::Numeric
+        } else if data.iter().all(|b| ALPHANUMERIC.contains(b)) {
+            Self::Alphanumeric
+        } else {
+            Self::Byte
+        }
+    }
+
+    fn indicator(self) -> u32 {
+        match self {
+            Self::Numeric => 0b0001,
+            Self::Alphanumeric => 0b0010,
+            Self::Byte => 0b0100,
+        }
+    }
+
+    fn count_bits(self, version: usize) -> usize {
+        let range = match version {
+            1..=9 => 0,
+            10..=26 => 1,
+            _ => 2,
+        };
+        match self {
+            Self::Numeric => [10, 12, 14][range],
+            Self::Alphanumeric => [9, 11, 13][range],
+            Self::Byte => [8, 16, 16][range],
+        }
+    }
+
+    /// Data bits for `len` characters, after the indicator and count.
+    fn data_bits(self, len: usize) -> usize {
+        match self {
+            Self::Numeric => 10 * (len / 3) + [0, 4, 7][len % 3],
+            Self::Alphanumeric => 11 * (len / 2) + 6 * (len % 2),
+            Self::Byte => 8 * len,
+        }
+    }
+}
 
 /// A square grid of modules; `true` is dark. Indexed `[row][column]`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,13 +137,15 @@ impl QrMatrix {
     }
 }
 
-/// Encode `data` as bytes, or `None` when it exceeds version 40-M (2,331 bytes).
-pub(crate) fn encode(data: &[u8]) -> Option<QrMatrix> {
+/// Encode `data` in the most compact mode at level `ecc`, or `None` when it
+/// does not fit version 40 at that level.
+pub(crate) fn encode(data: &[u8], ecc: QrErrorCorrection) -> Option<QrMatrix> {
+    let mode = Mode::for_data(data);
     let version = (1..=40).find(|&v| {
-        let count_bits = if v < 10 { 8 } else { 16 };
-        4 + count_bits + data.len() * 8 <= data_codewords(v) * 8
+        data.len() < 1 << mode.count_bits(v)
+            && 4 + mode.count_bits(v) + mode.data_bits(data.len()) <= data_codewords(v, ecc) * 8
     })?;
-    let codewords = add_ecc_and_interleave(&data_codewords_for(data, version), version);
+    let codewords = add_ecc_and_interleave(&data_codewords_for(data, version, ecc), version, ecc);
     let mut grid = Grid::new(version);
     grid.draw_function_patterns();
     grid.draw_codewords(&codewords);
@@ -45,12 +153,12 @@ pub(crate) fn encode(data: &[u8]) -> Option<QrMatrix> {
         .min_by_key(|&mask| {
             let mut trial = grid.clone();
             trial.apply_mask(mask);
-            trial.draw_format_bits(mask);
+            trial.draw_format_bits(mask, ecc);
             trial.penalty()
         })
         .expect("eight masks");
     grid.apply_mask(mask);
-    grid.draw_format_bits(mask);
+    grid.draw_format_bits(mask, ecc);
     Some(QrMatrix {
         version,
         mask,
@@ -71,18 +179,45 @@ fn raw_data_modules(version: usize) -> usize {
     result
 }
 
-fn data_codewords(version: usize) -> usize {
+fn data_codewords(version: usize, ecc: QrErrorCorrection) -> usize {
+    let level = ecc.index();
     raw_data_modules(version) / 8
-        - usize::from(ECC_PER_BLOCK[version]) * usize::from(ECC_BLOCKS[version])
+        - usize::from(ECC_PER_BLOCK[level][version]) * usize::from(ECC_BLOCKS[level][version])
 }
 
-fn data_codewords_for(data: &[u8], version: usize) -> Vec<u8> {
-    let capacity = data_codewords(version) * 8;
+fn data_codewords_for(data: &[u8], version: usize, ecc: QrErrorCorrection) -> Vec<u8> {
+    let capacity = data_codewords(version, ecc) * 8;
+    let mode = Mode::for_data(data);
     let mut bits = BitBuffer::default();
-    bits.push(0b0100, 4);
-    bits.push(data.len() as u32, if version < 10 { 8 } else { 16 });
-    for &byte in data {
-        bits.push(u32::from(byte), 8);
+    bits.push(mode.indicator(), 4);
+    bits.push(data.len() as u32, mode.count_bits(version));
+    match mode {
+        Mode::Numeric => {
+            for group in data.chunks(3) {
+                let value = group.iter().fold(0, |v, d| v * 10 + u32::from(d - b'0'));
+                bits.push(value, [0, 4, 7, 10][group.len()]);
+            }
+        }
+        Mode::Alphanumeric => {
+            let code = |b: &u8| {
+                ALPHANUMERIC
+                    .iter()
+                    .position(|c| c == b)
+                    .expect("alphanumeric")
+            };
+            for pair in data.chunks(2) {
+                match pair {
+                    [a, b] => bits.push((code(a) * 45 + code(b)) as u32, 11),
+                    [a] => bits.push(code(a) as u32, 6),
+                    _ => unreachable!("chunks of two"),
+                }
+            }
+        }
+        Mode::Byte => {
+            for &byte in data {
+                bits.push(u32::from(byte), 8);
+            }
+        }
     }
     let terminator = (capacity - bits.len).min(4);
     bits.push(0, terminator);
@@ -116,9 +251,9 @@ impl BitBuffer {
     }
 }
 
-fn add_ecc_and_interleave(data: &[u8], version: usize) -> Vec<u8> {
-    let blocks = usize::from(ECC_BLOCKS[version]);
-    let ecc_len = usize::from(ECC_PER_BLOCK[version]);
+fn add_ecc_and_interleave(data: &[u8], version: usize, ecc: QrErrorCorrection) -> Vec<u8> {
+    let blocks = usize::from(ECC_BLOCKS[ecc.index()][version]);
+    let ecc_len = usize::from(ECC_PER_BLOCK[ecc.index()][version]);
     let raw = raw_data_modules(version) / 8;
     let short_blocks = blocks - raw % blocks;
     let short_len = raw / blocks;
@@ -247,7 +382,8 @@ impl Grid {
                 }
             }
         }
-        self.draw_format_bits(0);
+        // Reserves the format areas; the real bits are drawn after masking.
+        self.draw_format_bits(0, QrErrorCorrection::M);
         self.draw_version();
     }
 
@@ -272,8 +408,8 @@ impl Grid {
         }
     }
 
-    fn draw_format_bits(&mut self, mask: u8) {
-        let data = (ECL_M_FORMAT_BITS << 3) | u32::from(mask);
+    fn draw_format_bits(&mut self, mask: u8, ecc: QrErrorCorrection) {
+        let data = (ecc.format_bits() << 3) | u32::from(mask);
         let mut rem = data;
         for _ in 0..10 {
             rem = (rem << 1) ^ ((rem >> 9) * 0x537);
@@ -462,41 +598,136 @@ mod tests {
         (side, pixels)
     }
 
-    fn round_trip(text: &str) -> QrMatrix {
-        let matrix = encode(text.as_bytes()).expect("fits");
+    const LEVELS: [QrErrorCorrection; 4] = [
+        QrErrorCorrection::L,
+        QrErrorCorrection::M,
+        QrErrorCorrection::Q,
+        QrErrorCorrection::H,
+    ];
+
+    fn round_trip_at(text: &str, ecc: QrErrorCorrection) -> QrMatrix {
+        let matrix = encode(text.as_bytes(), ecc).expect("fits");
         let (side, pixels) = render(&matrix, 3);
-        let (version, ecc, decoded) = test_support::decode(side, side, &pixels);
-        assert_eq!(decoded, text, "version {}", matrix.version);
+        let (version, level, decoded) = test_support::decode(side, side, &pixels);
+        assert_eq!(decoded, text, "version {} {ecc:?}", matrix.version);
         assert_eq!(version, matrix.version);
-        assert_eq!(ecc, ECL_M_FORMAT_BITS as u16, "level M");
+        assert_eq!(u32::from(level), ecc.format_bits(), "{ecc:?}");
         matrix
     }
 
-    /// Byte capacity of a version at level M.
-    fn capacity(version: usize) -> usize {
-        (data_codewords(version) * 8 - 4 - if version < 10 { 8 } else { 16 }) / 8
+    fn round_trip(text: &str) -> QrMatrix {
+        round_trip_at(text, QrErrorCorrection::M)
     }
 
+    /// Characters of `mode` a version holds at `ecc`.
+    fn capacity_in(mode: Mode, version: usize, ecc: QrErrorCorrection) -> usize {
+        let bits = data_codewords(version, ecc) * 8 - 4 - mode.count_bits(version);
+        (0..)
+            .take_while(|&n| mode.data_bits(n) <= bits)
+            .last()
+            .expect("a version holds at least nothing")
+    }
+
+    fn capacity(version: usize, ecc: QrErrorCorrection) -> usize {
+        capacity_in(Mode::Byte, version, ecc)
+    }
+
+    /// Every version decodes at its full byte capacity at every level, in
+    /// an independent decoder that checks the level's Reed-Solomon blocks.
     #[test]
-    fn every_version_decodes_at_its_full_capacity() {
-        for version in 1..=40 {
-            let text: String = (0..capacity(version))
-                .map(|i| char::from(b'!' + (i * 7 % 90) as u8))
-                .collect();
-            let matrix = round_trip(&text);
-            assert_eq!(matrix.version, version, "the smallest version that fits");
-            assert_eq!(matrix.size, version * 4 + 17);
-        }
+    fn every_version_decodes_at_its_full_capacity_at_every_level() {
+        // One thread per level: 160 decodes are slow in a debug build.
+        std::thread::scope(|scope| {
+            for ecc in LEVELS {
+                scope.spawn(move || {
+                    for version in 1..=40 {
+                        let text: String = (0..capacity(version, ecc))
+                            .map(|i| char::from(b'!' + (i * 7 % 90) as u8))
+                            .collect();
+                        let matrix = round_trip_at(&text, ecc);
+                        assert_eq!(matrix.version, version, "{ecc:?}: the smallest version");
+                        assert_eq!(matrix.size, version * 4 + 17);
+                    }
+                });
+            }
+        });
     }
 
     #[test]
     fn one_byte_more_than_a_version_holds_moves_to_the_next() {
-        for version in 1..40 {
-            let bytes = vec![b'a'; capacity(version) + 1];
-            assert_eq!(encode(&bytes).expect("fits").version, version + 1);
+        for ecc in LEVELS {
+            for version in 1..40 {
+                let bytes = vec![b'a'; capacity(version, ecc) + 1];
+                assert_eq!(encode(&bytes, ecc).expect("fits").version, version + 1);
+            }
+            let max = capacity(40, ecc);
+            assert!(
+                encode(&vec![b'a'; max + 1], ecc).is_none(),
+                "beyond version 40-{ecc:?}"
+            );
         }
-        assert_eq!(capacity(40), 2331);
-        assert!(encode(&[b'a'; 2332]).is_none(), "beyond version 40-M");
+    }
+
+    /// The capacities match ISO/IEC 18004 Table 7 (numeric, alphanumeric and
+    /// byte characters at 1-L, 1-H, 40-L and 40-H), an independent check of
+    /// the block tables.
+    #[test]
+    fn capacities_match_the_standard() {
+        use QrErrorCorrection::{H, L, M, Q};
+        for (version, ecc, numeric, alphanumeric, byte) in [
+            (1, L, 41, 25, 17),
+            (1, M, 34, 20, 14),
+            (1, Q, 27, 16, 11),
+            (1, H, 17, 10, 7),
+            (10, M, 513, 311, 213),
+            (40, L, 7089, 4296, 2953),
+            (40, M, 5596, 3391, 2331),
+            (40, Q, 3993, 2420, 1663),
+            (40, H, 3057, 1852, 1273),
+        ] {
+            assert_eq!(
+                capacity_in(Mode::Numeric, version, ecc),
+                numeric,
+                "{version}-{ecc:?}"
+            );
+            assert_eq!(
+                capacity_in(Mode::Alphanumeric, version, ecc),
+                alphanumeric,
+                "{version}-{ecc:?}"
+            );
+            assert_eq!(
+                capacity_in(Mode::Byte, version, ecc),
+                byte,
+                "{version}-{ecc:?}"
+            );
+        }
+    }
+
+    /// The mode is chosen for the value: digits are numeric, upper-case
+    /// URLs and codes alphanumeric, anything else bytes; each decodes.
+    #[test]
+    fn the_most_compact_mode_is_chosen_and_decodes() {
+        for (text, mode) in [
+            ("0123456789", Mode::Numeric),
+            ("7", Mode::Numeric),
+            ("HTTPS://ACME-UI.NATIVE/A1", Mode::Alphanumeric),
+            ("AC-42 $5.00", Mode::Alphanumeric),
+            ("https://acme-ui.native", Mode::Byte),
+            ("繁體中文", Mode::Byte),
+            ("", Mode::Byte),
+        ] {
+            assert_eq!(Mode::for_data(text.as_bytes()), mode, "{text:?}");
+            for ecc in LEVELS {
+                round_trip_at(text, ecc);
+            }
+        }
+        // 41 digits fit 1-L, where bytes would need version 3.
+        let digits = "1".repeat(41);
+        assert_eq!(round_trip_at(&digits, QrErrorCorrection::L).version, 1);
+        assert_eq!(
+            round_trip_at(&"1".repeat(42), QrErrorCorrection::L).version,
+            2
+        );
     }
 
     #[test]
@@ -511,16 +742,37 @@ mod tests {
         }
     }
 
+    /// Numeric and alphanumeric values at full capacity decode on both sides
+    /// of the versions where the character-count field widens (9/10, 26/27).
+    #[test]
+    fn numeric_and_alphanumeric_capacity_holds_across_count_widths() {
+        for (mode, alphabet) in [
+            (Mode::Numeric, &b"0123456789"[..]),
+            (Mode::Alphanumeric, &ALPHANUMERIC[..]),
+        ] {
+            for version in [9, 10, 26, 27] {
+                let ecc = QrErrorCorrection::Q;
+                let text: String = (0..capacity_in(mode, version, ecc))
+                    .map(|i| char::from(alphabet[i * 7 % alphabet.len()]))
+                    .collect();
+                assert_eq!(Mode::for_data(text.as_bytes()), mode);
+                assert_eq!(round_trip_at(&text, ecc).version, version, "{mode:?}");
+            }
+        }
+    }
+
     #[test]
     fn every_mask_decodes() {
         let text = "Mask coverage 0123456789";
-        let codewords = add_ecc_and_interleave(&data_codewords_for(text.as_bytes(), 2), 2);
+        let ecc = QrErrorCorrection::M;
+        let codewords =
+            add_ecc_and_interleave(&data_codewords_for(text.as_bytes(), 2, ecc), 2, ecc);
         for mask in 0..8 {
             let mut grid = Grid::new(2);
             grid.draw_function_patterns();
             grid.draw_codewords(&codewords);
             grid.apply_mask(mask);
-            grid.draw_format_bits(mask);
+            grid.draw_format_bits(mask, ecc);
             let matrix = QrMatrix {
                 version: 2,
                 mask,

@@ -26,7 +26,7 @@ use acmeui_ui::charts::{
     gauge, line_chart, pie_chart, scatter_chart, sparkline,
 };
 use acmeui_ui::foundations::{
-    LiveRegionPoliteness, live_region, progress_ring, qr_code, visually_hidden,
+    LiveRegionPoliteness, QrErrorCorrection, live_region, progress_ring, qr_code, visually_hidden,
 };
 use acmeui_ui::inputs::{
     CalendarDate, SelectOption, SliderMark, combobox, date_picker, slider_marks,
@@ -766,6 +766,14 @@ impl Gallery {
                                 .child(
                                     qr_code::<GalleryMessage>("https://acme-ui.native")
                                         .key("foundations_qr_code")
+                                        .size(132.0),
+                                )
+                                // ROADMAP 132: level H; an upper-case URL is
+                                // encoded in alphanumeric mode.
+                                .child(
+                                    qr_code::<GalleryMessage>(QR_CODE_H_VALUE)
+                                        .key("foundations_qr_code_h")
+                                        .error_correction(QrErrorCorrection::H)
                                         .size(132.0),
                                 )
                                 .build(),
@@ -4806,3 +4814,6 @@ mod screenshot_golden_tests;
 
 #[cfg(test)]
 mod notification_tests;
+
+/// The Foundations page's level-H QR value (ROADMAP 132).
+const QR_CODE_H_VALUE: &str = "HTTPS://ACME-UI.NATIVE/H";

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 132
+
+- `qr_code()` gains `.error_correction(QrErrorCorrection)`: level `L`, `M` (the default, as before), `Q` or `H`. The encoding mode is chosen automatically for the whole value: numeric for digits, alphanumeric for upper-case letters, digits and ` $%*+-./:`, otherwise UTF-8 bytes, so a numeric or upper-case value needs a smaller code. The capacity follows the level (2,953 bytes at L, 2,331 at M, 1,663 at Q, 1,273 at H), and a value that does not fit says so with the level in its accessible label.
+- The Gallery Foundations page adds a level-H code in alphanumeric mode beside the existing one.
+
 ## Unreleased - ROADMAP 131
 
 - **Breaking:** icons are Lucide 1.91.0 vector drawings (ISC; notice in `crates/acme-widgets/assets/lucide/LICENSE`). `IconName` moves to acmeui-widgets (still `acmeui_ui::IconName`), gains Filter, Save, Edit, Share, Home and Delete, and is non-exhaustive. `IconSet` (default `Lucide`) and `paint_icon` draw an icon; `scripts/gen_lucide_icons.py` regenerates the geometry from the vendored SVGs.
