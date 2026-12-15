@@ -33,12 +33,21 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 134 — Line and bar chart data API (2026-12-15)
+
+Source: [report](../team/roadmap-134/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `ChartSeries`, `.series`, `.categories`, bulk `.points` / `.bars`, `.value_range`; grouped bars; negative and missing values; summary labels.
+- [ ] Axis tick labels, category labels and a legend. A canvas cannot shape text, so these need label widgets beside the canvas.
+- [ ] A data table or per-point navigation for screen readers; the label only summarises ranges.
+- [ ] Manual: look at the Gallery Charts page in light and dark.
+
 ## ROADMAP 133 — The 24 placeholders are experimental (2026-12-15)
 
 Source: [report](../team/roadmap-133/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
 
 - [x] Module and constructor docs say **Experimental**; SDK guide section 7 lists the 24, kept in step by a guard test.
-- [ ] Line and bar chart data APIs (the owner's next step for charts).
+- [x] Line and bar chart data APIs (the owner's next step for charts): ROADMAP 134.
 
 ## ROADMAP 132 — QR code error-correction levels and automatic mode (2026-12-15)
 
