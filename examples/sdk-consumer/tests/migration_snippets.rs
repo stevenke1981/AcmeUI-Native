@@ -434,9 +434,27 @@ fn m17_label_literal_and_decorative_builder_produce_label_leaves() {
         color: None,
         live: None,
         decorative: false,
+        decoration: Default::default(),
         style: Default::default(),
     };
     assert_eq!(WidgetNode::Label(caption), label::<()>("Tea"));
     let swatch = label_builder::<()>("■").decorative().build();
     assert!(matches!(swatch, WidgetNode::Label(l) if l.decorative));
+}
+
+#[test]
+fn m19_label_decoration_defaults_to_none_and_builders_set_it() {
+    use acmeui_widgets::label_builder;
+    use acmeui_widgets::style::TextDecoration;
+
+    let WidgetNode::Label(plain) = label::<()>("Tea") else {
+        panic!("expected a label");
+    };
+    assert_eq!(plain.decoration, TextDecoration::None);
+    let struck = label_builder::<()>("Tea").strikethrough().build();
+    assert!(
+        matches!(struck, WidgetNode::Label(l) if l.decoration == TextDecoration::Strikethrough)
+    );
+    let under = label_builder::<()>("Tea").underline().build();
+    assert!(matches!(under, WidgetNode::Label(l) if l.decoration == TextDecoration::Underline));
 }

@@ -50,6 +50,7 @@ Verification status labels:
 | M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acmeui-core`, `acmeui-platform`, `acmeui-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
 | M17 | New `Label::decorative` field (ROADMAP 070). | `acmeui-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
 | M18 | Solid triangle meshes (ROADMAP 073). | `acmeui-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
+| M19 | New `Label::decoration` field (ROADMAP 130). | `acmeui-widgets`, `acmeui-style` | Breaking for struct literals | Add `decoration: Default::default()`; custom hosts draw the line. |
 
 ## 3. Details
 
@@ -478,7 +479,8 @@ Work through these steps in order.
 9. If you read `Node.dirty`, check invalidation after child changes (M9).
 10. If you build `GlyphDraw`, `AtlasUpload` or `PreparedGlyph` values, add the page fields (M14).
 11. Add `decorative: false` to existing `Label` struct literals (M17).
-12. Run your tests with `--locked`.
+12. Add `decoration: Default::default()` to `Label` struct literals, and draw decorations in a custom host (M19).
+13. Run your tests with `--locked`.
 
 ## 5. Not verified and limits
 
@@ -554,3 +556,25 @@ SDK consumer compiles and tests both a migrated struct literal and this builder.
 ### M18. Solid triangle meshes (ROADMAP 073)
 
 Render the union of the logical-pixel triangles in `DrawCommand::Mesh { triangles, color }` once, under the active clip and layer. Either winding is valid. Handle `SceneError::InvalidMesh` during preflight. Consumers of `acmeui_render_wgpu::batch::BatchPipeline` must also handle the new `Mesh` batch. The enum remains exhaustive so adding a primitive continues to surface missing backend support at compile time. Axis-aligned single lines retain their exact quad. Diagonal strokes now have butt caps and connected paths use bevel joins.
+
+### M19. Label decorations (breaking for struct literals, ROADMAP 130)
+
+Existing `acmeui_widgets::Label { ... }` literals need a `decoration` field.
+Set it to `Default::default()`, which is `TextDecoration::None`. The `label`,
+`label_with_size` and `label_builder` constructors supply this default.
+
+`LabelBuilder::underline()` and `strikethrough()` set it, and `text()` uses
+them for `TextType::Underline` and `TextType::Delete`:
+
+```rust
+use acmeui_widgets::{WidgetNode, label_builder, style::TextDecoration};
+
+let struck = label_builder::<()>("Tea").strikethrough().build();
+assert!(matches!(struck, WidgetNode::Label(l) if l.decoration == TextDecoration::Strikethrough));
+```
+
+A custom host that paints labels draws the line itself, in the text colour:
+for each `(start, end, baseline)` in `acmeui_text::TextLayout::line_extents()`,
+fill `label.decoration.line_rect(x + start, x + end, top + baseline, font_size)`.
+The external SDK consumer compiles and tests a migrated struct literal and
+these builders.
