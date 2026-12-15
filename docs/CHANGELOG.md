@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 165
+
+- **`pin_input` cells:** each cell is a 40 x 48 box with its digit centred, as in `input_otp`. Empty cells hold nothing; before, they shrank to their padding around an empty label.
+- **`pin_input` disabled:** it now applies `disabled`, outlining every cell and muting its digits.
+- **`pin_input` messages:** `on_change` and `on_complete` still wait on the value-message API decision.
+
 ## Unreleased - ROADMAP 164
 
 - **`password_input` field:** it now fills its row, so its box is painted. Before, an auto-width row shrank it to nothing.

@@ -224,7 +224,8 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `slider` and `range_slider` draw their tracks, and `range_slider` applies `min`, `max` and `disabled` (ROADMAP 162). `on_change` is one message with no value, and `step` only rounds `slider`: a public API decision;
   - [x] `number_input` applies `min`, `max` and `disabled` with icon steppers (ROADMAP 163). `step` and `on_change` wait on the value-message API decision;
   - [x] `password_input` draws the Eye / EyeOff icon, fills its row so its field is painted, and masks one dot per character (ROADMAP 164); the cmap scan now decodes `\u{..}` escapes;
-  - `pin_input`: empty cells are very narrow;
+  - [x] `pin_input` cells are 40 x 48 boxes and it applies `disabled` (ROADMAP 165). `on_change` and `on_complete` wait on the value-message API decision;
+  - `rating`: `size`, `readonly` and `on_change` are unused, and a value above `max` is not clamped;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
   - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
