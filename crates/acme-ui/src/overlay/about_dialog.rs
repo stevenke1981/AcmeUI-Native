@@ -68,6 +68,11 @@ impl<M: Clone + 'static> AboutDialogBuilder<M> {
 
 impl<M: Clone + 'static> From<AboutDialogBuilder<M>> for WidgetNode<M> {
     fn from(b: AboutDialogBuilder<M>) -> Self {
+        // ROADMAP 176: a closed dialog is an empty keyed column that takes no
+        // space. `open` was never applied, so a closed dialog showed.
+        if !b.open {
+            return column::<M>().key(b.id).build();
+        }
         let close_key = format!("{}_close", b.id.as_str());
 
         // App icon placeholder: first letter of app name in a Card
@@ -129,6 +134,7 @@ mod tests {
         let node: WidgetNode<TestMsg> = about_dialog("about1", "MyApp")
             .version("1.0.0")
             .description("A great app")
+            .open(true)
             .into();
         let layout = node.to_layout(NodeId::new(1));
         // AboutDialog builds into a Card wrapping a Column
@@ -148,7 +154,10 @@ mod tests {
 
     #[test]
     fn about_dialog_shows_app_name_and_version() {
-        let node: WidgetNode<TestMsg> = about_dialog("about", "MyApp").version("2.0.0").into();
+        let node: WidgetNode<TestMsg> = about_dialog("about", "MyApp")
+            .version("2.0.0")
+            .open(true)
+            .into();
         // Root is a Card
         let WidgetNode::Card(outer) = &node else {
             panic!("expected Card");
@@ -173,7 +182,10 @@ mod tests {
 
     #[test]
     fn about_dialog_shows_close_button() {
-        let node: WidgetNode<TestMsg> = about_dialog("about", "App").version("1.0").into();
+        let node: WidgetNode<TestMsg> = about_dialog("about", "App")
+            .version("1.0")
+            .open(true)
+            .into();
         let WidgetNode::Card(outer) = &node else {
             panic!("expected Card");
         };
@@ -193,6 +205,7 @@ mod tests {
             .version("1.0")
             .description("Description text")
             .credits("Credits text")
+            .open(true)
             .into();
         let WidgetNode::Card(outer) = &node else {
             panic!("expected Card");
@@ -212,6 +225,17 @@ mod tests {
             panic!("expected Label for credits");
         };
         assert_eq!(cred.text, "Credits text");
+    }
+
+    /// ROADMAP 176: a closed dialog is an empty keyed column.
+    #[test]
+    fn a_closed_about_dialog_shows_nothing() {
+        let node: WidgetNode<TestMsg> = about_dialog("about", "App").version("1.0").into();
+        let WidgetNode::Column(c) = &node else {
+            panic!("expected the empty column");
+        };
+        assert!(c.children.is_empty());
+        assert_eq!(node.key().map(|k| k.as_str()), Some("about"));
     }
 }
 
