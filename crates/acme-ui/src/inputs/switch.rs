@@ -56,8 +56,16 @@ impl<M: Clone + 'static> SwitchBuilder<M> {
 }
 
 /// The switch track (ROADMAP 160).
-const TRACK_WIDTH: f32 = 36.0;
-const TRACK_HEIGHT: f32 = 20.0;
+/// The track size for a control size (ROADMAP 171); Md is 36 x 20.
+fn track_size(size: crate::ControlSize) -> (f32, f32) {
+    match size {
+        crate::ControlSize::Xs => (24.0, 14.0),
+        crate::ControlSize::Sm => (28.0, 16.0),
+        crate::ControlSize::Md => (36.0, 20.0),
+        crate::ControlSize::Lg => (44.0, 24.0),
+        crate::ControlSize::Xl => (52.0, 28.0),
+    }
+}
 /// Space between the thumb and the track edge.
 const THUMB_INSET: f32 = 2.0;
 
@@ -69,7 +77,8 @@ impl<M: Clone + 'static> From<SwitchBuilder<M>> for WidgetNode<M> {
         // painted a thin bar: the thumb's empty label had no width.
         let checked = b.checked;
         let track = acmeui_widgets::canvas::<M>()
-            .size(TRACK_WIDTH, TRACK_HEIGHT)
+            // ROADMAP 171: the pill follows `size`; Md stays 36 x 20.
+            .size(track_size(b.size).0, track_size(b.size).1)
             .paint(move |painter, rect, theme| {
                 let c = &theme.colors;
                 let (track, thumb) = if checked {
@@ -223,6 +232,33 @@ mod tests {
                     "checked={checked}: {quads:?}"
                 );
             }
+        }
+    }
+
+    /// ROADMAP 171: the drawn pill follows `size`, with Md at 36 x 20.
+    #[test]
+    fn the_track_follows_size() {
+        for (size, dims) in [
+            (crate::ControlSize::Xs, (24.0, 14.0)),
+            (crate::ControlSize::Sm, (28.0, 16.0)),
+            (crate::ControlSize::Md, (36.0, 20.0)),
+            (crate::ControlSize::Lg, (44.0, 24.0)),
+            (crate::ControlSize::Xl, (52.0, 28.0)),
+        ] {
+            let node: WidgetNode<TestMsg> = switch("s", false).size(size).into();
+            let track = node
+                .children()
+                .iter()
+                .find_map(|c| match c {
+                    WidgetNode::Canvas(t) => Some(t),
+                    _ => None,
+                })
+                .expect("the drawn track");
+            assert_eq!(
+                (track.width, track.height),
+                (Some(dims.0), Some(dims.1)),
+                "{size:?}"
+            );
         }
     }
 }

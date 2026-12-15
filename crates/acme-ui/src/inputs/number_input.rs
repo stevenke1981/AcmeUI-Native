@@ -116,6 +116,8 @@ impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
         } else {
             min
         };
+        // ROADMAP 171: the steppers follow `size`.
+        let button_size = crate::inputs::icon_button::control_size_to_button_size(b.size);
         let dec_key = format!("{}-dec", b.id.as_str());
         let inc_key = format!("{}-inc", b.id.as_str());
         let value_text = display_value(value);
@@ -133,12 +135,14 @@ impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
                 button::<M>(dec_key.as_str(), "")
                     .leading_icon(IconName::Minus)
                     .with_accessible_name("Decrease")
+                    .size(button_size)
                     .disabled(b.disabled || value <= min),
             )
             .child(
                 button::<M>(inc_key.as_str(), "")
                     .leading_icon(IconName::Plus)
                     .with_accessible_name("Increase")
+                    .size(button_size)
                     .disabled(b.disabled || value >= max),
             )
             .build()
@@ -286,6 +290,27 @@ mod tests {
                 (text.to_string(), dec, inc),
                 "{value} in {min}..{max}, disabled {disabled}"
             );
+        }
+    }
+
+    /// ROADMAP 171: both steppers follow `size`.
+    #[test]
+    fn the_steppers_follow_size() {
+        for (size, button) in [
+            (crate::ControlSize::Sm, ButtonSize::Small),
+            (crate::ControlSize::Md, ButtonSize::Medium),
+            (crate::ControlSize::Lg, ButtonSize::Large),
+        ] {
+            let node: WidgetNode<TestMsg> = number_input("n").size(size).into();
+            let sizes: Vec<_> = node
+                .children()
+                .iter()
+                .filter_map(|c| match c {
+                    WidgetNode::Button(b) => Some(b.size),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(sizes, [button, button], "{size:?}");
         }
     }
 }

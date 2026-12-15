@@ -71,7 +71,9 @@ impl<M: Clone + 'static> IconButtonBuilder<M> {
 // Conversion helpers
 // ---------------------------------------------------------------------------
 
-fn control_size_to_button_size(s: ControlSize) -> ButtonSize {
+/// The button size for a control size; shared by the inputs that hold
+/// buttons (ROADMAP 171).
+pub(crate) fn control_size_to_button_size(s: ControlSize) -> ButtonSize {
     match s {
         ControlSize::Xs => ButtonSize::XS,
         ControlSize::Sm => ButtonSize::Small,
