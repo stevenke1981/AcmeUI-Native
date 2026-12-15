@@ -217,7 +217,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
 - [x] `taskbar` keys carry its id, and its active window item is exposed as selected.
 - [x] `markdown_view` removes inline markup (strong, emphasis, code, links) instead of painting the markers (ROADMAP 158).
 - [ ] `markdown_view` draws no bold or italics and its links are not clickable: labels have one weight and style.
-- [ ] `property_grid` rows paint the name against its value ("Width1280"), seen in the ROADMAP 158 frame.
+- [x] `property_grid` rows separate a muted name cell from the value, and `alternating_rows` stripes every second row (ROADMAP 159).
 - [x] Taskbar items are pressed toggle buttons (ROADMAP 126).
 
 ## ROADMAP 117 — Dialog titles are shown and named (2026-12-15)
