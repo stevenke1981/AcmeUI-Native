@@ -30,6 +30,78 @@ impl<M: Clone + 'static> MarkdownViewBuilder<M> {
     }
 }
 
+/// The text of a line's inline markdown with its markup removed
+/// (ROADMAP 158): `**strong**`, `__strong__`, `*em*` and `_em_` keep their
+/// text, `` `code` `` its content verbatim, `[text](url)` its text, and a
+/// backslash escapes the next punctuation mark. A marker with no match
+/// stays as typed, and `_` inside a word (`snake_case`) is not a marker.
+///
+/// Labels have one weight and style, so emphasis is not drawn: this keeps
+/// the markers from being painted and read aloud.
+fn inline_text(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    let find = |from: usize, pattern: &[char]| -> Option<usize> {
+        (from..=chars.len().saturating_sub(pattern.len()))
+            .find(|&k| chars[k..k + pattern.len()] == *pattern)
+    };
+    let word = |k: Option<&char>| k.is_some_and(|c| c.is_alphanumeric());
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '\\' if chars.get(i + 1).is_some_and(|n| n.is_ascii_punctuation()) => {
+                out.push(chars[i + 1]);
+                i += 2;
+                continue;
+            }
+            '`' => {
+                if let Some(end) = find(i + 1, &['`']) {
+                    out.extend(&chars[i + 1..end]);
+                    i = end + 1;
+                    continue;
+                }
+            }
+            '[' => {
+                if let Some(close) = find(i + 1, &[']', '('])
+                    && let Some(end) = find(close + 2, &[')'])
+                {
+                    out.push_str(&inline_text(
+                        &chars[i + 1..close].iter().collect::<String>(),
+                    ));
+                    i = end + 1;
+                    continue;
+                }
+            }
+            '*' | '_' => {
+                let double = chars.get(i + 1) == Some(&c);
+                let marker: &[char] = if double { &[c, c] } else { &[c] };
+                let open = i + marker.len();
+                // An opener is followed by text, and `_` must not sit
+                // inside a word.
+                let opens = chars.get(open).is_some_and(|n| !n.is_whitespace())
+                    && !(c == '_' && word(i.checked_sub(1).and_then(|k| chars.get(k))));
+                if opens
+                    && let Some(close) =
+                        (open + 1..=chars.len().saturating_sub(marker.len())).find(|&k| {
+                            chars[k..k + marker.len()] == *marker
+                                && !chars[k - 1].is_whitespace()
+                                && !(c == '_' && word(chars.get(k + marker.len())))
+                        })
+                {
+                    out.push_str(&inline_text(&chars[open..close].iter().collect::<String>()));
+                    i = close + marker.len();
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        out.push(c);
+        i += 1;
+    }
+    out
+}
+
 /// Parse a single line of markdown and return zero or more widget nodes.
 fn parse_line<M: Clone + 'static>(line: &str, nodes: &mut Vec<WidgetNode<M>>) {
     let trimmed = line.trim();
@@ -43,27 +115,31 @@ fn parse_line<M: Clone + 'static>(line: &str, nodes: &mut Vec<WidgetNode<M>>) {
     // Headings
     if trimmed.starts_with("### ") {
         let text = trimmed.trim_start_matches("### ");
-        nodes.push(label_with_size::<M>(text, 18.0));
+        nodes.push(label_with_size::<M>(inline_text(text), 18.0));
         return;
     }
     if trimmed.starts_with("## ") {
         let text = trimmed.trim_start_matches("## ");
-        nodes.push(label_with_size::<M>(text, 22.0));
+        nodes.push(label_with_size::<M>(inline_text(text), 22.0));
         return;
     }
     if trimmed.starts_with("# ") {
         let text = trimmed.trim_start_matches("# ");
-        nodes.push(label_with_size::<M>(text, 28.0));
+        nodes.push(label_with_size::<M>(inline_text(text), 28.0));
         return;
     }
 
-    // Unordered list
-    if trimmed.starts_with("- ") {
-        let text = trimmed.trim_start_matches("- ");
+    // Unordered list: "- ", "* " or "+ " (ROADMAP 158 adds the last two).
+    if let Some(text) = ["- ", "* ", "+ "]
+        .iter()
+        .find_map(|bullet| trimmed.strip_prefix(bullet))
+    {
+        // ROADMAP 158: a gap between the bullet and its text.
         nodes.push(
             row::<M>()
+                .gap(6.0)
                 .child(crate::label_builder::<M>("•").decorative().build())
-                .child(label::<M>(text))
+                .child(label::<M>(inline_text(text)))
                 .build(),
         );
         return;
@@ -75,14 +151,14 @@ fn parse_line<M: Clone + 'static>(line: &str, nodes: &mut Vec<WidgetNode<M>>) {
         nodes.push(
             card::<M>()
                 .variant(CardVariant::Outlined)
-                .child(label::<M>(text))
+                .child(label::<M>(inline_text(text)))
                 .build(),
         );
         return;
     }
 
     // Regular body text (14px)
-    nodes.push(label::<M>(line.to_string()));
+    nodes.push(label::<M>(inline_text(trimmed)));
 }
 
 impl<M: Clone + 'static> From<MarkdownViewBuilder<M>> for WidgetNode<M> {
@@ -189,5 +265,74 @@ mod tests {
         let layout = node.to_layout(NodeId::new(1));
         // list row + blockquote card = 2 children
         assert_eq!(layout.children.len(), 2);
+    }
+
+    /// ROADMAP 158: inline markup is removed, its text kept.
+    #[test]
+    fn inline_markup_keeps_its_text_without_the_markers() {
+        for (source, shown) in [
+            ("Ships **today**.", "Ships today."),
+            ("__strong__ and *em* and _em_", "strong and em and em"),
+            ("Run `cargo *test*` now", "Run cargo *test* now"),
+            (
+                "See [the guide](https://example.com/a_b).",
+                "See the guide.",
+            ),
+            ("[**Bold** link](u)", "Bold link"),
+            ("snake_case_name stays", "snake_case_name stays"),
+            // An opener inside a word, or a closer after a space, is text.
+            ("snake_case and tail_", "snake_case and tail_"),
+            ("*a *b", "*a *b"),
+            ("2 * 3 * 4", "2 * 3 * 4"),
+            ("an **unclosed marker", "an **unclosed marker"),
+            ("\\*literal\\* and \\[x\\]", "*literal* and [x]"),
+            ("中文 **粗體** 與 *斜體*", "中文 粗體 與 斜體"),
+            ("`unclosed", "`unclosed"),
+            ("[no link] here", "[no link] here"),
+        ] {
+            assert_eq!(inline_text(source), shown, "{source}");
+        }
+    }
+
+    /// ROADMAP 158: every kind of line shows its inline text; code blocks
+    /// stay verbatim, and "* " and "+ " are bullets too.
+    #[test]
+    fn every_line_kind_strips_inline_markup_but_code_blocks_stay_verbatim() {
+        let md = "# **Notes**\nShips *today*.\n- one `a`\n* two\n+ [three](x)\n> **quoted**\n```\n**raw**\n```";
+        let node: WidgetNode<TestMsg> = markdown_view("md", md).into();
+        fn texts(node: &WidgetNode<TestMsg>, out: &mut Vec<String>) {
+            if let WidgetNode::Label(l) = node
+                && !l.decorative
+            {
+                out.push(l.text.clone());
+            }
+            for c in node.children() {
+                texts(c, out);
+            }
+        }
+        let mut out = Vec::new();
+        texts(&node, &mut out);
+        assert_eq!(
+            out,
+            [
+                "Notes",
+                "Ships today.",
+                "one a",
+                "two",
+                "three",
+                "quoted",
+                "**raw**"
+            ]
+        );
+        // Each bullet row keeps a gap between the bullet and its text.
+        let gaps: Vec<_> = node
+            .children()
+            .iter()
+            .filter_map(|c| match c {
+                WidgetNode::Row(r) => Some(r.gap),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(gaps, [6.0, 6.0, 6.0]);
     }
 }

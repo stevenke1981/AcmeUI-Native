@@ -122,7 +122,7 @@ pub(super) fn desktop_catalog_entries(
             "markdown_view",
             markdown_view(
                 "catalog_markdown_view",
-                "# Notes · 筆記\n\nShips today.\n\n- One\n- Two\n\n> Quoted · 引言",
+                "# Notes · 筆記\n\nShips **today**, see [the guide](guide).\n\n- One `cmd`\n- Two\n\n> Quoted · *引言*",
             )
             .into(),
         ),
