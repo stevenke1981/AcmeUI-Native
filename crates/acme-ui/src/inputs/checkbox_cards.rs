@@ -128,32 +128,33 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
         let mut grid = crate::column::<M>().key(b.id).gap(8.0).padding(4.0);
         for option in &b.options {
             let is_checked = b.selected.contains(&option.value);
-            let marker = if is_checked { "☑" } else { "☐" };
             let mut card = if let Some(toggle) = b.on_toggle {
                 let is_focused = b.focused.as_deref() == Some(option.value.as_str());
-                let (card_variant, title) = if is_focused {
-                    (
-                        acmeui_widgets::CardVariant::Interactive,
-                        format!("▸ {} {}", marker, option.title),
-                    )
+                // ROADMAP 137: the focused card is the interactive variant and
+                // a checked option draws a check icon; the title carries no
+                // ▸ / ☑ / ☐ glyph.
+                let card_variant = if is_focused {
+                    acmeui_widgets::CardVariant::Interactive
                 } else {
-                    (
-                        acmeui_widgets::CardVariant::Outlined,
-                        format!("{} {}", marker, option.title),
-                    )
+                    acmeui_widgets::CardVariant::Outlined
                 };
+                let title = option.title.clone();
                 let variant = if is_checked {
                     crate::ButtonVariant::Primary
                 } else {
                     crate::ButtonVariant::Ghost
                 };
+                let mut button = crate::button(format!("{prefix}:option:{}", option.value), title);
+                if is_checked {
+                    button = button.leading_icon(crate::IconName::Check);
+                }
                 crate::card::<M>()
                     .key(format!("{prefix}:card:{}", option.value))
                     .variant(card_variant)
                     .padding(12.0)
                     .gap(4.0)
                     .child(
-                        crate::button(format!("{prefix}:option:{}", option.value), title)
+                        button
                             .with_accessible_name(option.title.clone())
                             .with_accessibility_toggled(is_checked)
                             .variant(variant)
@@ -165,7 +166,10 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     .variant(acmeui_widgets::CardVariant::Outlined)
                     .padding(12.0)
                     .gap(4.0)
-                    .child(crate::label(format!("{} {}", marker, option.title)))
+                    .child(crate::foundations::icon::marked_label(
+                        is_checked,
+                        option.title.clone(),
+                    ))
             };
             if let Some(desc) = &option.description {
                 card = card.child(crate::label(desc.clone()));
@@ -273,7 +277,8 @@ mod tests {
         }
     }
 
-    /// Replica of the pre-058 passive conversion, used to pin the legacy tree.
+    /// Replica of the passive conversion, used to pin its tree: the pre-058
+    /// shape, with a check icon in place of the ☑ / ☐ text since ROADMAP 137.
     fn legacy_tree(b: &CheckboxCardsBuilder<Msg>) -> WidgetNode<Msg> {
         let mut grid = crate::column::<Msg>()
             .key(b.id.clone())
@@ -281,12 +286,14 @@ mod tests {
             .padding(4.0);
         for option in &b.options {
             let is_checked = b.selected.contains(&option.value);
-            let marker = if is_checked { "☑" } else { "☐" };
             let mut card = crate::card::<Msg>()
                 .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
                 .gap(4.0)
-                .child(crate::label(format!("{} {}", marker, option.title)));
+                .child(crate::foundations::icon::marked_label(
+                    is_checked,
+                    option.title.clone(),
+                ));
             if let Some(desc) = &option.description {
                 card = card.child(crate::label(desc.clone()));
             }
@@ -307,10 +314,11 @@ mod tests {
         };
         let expected = legacy_tree(&build());
         let node: WidgetNode<Msg> = build().into();
-        assert_eq!(node, expected);
+        // Canvas painters compare by pointer: compare the tree's shape.
+        assert_eq!(format!("{node:?}"), format!("{expected:?}"));
         // `focused` is a handler-mode affordance; passive trees ignore it.
         let focused: WidgetNode<Msg> = build().focused("b").into();
-        assert_eq!(focused, expected);
+        assert_eq!(format!("{focused:?}"), format!("{expected:?}"));
         let mut keys = Vec::new();
         collect_keys(&node, &mut keys);
         assert_eq!(keys, ["passive"]);
@@ -322,12 +330,14 @@ mod tests {
         assert!(matches!(node, WidgetNode::Column(_)));
         assert_eq!(node.key().unwrap().as_str(), "notify");
         assert_eq!(node.children().len(), 2);
-        for (index, (value, marker)) in [("a", "☐"), ("b", "☑")].into_iter().enumerate() {
+        for (index, (value, checked)) in [("a", false), ("b", true)].into_iter().enumerate() {
             let card = &node.children()[index];
             assert!(matches!(card, WidgetNode::Card(_)));
             assert_eq!(card.key().unwrap().as_str(), format!("notify:card:{value}"));
             let b = button(card, &format!("notify:option:{value}"));
-            assert_eq!(b.label, format!("{marker} Item {value} · 項目"));
+            assert_eq!(b.label, format!("Item {value} · 項目"));
+            let icon = checked.then_some(crate::IconName::Check);
+            assert_eq!(b.leading_icon, icon, "a checked option draws a check");
             assert!(b.full_width);
             assert_eq!(b.activate(), Some(&Msg::Toggled(value.to_string())));
             assert!(
@@ -348,14 +358,15 @@ mod tests {
     #[test]
     fn checkbox_cards_checked_is_primary_unchecked_ghost() {
         let node: WidgetNode<Msg> = group("c", &["a", "b", "c"], &["a", "c"], None).into();
-        for (value, variant, marker) in [
-            ("a", crate::ButtonVariant::Primary, "☑"),
-            ("b", crate::ButtonVariant::Ghost, "☐"),
-            ("c", crate::ButtonVariant::Primary, "☑"),
+        for (value, variant, checked) in [
+            ("a", crate::ButtonVariant::Primary, true),
+            ("b", crate::ButtonVariant::Ghost, false),
+            ("c", crate::ButtonVariant::Primary, true),
         ] {
             let b = button(&node, &format!("c:option:{value}"));
             assert_eq!(b.variant, variant, "option {value}");
-            assert!(b.label.starts_with(marker), "option {value}: {}", b.label);
+            assert_eq!(b.leading_icon.is_some(), checked, "option {value}");
+            assert_eq!(b.accessibility_toggled(), Some(checked), "option {value}");
             assert_eq!(
                 card_variant(&node, &format!("c:card:{value}")),
                 acmeui_widgets::CardVariant::Outlined
@@ -382,9 +393,13 @@ mod tests {
                 acmeui_widgets::CardVariant::Outlined
             );
         }
-        assert_eq!(button(&node, "f:option:b").label, "▸ ☐ Item b · 項目");
-        assert_eq!(button(&node, "f:option:a").label, "☐ Item a · 項目");
-        assert_eq!(button(&node, "f:option:c").label, "☑ Item c · 項目");
+        // ROADMAP 137: labels are plain; the card variant marks focus.
+        for v in ["a", "b", "c"] {
+            assert_eq!(
+                button(&node, &format!("f:option:{v}")).label,
+                format!("Item {v} · 項目")
+            );
+        }
         // Focus does not change the checked variant.
         assert_eq!(
             button(&node, "f:option:b").variant,
@@ -392,7 +407,11 @@ mod tests {
         );
 
         let node: WidgetNode<Msg> = group("f", &["a", "b", "c"], &["c"], Some("c")).into();
-        assert_eq!(button(&node, "f:option:c").label, "▸ ☑ Item c · 項目");
+        assert_eq!(button(&node, "f:option:c").label, "Item c · 項目");
+        assert_eq!(
+            button(&node, "f:option:c").leading_icon,
+            Some(crate::IconName::Check)
+        );
         assert_eq!(
             button(&node, "f:option:c").variant,
             crate::ButtonVariant::Primary

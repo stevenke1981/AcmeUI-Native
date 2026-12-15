@@ -56,12 +56,10 @@ impl<M: Clone + 'static> From<MobileSegmentedBuilder<M>> for WidgetNode<M> {
         let mut row = crate::row::<M>().key(b.id.clone()).gap(0.0).padding(4.0);
         for (i, seg) in b.segments.iter().enumerate() {
             let selected = i == b.selected_index;
-            let text = if selected {
-                format!("▣ {seg} (selected)")
-            } else {
-                seg.clone()
-            };
-            let button = crate::button(format!("{id}__segment_{i}"), text)
+            // ROADMAP 137: the chosen segment is the primary variant and
+            // reports pressed, as segmented_control does; its label is plain.
+            let button = crate::button(format!("{id}__segment_{i}"), seg.clone())
+                .with_accessibility_toggled(selected)
                 .variant(if selected {
                     crate::ButtonVariant::Primary
                 } else {

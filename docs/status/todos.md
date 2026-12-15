@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 137 — Selection marks are icons and state (2026-12-15)
+
+Source: [report](../team/roadmap-137/REPORT.md).
+
+- [x] checkbox_cards, radio_cards, slider_marks, mobile_segmented and multi_select carry no selection glyph in their text.
+- [ ] Remaining text glyphs: carousel dots (●/○, already decorative with a "1 of 2" value), the passive bottom navigation ▣/▢, radio's ● indicator label, checkbox's ✓ and result/status icons.
+- [ ] Manual: look at the Inputs page cards and marks in light and dark.
+
 ## ROADMAP 136 — Rustdoc links resolve (2026-12-15)
 
 Source: [report](../team/roadmap-136/REPORT.md).
@@ -80,7 +88,7 @@ Source: [report](../team/roadmap-131/REPORT.md); [owner decisions](owner-decisio
 
 - [x] Lucide geometry generated from vendored SVGs; `IconSet` / `paint_icon`; `Button` icons typed and drawn by the hosts.
 - [x] Component glyphs replaced; no button name carries an icon glyph.
-- [ ] Selection markers remain text: mobile_segmented "▣ … (selected)", slider_marks, multi_select, and passive labels (input_group, app_bar, search_input, passive chip, passive bottom navigation and speed dial).
+- [ ] Selection markers remain text: ~~mobile_segmented "▣ … (selected)", slider_marks, multi_select~~ (done in ROADMAP 137), and passive labels (input_group, app_bar, search_input, passive chip, passive bottom navigation and speed dial).
 - [ ] A Fluent `IconSet` and a theme or template hook to select it.
 - [ ] Manual: look at icon weight and alignment in a real window, light and dark.
 

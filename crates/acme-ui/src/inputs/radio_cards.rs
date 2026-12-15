@@ -103,8 +103,9 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
         let mut col = crate::column::<M>().key(b.id).gap(8.0).padding(4.0);
         for option in &b.options {
             let is_selected = b.selected.as_deref() == Some(&option.value);
-            let marker = if is_selected { "◉" } else { "○" };
-            let title = format!("{} {}", marker, option.title);
+            // ROADMAP 137: the chosen option draws a check icon; the title
+            // carries no ◉ / ○ glyph.
+            let title = option.title.clone();
             let card = crate::card::<M>()
                 .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
@@ -115,8 +116,12 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                 } else {
                     crate::ButtonVariant::Ghost
                 };
+                let mut button = crate::button(format!("{prefix}:option:{}", option.value), title);
+                if is_selected {
+                    button = button.leading_icon(crate::IconName::Check);
+                }
                 card.key(format!("{prefix}:card:{}", option.value)).child(
-                    crate::button(format!("{prefix}:option:{}", option.value), title)
+                    button
                         .with_accessible_name(option.title.clone())
                         .with_accessibility_toggled(is_selected)
                         .variant(variant)
@@ -124,7 +129,7 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                         .on_click(select(&option.value)),
                 )
             } else {
-                card.child(crate::label(title))
+                card.child(crate::foundations::icon::marked_label(is_selected, title))
             };
             if let Some(desc) = &option.description {
                 card = card.child(crate::label(desc.clone()));
@@ -219,12 +224,15 @@ mod tests {
             .padding(4.0);
         for option in &b.options {
             let is_selected = b.selected.as_deref() == Some(&option.value);
-            let marker = if is_selected { "◉" } else { "○" };
+            // Since ROADMAP 137 a check icon replaces the ◉ / ○ text.
             let mut card = crate::card::<Msg>()
                 .variant(acmeui_widgets::CardVariant::Outlined)
                 .padding(12.0)
                 .gap(4.0)
-                .child(crate::label(format!("{} {}", marker, option.title)));
+                .child(crate::foundations::icon::marked_label(
+                    is_selected,
+                    option.title.clone(),
+                ));
             if let Some(desc) = &option.description {
                 card = card.child(crate::label(desc.clone()));
             }
@@ -238,7 +246,7 @@ mod tests {
         let node: WidgetNode<Msg> = plan("plans", &["a", "b"], Some("b")).into();
         assert_eq!(node.key().unwrap().as_str(), "plans");
         assert_eq!(node.children().len(), 2);
-        for (index, (value, marker)) in [("a", "○"), ("b", "◉")].into_iter().enumerate() {
+        for (index, (value, chosen)) in [("a", false), ("b", true)].into_iter().enumerate() {
             let card = &node.children()[index];
             assert!(matches!(card, WidgetNode::Card(_)));
             assert_eq!(card.key().unwrap().as_str(), format!("plans:card:{value}"));
@@ -247,7 +255,14 @@ mod tests {
             else {
                 panic!("option {value} must be a keyed Button inside its card");
             };
-            assert_eq!(button.label, format!("{marker} Plan {value} · 方案"));
+            // ROADMAP 137: a plain label, a check icon and the pressed state.
+            assert_eq!(button.label, format!("Plan {value} · 方案"));
+            assert_eq!(button.leading_icon.is_some(), chosen, "option {value}");
+            assert_eq!(
+                button.accessibility_toggled(),
+                Some(chosen),
+                "option {value}"
+            );
             assert_eq!(button.activate(), Some(&Msg::Selected(value.to_string())));
             assert!(
                 card.children()
@@ -269,7 +284,8 @@ mod tests {
         let mut b = build();
         let expected = legacy_tree(&b);
         let node: WidgetNode<Msg> = build().into();
-        assert_eq!(node, expected);
+        // Canvas painters compare by pointer: compare the tree's shape.
+        assert_eq!(format!("{node:?}"), format!("{expected:?}"));
         let mut keys = Vec::new();
         collect_keys(&node, &mut keys);
         assert_eq!(keys, ["passive"]);

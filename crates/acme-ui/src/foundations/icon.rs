@@ -60,6 +60,37 @@ impl<M: Clone + 'static> IconBuilder<M> {
     }
 }
 
+/// Size of [`selection_mark`]: 16 px, the icon size for 14 px text.
+#[cfg(feature = "inputs")]
+pub(crate) const SELECTION_MARK_SIZE: f32 = 16.0;
+
+/// A passive selection mark (ROADMAP 137): a decorative check icon when
+/// `on`, or an empty box of the same size, so the text beside it stays
+/// aligned. It replaces "☑ / ☐", "◉ / ○" and "✓" text prefixes.
+#[cfg(feature = "inputs")]
+pub(crate) fn selection_mark<M: Clone + 'static>(on: bool) -> WidgetNode<M> {
+    if on {
+        icon(IconName::Check).size(SELECTION_MARK_SIZE).build()
+    } else {
+        acmeui_widgets::stack::<M>()
+            .size(SELECTION_MARK_SIZE, SELECTION_MARK_SIZE)
+            .build()
+    }
+}
+
+/// A passive option row (ROADMAP 137): its [`selection_mark`] beside the
+/// plain label text.
+#[cfg(feature = "inputs")]
+pub(crate) fn marked_label<M: Clone + 'static>(on: bool, text: impl Into<String>) -> WidgetNode<M> {
+    use crate::style::Styled;
+    crate::row::<M>()
+        .gap(6.0)
+        .items_center()
+        .child(selection_mark::<M>(on))
+        .child(crate::label(text))
+        .build()
+}
+
 /// A decorative `size` x `size` icon in a theme token (ROADMAP 131), for
 /// components whose ink follows their own state.
 #[cfg(feature = "mobile")]
@@ -117,6 +148,37 @@ mod tests {
     use crate::*;
     use acmeui_core::NodeId;
     use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+
+    /// ROADMAP 137: a passive selection mark is a decorative check when on
+    /// and an empty box of the same size when off; the label beside it
+    /// carries no glyph.
+    #[cfg(feature = "inputs")]
+    #[test]
+    fn selection_marks_are_a_check_or_an_equal_blank() {
+        let on: WidgetNode<()> = selection_mark(true);
+        assert!(is_icon(&on, IconName::Check));
+        assert!(matches!(&on, WidgetNode::Canvas(c) if c.decorative));
+        let off: WidgetNode<()> = selection_mark(false);
+        assert!(matches!(&off, WidgetNode::Stack(_)));
+        assert!(off.children().is_empty());
+        for (node, on) in [
+            (marked_label::<()>(true, "Email"), true),
+            (marked_label::<()>(false, "Email"), false),
+        ] {
+            let WidgetNode::Row(row) = &node else {
+                panic!("a row")
+            };
+            assert_eq!(row.children.len(), 2);
+            assert_eq!(is_icon(&row.children[0], IconName::Check), on);
+            assert!(matches!(&row.children[1], WidgetNode::Label(l) if l.text == "Email"));
+        }
+        // Both marks take the same 16 px box, so labels line up.
+        let size = |n: &WidgetNode<()>| {
+            let l = n.to_layout(NodeId::new(1));
+            (l.style.width, l.style.height)
+        };
+        assert_eq!(size(&selection_mark(true)), size(&selection_mark(false)));
+    }
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {

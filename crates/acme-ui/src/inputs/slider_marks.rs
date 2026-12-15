@@ -82,18 +82,21 @@ impl<M: Clone + 'static> From<SliderMarksBuilder<M>> for WidgetNode<M> {
         let mut track = crate::row::<M>().gap(8.0);
         for (idx, mark) in b.marks.iter().enumerate() {
             let active = (mark.value - clamped).abs() < f32::EPSILON;
-            let prefix = if active { "▣ " } else { "▢ " };
-            let btn = crate::button::<M>(
-                format!("{id_str}_mark_{idx}").as_str(),
-                format!("{prefix}{}", mark.label),
-            )
-            .with_accessible_name(mark.label.clone())
-            .with_accessibility_toggled(active)
-            .variant(if active {
-                crate::ButtonVariant::Primary
-            } else {
-                crate::ButtonVariant::Ghost
-            });
+            // ROADMAP 137: the active mark draws a check icon and reports
+            // pressed; its label carries no ▣/▢ glyph.
+            let mut btn =
+                crate::button::<M>(format!("{id_str}_mark_{idx}").as_str(), mark.label.clone());
+            if active {
+                btn = btn.leading_icon(crate::IconName::Check);
+            }
+            let btn = btn
+                .with_accessible_name(mark.label.clone())
+                .with_accessibility_toggled(active)
+                .variant(if active {
+                    crate::ButtonVariant::Primary
+                } else {
+                    crate::ButtonVariant::Ghost
+                });
             let node: WidgetNode<M> = match b.on_change {
                 Some(cb) => btn.on_click(cb(mark.value)),
                 None => btn.into(),
@@ -116,6 +119,38 @@ mod tests {
 
     fn change_msg(v: f32) -> Msg {
         Msg::Changed(v)
+    }
+
+    /// ROADMAP 137: the active mark draws a check icon and reports pressed;
+    /// no mark label carries a ▣ / ▢ glyph.
+    #[test]
+    fn the_active_mark_draws_a_check_and_labels_are_plain() {
+        let node: WidgetNode<Msg> = slider_marks::<Msg>(50.0)
+            .mark(SliderMark::new(0.0, "Low"))
+            .mark(SliderMark::new(50.0, "Mid"))
+            .on_change(change_msg)
+            .into();
+        fn buttons<'a>(n: &'a WidgetNode<Msg>, out: &mut Vec<&'a acmeui_widgets::Button<Msg>>) {
+            if let WidgetNode::Button(b) = n {
+                out.push(b);
+            }
+            for c in n.children() {
+                buttons(c, out);
+            }
+        }
+        let mut found = Vec::new();
+        buttons(&node, &mut found);
+        let marks: Vec<_> = found
+            .iter()
+            .map(|b| (b.label.as_str(), b.leading_icon, b.accessibility_toggled()))
+            .collect();
+        assert_eq!(
+            marks,
+            [
+                ("Low", None, Some(false)),
+                ("Mid", Some(crate::IconName::Check), Some(true))
+            ]
+        );
     }
 
     #[test]

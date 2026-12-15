@@ -104,14 +104,22 @@ fn segments_sit_side_by_side_and_are_44_px_touch_targets() {
 
 #[test]
 fn the_selected_segment_keeps_a_non_colour_cue() {
+    // ROADMAP 137: the cue is the pressed state assistive technology reads,
+    // not a "▣ … (selected)" label.
     let node: WidgetNode<Msg> = mobile_segmented(vec!["A", "B"]).selected_index(0).into();
-    let labels: Vec<String> = node
+    let segments: Vec<(String, Option<bool>)> = node
         .children()
         .iter()
         .filter_map(|c| match c {
-            WidgetNode::Button(b) => Some(b.label.clone()),
+            WidgetNode::Button(b) => Some((b.label.clone(), b.accessibility_toggled())),
             _ => None,
         })
         .collect();
-    assert_eq!(labels, ["▣ A (selected)", "B"]);
+    assert_eq!(
+        segments,
+        [
+            ("A".to_string(), Some(true)),
+            ("B".to_string(), Some(false))
+        ]
+    );
 }
