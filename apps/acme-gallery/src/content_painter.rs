@@ -87,6 +87,23 @@ fn paint_content(
                 |painter| paint_children(painter, cx, widget, layout),
             );
         }
+        // ROADMAP 204: a table paints its headers and each row's cells on
+        // their column layouts. Its flat cell list did not line up with the
+        // header and row layouts, so the cells stacked down the left edge.
+        WidgetNode::Table(t) => paint_grid(
+            painter,
+            cx,
+            layout,
+            t.columns.iter().map(|c| &c.header),
+            t.rows.iter().map(|r| r.cells.as_slice()),
+        ),
+        WidgetNode::DataGrid(g) => paint_grid(
+            painter,
+            cx,
+            layout,
+            g.columns.iter().map(|c| &c.header),
+            g.rows.iter().map(|r| r.cells.as_slice()),
+        ),
         WidgetNode::Canvas(c) => paint_canvas(painter, cx, c, layout),
         WidgetNode::TextInput(ti) => paint_text_input(painter, cx, ti, layout),
         WidgetNode::Tooltip(t) => paint_content(painter, cx, &t.child, layout),
@@ -104,6 +121,28 @@ fn paint_children(
     let wc = widget.children();
     for (w, l) in wc.iter().zip(layout.children.iter()) {
         paint_content(painter, cx, w, l);
+    }
+}
+
+/// Paint a table's or data grid's header cells, when it has a header row,
+/// then each row's cells, on the header and row layouts (ROADMAP 204).
+fn paint_grid<'w>(
+    painter: &mut Painter<'_>,
+    cx: &mut ContentPaint<'_>,
+    layout: &LayoutNode,
+    headers: impl ExactSizeIterator<Item = &'w WidgetNode<GalleryMessage>>,
+    rows: impl ExactSizeIterator<Item = &'w [WidgetNode<GalleryMessage>]>,
+) {
+    let header_rows = layout.children.len().saturating_sub(rows.len());
+    if header_rows > 0 && headers.len() > 0 {
+        for (header, cell) in headers.zip(&layout.children[0].children) {
+            paint_content(painter, cx, header, cell);
+        }
+    }
+    for (cells, row) in rows.zip(layout.children.iter().skip(header_rows)) {
+        for (widget, cell) in cells.iter().zip(&row.children) {
+            paint_content(painter, cx, widget, cell);
+        }
     }
 }
 

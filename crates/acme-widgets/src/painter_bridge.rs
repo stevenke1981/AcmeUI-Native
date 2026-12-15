@@ -831,6 +831,32 @@ fn paint_tree_inner<M>(
             let col_widths: Vec<f32> = t.columns.iter().map(|c| c.width).collect();
             let ctx = theme_layout_context(theme);
             let skip_headers = layout.children.len().saturating_sub(t.rows.len());
+            // ROADMAP 204: the header cells paint too; only the rows did, so
+            // a header's canvas or button never showed.
+            if let Some(header_layout) = layout.children.first().filter(|_| skip_headers > 0) {
+                let header_rect = node_logical_rect(snapshot, header_layout.id);
+                for (col_idx, (column, cell_layout)) in
+                    t.columns.iter().zip(&header_layout.children).enumerate()
+                {
+                    paint_table_grid_cell(
+                        &column.header,
+                        cell_layout,
+                        table_rect,
+                        header_rect,
+                        &col_widths,
+                        col_idx,
+                        t.columns.len(),
+                        snapshot,
+                        theme,
+                        &ctx,
+                        painter,
+                        viewport,
+                        scroll_offsets,
+                        draw_primitives,
+                        next_synthetic,
+                    );
+                }
+            }
             for (row, row_layout) in t.rows.iter().zip(layout.children.iter().skip(skip_headers)) {
                 let row_rect = node_logical_rect(snapshot, row_layout.id);
                 let col_count = row.cells.len();
@@ -862,6 +888,32 @@ fn paint_tree_inner<M>(
             let col_widths: Vec<f32> = g.columns.iter().map(|c| c.width).collect();
             let ctx = theme_layout_context(theme);
             let skip_headers = layout.children.len().saturating_sub(g.rows.len());
+            // ROADMAP 204: the header cells paint too; only the rows did, so
+            // a header's canvas or button never showed.
+            if let Some(header_layout) = layout.children.first().filter(|_| skip_headers > 0) {
+                let header_rect = node_logical_rect(snapshot, header_layout.id);
+                for (col_idx, (column, cell_layout)) in
+                    g.columns.iter().zip(&header_layout.children).enumerate()
+                {
+                    paint_table_grid_cell(
+                        &column.header,
+                        cell_layout,
+                        table_rect,
+                        header_rect,
+                        &col_widths,
+                        col_idx,
+                        g.columns.len(),
+                        snapshot,
+                        theme,
+                        &ctx,
+                        painter,
+                        viewport,
+                        scroll_offsets,
+                        draw_primitives,
+                        next_synthetic,
+                    );
+                }
+            }
             for (row, row_layout) in g.rows.iter().zip(layout.children.iter().skip(skip_headers)) {
                 let row_rect = node_logical_rect(snapshot, row_layout.id);
                 let col_count = row.cells.len();
@@ -1473,6 +1525,67 @@ mod tests {
             colors.contains(&theme_color(theme.colors.danger)),
             "datagrid compound cell must render"
         );
+    }
+
+    /// ROADMAP 204: header cells paint, and each row cell lies on its
+    /// column, in both a table and a data grid.
+    #[test]
+    fn grid_headers_paint_and_row_cells_sit_on_their_columns() {
+        use crate::{DataGridColumn, DataGridRow, TableColumn, TableRow, datagrid, table};
+
+        let theme = Theme::light();
+        let swatch = |w: f32| {
+            canvas::<()>()
+                .size(w, 12.0)
+                .paint(|p, r, t| p.fill_rect(r, theme_color(t.colors.warning)))
+                .build()
+        };
+        let root = column::<()>()
+            .child(
+                table::<()>("t")
+                    .column(TableColumn::new("a", swatch(10.0), 100.0))
+                    .column(TableColumn::new("b", crate::label("B"), 60.0))
+                    .add_row(TableRow::new(vec![crate::label("x"), swatch(30.0)]))
+                    .build(),
+            )
+            .child(
+                datagrid::<()>("g")
+                    .column(DataGridColumn::new("a", swatch(10.0), 80.0))
+                    .column(DataGridColumn::new("b", crate::label("B"), 60.0))
+                    .add_row(DataGridRow::new(vec![crate::label("x"), swatch(30.0)]))
+                    .build(),
+            )
+            .build();
+        let layout = root.to_layout(NodeId::new(1));
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 300.0))
+            .unwrap();
+        let mut painter = Painter::new();
+        paint_widget_tree_overlays_or_primitives(&root, &layout, &snapshot, &theme, &mut painter);
+        let scene = painter.finish_checked().expect("valid scene");
+        let warm = theme_color(theme.colors.warning);
+        let mut quads: Vec<(f32, f32)> = scene
+            .commands()
+            .iter()
+            .filter_map(|cmd| match cmd {
+                DrawCommand::Quad(q) if q.color == warm => {
+                    Some((q.rect.origin.x.get(), q.rect.size.width.get()))
+                }
+                _ => None,
+            })
+            .collect();
+        quads.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.total_cmp(&b.1)));
+        // A swatch fills its cell: the header swatches fill the first column
+        // at x 0, and the row swatches fill the 60 px second column, after
+        // the first: 100 px in the table, 80 px in the grid.
+        assert_eq!(
+            quads,
+            [(0.0, 80.0), (0.0, 100.0), (80.0, 60.0), (100.0, 60.0)]
+        );
+        for (grid, width) in [(&layout.children[0], 100.0), (&layout.children[1], 80.0)] {
+            let cell = &grid.children[1].children[0];
+            assert_eq!(cell.style.width, acmeui_layout::Length::px(width));
+        }
     }
 
     #[test]

@@ -97,6 +97,7 @@ use speed_dial::SpeedDialDemo;
 mod snackbar;
 use snackbar::SnackbarDemo;
 mod data_list_examples;
+mod data_table_examples;
 mod paper_examples;
 mod spinner_motion;
 mod surface_finish_examples;
@@ -1379,18 +1380,7 @@ impl Gallery {
             .child(label_with_size("Data", 24.0))
             .child(separator())
             .child(self.page_section("DataList — density", self.data_list_examples()))
-            .child(
-                self.page_section(
-                    "Table",
-                    column()
-                        .gap(6.0)
-                        .child(label("Tables with sortable columns and selectable rows."))
-                        .child(label(
-                            "Define columns with header + width, add rows with cells.",
-                        ))
-                        .build(),
-                ),
-            )
+            .child(self.page_section("Table", self.data_table_example()))
             .child(
                 self.page_section(
                     "Tree",
@@ -4900,6 +4890,8 @@ mod navigation_menu_tests;
 mod button_alignment_tests;
 #[cfg(test)]
 mod card_paint_tests;
+#[cfg(test)]
+mod data_table_tests;
 #[cfg(test)]
 mod scroll_clip_tests;
 #[cfg(test)]
