@@ -73,6 +73,10 @@ impl<M: Clone + 'static> LinkBuilder<M> {
                 } else {
                     ColorToken::Primary
                 });
+                // ROADMAP 179: `underline` was never applied.
+                if self.underline {
+                    lbl = lbl.underline();
+                }
                 lbl.build()
             }
         }
@@ -199,5 +203,21 @@ mod tests {
         let rect = snapshot.get(NodeId::new(1)).unwrap();
         assert!(rect.width > 0.0, "link width should be > 0");
         assert!(rect.height > 0.0, "link height should be > 0");
+    }
+
+    /// ROADMAP 179: an underlined static link draws an underline; a plain
+    /// one does not.
+    #[test]
+    fn an_underlined_static_link_is_underlined() {
+        for (underline, decoration) in [
+            (true, crate::style::TextDecoration::Underline),
+            (false, crate::style::TextDecoration::None),
+        ] {
+            let node: WidgetNode<TestMsg> = link("a", "About").underline(underline).build();
+            let WidgetNode::Label(l) = &node else {
+                panic!("expected Label");
+            };
+            assert_eq!(l.decoration, decoration, "underline {underline}");
+        }
     }
 }

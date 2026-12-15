@@ -35,6 +35,19 @@ pub(super) fn primitives_catalog_entries() -> Vec<(&'static str, WidgetNode<Gall
             "text_block",
             f::text_block("A plain block of text · 一段文字"),
         ),
+        // ROADMAP 179: a plain and an underlined static link.
+        (
+            "link",
+            row()
+                .gap(12.0)
+                .child(f::link("catalog_link_docs", "Docs · 文件").build())
+                .child(
+                    f::link("catalog_link_changelog", "Changelog")
+                        .underline(true)
+                        .build(),
+                )
+                .build(),
+        ),
         (
             "hero",
             f::hero("catalog_hero_view", "Build native UI · 原生介面")
