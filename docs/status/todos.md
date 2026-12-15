@@ -229,7 +229,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `search_input` fills its row and carries `disabled` and `on_input`; `textarea` applies `rows` and `disabled` and mutes its placeholder (ROADMAP 167);
   - [x] `tag_input` draws Muted chips, mutes its placeholder and applies `max_tags`; `toggle_button` reports its pressed state, and the Gallery stops stretching it (ROADMAP 168);
   - [x] `icon_button` applies `selected`; `multi_select` draws Muted chips and applies `disabled` (ROADMAP 169). An unpressed toggle icon button needs a tri-state API to report itself;
-  - Gallery toolbar: "☀", "🌙", "🎨", "✓" and "⚠" are missing from the Gallery font and draw as boxes;
+  - [x] Gallery toolbar labels are plain text the font covers, built once for layout and paint (ROADMAP 170);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

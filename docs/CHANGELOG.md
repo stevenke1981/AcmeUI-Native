@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 170
+
+- **Gallery toolbar:** the labels are plain text: "Dark" / "Light", "{pack} · AA" (or "· AA fail") and "Info". Before, "☀", "🌙", "🎨", "✓" and "⚠", which the Gallery font lacks, drew as boxes on every page.
+- **Gallery toolbar source:** the layout and the painter build the labels from one `toolbar_labels()`; each kept its own copy before.
+- **Golden frames:** the five frames are re-blessed. They differ only in the toolbar text row.
+
 ## Unreleased - ROADMAP 169
 
 - **`icon_button` selected:** `selected`, never applied, draws the button Primary and reports it pressed. An unselected icon button keeps its variant and reports no toggle state: a plain `bool` cannot tell an ordinary button from an unpressed toggle.
