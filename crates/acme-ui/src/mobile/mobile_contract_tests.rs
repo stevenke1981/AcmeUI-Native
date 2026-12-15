@@ -108,7 +108,8 @@ contracts! {
         assert_eq!(item.id.as_str(),"item");assert_eq!(item.label,"Home");
         assert!(item.icon.is_none() && !item.selected && item.on_select.is_none());
     }),
-    bottom_sheet: (super::bottom_sheet::<()>("bottom_sheet"),Column,1,|b| {
+    // ROADMAP 176: closed by default, so an empty column.
+    bottom_sheet: (super::bottom_sheet::<()>("bottom_sheet"),Column,0,|b| {
         assert_eq!(b.id.as_str(),"bottom_sheet");assert!(b.title.is_none() && !b.open && b.child.is_none() && b.on_close.is_none());
     }),
     pull_to_refresh: (super::pull_to_refresh::<()>("pull_to_refresh"),Column,1,|b| {

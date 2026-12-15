@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M40 | A closed `about_dialog` or `bottom_sheet` shows nothing (ROADMAP 176). | `acmeui-ui` | Behaviour | Call `.open(true)` to show it. |
 | M39 | `tag` is a card holding its row (ROADMAP 175). | `acmeui-ui` | Tree walks; behaviour | Read the label and remove button from the card's first child. |
 | M38 | `dock` tabs are cards and its content sits in a card (ROADMAP 174). | `acmeui-ui` | Tree walks; behaviour | Read each tab's title from the card's inner row; read the content from the second child's card. |
 | M37 | `callout`, `notice`, `chip`, `kbd`, `kbd_combo` and `avatar` are cards (ROADMAP 173). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` and read its children; `kbd_combo` keys are `kbd` cards. |
@@ -912,3 +913,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **Tree:** `tag(..).build()` is a Plain `WidgetNode::Card` with radius 4. Its only child is the row that holds the label and, if `removable`, the remove button. Before, the row itself was returned.
 - **Colour:** the card's background is the tone's soft token (Secondary for Neutral), or `color` when set. The label's text uses the matching foreground token, or a fixed contrasting ink for `color`.
+
+### M40. Closed about dialog and bottom sheet (behaviour; ROADMAP 176)
+
+- **Closed:** both default to `open: false`. A closed one now builds into an empty `WidgetNode::Column` carrying its id key. Before, it drew its whole content whether open or not.
+- **To keep showing it:** call `.open(true)`, as the Gallery's demos do. The open tree is unchanged.
