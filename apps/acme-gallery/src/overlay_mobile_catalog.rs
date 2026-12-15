@@ -18,8 +18,7 @@ fn inline_preview(node: WidgetNode<GalleryMessage>) -> WidgetNode<GalleryMessage
     }
 }
 
-/// Overlay entries, shown open: (name, node). `backdrop` is left out: it
-/// paints no scrim, and the theme has no scrim token for one.
+/// Overlay entries, shown open: (name, node).
 pub(super) fn overlay_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {
     vec![
         (

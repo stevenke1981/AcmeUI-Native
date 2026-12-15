@@ -65,9 +65,20 @@ impl<M: Clone + 'static> From<BackdropBuilder<M>> for WidgetNode<M> {
                 painter.fill_rect(rect, acmeui_widgets::painter_bridge::theme_color(color));
             })
             .build();
+        let content_key = format!("{}_content", b.id.as_str());
         let mut stack = crate::stack::<M>().key(b.id).w_full().h_full().child(scrim);
+        // ROADMAP 192: the content is centred over the scrim in a full-size
+        // column. It sat at the corner, on top of whatever the scrim covers.
         if let Some(child) = b.child {
-            stack = stack.child(child);
+            let centred = crate::column::<M>()
+                .key(content_key)
+                .w_full()
+                .h_full()
+                .items_center()
+                .justify_center()
+                .child(child)
+                .build();
+            stack = stack.child(centred);
         }
         if let Some(msg) = b.on_click {
             stack = stack.on_click(msg);
@@ -106,6 +117,18 @@ mod tests {
         // The scrim, then the child on top.
         assert_eq!(s.children.len(), 2);
         assert!(matches!(s.children[0], WidgetNode::Canvas(_)));
+        // ROADMAP 192: the child is centred in a full-size column.
+        let WidgetNode::Column(c) = &s.children[1] else {
+            panic!("expected the centring column");
+        };
+        assert_eq!(c.style.width, Some(crate::Length::Percent(1.0)));
+        assert_eq!(c.style.height, Some(crate::Length::Percent(1.0)));
+        assert_eq!(c.style.align_items, Some(acmeui_layout::AlignItems::Center));
+        assert_eq!(
+            c.style.justify_content,
+            Some(acmeui_layout::JustifyContent::Center)
+        );
+        assert!(matches!(&c.children[..], [WidgetNode::Label(l)] if l.text == "Loading…"));
     }
 
     #[test]
