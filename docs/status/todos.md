@@ -63,7 +63,8 @@ Source: [report](../team/roadmap-134/REPORT.md); [owner decisions](owner-decisio
 
 - [x] `ChartSeries`, `.series`, `.categories`, bulk `.points` / `.bars`, `.value_range`; grouped bars; negative and missing values; summary labels.
 - [x] Axis tick labels, category labels and a legend (ROADMAP 138: opt-in `.axis_labels` / `.legend` on bar_chart and line_chart, as label widgets beside the canvas).
-- [ ] Intermediate value ticks and gridlines matched to them; axis labels for area_chart and scatter_chart.
+- [x] Axis labels for area_chart and scatter_chart (ROADMAP 143).
+- [ ] Intermediate value ticks and gridlines matched to them; value labels at the inner plot edge rather than the canvas edge.
 - [ ] A data table or per-point navigation for screen readers; the label only summarises ranges.
 - [ ] Manual: look at the Gallery Charts page in light and dark.
 

@@ -170,13 +170,24 @@ pub(crate) fn axis_value(value: f32) -> String {
 
 /// The text a chart shows around its plot (ROADMAP 138).
 pub(crate) struct Decorations {
-    /// Value range beside the plot and categories under it.
+    /// Value range beside the plot and `x` labels under it.
     pub axis_labels: bool,
     /// Draw `legend` under the plot.
     pub legend: bool,
-    pub domain: Domain,
-    pub categories: Vec<String>,
+    /// The value range; `None` draws no value labels (an empty chart).
+    pub domain: Option<Domain>,
+    pub x: XLabels,
     pub entries: Vec<LegendEntry>,
+}
+
+/// The labels under a plot (ROADMAP 143).
+pub(crate) enum XLabels {
+    /// One label per equal slot, centred: categories of bars, lines and
+    /// areas.
+    Slots(Vec<String>),
+    /// A numeric range: the min at the plot's left edge, the max at its
+    /// right edge (scatter).
+    Ends(String, String),
 }
 
 /// One legend entry: a swatch colour (palette index) and a name.
@@ -224,54 +235,77 @@ pub(crate) fn decorate<M: Clone + 'static>(
         axis_labels,
         legend,
         domain,
-        categories,
+        x,
         entries,
     } = decorations;
     if !axis_labels && !legend {
         return plot;
     }
+    let value_axis = domain.filter(|_| axis_labels);
+    // The width the value column and its gap take left of the plot.
+    let offset = if value_axis.is_some() {
+        VALUE_AXIS_WIDTH + AXIS_GAP
+    } else {
+        0.0
+    };
     let mut chart = crate::column::<M>().key(id).gap(4.0);
     let mut plot_row = crate::row::<M>().gap(AXIS_GAP);
-    if axis_labels {
-        plot_row = plot_row.child(
-            crate::column::<M>()
-                .w(Length::px(VALUE_AXIS_WIDTH))
-                .h(Length::px(height))
+    if let Some(domain) = value_axis {
+        let column = crate::column::<M>()
+            .w(Length::px(VALUE_AXIS_WIDTH))
+            .h(Length::px(height));
+        let value = |v: f32| {
+            caption::<M>(axis_value(v))
+                .text_align(TextAlign::Right)
+                .build()
+        };
+        // One value (a flat series) is one label, centred.
+        let column = if domain.min == domain.max {
+            column.justify_center().child(value(domain.max))
+        } else {
+            column
                 .justify_between()
-                .child(
-                    caption::<M>(axis_value(domain.max))
-                        .text_align(TextAlign::Right)
-                        .build(),
-                )
-                .child(
-                    caption::<M>(axis_value(domain.min))
-                        .text_align(TextAlign::Right)
-                        .build(),
-                )
-                .build(),
-        );
+                .child(value(domain.max))
+                .child(value(domain.min))
+        };
+        plot_row = plot_row.child(column.build());
     }
     chart = chart.child(plot_row.child(plot).build());
-    if axis_labels && !categories.is_empty() {
-        let mut row = crate::row::<M>()
-            .w(Length::px(width + VALUE_AXIS_WIDTH + AXIS_GAP))
-            .pl(VALUE_AXIS_WIDTH + AXIS_GAP + AXIS_INSET)
-            .pr(AXIS_INSET);
-        for category in categories {
-            row = row.child(
-                caption::<M>(category)
-                    .text_align(TextAlign::Center)
-                    .w(Length::px(0.0))
-                    .flex_1()
+    let row = || {
+        crate::row::<M>()
+            .w(Length::px(width + offset))
+            .pl(offset + AXIS_INSET)
+            .pr(AXIS_INSET)
+    };
+    match x {
+        XLabels::Slots(categories) if axis_labels && !categories.is_empty() => {
+            let mut slots = row();
+            for category in categories {
+                slots = slots.child(
+                    caption::<M>(category)
+                        .text_align(TextAlign::Center)
+                        .w(Length::px(0.0))
+                        .flex_1()
+                        .build(),
+                );
+            }
+            chart = chart.child(slots.build());
+        }
+        XLabels::Ends(min, max) if axis_labels => {
+            chart = chart.child(
+                row()
+                    .justify_between()
+                    .child(caption::<M>(min).build())
+                    .child(caption::<M>(max).build())
                     .build(),
             );
         }
-        chart = chart.child(row.build());
+        _ => {}
     }
     if legend && !entries.is_empty() {
         let mut row = crate::row::<M>().gap(12.0).flex_wrap();
         if axis_labels {
-            row = row.pl(VALUE_AXIS_WIDTH + AXIS_GAP);
+            row = row.pl(offset);
         }
         for entry in entries {
             row = row.child(

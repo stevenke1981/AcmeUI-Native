@@ -1,6 +1,7 @@
 //! Scatter plot with numeric axes, optional guides, and scaled circular markers.
 
 use super::plot::{fraction, plot};
+use super::series::{AXIS_INSET, Decorations, Domain, XLabels, axis_value, decorate};
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
 use acmeui_widgets::{canvas, painter_bridge::theme_color};
@@ -39,6 +40,8 @@ pub struct ScatterChartBuilder<M> {
     pub width: f32,
     pub height: f32,
     pub show_grid: bool,
+    /// The x and y ranges around the plot (ROADMAP 143).
+    pub axis_labels: bool,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -50,6 +53,7 @@ pub fn scatter_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ScatterCha
         width: 300.0,
         height: 200.0,
         show_grid: true,
+        axis_labels: false,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -79,6 +83,15 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
         self
     }
 
+    /// Show the y range beside the plot and the x range under it, the min
+    /// at the plot's left edge and the max at its right (ROADMAP 143). The
+    /// chart then builds a column keyed by the chart id around its canvas,
+    /// which keeps its `{id}_scatter` key.
+    pub fn axis_labels(mut self, show: bool) -> Self {
+        self.axis_labels = show;
+        self
+    }
+
     /// Build the scatter chart widget.
     pub fn build(self) -> WidgetNode<M> {
         let points: Vec<_> = self
@@ -102,7 +115,34 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
             x_range = (x_range.0.min(p.x), x_range.1.max(p.x));
             y_range = (y_range.0.min(p.y), y_range.1.max(p.y));
         }
-        canvas()
+        let aligned = self.axis_labels;
+        let decorations = if points.is_empty() {
+            // Nothing to label: no "inf" ranges.
+            Decorations {
+                axis_labels: false,
+                legend: false,
+                domain: None,
+                x: XLabels::Slots(Vec::new()),
+                entries: Vec::new(),
+            }
+        } else {
+            Decorations {
+                axis_labels: aligned,
+                legend: false,
+                domain: Some(Domain {
+                    min: y_range.0,
+                    max: y_range.1,
+                }),
+                x: if x_range.0 == x_range.1 {
+                    XLabels::Slots(vec![axis_value(x_range.0)])
+                } else {
+                    XLabels::Ends(axis_value(x_range.0), axis_value(x_range.1))
+                },
+                entries: Vec::new(),
+            }
+        };
+        let (id, width, height) = (self.id.as_str().to_string(), self.width, self.height);
+        let plot_canvas = canvas()
             .key(format!("{}_scatter", self.id.as_str()))
             .size(self.width, self.height)
             .accessible_label(label)
@@ -110,7 +150,13 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(p, rect, theme, self.show_grid);
+                let plot = plot(
+                    p,
+                    rect,
+                    theme,
+                    self.show_grid,
+                    aligned.then_some(AXIS_INSET),
+                );
                 let max_radius = (plot.origin.x.get() - rect.origin.x.get())
                     .min(plot.origin.y.get() - rect.origin.y.get());
                 let ink = theme_color(theme.colors.primary);
@@ -134,7 +180,8 @@ impl<M: Clone + 'static> ScatterChartBuilder<M> {
                     }
                 }
             })
-            .build()
+            .build();
+        decorate(&id, plot_canvas, width, height, decorations)
     }
 }
 

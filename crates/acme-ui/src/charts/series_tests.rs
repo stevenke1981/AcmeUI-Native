@@ -575,3 +575,119 @@ fn a_one_series_bar_legend_names_each_category_in_its_colour() {
     collect(&line, &mut texts);
     assert_eq!(texts, ["Series 1"]);
 }
+
+// ---------------------------------------------------------------------------
+// ROADMAP 143: area and scatter axis labels
+// ---------------------------------------------------------------------------
+
+#[test]
+fn area_points_sit_under_their_labels() {
+    let node: Node = area_chart("a")
+        .point(ChartPoint::new("Mon", 30.0))
+        .point(ChartPoint::new("Tue", 60.0))
+        .point(ChartPoint::new("Wed", 45.0))
+        .axis_labels(true)
+        .build();
+    assert_eq!(node.key().map(|k| k.as_str()), Some("a"));
+    let nodes = laid_out(&node);
+    let labels = label_centres(&nodes, &["Mon", "Tue", "Wed"]);
+    let fill = color(|t| t.colors.primary.with_alpha(0.3));
+    let mut xs: Vec<f32> = paint_in_place(&nodes)
+        .iter()
+        .filter_map(|c| match c {
+            DrawCommand::Mesh {
+                triangles, color, ..
+            } if *color == fill => Some(triangles.clone()),
+            _ => None,
+        })
+        .flatten()
+        .flatten()
+        .map(|p| p.x.get())
+        .collect();
+    xs.sort_by(f32::total_cmp);
+    xs.dedup_by(|a, b| (*a - *b).abs() < 0.01);
+    assert_eq!(xs.len(), 3, "{xs:?}");
+    for (label, x) in labels.iter().zip(&xs) {
+        assert!((label - x).abs() < 0.75, "label {label} vs point {x}");
+    }
+    let texts: Vec<_> = nodes
+        .iter()
+        .filter_map(|(n, _)| match n {
+            WidgetNode::Label(l) => Some(l.text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(texts, ["60", "0", "Mon", "Tue", "Wed"]);
+}
+
+#[test]
+fn scatter_ranges_sit_at_the_plot_edges() {
+    let node: Node = scatter_chart("s")
+        .point(ScatterPoint::new("a", -2.0, 10.0))
+        .point(ScatterPoint::new("b", 8.0, 40.0))
+        .axis_labels(true)
+        .build();
+    assert_eq!(node.key().map(|k| k.as_str()), Some("s"));
+    let nodes = laid_out(&node);
+    let find = |t: &str| {
+        nodes
+            .iter()
+            .find(|(n, _)| matches!(n, WidgetNode::Label(l) if l.text == t))
+            .map(|(_, r)| *r)
+            .unwrap_or_else(|| panic!("label {t}"))
+    };
+    let (x_min, x_max) = (find("-2"), find("8"));
+    let (y_max, y_min) = (find("40"), find("10"));
+    let ink = color(|t| t.colors.primary);
+    let mut dots: Vec<f32> = quads_of(&paint_in_place(&nodes), ink)
+        .iter()
+        .map(|r| r.origin.x.get() + r.size.width.get() * 0.5)
+        .collect();
+    dots.sort_by(f32::total_cmp);
+    assert_eq!(dots.len(), 2);
+    assert!(
+        (x_min.x - dots[0]).abs() < 0.75,
+        "{} vs {}",
+        x_min.x,
+        dots[0]
+    );
+    assert!((x_max.x + x_max.width - dots[1]).abs() < 0.75);
+    let (_, plot) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+        .unwrap();
+    assert!(y_max.x + y_max.width <= plot.x && (y_max.y - plot.y).abs() < 0.5);
+    assert!((y_min.y + y_min.height - (plot.y + plot.height)).abs() < 0.5);
+}
+
+#[test]
+fn empty_and_flat_scatters_label_honestly() {
+    // No points: no "inf" ranges, still a single canvas.
+    let empty: Node = scatter_chart("s").axis_labels(true).build();
+    assert!(matches!(empty, WidgetNode::Canvas(_)));
+    // One point: one x label and one value label.
+    let one: Node = scatter_chart("s")
+        .point(ScatterPoint::new("a", 3.0, 5.0))
+        .axis_labels(true)
+        .build();
+    let mut texts = Vec::new();
+    fn collect(n: &Node, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            collect(c, out);
+        }
+    }
+    collect(&one, &mut texts);
+    assert_eq!(texts, ["5", "3"]);
+    // Without the option both stay single canvases.
+    assert!(matches!(
+        area_chart::<()>("a").build(),
+        WidgetNode::Canvas(_)
+    ));
+    let plain: Node = scatter_chart("s")
+        .point(ScatterPoint::new("a", 1.0, 2.0))
+        .build();
+    assert!(matches!(plain, WidgetNode::Canvas(_)));
+}

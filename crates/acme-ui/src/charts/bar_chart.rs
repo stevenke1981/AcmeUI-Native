@@ -10,8 +10,8 @@
 //! [`value_range`](BarChartBuilder::value_range) fixes it.
 
 use super::series::{
-    AXIS_INSET, ChartSeries, Decorations, Domain, LegendEntry, decorate, resolve, series_color,
-    series_legend, summary,
+    AXIS_INSET, ChartSeries, Decorations, Domain, LegendEntry, XLabels, decorate, resolve,
+    series_color, series_legend, summary,
 };
 use crate::WidgetNode;
 use acmeui_core::{Point, Rect, RectStyle, WidgetKey};
@@ -170,8 +170,8 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         let decorations = Decorations {
             axis_labels,
             legend: show_legend,
-            domain,
-            categories: categories.clone(),
+            domain: Some(domain),
+            x: XLabels::Slots(categories.clone()),
             entries: legend,
         };
 

@@ -8,6 +8,9 @@ pub(super) fn plot(
     rect: Rect<Logical>,
     theme: &Theme,
     grid: bool,
+    // ROADMAP 143: with axis labels, a fixed side inset shared with the
+    // label row below, so the labels line up whatever the theme spacing.
+    inset_x: Option<f32>,
 ) -> Rect<Logical> {
     let border = theme_color(theme.colors.border);
     p.rect(
@@ -18,10 +21,11 @@ pub(super) fn plot(
     );
     let (w, h) = (rect.size.width.get(), rect.size.height.get());
     let pad = theme.spacing.px3.min(w * 0.25).min(h * 0.25);
+    let pad_x = inset_x.map_or(pad, |inset| inset.min(w * 0.25));
     let inner = Rect::new(
-        rect.origin.x.get() + pad,
+        rect.origin.x.get() + pad_x,
         rect.origin.y.get() + pad,
-        w - 2. * pad,
+        w - 2. * pad_x,
         h - 2. * pad,
     );
     if grid {

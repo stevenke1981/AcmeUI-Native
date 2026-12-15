@@ -3,6 +3,7 @@
 use super::{
     ChartPoint,
     plot::{fraction, plot},
+    series::{AXIS_INSET, Decorations, Domain, XLabels, decorate},
 };
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
@@ -13,6 +14,8 @@ pub struct AreaChartBuilder<M> {
     pub id: WidgetKey,
     pub height: f32,
     pub data: Vec<ChartPoint>,
+    /// Value-range and category labels around the plot (ROADMAP 143).
+    pub axis_labels: bool,
     show_grid: bool,
     _phantom: std::marker::PhantomData<M>,
 }
@@ -23,6 +26,7 @@ pub fn area_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> AreaChartBuil
         id: id.into(),
         height: 200.,
         data: vec![],
+        axis_labels: false,
         show_grid: true,
         _phantom: std::marker::PhantomData,
     }
@@ -38,6 +42,15 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
     /// Show or hide the horizontal guides. Enabled by default.
     pub fn show_grid(mut self, show: bool) -> Self {
         self.show_grid = show;
+        self
+    }
+
+    /// Show the value range beside the plot and each point's label under
+    /// it (ROADMAP 143). The chart then builds a column keyed by the chart
+    /// id around its canvas, which keeps its `{id}_chart` key, and the
+    /// points sit at the centres of equal slots under their labels.
+    pub fn axis_labels(mut self, show: bool) -> Self {
+        self.axis_labels = show;
         self
     }
 
@@ -67,7 +80,17 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
         let (min, max) = data.iter().fold((0_f32, 0_f32), |(min, max), p| {
             (min.min(p.value), max.max(p.value))
         });
-        canvas()
+        let aligned = self.axis_labels;
+        let decorations = Decorations {
+            axis_labels: aligned,
+            legend: false,
+            domain: (!data.is_empty()).then_some(Domain { min, max }),
+            x: XLabels::Slots(data.iter().map(|p| p.label.clone()).collect()),
+            entries: Vec::new(),
+        };
+        let id = self.id.as_str().to_string();
+        let height = self.height;
+        let plot_canvas = canvas()
             .key(format!("{}_chart", self.id.as_str()))
             .size(320., self.height)
             .accessible_label(label)
@@ -75,7 +98,13 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                 if !p.is_visible(rect) {
                     return;
                 }
-                let plot = plot(p, rect, theme, self.show_grid);
+                let plot = plot(
+                    p,
+                    rect,
+                    theme,
+                    self.show_grid,
+                    aligned.then_some(AXIS_INSET),
+                );
                 let left = plot.origin.x.get();
                 let width = plot.size.width.get();
                 let y = |value| {
@@ -99,11 +128,19 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                     return;
                 }
                 let fill = theme_color(theme.colors.primary.with_alpha(0.3));
-                let dx = width / data.len().saturating_sub(1).max(1) as f32;
+                let count = data.len();
+                let dx = width / count.saturating_sub(1).max(1) as f32;
+                let x = |i: usize| {
+                    if aligned {
+                        left + (i as f32 + 0.5) / count as f32 * width
+                    } else {
+                        left + dx * i as f32
+                    }
+                };
                 let trend: Vec<_> = data
                     .iter()
                     .enumerate()
-                    .map(|(i, pt)| Point::new(left + dx * i as f32, y(pt.value)))
+                    .map(|(i, pt)| Point::new(x(i), y(pt.value)))
                     .collect();
                 // One trapezoid per interval. Split at zero if its sloped edge
                 // crosses the baseline, so neither triangle fills the wrong side.
@@ -135,6 +172,7 @@ impl<M: Clone + 'static> AreaChartBuilder<M> {
                 p.fill_triangles(&triangles, fill);
                 p.polyline(&trend, 2., ink);
             })
-            .build()
+            .build();
+        decorate(&id, plot_canvas, 320., height, decorations)
     }
 }

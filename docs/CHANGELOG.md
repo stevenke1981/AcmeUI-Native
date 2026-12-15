@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 143
+
+- `area_chart` and `scatter_chart` gain `.axis_labels(bool)`, off by default, which is also a public field.
+  - **Area:** the value range beside the plot and each point's label under it. With labels on, the points sit at the centres of equal slots, as line points do since ROADMAP 138.
+  - **Scatter:** the y range beside the plot and the x range under it, with the min at the plot's left edge and the max at its right.
+  - **Edge cases:** an empty scatter stays a bare canvas with no "inf" ranges. A single value shows one label.
+- Both charts then build a column keyed by the chart id around their canvas, which keeps its `{id}_chart` or `{id}_scatter` key and summary. The captions are decorative.
+- The Gallery Charts page turns both on and drops the ranges it had written into the section titles.
+
 ## Unreleased - ROADMAP 142
 
 - Close, dismiss and remove buttons draw the Lucide Close icon on an empty label instead of a "✕" text label. They keep their names ("Close", "Dismiss", "Remove …"). This covers:
