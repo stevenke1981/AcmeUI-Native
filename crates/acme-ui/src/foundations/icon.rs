@@ -128,6 +128,16 @@ pub(crate) fn marked_label<M: Clone + 'static>(on: bool, text: impl Into<String>
         .build()
 }
 
+/// An option card's description (ROADMAP 198): secondary text in the muted
+/// foreground token.
+#[cfg(feature = "inputs")]
+pub(crate) fn option_description<M: Clone + 'static>(text: impl Into<String>) -> WidgetNode<M> {
+    use crate::style::Styled;
+    crate::label_builder::<M>(text)
+        .text_color(crate::style::ColorToken::MutedForeground)
+        .build()
+}
+
 /// A decorative `size` x `size` icon in a theme token (ROADMAP 131), for
 /// components whose ink follows their own state.
 pub(crate) fn token_icon<M>(

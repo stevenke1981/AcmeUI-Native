@@ -173,7 +173,8 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     ))
             };
             if let Some(desc) = &option.description {
-                card = card.child(crate::label(desc.clone()));
+                // ROADMAP 198: the description is secondary text.
+                card = card.child(crate::foundations::icon::option_description(desc.clone()));
             }
             grid = grid.child(card.build());
         }
@@ -296,7 +297,8 @@ mod tests {
                     option.title.clone(),
                 ));
             if let Some(desc) = &option.description {
-                card = card.child(crate::label(desc.clone()));
+                // ROADMAP 198: the description is secondary text.
+                card = card.child(crate::foundations::icon::option_description(desc.clone()));
             }
             grid = grid.child(card.build());
         }
@@ -344,7 +346,8 @@ mod tests {
             assert!(
                 card.children()
                     .iter()
-                    .any(|c| matches!(c, WidgetNode::Label(l) if l.text == "desc"))
+                    .any(|c| matches!(c, WidgetNode::Label(l) if l.text == "desc"
+                        && l.style.text_color == Some(crate::style::ColorToken::MutedForeground)))
             );
         }
         let mut keys = Vec::new();
