@@ -145,7 +145,6 @@ fn paint_label(
     let (snapshot, theme, scale, scroll_y, clip) =
         (cx.snapshot, cx.theme, cx.scale, cx.scroll_y, cx.clip);
     let (fonts, atlas) = (&mut *cx.fonts, &mut *cx.atlas);
-    let colors = theme.colors;
     if l.font_size.is_some_and(|fs| fs <= 0.0) {
         return;
     }
@@ -156,12 +155,7 @@ fn paint_label(
             .or(l.font_size)
             .unwrap_or(theme.typography.body);
         let y_text = rect.y - scroll_y;
-        let text_color = l
-            .style
-            .text_color
-            .map(|token| token.resolve(theme))
-            .or(l.color)
-            .unwrap_or(colors.foreground);
+        let text_color = l.text_color_in(theme);
 
         let mut display_text = l.text.as_str();
         let wrap = match l.wrap {

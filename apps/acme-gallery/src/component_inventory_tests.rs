@@ -8,7 +8,8 @@ use std::path::{Path, PathBuf};
 /// is by name, so `inputs::form_field` counts as shown through the
 /// same-named `layout::form_field`; `.name(` method calls do not count.
 const NOT_YET_IN_GALLERY: &[&str] = &[
-    "foundations/watermark::watermark",
+    // ROADMAP 129: the Gallery shows the default watermark, which follows the theme.
+    "foundations/watermark::watermark_with_theme",
     "lib::default_theme",
     "lib::resolve_tone",
     "lib::tone_color",

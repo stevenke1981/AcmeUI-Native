@@ -119,6 +119,15 @@ pub enum ColorToken {
     DangerForeground,
     /// Text on a solid info fill.
     InfoForeground,
+    /// Text on the soft success fill, in the success hue when readable
+    /// (ROADMAP 129).
+    SuccessSoftForeground,
+    /// Text on the soft warning fill.
+    WarningSoftForeground,
+    /// Text on the soft danger fill.
+    DangerSoftForeground,
+    /// Text on the soft info fill.
+    InfoSoftForeground,
 }
 
 impl ColorToken {
@@ -186,6 +195,10 @@ impl ColorToken {
             InfoForeground => c
                 .info_foreground
                 .unwrap_or_else(|| theme.contrasting_foreground(c.info)),
+            SuccessSoftForeground => theme.readable_ink(c.success, c.success_soft),
+            WarningSoftForeground => theme.readable_ink(c.warning, c.warning_soft),
+            DangerSoftForeground => theme.readable_ink(c.danger, c.danger_soft),
+            InfoSoftForeground => theme.readable_ink(c.info, c.info_soft),
         }
     }
 

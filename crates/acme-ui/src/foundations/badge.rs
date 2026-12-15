@@ -94,13 +94,22 @@ impl<M: Clone + 'static> BadgeBuilder<M> {
     /// - Label with the tone's foreground color and caption font size
     /// - Pill-shaped border radius
     /// - Padding proportional to the badge size
+    ///
+    /// ROADMAP 129: the colours are theme tokens resolved at paint time, so
+    /// the badge follows the current theme; sizes come from the default theme.
     pub fn build(self) -> WidgetNode<M> {
-        self.build_with_theme(&acmeui_theme::Theme::light())
+        self.build_inner(&acmeui_theme::Theme::light(), false)
     }
 
-    /// Build with the host's current palette, caption size and pill radius.
-    /// Rebuild on theme changes. [`build()`](Self::build) uses the default light theme.
+    /// Build with `theme`'s palette fixed into the badge, and its caption
+    /// size and pill radius. Rebuild on theme changes; [`build()`](Self::build)
+    /// follows the current theme without a rebuild.
     pub fn build_with_theme(self, theme: &acmeui_theme::Theme) -> WidgetNode<M> {
+        self.build_inner(theme, true)
+    }
+
+    fn build_inner(self, theme: &acmeui_theme::Theme, fixed: bool) -> WidgetNode<M> {
+        use crate::style::Styled;
         let padding = match self.size {
             crate::ControlSize::Xs => 2.0,
             crate::ControlSize::Sm => 3.0,
@@ -109,35 +118,34 @@ impl<M: Clone + 'static> BadgeBuilder<M> {
             crate::ControlSize::Xl => 8.0,
         };
 
-        let resolved = crate::resolve_tone(theme, self.tone, self.outlined);
-
+        // Solid (outlined) uses the solid pair; soft uses the soft pair,
+        // falling back to solid.
+        let tokens = crate::tone_tokens(self.tone);
         let (bg, fg) = if self.outlined {
-            // Solid variant: use the solid bg/fg pair
-            (resolved.bg, resolved.fg)
+            (tokens.bg, tokens.fg)
         } else {
-            // Soft variant: use the soft bg/fg pair, falling back to solid
             (
-                resolved.soft_bg.unwrap_or(resolved.bg),
-                resolved.soft_fg.unwrap_or(resolved.fg),
+                tokens.soft_bg.unwrap_or(tokens.bg),
+                tokens.soft_fg.unwrap_or(tokens.fg),
             )
         };
 
         // Pill shape
         let radius = theme.radii.full;
 
-        crate::card()
-            .child(
-                crate::label_builder(&self.label)
-                    .font_size(theme.typography.caption)
-                    .color(fg)
-                    .build(),
-            )
+        let text = crate::label_builder(&self.label).font_size(theme.typography.caption);
+        let card = crate::card()
             .padding(padding)
             .gap(0.0)
             .variant(crate::CardVariant::Plain)
-            .background_color(bg)
-            .border_radius(radius)
-            .build()
+            .border_radius(radius);
+        if fixed {
+            card.child(text.color(fg.resolve(theme)).build())
+                .background_color(bg.resolve(theme))
+                .build()
+        } else {
+            card.child(text.text_color(fg).build()).bg(bg).build()
+        }
     }
 }
 
@@ -169,7 +177,7 @@ mod tests {
 
     #[test]
     fn soft_badge_uses_the_active_fill_and_readable_ink() {
-        use acmeui_theme::{Theme, ThemeMode, packs};
+        use acmeui_theme::{ThemeMode, packs};
         for &pack in packs::available_themes() {
             for mode in [ThemeMode::Light, ThemeMode::Dark] {
                 let theme = packs::theme_by_name(pack, mode).unwrap();
@@ -197,10 +205,65 @@ mod tests {
                 }
             }
         }
-        assert_eq!(
-            badge::<TestMsg>("Status").build(),
-            badge("Status").build_with_theme(&Theme::light())
-        );
+    }
+
+    /// A badge's (fill, ink) as painted in `theme`: the token if set, else
+    /// the fixed colour.
+    fn painted(
+        node: &WidgetNode<TestMsg>,
+        theme: &acmeui_theme::Theme,
+    ) -> (ThemeColor, ThemeColor) {
+        let WidgetNode::Card(card) = node else {
+            panic!("expected Card variant");
+        };
+        let WidgetNode::Label(label) = &card.children[0] else {
+            panic!("expected Label child");
+        };
+        let fill = card
+            .style
+            .background
+            .map(|token| token.resolve(theme))
+            .or(card.background_color)
+            .expect("a fill");
+        (fill, label.text_color_in(theme))
+    }
+
+    /// ROADMAP 129: the default build carries tokens, so it paints what
+    /// `build_with_theme` fixes, in every pack and mode, without a rebuild.
+    #[test]
+    fn the_default_build_follows_the_current_theme() {
+        use acmeui_theme::{ThemeMode, packs};
+        let tones = [
+            Tone::Neutral,
+            Tone::Primary,
+            Tone::Success,
+            Tone::Warning,
+            Tone::Danger,
+            Tone::Info,
+        ];
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                for tone in tones {
+                    for outlined in [false, true] {
+                        let make = || {
+                            let b = badge::<TestMsg>("Status").tone(tone);
+                            if outlined { b.outlined() } else { b }
+                        };
+                        let default = make().build();
+                        let WidgetNode::Card(card) = &default else {
+                            panic!("expected Card variant");
+                        };
+                        assert!(card.background_color.is_none(), "no fixed fill");
+                        assert_eq!(
+                            painted(&default, &theme),
+                            painted(&make().build_with_theme(&theme), &theme),
+                            "{pack}/{mode:?}/{tone:?}/outlined={outlined}"
+                        );
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -245,15 +308,18 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card variant");
         };
-        assert!(
-            c.background_color.is_some(),
-            "background_color should be set"
+        assert_eq!(
+            c.style.background,
+            Some(crate::style::ColorToken::DangerSoft)
         );
         assert!(c.border_radius.is_some(), "border_radius should be set");
         let WidgetNode::Label(l) = &c.children[0] else {
             panic!("expected Label child");
         };
-        assert!(l.color.is_some(), "label color should be set");
+        assert_eq!(
+            l.style.text_color,
+            Some(crate::style::ColorToken::DangerSoftForeground)
+        );
         assert_eq!(
             l.font_size,
             Some(12.0),
@@ -267,14 +333,14 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card variant");
         };
-        assert!(
-            c.background_color.is_some(),
-            "solid badge must have background_color"
-        );
+        assert_eq!(c.style.background, Some(crate::style::ColorToken::Success));
         let WidgetNode::Label(l) = &c.children[0] else {
             panic!("expected Label child");
         };
-        assert!(l.color.is_some(), "solid badge label must have color");
+        assert_eq!(
+            l.style.text_color,
+            Some(crate::style::ColorToken::SuccessForeground)
+        );
     }
 
     #[test]
@@ -292,6 +358,6 @@ mod tests {
         let WidgetNode::Card(c) = &node else {
             panic!("expected Card variant");
         };
-        assert!(c.background_color.is_some());
+        assert!(c.style.background.is_some(), "a theme fill token");
     }
 }

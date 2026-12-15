@@ -447,6 +447,32 @@ impl Theme {
         contrast_ratio(fg, bg)
     }
 
+    /// Text in the hue of `status` on the soft fill `fill`: `status` itself
+    /// when it reaches AA (4.5:1), else the first of 64 sRGB steps toward
+    /// [`Self::contrasting_foreground`] that does, testing the same 8-bit
+    /// colour the CPU paints. Moved from acmeui-ui (ROADMAP 129).
+    pub fn readable_ink(&self, status: ThemeColor, fill: ThemeColor) -> ThemeColor {
+        if contrast_ratio(status, fill) >= 4.5 {
+            return status;
+        }
+        let target = self.contrasting_foreground(fill);
+        let mut best = target;
+        let (mut low, mut high) = (0, 64);
+        while high - low > 1 {
+            let mid = (low + high) / 2;
+            let mixed = status.lerp(target, mid as f32 / 64.);
+            let byte = |v: f32| (v * 255.).round() as u8;
+            let ink = ThemeColor::rgb(byte(mixed.red), byte(mixed.green), byte(mixed.blue));
+            if contrast_ratio(ink, fill) >= 4.5 {
+                high = mid;
+                best = ink;
+            } else {
+                low = mid;
+            }
+        }
+        best
+    }
+
     /// The first text or surface token of this theme with AA contrast
     /// (4.5:1) on `bg`; when none has it, white or black, whichever
     /// contrasts more. The fallback for the status foregrounds (ROADMAP 128).

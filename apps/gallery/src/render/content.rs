@@ -54,13 +54,7 @@ pub fn render_content(
                     .or(l.line_height)
                     .unwrap_or(fs * theme.typography.line_height);
                 let y_text = rect.y - scroll_y + (rect.height - line_h).max(0.0) * 0.5;
-                let text_color = l.color.unwrap_or_else(|| {
-                    let s = &l.style;
-                    s.text_color
-                        .as_ref()
-                        .map(|t| t.resolve(theme))
-                        .unwrap_or(colors.foreground)
-                });
+                let text_color = l.text_color_in(theme);
                 let style = TextStyle {
                     font_size: fs,
                     line_height: line_h,

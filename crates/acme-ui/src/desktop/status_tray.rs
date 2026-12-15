@@ -81,14 +81,8 @@ impl<M: Clone + 'static> StatusTrayBuilder<M> {
 /// paint time, so the tray follows the current theme; a status text token
 /// is the theme's own foreground, or else the computed contrast colour.
 fn tone_tokens(tone: Tone) -> (ColorToken, ColorToken) {
-    match tone {
-        Tone::Neutral => (ColorToken::Secondary, ColorToken::SecondaryForeground),
-        Tone::Primary => (ColorToken::Primary, ColorToken::PrimaryForeground),
-        Tone::Success => (ColorToken::Success, ColorToken::SuccessForeground),
-        Tone::Warning => (ColorToken::Warning, ColorToken::WarningForeground),
-        Tone::Danger => (ColorToken::Danger, ColorToken::DangerForeground),
-        Tone::Info => (ColorToken::Info, ColorToken::InfoForeground),
-    }
+    let tokens = crate::tone_tokens(tone);
+    (tokens.bg, tokens.fg)
 }
 
 impl<M: Clone + 'static> From<StatusTrayBuilder<M>> for WidgetNode<M> {

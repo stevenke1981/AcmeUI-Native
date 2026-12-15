@@ -66,9 +66,11 @@ impl<M: Clone + 'static> BannerBuilder<M> {
     /// Resolves the tone's soft background via `crate::resolve_tone`
     /// and applies it as the Card's background color.
     pub fn build(self, theme: &Theme) -> WidgetNode<M> {
-        // Resolve tone colors — use soft variant for muted backgrounds
-        let tone_colors = crate::resolve_tone(theme, self.tone, false);
+        let soft_bg = crate::tone_tokens(self.tone).soft_bg;
+        self.build_inner(soft_bg.map(|token| Fill::Fixed(token.resolve(theme))))
+    }
 
+    fn build_inner(self, fill: Option<Fill>) -> WidgetNode<M> {
         let icon_name = self.icon_override.unwrap_or(match self.tone {
             crate::Tone::Neutral => crate::IconName::Info,
             crate::Tone::Primary => crate::IconName::Info,
@@ -108,8 +110,10 @@ impl<M: Clone + 'static> BannerBuilder<M> {
         // Wrap in a Card with tone-based background
         let mut card = crate::card().gap(0.0).padding(12.0).child(main_row.build());
 
-        if let Some(bg) = tone_colors.soft_bg {
-            card = card.background_color(bg);
+        match fill {
+            Some(Fill::Fixed(bg)) => card = card.background_color(bg),
+            Some(Fill::Token(token)) => card = crate::style::Styled::bg(card, token),
+            None => {}
         }
 
         card.build()
@@ -119,15 +123,24 @@ impl<M: Clone + 'static> BannerBuilder<M> {
 impl<M: Clone + 'static> BannerBuilder<M> {
     /// Build without a theme (uses default resolution).
     /// Prefer `build(&theme)` when a `Theme` is available for proper V2 colors.
+    ///
+    /// ROADMAP 129: the soft background is a theme token resolved at paint
+    /// time, so it follows the current theme; it was fixed to the light theme.
     pub fn build_default(self) -> WidgetNode<M> {
-        let theme = acmeui_theme::Theme::light();
-        self.build(&theme)
+        let soft_bg = crate::tone_tokens(self.tone).soft_bg;
+        self.build_inner(soft_bg.map(Fill::Token))
     }
+}
+
+/// A banner's soft background: fixed from a theme, or a token.
+enum Fill {
+    Fixed(crate::ThemeColor),
+    Token(crate::style::ColorToken),
 }
 
 impl<M: Clone + 'static> From<BannerBuilder<M>> for WidgetNode<M> {
     fn from(b: BannerBuilder<M>) -> Self {
-        b.build(&Theme::light())
+        b.build_default()
     }
 }
 
@@ -232,5 +245,46 @@ mod tests {
         let WidgetNode::Card(_) = &node else {
             panic!("expected Card variant");
         };
+    }
+
+    /// ROADMAP 129: the default build's soft background is a token that
+    /// paints what `build(&theme)` fixes, in every pack and mode.
+    #[test]
+    fn the_default_build_follows_the_current_theme() {
+        use acmeui_theme::{ThemeMode, packs};
+        let fill = |node: &WidgetNode<TestMsg>, theme: &Theme| {
+            let WidgetNode::Card(card) = node else {
+                panic!("expected Card variant");
+            };
+            (
+                card.background_color.is_some(),
+                card.style
+                    .background
+                    .map(|token| token.resolve(theme))
+                    .or(card.background_color),
+            )
+        };
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                for tone in [
+                    crate::Tone::Neutral,
+                    crate::Tone::Primary,
+                    crate::Tone::Success,
+                    crate::Tone::Warning,
+                    crate::Tone::Danger,
+                    crate::Tone::Info,
+                ] {
+                    let default: WidgetNode<TestMsg> = banner("Hello").tone(tone).into();
+                    let (fixed, painted) = fill(&default, &theme);
+                    assert!(!fixed, "no fixed light colour");
+                    assert_eq!(
+                        painted,
+                        fill(&banner::<TestMsg>("Hello").tone(tone).build(&theme), &theme).1,
+                        "{pack}/{mode:?}/{tone:?}"
+                    );
+                }
+            }
+        }
     }
 }
