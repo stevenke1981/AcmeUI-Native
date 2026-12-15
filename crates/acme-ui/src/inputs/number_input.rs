@@ -1,7 +1,7 @@
 //! NumberInput component.
 //!
-//! Renders as a Row with a value label, decrement button ("−"), and
-//! increment button ("+") in a horizontal row with 4 px gap.
+//! Renders as a Row with the clamped value label and Minus and Plus icon
+//! buttons named "Decrease" and "Increase", 4 px apart (ROADMAP 163).
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
@@ -98,16 +98,49 @@ impl<M: Clone + 'static> NumberInputBuilder<M> {
 
 impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
     fn from(b: NumberInputBuilder<M>) -> Self {
+        // ROADMAP 163: `min` and `max` are ordered (non-finite: 0 to 100) and
+        // the value is shown clamped to them. The steppers are Minus and Plus
+        // icon buttons that keep their names; each is disabled at its bound,
+        // and both when the input is disabled. They were "−" / "+" text
+        // buttons, and min, max and disabled were never applied.
+        use crate::style::Styled;
+        let (mut min, mut max) = (b.min, b.max);
+        if !(min.is_finite() && max.is_finite()) {
+            (min, max) = (0.0, 100.0);
+        }
+        if min > max {
+            std::mem::swap(&mut min, &mut max);
+        }
+        let value = if b.value.is_finite() {
+            b.value.clamp(min, max)
+        } else {
+            min
+        };
         let dec_key = format!("{}-dec", b.id.as_str());
         let inc_key = format!("{}-inc", b.id.as_str());
-        let value_text = display_value(b.value);
+        let value_text = display_value(value);
+        let value_label = crate::label_builder::<M>(value_text)
+            .text_align(crate::style::TextAlign::Center)
+            .min_w(crate::Length::px(32.0))
+            .build();
 
         row::<M>()
             .key(b.id)
             .gap(4.0)
-            .child(label::<M>(value_text))
-            .child(button::<M>(dec_key.as_str(), "−").with_accessible_name("Decrease"))
-            .child(button::<M>(inc_key.as_str(), "+").with_accessible_name("Increase"))
+            .items_center()
+            .child(value_label)
+            .child(
+                button::<M>(dec_key.as_str(), "")
+                    .leading_icon(IconName::Minus)
+                    .with_accessible_name("Decrease")
+                    .disabled(b.disabled || value <= min),
+            )
+            .child(
+                button::<M>(inc_key.as_str(), "")
+                    .leading_icon(IconName::Plus)
+                    .with_accessible_name("Increase")
+                    .disabled(b.disabled || value >= max),
+            )
             .build()
     }
 }
@@ -171,16 +204,19 @@ mod tests {
             panic!("expected Label");
         };
         assert_eq!(lbl.text, "50");
-        // Second child is the decrement button ("−")
+        // ROADMAP 163: Minus and Plus icon buttons, not "−" / "+" text.
         let WidgetNode::Button(dec) = &container.children[1] else {
             panic!("expected Button (dec)");
         };
-        assert_eq!(dec.label, "−");
-        // Third child is the increment button ("+")
+        assert_eq!(dec.label, "");
+        assert_eq!(dec.leading_icon, Some(IconName::Minus));
+        assert_eq!(dec.accessible_name(), Some("Decrease"));
         let WidgetNode::Button(inc) = &container.children[2] else {
             panic!("expected Button (inc)");
         };
-        assert_eq!(inc.label, "+");
+        assert_eq!(inc.label, "");
+        assert_eq!(inc.leading_icon, Some(IconName::Plus));
+        assert_eq!(inc.accessible_name(), Some("Increase"));
     }
 
     #[test]
@@ -207,5 +243,49 @@ mod tests {
             panic!("expected Label");
         };
         assert_eq!(lbl.text, "3.50");
+    }
+
+    /// ROADMAP 163: the value is clamped to the ordered range, each stepper
+    /// is disabled at its bound, and both when the input is disabled.
+    #[test]
+    fn steppers_follow_the_bounds_and_the_value_is_clamped() {
+        fn parts(node: &WidgetNode<TestMsg>) -> (String, bool, bool) {
+            let WidgetNode::Row(row) = node else {
+                panic!("expected Row");
+            };
+            let [
+                WidgetNode::Label(l),
+                WidgetNode::Button(dec),
+                WidgetNode::Button(inc),
+            ] = row.children.as_slice()
+            else {
+                panic!("expected value, dec, inc");
+            };
+            (l.text.clone(), dec.disabled, inc.disabled)
+        }
+        // (value, min, max, disabled, (shown, dec disabled, inc disabled))
+        type Case = (f64, f64, f64, bool, (&'static str, bool, bool));
+        let cases: [Case; 7] = [
+            (5.0, 0.0, 10.0, false, ("5", false, false)),
+            (0.0, 0.0, 10.0, false, ("0", true, false)),
+            (10.0, 0.0, 10.0, false, ("10", false, true)),
+            (50.0, 0.0, 10.0, false, ("10", false, true)),
+            (-3.0, 10.0, 0.0, false, ("0", true, false)),
+            (f64::NAN, 2.0, 8.0, false, ("2", true, false)),
+            (5.0, 0.0, 10.0, true, ("5", true, true)),
+        ];
+        for (value, min, max, disabled, (text, dec, inc)) in cases {
+            let node: WidgetNode<TestMsg> = number_input("n")
+                .value(value)
+                .min(min)
+                .max(max)
+                .disabled(disabled)
+                .into();
+            assert_eq!(
+                parts(&node),
+                (text.to_string(), dec, inc),
+                "{value} in {min}..{max}, disabled {disabled}"
+            );
+        }
     }
 }
