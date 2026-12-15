@@ -62,7 +62,8 @@ fn fab_examples_paint_live_shapes_elevation_clips_and_correct_action_indices() {
                 assert_eq!(buttons.len(), 5);
                 for (i, (button, radius)) in buttons
                     .iter()
-                    .zip([20.0, 28.0, 28.0, 0.0, 28.0])
+                    // ROADMAP 186: the square button has 8 px corners.
+                    .zip([20.0, 28.0, 28.0, 8.0, 28.0])
                     .enumerate()
                 {
                     assert_eq!(button.quad.radius, radius);
