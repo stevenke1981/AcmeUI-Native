@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M36 | `progress` is a row holding a drawn track canvas (ROADMAP 172). | `acmeui-ui` | Tree walks; behaviour | Read the first child as `WidgetNode::Canvas` (its `width` is `track_width`); the label, if any, is the second child. |
 | M35 | `multi_select` chosen options are Muted card chips; a selected `icon_button` is Primary (ROADMAP 169). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` per chosen option; expect `ButtonVariant::Primary` when `selected`. |
 | M34 | `tag_input` tags are Muted card chips (ROADMAP 168). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` per tag and read its `Row` child. |
 | M33 | `password_input` masks per character and its toggle is an icon button (ROADMAP 164). | `acmeui-ui` | Tree walks; behaviour | Read `leading_icon` (`Eye` / `EyeOff`) instead of the `"👁"` label; expect one `"•"` per character. |
@@ -886,3 +887,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **`multi_select`:** each chosen option in the tag row is a `WidgetNode::Card` with `CardVariant::Muted`. Its only child is the `Row` of the label and the Close icon. A disabled `multi_select` does not show its option list, even with `open(true)`.
 - **`icon_button`:** with `selected(true)` it is drawn `ButtonVariant::Primary`, whatever `variant` says, and reports `accessibility_toggled() == Some(true)`.
+
+### M36. Drawn progress track (behaviour; ROADMAP 172)
+
+- **Tree:** `progress(..).build()` is a `Row` with no fixed width. Its first child is a `WidgetNode::Canvas`, `track_width` wide and as tall as the size's track, with an accessible label such as "Progress 64%". With `show_label`, the percentage `Label` is the second child. Before, the row held a fill `Column`, an optional spacer `Column` and the label.
+- **Colour:** the fill uses the tone's background token, so `tone` now changes the colour.

@@ -80,43 +80,37 @@ impl<M: Clone + 'static> ProgressBuilder<M> {
         };
         let track_height = (track_px * 0.5_f32).max(8.0_f32);
         let fill_ratio = (self.value / 100.0).clamp(0.0, 1.0);
-        let fill_width = self.track_width * fill_ratio;
-        let empty_width = self.track_width - fill_width;
 
-        // Build the fill portion
-        let fill_card = crate::card()
-            .padding(0.0)
-            .variant(crate::CardVariant::Interactive)
+        // ROADMAP 172: a drawn track: Border, filled to the value in the
+        // tone's colour. It was a row of a card and an empty column, which
+        // paint nothing, so only the label showed; `tone` was never applied.
+        let fill_token = crate::tone_tokens(self.tone).bg;
+        let track = acmeui_widgets::canvas::<M>()
+            .size(self.track_width, track_height)
+            .paint(move |painter, rect, theme| {
+                let ink = |token: crate::style::ColorToken| {
+                    acmeui_widgets::painter_bridge::theme_color(token.resolve(theme))
+                };
+                let radius = rect.size.height.get() * 0.5;
+                painter.rounded_rect(rect, radius, ink(crate::style::ColorToken::Border));
+                // A zero-width fill paints nothing: the painter drops it.
+                let fill = acmeui_core::Rect::new(
+                    rect.origin.x.get(),
+                    rect.origin.y.get(),
+                    rect.size.width.get() * fill_ratio,
+                    rect.size.height.get(),
+                );
+                painter.rounded_rect(fill, radius, ink(fill_token));
+            })
+            .accessible_label(format!("Progress {:.0}%", self.value))
             .build();
-        let fill = crate::column()
-            .width(fill_width)
-            .height(track_height)
-            .child(fill_card)
-            .build();
 
-        // Build the track row
-        let mut track = crate::row()
-            .width(self.track_width)
-            .height(track_height)
-            .gap(0.0)
-            .padding(0.0)
-            .child(fill);
-
-        // Add empty spacer for remaining width (only if there's remaining space)
-        if empty_width > 0.5 {
-            let spacer = crate::column()
-                .width(empty_width)
-                .height(track_height)
-                .build();
-            track = track.child(spacer);
-        }
-
+        use crate::style::Styled;
+        let mut row = crate::row().gap(8.0).items_center().child(track);
         if self.show_label {
-            let pct = format!("{:.0}%", self.value);
-            track = track.child(crate::label(pct));
+            row = row.child(crate::label(format!("{:.0}%", self.value)));
         }
-
-        track.build()
+        row.build()
     }
 }
 
@@ -134,61 +128,75 @@ mod tests {
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
 
+    /// The drawn track (ROADMAP 172), and its fill as (width, colour) in
+    /// the light theme on a `width` x 20 rect.
+    fn track(node: &WidgetNode<TestMsg>) -> &acmeui_widgets::Canvas<TestMsg> {
+        let WidgetNode::Row(r) = node else {
+            panic!("expected Row");
+        };
+        let WidgetNode::Canvas(track) = &r.children[0] else {
+            panic!("expected the track canvas");
+        };
+        track
+    }
+
+    fn bars(node: &WidgetNode<TestMsg>) -> Vec<(f32, acmeui_core::Color)> {
+        let track = track(node);
+        let mut painter = acmeui_core::Painter::new();
+        let width = track.width.unwrap();
+        track.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(0.0, 0.0, width, 20.0),
+            &acmeui_theme::Theme::light(),
+        );
+        painter
+            .finish()
+            .commands()
+            .iter()
+            .filter_map(|c| match c {
+                acmeui_core::DrawCommand::Quad(q) => Some((q.rect.size.width.get(), q.color)),
+                _ => None,
+            })
+            .collect()
+    }
+
     #[test]
     fn progress_has_non_zero_layout_rect() {
         let node: WidgetNode<TestMsg> = progress(50.0).build();
-        let WidgetNode::Row(r) = &node else {
-            panic!(
-                "expected Row variant, got {:?}",
-                std::mem::discriminant(&node)
-            );
-        };
-        assert_eq!(r.width, Some(200.0), "track width should be 200px");
-        assert!(!r.children.is_empty(), "progress should have children");
+        assert_eq!(
+            track(&node).width,
+            Some(200.0),
+            "track width should be 200px"
+        );
+        assert_eq!(track(&node).height, Some(17.0), "Md track is 17px tall");
     }
 
     #[test]
     fn progress_fill_width_proportional_to_value() {
+        let light = acmeui_theme::Theme::light();
+        let ink = |c| acmeui_widgets::painter_bridge::theme_color(c);
         let node_75: WidgetNode<TestMsg> = progress(75.0).build();
-        let WidgetNode::Row(r) = &node_75 else {
-            panic!("expected Row variant");
-        };
-        // First child should be the fill column with width = 150px (75% of 200)
-        let WidgetNode::Column(fill) = &r.children[0] else {
-            panic!("expected Column as first child");
-        };
-        assert_eq!(fill.width, Some(150.0), "75% fill should be 150px");
-
+        assert_eq!(
+            bars(&node_75),
+            [
+                (200.0, ink(light.colors.border)),
+                (150.0, ink(light.colors.primary))
+            ]
+        );
         let node_25: WidgetNode<TestMsg> = progress(25.0).track_width(400.0).build();
-        let WidgetNode::Row(r2) = &node_25 else {
-            panic!("expected Row variant");
-        };
-        let WidgetNode::Column(fill2) = &r2.children[0] else {
-            panic!("expected Column as first child");
-        };
-        assert_eq!(fill2.width, Some(100.0), "25% of 400px should be 100px");
+        assert_eq!(bars(&node_25)[1].0, 100.0, "25% of 400px should be 100px");
     }
 
     #[test]
     fn progress_zero_value_has_zero_fill() {
         let node: WidgetNode<TestMsg> = progress(0.0).build();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row variant");
-        };
-        let WidgetNode::Column(fill) = &r.children[0] else {
-            panic!("expected Column as first child");
-        };
-        assert_eq!(fill.width, Some(0.0), "0% fill should be 0px");
+        assert_eq!(bars(&node).len(), 1, "0% draws the track alone");
     }
 
     #[test]
-    fn progress_full_value_has_no_spacer() {
+    fn progress_full_value_fills_the_track() {
         let node: WidgetNode<TestMsg> = progress(100.0).build();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row variant");
-        };
-        // At 100%, only the fill child exists (no spacer)
-        assert_eq!(r.children.len(), 1, "100% should have only fill, no spacer");
+        assert_eq!(bars(&node)[1].0, 200.0);
     }
 
     #[test]
@@ -197,13 +205,30 @@ mod tests {
         let WidgetNode::Row(r) = &node else {
             panic!("expected Row variant");
         };
-        // With label, there should be 3 children: fill, spacer, label
-        // At 75%: fill(150px) + spacer(50px) + label
-        assert_eq!(r.children.len(), 3, "should have fill + spacer + label");
-        let WidgetNode::Label(lbl) = &r.children[2] else {
-            panic!("expected Label as third child");
+        assert_eq!(r.children.len(), 2, "should have track + label");
+        let WidgetNode::Label(lbl) = &r.children[1] else {
+            panic!("expected Label as second child");
         };
         assert_eq!(lbl.text, "75%");
+        assert_eq!(
+            track(&node).accessible_label.as_deref(),
+            Some("Progress 75%")
+        );
+    }
+
+    /// ROADMAP 172: the fill takes the tone's colour.
+    #[test]
+    fn progress_fill_follows_tone() {
+        let light = acmeui_theme::Theme::light();
+        let ink = |c| acmeui_widgets::painter_bridge::theme_color(c);
+        for (tone, color) in [
+            (crate::Tone::Success, light.colors.success),
+            (crate::Tone::Warning, light.colors.warning),
+            (crate::Tone::Danger, light.colors.danger),
+        ] {
+            let node: WidgetNode<TestMsg> = progress(50.0).tone(tone).build();
+            assert_eq!(bars(&node)[1].1, ink(color), "{tone:?}");
+        }
     }
 
     #[test]
@@ -225,10 +250,7 @@ mod tests {
     #[test]
     fn progress_custom_track_width() {
         let node: WidgetNode<TestMsg> = progress(50.0).track_width(400.0).build();
-        let WidgetNode::Row(r) = &node else {
-            panic!("expected Row variant");
-        };
-        assert_eq!(r.width, Some(400.0));
+        assert_eq!(track(&node).width, Some(400.0));
     }
 
     #[test]

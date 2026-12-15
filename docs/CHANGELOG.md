@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 172
+
+- **`progress` track:** it is now a drawn track: Border, filled to the value. Before, it was a row of a card and an empty column, which paint nothing, so only the "64%" label showed.
+- **`progress` `tone`:** the fill uses the tone's colour, through the same `tone_tokens` as badge. `tone` was never applied before.
+- **`progress` label:** the label follows the track, and the track has an accessible label "Progress 64%".
+- **Not changed:** `animated` still needs per-frame redraw support.
+
 ## Unreleased - ROADMAP 171
 
 `size` is now applied by four inputs that stored it but never used it. Md, the default, is unchanged.
