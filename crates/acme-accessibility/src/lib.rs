@@ -481,6 +481,7 @@ impl AccessibilityAdapter {
 /// | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 /// | `Row` / `Column` / `Stack` / `Card` | `Group`                                                                                                                                                     |
 /// | `Label`                             | `Label` unless marked decorative, in which case it is omitted |
+/// | `Canvas`                            | `Canvas` unless marked decorative, in which case it is omitted |
 /// | `Button`                            | `Button`                                                                                                                                                    |
 /// | `Separator`                         | `Splitter`                                                                                                                                                  |
 /// | `ScrollView`                        | `ScrollView`                                                                                                                                                |
@@ -890,7 +891,9 @@ fn walk<M: Clone + 'static>(
     lowering: Lowering,
 ) -> Walked {
     let (id, own_layout) = own_identity(node, lowering, ids);
-    if matches!(node, WidgetNode::Label(label) if label.decorative) {
+    if matches!(node, WidgetNode::Label(label) if label.decorative)
+        || matches!(node, WidgetNode::Canvas(canvas) if canvas.decorative)
+    {
         return Walked {
             id,
             layout: own_layout,
@@ -1113,9 +1116,17 @@ fn node_label<M>(node: &WidgetNode<M>, slot: Slot<'_>, label_override: Option<&s
         (Slot::Tab { label, .. } | Slot::NavItem { label, .. }, _) => label.to_string(),
         (Slot::SubmenuParent { label, .. }, _) => label.to_owned(),
         (_, WidgetNode::Label(l)) => l.text.clone(),
+        // ROADMAP 131: an icon-only button is named after its icon.
         (_, WidgetNode::Button(b)) => b
             .accessible_name()
             .or_else(|| b.navigation_label())
+            .or_else(|| {
+                b.label
+                    .is_empty()
+                    .then(|| b.leading_icon.or(b.trailing_icon))
+                    .flatten()
+                    .map(|icon| icon.accessible_name())
+            })
             .unwrap_or(&b.label)
             .to_owned(),
         (_, WidgetNode::Canvas(c)) => c.accessible_label.clone().unwrap_or_default(),
@@ -2612,6 +2623,37 @@ mod tests {
 
     fn nodes_of(root: &WidgetNode<TestMsg>) -> Vec<(AccessNodeId, AccessNode)> {
         build_tree_update(root, &LayoutSnapshot::default(), None, None).nodes
+    }
+
+    /// ROADMAP 131: an icon-only button is named after its icon unless it is
+    /// named explicitly, and a decorative canvas (an icon beside its text)
+    /// stays out of the tree.
+    #[test]
+    fn icon_only_buttons_are_named_and_decorative_canvases_omitted() {
+        use acmeui_widgets::IconName;
+        let tree = column::<TestMsg>()
+            .child(button::<TestMsg>("close", "").leading_icon(IconName::Close))
+            .child(
+                button::<TestMsg>("menu", "")
+                    .leading_icon(IconName::Menu)
+                    .with_accessible_name("Main menu"),
+            )
+            .child(button::<TestMsg>("save", "Save").leading_icon(IconName::Save))
+            .child(
+                acmeui_widgets::canvas::<TestMsg>()
+                    .size(16.0, 16.0)
+                    .decorative()
+                    .build(),
+            )
+            .child(acmeui_widgets::canvas::<TestMsg>().size(16.0, 16.0).build())
+            .build();
+        let nodes = nodes_of(&tree);
+        let names: Vec<_> = nodes_with_role(&nodes, Role::Button)
+            .iter()
+            .map(|node| node.label().unwrap_or_default().to_owned())
+            .collect();
+        assert_eq!(names, ["Close", "Main menu", "Save"]);
+        assert_eq!(nodes_with_role(&nodes, Role::Canvas).len(), 1);
     }
 
     /// ROADMAP 126: a node's access state sets its role, name, checked,

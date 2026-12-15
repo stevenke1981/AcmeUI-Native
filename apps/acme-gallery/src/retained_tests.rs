@@ -387,7 +387,19 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
                         _ => None,
                     })
                     .collect();
-                assert_eq!(text.len(), 2, "header chevron and title must be painted");
+                // ROADMAP 131: the chevron is a vector icon, the title text.
+                assert_eq!(text.len(), 1, "the header title must be painted");
+                let ink = acmeui_widgets::painter_bridge::theme_color(
+                    gallery.current_theme().colors.foreground,
+                );
+                assert!(
+                    scene.commands().iter().any(|command| matches!(command,
+                        acmeui_core::DrawCommand::Mesh { triangles, color }
+                            if *color == ink && triangles.iter().flatten().all(|p|
+                                (x..x + width).contains(&p.x.get())
+                                    && (y..y + height).contains(&p.y.get())))),
+                    "the header chevron must be painted inside the header"
+                );
                 for text in text {
                     assert!(!text.glyphs.is_empty());
                     for glyph in &text.glyphs {

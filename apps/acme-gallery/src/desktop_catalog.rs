@@ -4,12 +4,12 @@
 //! foreground is an open owner decision). ROADMAP 122 adds `command_bar`,
 //! whose actions report to Gallery state.
 use super::*;
-use acmeui_ui::Tone;
 use acmeui_ui::desktop::{
     Orientation, StatusIndicator, TaskbarItem, command_bar, dock, dock_panel, image_view,
     markdown_view, menubar, navigation_view, property_grid, resize_handle, status_tray, taskbar,
     title_bar, window_controls,
 };
+use acmeui_ui::{IconName, Tone};
 
 /// The desktop catalog entries in display order: (name, node).
 /// The labels of the command bar actions, in order.
@@ -32,18 +32,18 @@ pub(super) fn desktop_catalog_entries(
         .id("catalog_command_bar")
         .search_placeholder("Search commands · 搜尋指令")
         .action(
-            "search",
+            IconName::Search,
             COMMAND_BAR_ACTIONS[0],
             GalleryMessage::CommandBarAction(0),
         )
         .action(
-            "filter",
+            IconName::Filter,
             COMMAND_BAR_ACTIONS[1],
             GalleryMessage::CommandBarAction(1),
         )
         .separator()
         .action(
-            "save",
+            IconName::Save,
             COMMAND_BAR_ACTIONS[2],
             GalleryMessage::CommandBarAction(2),
         )

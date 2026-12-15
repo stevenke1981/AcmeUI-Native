@@ -137,10 +137,11 @@ fn action_paint_indices_semantic_label_colours_and_clips_follow_live_theme() {
                     f.clipped_quads[2].quad.color,
                     rgba(ColorToken::DisabledBg.resolve(&theme))
                 );
-                // Text order: share icon/label, delete icon/label, disabled label.
-                assert_eq!(f.text[2].color, rgba(theme.colors.danger));
-                assert_eq!(f.text[3].color, rgba(theme.colors.danger));
-                assert_eq!(f.text[4].color, rgba(theme.colors.disabled_foreground));
+                // Text order: share, delete, disabled labels. ROADMAP 131:
+                // icons are vector canvases, not text runs.
+                assert_eq!(f.text[0].color, rgba(theme.colors.foreground));
+                assert_eq!(f.text[1].color, rgba(theme.colors.danger));
+                assert_eq!(f.text[2].color, rgba(theme.colors.disabled_foreground));
                 assert!(f.text.iter().all(|t| fab_tests::clip_within(t.clip, clip)));
 
                 let mut painter = Painter::new();
@@ -169,8 +170,15 @@ fn action_paint_indices_semantic_label_colours_and_clips_follow_live_theme() {
                         acmeui_core::DrawCommand::Text(text) => Some(text),
                         _ => None,
                     })
-                    .nth(4)
+                    .nth(2)
                     .expect("disabled action label must be painted");
+                // The destructive action's vector icon is drawn in danger.
+                let danger = acmeui_widgets::painter_bridge::theme_color(theme.colors.danger);
+                assert!(
+                    scene.commands().iter().any(|command| matches!(command,
+                        acmeui_core::DrawCommand::Mesh { color, .. } if *color == danger)),
+                    "the delete icon is drawn"
+                );
                 assert_eq!(
                     disabled_text.color,
                     theme_color(theme.colors.disabled_foreground)

@@ -83,14 +83,9 @@ impl<M: Clone + 'static> From<MobileActionBuilder<M>> for WidgetNode<M> {
             .gap(12.0)
             .padding(14.0);
         if let Some(icon) = b.icon {
-            row = row.child(
-                crate::label_builder(icon.char())
-                    .font_size(16.0)
-                    .w(Length::px(20.0))
-                    .flex_shrink(0.0)
-                    .text_color(foreground)
-                    .build(),
-            );
+            // ROADMAP 131: a decorative vector icon, so the row's name is
+            // its label alone.
+            row = row.child(crate::foundations::icon::token_icon(icon, 20.0, foreground));
         }
         // The key keeps the label stable when a leading icon is inserted.
         row = row.child(

@@ -33,9 +33,15 @@ fn converted_collapsible_header_binds_current_message_only_when_enabled() {
                 };
                 assert_eq!(header.message, if disabled { None } else { message });
                 assert_eq!(header.key.as_ref().unwrap().as_str(), "section_header");
-                assert!(
-                    matches!(&header.children[0], WidgetNode::Label(l) if l.text == if open { "▾" } else { "▸" })
-                );
+                let chevron = if open {
+                    crate::IconName::ChevronDown
+                } else {
+                    crate::IconName::ChevronRight
+                };
+                assert!(crate::foundations::icon::is_icon(
+                    &header.children[0],
+                    chevron
+                ));
                 assert!(matches!(&header.children[1], WidgetNode::Label(l) if l.text == "Details"));
                 assert_eq!(
                     widget_to_views(&[node])[0].children[0].focusable,

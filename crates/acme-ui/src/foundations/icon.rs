@@ -1,95 +1,9 @@
-//! Icon component — renders a symbolic character as a Label.
+//! Icon component: a Lucide vector icon on a canvas (ROADMAP 131).
 
 use crate::WidgetNode;
 
-/// Named icon identifiers.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum IconName {
-    Check,
-    Close,
-    Menu,
-    ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    Info,
-    Warning,
-    Error,
-    Success,
-    Search,
-    Plus,
-    Minus,
-    Settings,
-    User,
-    Eye,
-    EyeOff,
-    Star,
-    Folder,
-    Clock,
-    ArrowUp,
-    ArrowDown,
-    Calendar,
-}
-
-impl IconName {
-    /// Return the Unicode character for this icon.
-    pub fn char(&self) -> &'static str {
-        match self {
-            Self::Check => "✓",
-            Self::Close => "✕",
-            Self::Menu => "☰",
-            Self::ChevronDown => "▾",
-            Self::ChevronLeft => "◂",
-            Self::ChevronRight => "▸",
-            Self::Info => "ℹ",
-            Self::Warning => "⚠",
-            Self::Error => "✗",
-            Self::Success => "✔",
-            Self::Search => "⌕",
-            Self::Plus => "+",
-            Self::Minus => "−",
-            Self::Settings => "⚙",
-            Self::User => "👤",
-            Self::Eye => "👁",
-            Self::EyeOff => "👁‍🗨",
-            Self::Star => "★",
-            Self::Folder => "📁",
-            Self::Clock => "🕐",
-            Self::ArrowUp => "↑",
-            Self::ArrowDown => "↓",
-            Self::Calendar => "📅",
-        }
-    }
-
-    /// A short English name for assistive technology, used when a control
-    /// paints only this icon.
-    pub fn accessible_name(&self) -> &'static str {
-        match self {
-            Self::Check => "Check",
-            Self::Close => "Close",
-            Self::Menu => "Menu",
-            Self::ChevronDown => "Expand",
-            Self::ChevronLeft => "Previous",
-            Self::ChevronRight => "Next",
-            Self::Info => "Information",
-            Self::Warning => "Warning",
-            Self::Error => "Error",
-            Self::Success => "Success",
-            Self::Search => "Search",
-            Self::Plus => "Add",
-            Self::Minus => "Remove",
-            Self::Settings => "Settings",
-            Self::User => "User",
-            Self::Eye => "Show",
-            Self::EyeOff => "Hide",
-            Self::Star => "Star",
-            Self::Folder => "Folder",
-            Self::Clock => "Clock",
-            Self::ArrowUp => "Up",
-            Self::ArrowDown => "Down",
-            Self::Calendar => "Calendar",
-        }
-    }
-}
+/// Named icon identifiers, defined in acmeui-widgets (ROADMAP 131).
+pub use acmeui_widgets::IconName;
 
 /// Builder for an icon widget.
 pub struct IconBuilder<M> {
@@ -116,20 +30,79 @@ impl<M: Clone + 'static> IconBuilder<M> {
         self
     }
 
-    /// Set the icon color.
+    /// Set a fixed icon colour. Unset, the icon follows the theme's
+    /// foreground.
     pub fn color(mut self, color: acmeui_theme::ThemeColor) -> Self {
         self.color = Some(color);
         self
     }
 
-    /// Build the icon widget.
+    /// Build the icon widget: a `size` x `size` canvas that draws the icon
+    /// from the default [`acmeui_widgets::IconSet`]. It is decorative, so
+    /// assistive technology reads the text beside it, as with Lucide's
+    /// `aria-hidden` icons.
     pub fn build(self) -> WidgetNode<M> {
-        let mut lbl = crate::label(self.name.char());
-        if let WidgetNode::Label(ref mut l) = lbl {
-            l.font_size = Some(self.size);
-        }
-        lbl
+        let (name, color) = (self.name, self.color);
+        acmeui_widgets::canvas::<M>()
+            .size(self.size, self.size)
+            .paint(move |painter, rect, theme| {
+                let ink =
+                    color.unwrap_or_else(|| crate::style::ColorToken::Foreground.resolve(theme));
+                acmeui_widgets::paint_icon(
+                    painter,
+                    name,
+                    rect,
+                    acmeui_widgets::painter_bridge::theme_color(ink),
+                );
+            })
+            .decorative()
+            .build()
     }
+}
+
+/// A decorative `size` x `size` icon in a theme token (ROADMAP 131), for
+/// components whose ink follows their own state.
+#[cfg(feature = "mobile")]
+pub(crate) fn token_icon<M>(
+    name: IconName,
+    size: f32,
+    token: crate::style::ColorToken,
+) -> WidgetNode<M> {
+    acmeui_widgets::canvas::<M>()
+        .size(size, size)
+        .paint(move |painter, rect, theme| {
+            acmeui_widgets::paint_icon(
+                painter,
+                name,
+                rect,
+                acmeui_widgets::painter_bridge::theme_color(token.resolve(theme)),
+            );
+        })
+        .decorative()
+        .build()
+}
+
+/// Test support: whether `node` is a decorative icon that draws `name`.
+#[cfg(test)]
+pub(crate) fn is_icon<M>(node: &WidgetNode<M>, name: IconName) -> bool {
+    let WidgetNode::Canvas(canvas) = node else {
+        return false;
+    };
+    let rect = acmeui_core::Rect::new(0.0, 0.0, 24.0, 24.0);
+    let mut painter = acmeui_core::Painter::new();
+    canvas.paint_into(&mut painter, rect, &acmeui_theme::Theme::light());
+    let drawn = painter.finish();
+    let ink = drawn.commands().iter().find_map(|command| match command {
+        acmeui_core::DrawCommand::Quad(q) => Some(q.color),
+        acmeui_core::DrawCommand::Mesh { color, .. } => Some(*color),
+        _ => None,
+    });
+    let Some(ink) = ink else {
+        return false;
+    };
+    let mut reference = acmeui_core::Painter::new();
+    acmeui_widgets::paint_icon(&mut reference, name, rect, ink);
+    canvas.decorative && drawn.commands() == reference.finish().commands()
 }
 
 impl<M: Clone + 'static> From<IconBuilder<M>> for WidgetNode<M> {
@@ -172,12 +145,54 @@ mod tests {
         assert!(rect.height > 0.0, "icon height should be > 0");
     }
 
-    #[test]
-    fn icon_displays_label_text() {
-        let node: WidgetNode<TestMsg> = icon(IconName::Check).build();
-        let WidgetNode::Label(l) = &node else {
-            panic!("expected Label variant");
+    fn painted(
+        node: &WidgetNode<TestMsg>,
+        theme: &acmeui_theme::Theme,
+    ) -> Vec<acmeui_core::DrawCommand> {
+        let WidgetNode::Canvas(canvas) = node else {
+            panic!("expected a canvas");
         };
-        assert_eq!(l.text, "✓");
+        let mut painter = acmeui_core::Painter::new();
+        canvas.paint_into(
+            &mut painter,
+            acmeui_core::Rect::new(10.0, 20.0, 24.0, 24.0),
+            theme,
+        );
+        painter.finish().commands().to_vec()
+    }
+
+    fn colors(commands: &[acmeui_core::DrawCommand]) -> Vec<acmeui_core::Color> {
+        commands
+            .iter()
+            .filter_map(|command| match command {
+                acmeui_core::DrawCommand::Quad(q) => Some(q.color),
+                acmeui_core::DrawCommand::Mesh { color, .. } => Some(*color),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// ROADMAP 131: an icon is a vector drawing in the theme's foreground,
+    /// inside its square, and a fixed colour overrides the theme.
+    #[test]
+    fn icon_draws_lucide_strokes_in_the_foreground() {
+        use acmeui_widgets::painter_bridge::theme_color;
+        for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+            let node: WidgetNode<TestMsg> = icon(IconName::Check).size(24.0).build();
+            let commands = painted(&node, &theme);
+            let inks = colors(&commands);
+            assert!(!inks.is_empty(), "the check mark paints");
+            assert!(
+                inks.iter()
+                    .all(|c| *c == theme_color(theme.colors.foreground))
+            );
+            let fixed = theme.colors.danger;
+            let node: WidgetNode<TestMsg> = icon(IconName::Check).color(fixed).build();
+            assert!(
+                colors(&painted(&node, &theme))
+                    .iter()
+                    .all(|c| *c == theme_color(fixed))
+            );
+        }
     }
 }

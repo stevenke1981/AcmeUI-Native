@@ -62,11 +62,7 @@ fn defaults_public_fields_optional_detail_icon_and_tap_are_preserved() {
                 }
                 assert_eq!(row.children.len(), 1 + usize::from(icon.is_some()));
                 if let Some(icon) = icon {
-                    let WidgetNode::Label(l) = &row.children[1] else {
-                        panic!("icon")
-                    };
-                    assert_eq!(l.text, icon.char());
-                    assert!(l.color.is_none());
+                    assert!(crate::foundations::icon::is_icon(&row.children[1], icon));
                 }
             }
         }

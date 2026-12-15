@@ -64,15 +64,16 @@ fn fab_has_elevated_surface_and_one_typed_action() {
                             })
                         );
                         assert_eq!(button.style.border_radius, card.border_radius);
+                        // ROADMAP 131: the icon is a vector leading icon.
                         let expected = match (icon, label.filter(|s| !s.is_empty())) {
                             (Some(i), Some(s)) if size == FloatButtonSize::Extended => {
-                                format!("{} {s}", i.char())
+                                (Some(i), s.to_string())
                             }
-                            (Some(i), _) => i.char().into(),
-                            (None, Some(s)) => s.into(),
-                            _ => "+".into(),
+                            (Some(i), _) => (Some(i), String::new()),
+                            (None, Some(s)) => (None, s.into()),
+                            _ => (Some(crate::IconName::Plus), String::new()),
                         };
-                        assert_eq!(button.label, expected);
+                        assert_eq!((button.leading_icon, button.label.clone()), expected);
                         let views = widget_to_views(&[node]);
                         assert!(!views[0].focusable && views[0].children[0].focusable);
                     }

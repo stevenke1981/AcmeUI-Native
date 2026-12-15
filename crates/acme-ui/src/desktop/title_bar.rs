@@ -64,7 +64,8 @@ impl<M: Clone + 'static> TitleBarBuilder<M> {
 
 impl<M: Clone + 'static> From<TitleBarBuilder<M>> for WidgetNode<M> {
     fn from(b: TitleBarBuilder<M>) -> Self {
-        let mut title_row = row::<M>().key(b.id).gap(8.0);
+        // ROADMAP 131: the vector icon centres on the title's line.
+        let mut title_row = crate::style::Styled::items_center(row::<M>().key(b.id)).gap(8.0);
 
         // Optional icon label on the left
         if let Some(icon_name) = b.icon {

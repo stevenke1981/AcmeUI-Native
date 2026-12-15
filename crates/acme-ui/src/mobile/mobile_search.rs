@@ -63,7 +63,9 @@ impl<M: Clone + 'static> From<MobileSearchBuilder<M>> for WidgetNode<M> {
     fn from(b: MobileSearchBuilder<M>) -> Self {
         let id = b.id.as_str();
         let icon = if let Some(msg) = b.on_submit.as_ref() {
-            crate::button(format!("{id}__submit"), "⌕ Search")
+            // ROADMAP 131: a vector search icon beside the label.
+            crate::button(format!("{id}__submit"), "Search")
+                .leading_icon(crate::IconName::Search)
                 .min_h(Length::px(44.0))
                 .on_click(msg.clone())
         } else {
@@ -96,7 +98,8 @@ impl<M: Clone + 'static> From<MobileSearchBuilder<M>> for WidgetNode<M> {
             );
         }
         if let Some(msg) = b.on_submit {
-            row = row.on_click(msg);
+            // The activatable row has no plain text to be named by.
+            row = crate::style::Styled::access_name(row.on_click(msg), "Search");
         }
         row.build()
     }

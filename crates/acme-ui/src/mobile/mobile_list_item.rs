@@ -80,13 +80,12 @@ impl<M: Clone + 'static> From<MobileListItemBuilder<M>> for WidgetNode<M> {
             .child(text_col.build());
 
         if let Some(icon_name) = b.trailing_icon {
-            row = row.child(
-                crate::label_builder(icon_name.char())
-                    .font_size(16.0)
-                    .w(Length::px(20.0))
-                    .flex_shrink(0.0)
-                    .build(),
-            );
+            // ROADMAP 131: a decorative vector icon, kept out of the row's name.
+            row = row.child(crate::foundations::icon::token_icon(
+                icon_name,
+                20.0,
+                crate::style::ColorToken::Foreground,
+            ));
         }
         if let Some(msg) = b.on_tap {
             row = row.on_click(msg);

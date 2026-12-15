@@ -202,17 +202,18 @@ impl<M: Clone + 'static> SidebarBuilder<M> {
 /// (14.24px) keep every label in the same column within 0.6px at 12–16px.
 const UNMARKED_PREFIX: &str = "    ";
 
-/// Button label for an item in the typed (`on_select`) tree.
+/// Button label for an item in the typed (`on_select`) tree. An item with an
+/// icon draws it as the button's vector leading icon (ROADMAP 131) and shows
+/// the active item in the primary colours, so its label has no marker.
 fn typed_label(item: &SidebarItem, state: SidebarState) -> String {
-    match state {
-        SidebarState::Expanded => {
+    match (state, item.icon) {
+        (SidebarState::Expanded, Some(_)) => item.label.clone(),
+        (SidebarState::Collapsed, Some(_)) => String::new(),
+        (SidebarState::Expanded, None) => {
             let prefix = if item.active { "▸ " } else { UNMARKED_PREFIX };
-            match &item.icon {
-                Some(icon) => format!("{}{} {}", prefix, icon.char(), item.label),
-                None => format!("{}{}", prefix, item.label),
-            }
+            format!("{}{}", prefix, item.label)
         }
-        SidebarState::Collapsed => {
+        (SidebarState::Collapsed, None) => {
             let glyph = match &item.icon {
                 Some(icon) => icon.char().to_string(),
                 None => item
@@ -265,6 +266,9 @@ impl<M: Clone + 'static> From<SidebarBuilder<M>> for WidgetNode<M> {
                 .with_navigation_item(&item.label, item.active)
                 .full_width(true)
                 .disabled(item.disabled);
+                if let Some(icon) = item.icon {
+                    btn = btn.leading_icon(icon);
+                }
                 // Expanded labels read as a list; collapsed glyphs stay centred.
                 if b.state == SidebarState::Expanded {
                     btn = acmeui_widgets::style::Styled::text_align(
@@ -553,20 +557,24 @@ mod tests {
     #[test]
     fn sidebar_current_item_is_primary_and_marked_expanded_and_collapsed() {
         use crate::ButtonVariant::{Ghost, Primary};
-        let user = crate::IconName::User.char();
-        let gear = crate::IconName::Settings.char();
+        // ROADMAP 131: items with an icon draw it as a vector leading icon,
+        // and the current one is marked by the primary colours alone.
+        let icon_of = |node: &WidgetNode<Nav>, k: &str| button_at(node, k).leading_icon;
         let label_of = |node: &WidgetNode<Nav>, k: &str| button_at(node, k).label.clone();
         let variant_of = |node: &WidgetNode<Nav>, k: &str| button_at(node, k).variant;
 
         let expanded: WidgetNode<Nav> = typed("s", SidebarState::Expanded, items()).into();
+        assert_eq!(label_of(&expanded, "s:item:Inbox"), "Inbox");
+        assert_eq!(label_of(&expanded, "s:item:drafts"), "Drafts");
         assert_eq!(
-            label_of(&expanded, "s:item:Inbox"),
-            format!("    {user} Inbox")
+            icon_of(&expanded, "s:item:Inbox"),
+            Some(crate::IconName::User)
         );
         assert_eq!(
-            label_of(&expanded, "s:item:drafts"),
-            format!("▸ {gear} Drafts")
+            icon_of(&expanded, "s:item:drafts"),
+            Some(crate::IconName::Settings)
         );
+        assert_eq!(icon_of(&expanded, "s:item:spam"), None);
         assert_eq!(label_of(&expanded, "s:item:spam"), "    Spam");
         assert_eq!(label_of(&expanded, "s:item:archive"), "    Archive");
         assert_eq!(variant_of(&expanded, "s:item:drafts"), Primary);
@@ -575,8 +583,12 @@ mod tests {
         }
 
         let collapsed: WidgetNode<Nav> = typed("s", SidebarState::Collapsed, items()).into();
-        assert_eq!(label_of(&collapsed, "s:item:Inbox"), user);
-        assert_eq!(label_of(&collapsed, "s:item:drafts"), format!("▸ {gear}"));
+        assert_eq!(label_of(&collapsed, "s:item:Inbox"), "");
+        assert_eq!(label_of(&collapsed, "s:item:drafts"), "");
+        assert_eq!(
+            icon_of(&collapsed, "s:item:drafts"),
+            Some(crate::IconName::Settings)
+        );
         assert_eq!(label_of(&collapsed, "s:item:spam"), "S");
         assert_eq!(label_of(&collapsed, "s:item:archive"), "A");
         assert_eq!(variant_of(&collapsed, "s:item:drafts"), Primary);
@@ -900,8 +912,10 @@ mod tests {
             typed("s", SidebarState::Expanded, with_current(Some("drafts"))).into();
         let mut bs = Vec::new();
         buttons(&node, &mut bs);
+        // Items with a vector icon have no text prefix (ROADMAP 131).
         let starts: Vec<(String, f32)> = bs
             .iter()
+            .filter(|b| b.leading_icon.is_none())
             .map(|b| {
                 let prefix = if b.label.starts_with('▸') {
                     "▸ "

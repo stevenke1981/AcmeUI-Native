@@ -51,15 +51,21 @@ impl<M: Clone + 'static> From<MobileChipBuilder<M>> for WidgetNode<M> {
     fn from(b: MobileChipBuilder<M>) -> Self {
         let id = b.id.as_str();
         let prefix = if b.selected { "✓ " } else { "" };
-        let text = format!("{}{}", prefix, b.text);
         let body = if let Some(msg) = b.on_tap {
-            crate::button(format!("{id}__tap"), text)
+            // ROADMAP 131: a selected chip draws a vector check and reports
+            // itself pressed, rather than a "✓" in its name.
+            let mut button =
+                crate::button(format!("{id}__tap"), &b.text).with_accessibility_toggled(b.selected);
+            if b.selected {
+                button = button.leading_icon(crate::IconName::Check);
+            }
+            button
                 .variant(crate::ButtonVariant::Ghost)
                 .h(Length::px(32.0))
                 .min_h(Length::px(32.0))
                 .on_click(msg)
         } else {
-            crate::label(text)
+            crate::label(format!("{}{}", prefix, b.text))
         };
         let mut row = crate::row::<M>()
             .key(b.id.clone())
@@ -75,7 +81,8 @@ impl<M: Clone + 'static> From<MobileChipBuilder<M>> for WidgetNode<M> {
         };
         if let Some(msg) = b.on_dismiss {
             row = row.child(
-                crate::button(format!("{id}__dismiss"), "✕ Remove")
+                crate::button(format!("{id}__dismiss"), "Remove")
+                    .leading_icon(crate::IconName::Close)
                     .variant(crate::ButtonVariant::Ghost)
                     .h(Length::px(32.0))
                     .min_h(Length::px(32.0))

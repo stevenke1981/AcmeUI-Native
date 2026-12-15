@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 131
+
+- **Breaking:** icons are Lucide 1.91.0 vector drawings (ISC; notice in `crates/acme-widgets/assets/lucide/LICENSE`). `IconName` moves to acmeui-widgets (still `acmeui_ui::IconName`), gains Filter, Save, Edit, Share, Home and Delete, and is non-exhaustive. `IconSet` (default `Lucide`) and `paint_icon` draw an icon; `scripts/gen_lucide_icons.py` regenerates the geometry from the vendored SVGs.
+- **Breaking:** `Button::leading_icon` / `trailing_icon` take an `IconName`; the layout reserves their room and `Button::content_layout` places them with the label. `command_bar().action` takes an `IconName`. `Canvas` gains `decorative`, which keeps it out of the accessibility tree. [Migration M20](guides/MIGRATION.md#m20-vector-button-icons-breaking-roadmap-131)
+- `icon()` is a decorative canvas in the theme foreground (or its fixed colour, which it previously ignored). icon_button, bottom navigation, float button, speed dial, sidebar, mobile action, list item, chip and search draw vector icons, so no accessible name carries a glyph; an icon-only button is named after its icon. The bottom navigation reports its current item instead of ▣/▢ markers, and a selected chip reports itself pressed.
+- command_bar: the search input fills the room beside the actions (at least 120 px); unsized, it collapsed to zero width and its placeholder painted over the first action.
+
 ## Unreleased - ROADMAP 130
 
 - **Breaking:** acmeui-widgets `Label` gains `decoration` (acmeui-style `TextDecoration`: `None`, `Underline` or `Strikethrough`), set with `LabelBuilder::underline()` / `strikethrough()`. Hosts draw it in the text colour along acmeui-text's `TextLayout::line_extents()`, with `TextDecoration::line_rect`.

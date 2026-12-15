@@ -161,13 +161,38 @@ pub fn render_content(
                     ),
                 );
                 let size = btn.style.font_size.unwrap_or(theme.typography.label);
+                // ROADMAP 131: icons sit in the padding the layout reserved.
+                let side = acmeui_widgets::icon_size_for(size);
+                let top = y + (rect.height - side) * 0.5;
+                let (lead, _) = btn.icon_extents(size);
+                let default_place = btn.style.text_align.is_none();
+                painter.with_clip(rect_from_array(clip), |painter| {
+                    if let Some(icon) = btn.leading_icon.filter(|_| default_place) {
+                        let x = rect.x + 10.0;
+                        acmeui_widgets::paint_icon(
+                            painter,
+                            icon,
+                            Rect::new(x, top, side, side),
+                            rgba(resolved.foreground),
+                        );
+                    }
+                    if let Some(icon) = btn.trailing_icon.filter(|_| default_place) {
+                        let x = rect.x + rect.width - 10.0 - side;
+                        acmeui_widgets::paint_icon(
+                            painter,
+                            icon,
+                            Rect::new(x, top, side, side),
+                            rgba(resolved.foreground),
+                        );
+                    }
+                });
                 if btn.style.text_align.is_none() {
                     add_text(
                         fonts,
                         atlas,
                         painter,
                         &btn.label,
-                        ([rect.x + 10.0, y + 8.0], size),
+                        ([rect.x + 10.0 + lead, y + 8.0], size),
                         resolved.foreground,
                         scale,
                         Some(clip),
@@ -188,12 +213,22 @@ pub fn render_content(
                     TextConstraints::default(),
                     scale,
                 );
+                let content =
+                    btn.content_layout([rect.x, y, rect.width, rect.height], shaped.width, size);
                 let origin = [
-                    btn.label_x(rect.x, rect.width, shaped.width),
+                    content.label_x,
                     y + (rect.height - shaped.height).max(0.0) / 2.0 + shaped.baseline,
+                ];
+                let icons = [
+                    btn.leading_icon.zip(content.leading),
+                    btn.trailing_icon.zip(content.trailing),
                 ];
                 painter.with_clip(rect_from_array(clip), |painter| {
                     painter.with_clip(Rect::new(rect.x, y, rect.width, rect.height), |painter| {
+                        for (icon, [x, y, w, h]) in icons.into_iter().flatten() {
+                            let color = rgba(resolved.foreground);
+                            acmeui_widgets::paint_icon(painter, icon, Rect::new(x, y, w, h), color);
+                        }
                         add_shaped_text(
                             fonts,
                             atlas,

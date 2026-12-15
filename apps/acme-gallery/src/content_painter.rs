@@ -287,13 +287,31 @@ fn paint_button(
         );
         let prepared = fonts.prepare(&shaped, atlas);
         let btn_clip = intersect_clip([rect.x, y, rect.width, rect.height], clip);
+        // ROADMAP 131: the icons and the label are placed as one group.
+        let content = btn.content_layout(
+            [rect.x, y, rect.width, rect.height],
+            shaped.width,
+            theme.typography.label,
+        );
         let origin = [
-            btn.label_x(rect.x, rect.width, shaped.width),
+            content.label_x,
             y + (rect.height - shaped.height).max(0.0) / 2.0 + shaped.baseline,
+        ];
+        let icons = [
+            btn.leading_icon.zip(content.leading),
+            btn.trailing_icon.zip(content.trailing),
         ];
         painter.with_clip(
             Rect::new(btn_clip[0], btn_clip[1], btn_clip[2], btn_clip[3]),
             |painter| {
+                for (icon, [x, y, w, h]) in icons.into_iter().flatten() {
+                    acmeui_widgets::paint_icon(
+                        painter,
+                        icon,
+                        Rect::new(x, y, w, h),
+                        theme_color(resolved.foreground),
+                    );
+                }
                 painter.text_primitive(text_primitive_from_prepared(
                     origin,
                     theme_color(resolved.foreground),

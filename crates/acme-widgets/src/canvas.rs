@@ -23,6 +23,9 @@ pub struct Canvas<M> {
     pub accessible_label: Option<String>,
     pub cursor: Option<CursorHint>,
     pub disabled: bool,
+    /// Presentation only (ROADMAP 131): kept out of the accessibility tree,
+    /// like a decorative [`crate::Label`].
+    pub decorative: bool,
 }
 
 impl<M: Clone> Clone for Canvas<M> {
@@ -37,6 +40,7 @@ impl<M: Clone> Clone for Canvas<M> {
             accessible_label: self.accessible_label.clone(),
             cursor: self.cursor,
             disabled: self.disabled,
+            decorative: self.decorative,
         }
     }
 }
@@ -53,6 +57,7 @@ impl<M: fmt::Debug> fmt::Debug for Canvas<M> {
             .field("accessible_label", &self.accessible_label)
             .field("cursor", &self.cursor)
             .field("disabled", &self.disabled)
+            .field("decorative", &self.decorative)
             .finish()
     }
 }
@@ -68,6 +73,7 @@ impl<M: PartialEq> PartialEq for Canvas<M> {
             && self.accessible_label == other.accessible_label
             && self.cursor == other.cursor
             && self.disabled == other.disabled
+            && self.decorative == other.decorative
     }
 }
 
@@ -143,6 +149,7 @@ pub fn canvas<M>() -> CanvasBuilder<M> {
             accessible_label: None,
             cursor: None,
             disabled: false,
+            decorative: false,
         },
     }
 }
@@ -224,6 +231,13 @@ impl<M> CanvasBuilder<M> {
     /// Mark the canvas as disabled (blocks interaction and accessibility activation).
     pub fn disabled(mut self, value: bool) -> Self {
         self.canvas.disabled = value;
+        self
+    }
+
+    /// Keep the canvas out of the accessibility tree: it paints only
+    /// decoration, such as an icon beside its text.
+    pub fn decorative(mut self) -> Self {
+        self.canvas.decorative = true;
         self
     }
 

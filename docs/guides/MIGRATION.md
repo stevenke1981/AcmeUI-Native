@@ -50,6 +50,7 @@ Verification status labels:
 | M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acmeui-core`, `acmeui-platform`, `acmeui-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
 | M17 | New `Label::decorative` field (ROADMAP 070). | `acmeui-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
 | M18 | Solid triangle meshes (ROADMAP 073). | `acmeui-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
+| M20 | Vector button icons (ROADMAP 131). | `acmeui-widgets`, `acmeui-ui` | Breaking | Pass `IconName` to `leading_icon`, `trailing_icon` and `command_bar().action`; add `decorative: false` to `Canvas` literals; match `IconName` with a wildcard arm. |
 | M19 | New `Label::decoration` field (ROADMAP 130). | `acmeui-widgets`, `acmeui-style` | Breaking for struct literals | Add `decoration: Default::default()`; custom hosts draw the line. |
 
 ## 3. Details
@@ -480,7 +481,8 @@ Work through these steps in order.
 10. If you build `GlyphDraw`, `AtlasUpload` or `PreparedGlyph` values, add the page fields (M14).
 11. Add `decorative: false` to existing `Label` struct literals (M17).
 12. Add `decoration: Default::default()` to `Label` struct literals, and draw decorations in a custom host (M19).
-13. Run your tests with `--locked`.
+13. Pass `IconName` values to button icons and command bar actions, and add `decorative: false` to `Canvas` literals (M20).
+14. Run your tests with `--locked`.
 
 ## 5. Not verified and limits
 
@@ -578,3 +580,30 @@ for each `(start, end, baseline)` in `acmeui_text::TextLayout::line_extents()`,
 fill `label.decoration.line_rect(x + start, x + end, top + baseline, font_size)`.
 The external SDK consumer compiles and tests a migrated struct literal and
 these builders.
+
+### M20. Vector button icons (breaking, ROADMAP 131)
+
+Icons are Lucide vector drawings instead of Unicode glyphs:
+
+- `Button::leading_icon` and `trailing_icon` take an `IconName`, not a string,
+  and the fields are `Option<IconName>`. Hosts draw them with
+  `acmeui_widgets::paint_icon` at the rects from `Button::content_layout`;
+  the layout already reserves their room.
+- `command_bar().action(icon, label, msg)` takes an `IconName` icon.
+- `IconName` moved to `acmeui-widgets` (`acmeui_ui::IconName` still names
+  it), gained `Filter`, `Save`, `Edit`, `Share`, `Home` and `Delete`, and is
+  `#[non_exhaustive]`: add a wildcard arm to a `match`.
+- `icon()` builds a decorative `Canvas`, not a `Label`. `IconName::char()`
+  remains as a plain-text stand-in.
+- `Canvas` gains `decorative`. Add `decorative: false` to `Canvas { .. }`
+  literals; `CanvasBuilder::decorative()` sets it.
+
+```rust
+use acmeui_widgets::{IconName, WidgetNode, button};
+
+let save: WidgetNode<()> = button("save", "Save").leading_icon(IconName::Save).into();
+assert!(matches!(save, WidgetNode::Button(b) if b.leading_icon == Some(IconName::Save)));
+```
+
+An icon-only button (empty label) is named after its icon unless
+`with_accessible_name` names it.

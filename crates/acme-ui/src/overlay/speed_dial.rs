@@ -115,30 +115,39 @@ impl<M: Clone + 'static> From<SpeedDialBuilder<M>> for WidgetNode<M> {
 
         if b.open {
             for (index, action) in b.actions.iter().enumerate() {
-                let icon_str = action
-                    .icon
-                    .map(|i| format!("{} ", i.char()))
-                    .unwrap_or_default();
-                let label = format!("{}{}", icon_str, action.label);
                 let child = if let Some(message) = b.on_action {
-                    crate::button(format!("{action_prefix}:action:{index}"), label)
-                        .full_width(!horizontal)
-                        .on_click(message(index))
+                    // ROADMAP 131: a vector leading icon beside the label.
+                    let mut button =
+                        crate::button(format!("{action_prefix}:action:{index}"), &action.label)
+                            .full_width(!horizontal);
+                    if let Some(icon) = action.icon {
+                        button = button.leading_icon(icon);
+                    }
+                    button.on_click(message(index))
                 } else {
-                    crate::label(label)
+                    let icon_str = action
+                        .icon
+                        .map(|i| format!("{} ", i.char()))
+                        .unwrap_or_default();
+                    crate::label(format!("{}{}", icon_str, action.label))
                 };
                 children.push(child);
             }
         }
 
         // Main FAB toggle
-        let fab_label = if b.open { "✕" } else { "+" };
+        let fab_icon = if b.open {
+            crate::IconName::Close
+        } else {
+            crate::IconName::Plus
+        };
         let fab_name = if b.open {
             "Close actions"
         } else {
             "Open actions"
         };
-        let fab = crate::button("speed_dial_fab", fab_label)
+        let fab = crate::button("speed_dial_fab", "")
+            .leading_icon(fab_icon)
             .with_accessible_name(fab_name)
             .primary();
         let fab_node = if let Some(msg) = b.on_toggle {

@@ -597,6 +597,10 @@ impl<M> WidgetNode<M> {
                 v.style.clone().apply_to_layout(&mut style);
                 let font_size = v.style.font_size.unwrap_or(context.label_font_size);
                 let line_height = v.style.line_height.unwrap_or(context.body_line_height);
+                // ROADMAP 131: icons sit inside the padding, beside the label.
+                let (lead, trail) = v.icon_extents(font_size);
+                style.padding.left += lead;
+                style.padding.right += trail;
                 LayoutNode::text_leaf(
                     id,
                     style,
@@ -932,6 +936,55 @@ mod tests {
         assert_eq!(layout.style.padding.left, 10.0);
         assert_eq!(layout.style.padding.right, 10.0);
         assert!(layout.measure.is_some(), "button labels must be measured");
+    }
+
+    /// ROADMAP 131: icons sit in the button's padding, and the icons and
+    /// label are placed as one group, centred unless aligned.
+    #[test]
+    fn button_icons_take_room_and_centre_with_the_label() {
+        let context = WidgetLayoutContext {
+            body_font_size: 14.0,
+            body_line_height: 21.0,
+            label_font_size: 14.0,
+            control_height: 36.0,
+            scale_factor: 1.0,
+        };
+        let pad = |node: WidgetNode<Msg>| {
+            let layout = node.to_layout_with_context(NodeId::new(1), &context);
+            (layout.style.padding.left, layout.style.padding.right)
+        };
+        let icon = icon_size_for(14.0);
+        assert_eq!(pad(button("a", "Save").into()), (10.0, 10.0));
+        let both = button::<Msg>("b", "Save")
+            .leading_icon(IconName::Save)
+            .trailing_icon(IconName::ChevronDown);
+        assert_eq!(
+            pad(both.clone().into()),
+            (10.0 + icon + BUTTON_ICON_GAP, 10.0 + icon + BUTTON_ICON_GAP)
+        );
+        let only = button::<Msg>("c", "").leading_icon(IconName::Close);
+        assert_eq!(pad(only.clone().into()), (10.0 + icon, 10.0));
+
+        let content = both.content_layout([0.0, 0.0, 200.0, 36.0], 40.0, 14.0);
+        let group = icon + BUTTON_ICON_GAP + 40.0 + BUTTON_ICON_GAP + icon;
+        let start = (200.0 - group) / 2.0;
+        assert_eq!(
+            content.leading,
+            Some([start, (36.0 - icon) / 2.0, icon, icon])
+        );
+        assert_eq!(content.label_x, start + icon + BUTTON_ICON_GAP);
+        assert_eq!(
+            content.trailing.map(|r| r[0] + r[2]),
+            Some(start + group),
+            "the trailing icon ends the group"
+        );
+        let content = only.content_layout([0.0, 0.0, 36.0, 36.0], 0.0, 14.0);
+        assert_eq!(content.leading.map(|r| r[0]), Some((36.0 - icon) / 2.0));
+        let plain = button::<Msg>("d", "Save").content_layout([0.0, 0.0, 200.0, 36.0], 40.0, 14.0);
+        assert_eq!(
+            (plain.label_x, plain.leading, plain.trailing),
+            (80.0, None, None)
+        );
     }
 
     #[test]
@@ -1859,13 +1912,13 @@ mod tests {
             .size(ButtonSize::Small)
             .loading(true)
             .full_width(true)
-            .leading_icon("search")
-            .trailing_icon("arrow");
+            .leading_icon(IconName::Search)
+            .trailing_icon(IconName::ChevronRight);
         assert_eq!(b.size, ButtonSize::Small);
         assert!(b.loading);
         assert!(b.full_width);
-        assert_eq!(b.leading_icon.as_deref(), Some("search"));
-        assert_eq!(b.trailing_icon.as_deref(), Some("arrow"));
+        assert_eq!(b.leading_icon, Some(IconName::Search));
+        assert_eq!(b.trailing_icon, Some(IconName::ChevronRight));
     }
 
     #[test]

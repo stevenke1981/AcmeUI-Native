@@ -3379,7 +3379,12 @@ fn render_content(
                 frame.text.push(TextRun {
                     prepared: fonts.prepare(&shaped, atlas),
                     origin: [
-                        btn.label_x(rect.x, rect.width, shaped.width),
+                        btn.content_layout(
+                            [rect.x, y, rect.width, rect.height],
+                            shaped.width,
+                            theme.typography.label,
+                        )
+                        .label_x,
                         y + (rect.height - shaped.height).max(0.0) / 2.0 + shaped.baseline,
                     ],
                     color: rgba(resolved.foreground),

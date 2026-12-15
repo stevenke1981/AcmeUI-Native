@@ -120,15 +120,20 @@ impl<M: Clone + 'static> From<FloatButtonBuilder<M>> for WidgetNode<M> {
             (None, Some(icon)) => icon.accessible_name().to_owned(),
             (None, None) => crate::IconName::Plus.accessible_name().to_owned(),
         };
-        let text = match (b.icon, label) {
-            (Some(icon), Some(label)) if extended => format!("{} {label}", icon.char()),
-            (Some(icon), _) => icon.char().to_owned(),
-            (None, Some(label)) => label,
-            (None, None) => "+".into(),
+        // ROADMAP 131: the icon is a vector leading icon, not a glyph.
+        let (icon, text) = match (b.icon, label) {
+            (Some(icon), Some(label)) if extended => (Some(icon), label),
+            (Some(icon), _) => (Some(icon), String::new()),
+            (None, Some(label)) => (None, label),
+            (None, None) => (Some(crate::IconName::Plus), String::new()),
         };
         // A typed Button gives hosts one actionable/focusable descendant.
         // Keep the outer instance key stable when size/content changes.
-        let mut button = crate::button(format!("{}__action", b.id.as_str()), text)
+        let mut button = crate::button(format!("{}__action", b.id.as_str()), text);
+        if let Some(icon) = icon {
+            button = button.leading_icon(icon);
+        }
+        let mut button = button
             .with_accessible_name(name)
             .primary()
             .h(Length::px(height))

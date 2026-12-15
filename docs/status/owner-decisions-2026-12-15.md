@@ -13,7 +13,7 @@ The owner settled the open decisions on 2026-12-15. Each is implemented in its o
 
 | Area | Decision | Status |
 |---|---|---|
-| Button icons | Lucide by default, with names mapped by an enum. Platform templates may later swap in Fluent. | Open |
+| Button icons | Lucide by default, with names mapped by an enum. Platform templates may later swap in Fluent. | Done in ROADMAP 131 (`IconSet::Lucide`; Fluent not yet added) |
 | `backdrop` | A new scrim token, with one translucent value each for light, dark and high contrast. | Done in ROADMAP 128 |
 | `status_tray` | A foreground token, with the computed contrast colour as the fallback. | Done in ROADMAP 128 |
 | Default builders | `badge`, `alert`, `banner` and `watermark` default builders follow the current theme. | Done in ROADMAP 129 |

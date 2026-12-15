@@ -1,4 +1,4 @@
-use crate::WidgetNode;
+use crate::{IconName, WidgetNode, icon_size_for};
 use acmeui_core::WidgetKey;
 use acmeui_style::prelude::*;
 use acmeui_style::{Style, TextAlign};
@@ -7,6 +7,21 @@ use acmeui_theme::{Theme, ThemeColor};
 /// Horizontal label inset (logical px) used by [`Button::label_x`] for
 /// `TextAlign::Left` / `TextAlign::Right` when `style.padding` is unset.
 pub(crate) const DEFAULT_LABEL_PAD: f32 = 12.0;
+
+/// Space (logical px) between a button icon and its label.
+pub const BUTTON_ICON_GAP: f32 = 6.0;
+
+/// Where a button's icons and label go inside its rect (ROADMAP 131), from
+/// [`Button::content_layout`]. Icon rects are `[x, y, width, height]`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ButtonContent {
+    /// The x position of the label's first glyph.
+    pub label_x: f32,
+    /// The leading icon's square, when the button has one.
+    pub leading: Option<[f32; 4]>,
+    /// The trailing icon's square, when the button has one.
+    pub trailing: Option<[f32; 4]>,
+}
 
 /// Button style variant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -67,8 +82,10 @@ pub struct Button<M> {
     pub disabled: bool,
     pub loading: bool,
     pub full_width: bool,
-    pub leading_icon: Option<String>,
-    pub trailing_icon: Option<String>,
+    /// A vector icon drawn before the label (ROADMAP 131).
+    pub leading_icon: Option<IconName>,
+    /// A vector icon drawn after the label (ROADMAP 131).
+    pub trailing_icon: Option<IconName>,
     message: Option<M>,
     accessibility_toggled: Option<bool>,
     navigation_item: Option<(String, bool)>,
@@ -124,13 +141,47 @@ impl<M> Button<M> {
         self.full_width = value;
         self
     }
-    pub fn leading_icon(mut self, icon: impl Into<String>) -> Self {
-        self.leading_icon = Some(icon.into());
+    /// Draw `icon` before the label. A button with an empty label shows only
+    /// the icon, and assistive technology names it after the icon unless
+    /// [`Button::with_accessible_name`] names it.
+    pub fn leading_icon(mut self, icon: IconName) -> Self {
+        self.leading_icon = Some(icon);
         self
     }
-    pub fn trailing_icon(mut self, icon: impl Into<String>) -> Self {
-        self.trailing_icon = Some(icon.into());
+    /// Draw `icon` after the label.
+    pub fn trailing_icon(mut self, icon: IconName) -> Self {
+        self.trailing_icon = Some(icon);
         self
+    }
+    /// The horizontal room the icons take beside the label, for a label of
+    /// `font_size`: `(leading, trailing)`.
+    pub fn icon_extents(&self, font_size: f32) -> (f32, f32) {
+        let icon = icon_size_for(font_size);
+        let gap = if self.label.is_empty() {
+            0.0
+        } else {
+            BUTTON_ICON_GAP
+        };
+        let extent = |slot: Option<IconName>| slot.map_or(0.0, |_| icon + gap);
+        (extent(self.leading_icon), extent(self.trailing_icon))
+    }
+    /// Place the icons and the label in a rect: the icons and the label form
+    /// one group aligned like the label alone ([`Button::label_x`]), and the
+    /// icons are centred vertically.
+    pub fn content_layout(&self, rect: [f32; 4], text_width: f32, font_size: f32) -> ButtonContent {
+        let [x, y, width, height] = rect;
+        let icon = icon_size_for(font_size);
+        let (lead, trail) = self.icon_extents(font_size);
+        let start = self.label_x(x, width, lead + text_width + trail);
+        let top = y + (height - icon) * 0.5;
+        let label_x = start + lead;
+        ButtonContent {
+            label_x,
+            leading: self.leading_icon.map(|_| [start, top, icon, icon]),
+            trailing: self
+                .trailing_icon
+                .map(|_| [label_x + text_width + trail - icon, top, icon, icon]),
+        }
     }
     /// Expose the current state of a toggle button to assistive technology.
     /// This does not change the button's appearance or activation behavior.

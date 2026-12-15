@@ -10,7 +10,9 @@ fn inputs_exposes_its_icon_dependency_and_preserves_activation() {
     let WidgetNode::Button(button) = node else {
         panic!("Button")
     };
-    assert!(!button.label.is_empty());
+    // ROADMAP 131: the icon is drawn, so the label is empty.
+    assert_eq!(button.leading_icon, Some(IconName::Search));
+    assert_eq!(button.accessible_name(), Some("Search"));
     assert_eq!(button.activate(), Some(&"search"));
 }
 

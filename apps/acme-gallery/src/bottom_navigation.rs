@@ -13,7 +13,7 @@ impl Gallery {
             .child(
                 bottom_navigation()
                     .key("gallery_bottom_navigation_control")
-                    .action(BottomNavigationAction::new("Home").icon(acmeui_ui::IconName::User))
+                    .action(BottomNavigationAction::new("Home").icon(acmeui_ui::IconName::Home))
                     .action(BottomNavigationAction::new("Search").icon(acmeui_ui::IconName::Search))
                     .action(BottomNavigationAction::new("Saved").icon(acmeui_ui::IconName::Star))
                     .selected_index(self.bottom_selected)

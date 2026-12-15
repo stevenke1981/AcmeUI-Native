@@ -316,3 +316,124 @@ fn the_catalog_text_paints_strikethrough_and_underline() {
         assert_eq!(lines, 2, "dark={dark}: one strikethrough and one underline");
     }
 }
+
+/// ROADMAP 131: the catalog's icon entry draws every Lucide icon as vector
+/// strokes in the theme's foreground, inside the entry, in light and dark.
+#[test]
+fn the_catalog_icons_are_vector_strokes_in_the_foreground() {
+    let mut g = Gallery::new();
+    g.selected_category = 1;
+    for dark in [false, true] {
+        g.dark = dark;
+        g.scroll = 0.0;
+        g.frame(context());
+        let desc = g.description();
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let (_, node) = overlay_preview::find_preview_node(&desc, layout, "catalog_icon")
+            .expect("the icon entry is on the Foundations page");
+        let r = *snapshot.get(node.id).unwrap();
+        g.scroll = (r.y - 200.0).clamp(0.0, g.max_scroll);
+        let scene = g.frame(context());
+        let ink = acmeui_widgets::painter_bridge::theme_color(g.current_theme().colors.foreground);
+        let top = r.y - g.scroll;
+        let inside = |x: f32, y: f32| {
+            (r.x - 0.5..=r.x + r.width + 0.5).contains(&x)
+                && (top - 0.5..=top + r.height + 0.5).contains(&y)
+        };
+        let meshes: Vec<_> = scene
+            .commands()
+            .iter()
+            .filter_map(|command| match command {
+                DrawCommand::Mesh { triangles, color }
+                    if triangles
+                        .iter()
+                        .flatten()
+                        .any(|p| inside(p.x.get(), p.y.get())) =>
+                {
+                    Some((triangles, *color))
+                }
+                _ => None,
+            })
+            .collect();
+        // Every icon but the ring-and-line ones draws at least one stroke mesh.
+        assert!(meshes.len() >= 25, "dark={dark}: {} meshes", meshes.len());
+        assert!(meshes.iter().all(|(_, color)| *color == ink), "dark={dark}");
+        assert!(
+            meshes
+                .iter()
+                .all(|(t, _)| t.iter().flatten().all(|p| inside(p.x.get(), p.y.get()))),
+            "dark={dark}: strokes stay inside the entry"
+        );
+    }
+}
+
+/// ROADMAP 131: the command bar's buttons draw their Lucide icon in the
+/// button's text colour before the label, through the real paint path.
+#[test]
+fn the_command_bar_buttons_draw_their_icons_before_the_label() {
+    let mut g = Gallery::new();
+    g.selected_category = 3;
+    for dark in [false, true] {
+        g.dark = dark;
+        // The separator is item 2, so the third action is item 3.
+        for index in [0, 1, 3] {
+            g.scroll = 0.0;
+            g.frame(context());
+            let desc = g.description();
+            let key = format!("catalog_command_bar_action_{index}");
+            let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+            let (widget, node) = overlay_preview::find_preview_node(&desc, layout, &key)
+                .expect("the command bar is on the Layout page");
+            let WidgetNode::Button(button) = widget else {
+                panic!("{key} is a button");
+            };
+            assert!(button.leading_icon.is_some(), "{key}");
+            let r = *snapshot.get(node.id).unwrap();
+            let theme = g.current_theme();
+            let ink = acmeui_widgets::painter_bridge::theme_color(
+                button.resolve_style(&theme, Default::default()).foreground,
+            );
+            g.scroll = (r.y - 200.0).clamp(0.0, g.max_scroll);
+            let scene = g.frame(context());
+            let top = r.y - g.scroll;
+            let inside = |x: f32, y: f32| {
+                (r.x..=r.x + r.width).contains(&x) && (top..=top + r.height).contains(&y)
+            };
+            let icon_right = scene
+                .commands()
+                .iter()
+                .filter_map(|command| match command {
+                    DrawCommand::Mesh { triangles, color }
+                        if *color == ink
+                            && triangles
+                                .iter()
+                                .flatten()
+                                .all(|p| inside(p.x.get(), p.y.get())) =>
+                    {
+                        triangles
+                            .iter()
+                            .flatten()
+                            .map(|p| p.x.get())
+                            .reduce(f32::max)
+                    }
+                    _ => None,
+                })
+                .reduce(f32::max)
+                .unwrap_or_else(|| panic!("dark={dark}: {key} draws no icon"));
+            let label_x = scene
+                .commands()
+                .iter()
+                .find_map(|command| match command {
+                    DrawCommand::Text(t) if inside(t.origin.x.get(), t.origin.y.get()) => {
+                        Some(t.origin.x.get())
+                    }
+                    _ => None,
+                })
+                .expect("the label is painted");
+            assert!(
+                icon_right <= label_x,
+                "dark={dark}: {key} icon ends at {icon_right}, label at {label_x}"
+            );
+        }
+    }
+}

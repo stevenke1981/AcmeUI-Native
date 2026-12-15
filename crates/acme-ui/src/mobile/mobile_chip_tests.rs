@@ -50,6 +50,10 @@ fn chip_actions_are_separate_and_surface_uses_semantic_tokens() {
                         assert!(tap);
                         assert_eq!(button.key.as_str(), "tag__tap");
                         assert_eq!(button.activate(), Some(&Msg::Tap));
+                        // ROADMAP 131: a vector check and a pressed state.
+                        let check = selected.then_some(crate::IconName::Check);
+                        assert_eq!(button.leading_icon, check);
+                        assert_eq!(button.accessibility_toggled(), Some(selected));
                         &button.label
                     }
                     WidgetNode::Label(label) => {
@@ -58,13 +62,22 @@ fn chip_actions_are_separate_and_surface_uses_semantic_tokens() {
                     }
                     _ => panic!("tag text"),
                 };
-                assert_eq!(text, if selected { "✓ 標籤" } else { "標籤" });
+                // A passive chip keeps its text marker.
+                assert_eq!(
+                    text,
+                    if selected && !tap {
+                        "✓ 標籤"
+                    } else {
+                        "標籤"
+                    }
+                );
                 if dismiss {
                     let WidgetNode::Button(button) = &row.children[1] else {
                         panic!("dismiss")
                     };
                     assert_eq!(button.key.as_str(), "tag__dismiss");
-                    assert!(button.label.contains('✕'));
+                    assert_eq!(button.label, "Remove");
+                    assert_eq!(button.leading_icon, Some(crate::IconName::Close));
                     assert_eq!(button.activate(), Some(&Msg::Dismiss));
                 }
             }
