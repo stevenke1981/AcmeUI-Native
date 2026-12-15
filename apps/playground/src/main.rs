@@ -718,7 +718,7 @@ struct PlaygroundNodeIds {
 ///     ├── Label(title) (5)
 ///     ├── Label(subtitle) (6)
 ///     ├── Separator (7)
-///     └── Column("content") (8)  [scrollable]
+///     └── Column("content") (8)  \[scrollable\]
 ///         ├── Label(section-1) (9)
 ///         ├── Row("btn-row") (10)
 ///         │   ├── Button("primary") (11)   ← button index 1

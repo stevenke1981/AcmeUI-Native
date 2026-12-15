@@ -4,7 +4,7 @@
 //! separators between groups. Inspired by VS Code's command palette and
 //! browser toolbar patterns.
 //!
-//! Built as an outlined [`Card`] containing a [`Row`] with the search
+//! Built as an outlined [`Card`](crate::WidgetNode::Card) containing a [`Row`](crate::WidgetNode::Row) with the search
 //! input followed by the action items.
 
 use crate::style::Styled;

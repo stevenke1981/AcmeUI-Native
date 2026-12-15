@@ -281,7 +281,7 @@ pub struct AtlasUpload {
     pub size: [u32; 2],
     /// Pixel format of the data.
     pub format: GlyphFormat,
-    /// Raw pixel data (size[0] × size[1] × format.bytes_per_pixel() bytes).
+    /// Raw pixel data (`size[0] × size[1] × format.bytes_per_pixel()` bytes).
     pub pixels: Vec<u8>,
 }
 

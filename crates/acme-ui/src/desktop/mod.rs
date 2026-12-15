@@ -1,7 +1,7 @@
 //! Desktop-specific components — window chrome, navigation, property inspection,
 //! dock panels, markdown rendering, image placeholders, and resize handles.
 //!
-//! Each module provides a builder struct that converts into [`WidgetNode<M>`]
+//! Each module provides a builder struct that converts into [`WidgetNode<M>`](crate::WidgetNode)
 //! using existing AcmeUI-Native primitives.
 
 pub mod command_bar;

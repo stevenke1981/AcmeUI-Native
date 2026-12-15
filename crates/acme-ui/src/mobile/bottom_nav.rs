@@ -1,6 +1,6 @@
 //! Bottom navigation bar with icon + label items.
 //!
-//! Renders as a [`Row`] with evenly distributed [`Column`] items.
+//! Renders as a [`Row`](crate::WidgetNode::Row) with evenly distributed [`Column`](crate::WidgetNode::Column) items.
 //! Each item displays an icon and text label.
 
 use acmeui_core::WidgetKey;

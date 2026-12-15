@@ -33,6 +33,12 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 136 — Rustdoc links resolve (2026-12-15)
+
+Source: [report](../team/roadmap-136/REPORT.md).
+
+- [x] Every intra-doc link resolves in the workspace and in acmeui-ui with all features; CI checks it on Ubuntu.
+
 ## ROADMAP 135 — 0.3.0 prepared (2026-12-15)
 
 Source: [report](../team/roadmap-135/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md) D5.

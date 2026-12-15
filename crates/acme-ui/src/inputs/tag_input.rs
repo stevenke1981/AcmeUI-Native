@@ -3,14 +3,14 @@
 //!
 //! Common in email "To" fields and category inputs.
 //!
-//! Renders as a [`Card`] (Outlined variant) containing a [`Column`] with:
-//! - A [`Row`] of tag badges (using the [`tag()`](crate::tag) builder style)
+//! Renders as a [`Card`](crate::WidgetNode::Card) (Outlined variant) containing a [`Column`](crate::WidgetNode::Column) with:
+//! - A [`Row`](crate::WidgetNode::Row) of tag badges (using the [`tag()`](fn@crate::foundations::tag) builder style)
 //! - A [`TextInput`] at the end for typing new tags
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
-/// Builder for a [`TagInput`] component.
+/// Builder for a tag input component; see [`tag_input`].
 pub struct TagInputBuilder<M> {
     pub id: WidgetKey,
     pub placeholder: String,

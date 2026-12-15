@@ -13,8 +13,8 @@
 //! - **[`Styled`]** — Trait that any widget type can implement to gain
 //!   tailwind‑like chainable methods (`w_4`, `h_4`, `bg_primary`, `rounded_md`, …).
 //! - **[`ColorToken`]** — Theme‑aware color references. A `ColorToken` can be
-//!   either a direct [`ThemeColor`] or a semantic token (e.g. `Primary`,
-//!   `Foreground`) that resolves against the active [`Theme`] at render time.
+//!   either a direct [`ThemeColor`](acmeui_theme::ThemeColor) or a semantic token (e.g. `Primary`,
+//!   `Foreground`) that resolves against the active [`Theme`](acmeui_theme::Theme) at render time.
 //!
 //! # Example
 //!

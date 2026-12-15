@@ -1,6 +1,6 @@
 //! BottomSheet component — a slide-up panel overlay from the bottom.
 //!
-//! Renders as a [`Column`] inside a [`Card`] with a handle bar,
+//! Renders as a [`Column`](crate::WidgetNode::Column) inside a [`Card`](crate::WidgetNode::Card) with a handle bar,
 //! optional title, and child content.
 
 use acmeui_core::WidgetKey;

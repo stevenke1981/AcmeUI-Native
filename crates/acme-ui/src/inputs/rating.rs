@@ -1,6 +1,6 @@
 //! Rating component — star rating display/input (1–5 stars).
 //!
-//! Renders as a [`Row`] of star symbols (★ = filled, ☆ = empty) with
+//! Renders as a [`Row`](crate::WidgetNode::Row) of star symbols (★ = filled, ☆ = empty) with
 //! an optional "{value}/{max}" text suffix.
 
 use crate::ControlSize;
