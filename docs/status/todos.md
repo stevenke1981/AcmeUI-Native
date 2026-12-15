@@ -33,6 +33,16 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 128 — Scrim and status foreground tokens; backdrop and status tray follow the theme (2026-12-15)
+
+Source: [report](../team/roadmap-128/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] `scrim` token, with light, dark and high-contrast values; `backdrop` paints it.
+- [x] Status foreground tokens, with the computed contrast colour as the fallback; `status_tray` uses them.
+- [ ] ROADMAP 129: the `badge`, `alert`, `banner` and `watermark` default builders follow the current theme.
+- [ ] `mobile_drawer` still dims with the opaque `surface_overlay`, not the scrim.
+- [ ] Manual: look at the backdrop and status tray in a real window in light, dark and high contrast. A window covering the Gallery blocked the capture.
+
 ## ROADMAP 127 — Carousel, zoom and action sheet messages; command bar and accordion ids (2026-12-15)
 
 Source: [report](../team/roadmap-127/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
