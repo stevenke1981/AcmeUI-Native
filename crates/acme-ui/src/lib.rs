@@ -101,30 +101,76 @@ fn contrasting_fg(
 
 // Keep the status hue if readable. Otherwise find the first of 64 sRGB steps
 // toward a readable theme ink, testing the same 8-bit colour the CPU paints.
+/// The theme tokens of a tone: the token form of [`resolve_tone`], for
+/// builders that follow the current theme (ROADMAP 129). Tokens resolve at
+/// paint time to the same colours `resolve_tone` computes.
+// Used by foundations (badge, alert, banner) and desktop (status_tray).
+#[cfg(feature = "foundations")]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct ToneTokens {
+    pub bg: crate::style::ColorToken,
+    pub fg: crate::style::ColorToken,
+    pub soft_bg: Option<crate::style::ColorToken>,
+    pub soft_fg: Option<crate::style::ColorToken>,
+}
+
+// Used by foundations (badge, alert, banner) and desktop (status_tray).
+#[cfg(feature = "foundations")]
+pub(crate) fn tone_tokens(tone: Tone) -> ToneTokens {
+    use crate::style::ColorToken as T;
+    let solid = |bg, fg| ToneTokens {
+        bg,
+        fg,
+        soft_bg: None,
+        soft_fg: None,
+    };
+    let soft = |bg, fg, soft_bg, soft_fg| ToneTokens {
+        bg,
+        fg,
+        soft_bg: Some(soft_bg),
+        soft_fg: Some(soft_fg),
+    };
+    match tone {
+        Tone::Neutral => solid(T::Secondary, T::SecondaryForeground),
+        Tone::Primary => soft(
+            T::Primary,
+            T::PrimaryForeground,
+            T::Accent,
+            T::AccentForeground,
+        ),
+        Tone::Success => soft(
+            T::Success,
+            T::SuccessForeground,
+            T::SuccessSoft,
+            T::SuccessSoftForeground,
+        ),
+        Tone::Warning => soft(
+            T::Warning,
+            T::WarningForeground,
+            T::WarningSoft,
+            T::WarningSoftForeground,
+        ),
+        Tone::Danger => soft(
+            T::Danger,
+            T::DangerForeground,
+            T::DangerSoft,
+            T::DangerSoftForeground,
+        ),
+        Tone::Info => soft(
+            T::Info,
+            T::InfoForeground,
+            T::InfoSoft,
+            T::InfoSoftForeground,
+        ),
+    }
+}
+
 fn soft_status_ink(
     theme: &acmeui_theme::Theme,
     status: ThemeColor,
     fill: ThemeColor,
 ) -> ThemeColor {
-    if theme.contrast(status, fill) >= 4.5 {
-        return status;
-    }
-    let target = contrasting_fg(theme, fill);
-    let mut best = target;
-    let (mut low, mut high) = (0, 64);
-    while high - low > 1 {
-        let mid = (low + high) / 2;
-        let mixed = status.lerp(target, mid as f32 / 64.);
-        let byte = |v: f32| (v * 255.).round() as u8;
-        let ink = ThemeColor::rgb(byte(mixed.red), byte(mixed.green), byte(mixed.blue));
-        if theme.contrast(ink, fill) >= 4.5 {
-            high = mid;
-            best = ink;
-        } else {
-            low = mid;
-        }
-    }
-    best
+    theme.readable_ink(status, fill)
 }
 
 /// Resolve solid and soft colours. Soft status text keeps the status colour
@@ -193,6 +239,39 @@ mod tests {
     use super::*;
     use acmeui_theme::packs::ThemePack;
     use acmeui_theme::packs::high_contrast::HighContrastPack;
+
+    #[cfg(feature = "foundations")]
+    #[test]
+    fn tone_tokens_resolve_to_resolve_tone_in_every_theme() {
+        use acmeui_theme::{ThemeMode, packs};
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                for tone in [
+                    Tone::Neutral,
+                    Tone::Primary,
+                    Tone::Success,
+                    Tone::Warning,
+                    Tone::Danger,
+                    Tone::Info,
+                ] {
+                    let tokens = tone_tokens(tone);
+                    let colors = resolve_tone(&theme, tone, false);
+                    let at = |token: crate::style::ColorToken| token.resolve(&theme);
+                    assert_eq!(
+                        (
+                            at(tokens.bg),
+                            at(tokens.fg),
+                            tokens.soft_bg.map(at),
+                            tokens.soft_fg.map(at)
+                        ),
+                        (colors.bg, colors.fg, colors.soft_bg, colors.soft_fg),
+                        "{pack}/{mode:?}/{tone:?}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn soft_badge_status_ink_meets_aa_in_every_theme() {

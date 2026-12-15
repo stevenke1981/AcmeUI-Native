@@ -4,8 +4,8 @@
 //! and typography. Suitable for draft, confidential, preview, or review
 //! watermarks.
 //!
-//! V2 design: uses `crate::ThemeColor` for color, spans with `flex: true`
-//! to fill available space.
+//! V2 design: the ink is a theme token (ROADMAP 129: the default follows the
+//! current theme), spans with `flex: true` to fill available space.
 
 use crate::WidgetNode;
 
@@ -13,31 +13,36 @@ use crate::WidgetNode;
 pub struct WatermarkBuilder<M> {
     pub text: String,
     pub opacity: f32,
-    pub color: crate::ThemeColor,
+    /// The ink: a theme token, or `ColorToken::Direct` for a fixed colour.
+    pub color: crate::style::ColorToken,
     pub font_size: f32,
     pub rotation_deg: f32,
     _phantom: std::marker::PhantomData<M>,
 }
 
-/// Create a watermark using the light theme's muted foreground at 30% opacity.
-/// Use [`watermark_with_theme`] when building for a different theme.
+/// Create a watermark in the current theme's muted foreground at 30%
+/// opacity. The ink is the `MutedForeground` token, resolved at paint time
+/// (ROADMAP 129; it was the light theme's colour).
 pub fn watermark<M>(text: impl Into<String>) -> WatermarkBuilder<M> {
-    watermark_with_theme(text, &acmeui_theme::Theme::light())
+    WatermarkBuilder {
+        text: text.into(),
+        opacity: 0.3,
+        color: crate::style::ColorToken::MutedForeground,
+        font_size: 48.0,
+        rotation_deg: -30.0,
+        _phantom: std::marker::PhantomData,
+    }
 }
 
-/// Create a watermark using the active theme's muted foreground.
+/// Create a watermark with `theme`'s muted foreground fixed as its ink.
 /// [`WatermarkBuilder::color`] overrides the ink while retaining its opacity.
 pub fn watermark_with_theme<M>(
     text: impl Into<String>,
     theme: &acmeui_theme::Theme,
 ) -> WatermarkBuilder<M> {
     WatermarkBuilder {
-        text: text.into(),
-        opacity: 0.3,
-        color: theme.colors.muted_foreground,
-        font_size: 48.0,
-        rotation_deg: -30.0,
-        _phantom: std::marker::PhantomData,
+        color: crate::style::ColorToken::Direct(theme.colors.muted_foreground.with_alpha(1.0)),
+        ..watermark(text)
     }
 }
 
@@ -68,7 +73,7 @@ impl<M: Clone + 'static> WatermarkBuilder<M> {
 
     /// Set the watermark color. Alpha is overridden by opacity.
     pub fn color(mut self, value: crate::ThemeColor) -> Self {
-        self.color = value;
+        self.color = crate::style::ColorToken::Direct(value.with_alpha(1.0));
         self
     }
 
@@ -78,14 +83,16 @@ impl<M: Clone + 'static> WatermarkBuilder<M> {
     /// opacity and font size. The card uses the subtle variant so it
     /// remains invisible to interaction.
     pub fn build(self) -> WidgetNode<M> {
-        let fg = self.color.with_alpha(self.opacity);
-
+        use crate::style::Styled;
+        // The host scales the ink's alpha by the label's opacity
+        // (`Label::text_color_in`).
         crate::card::<M>()
             .variant(crate::CardVariant::Plain)
             .child(
                 crate::label_builder(&self.text)
                     .font_size(self.font_size)
-                    .color(fg)
+                    .text_color(self.color)
+                    .opacity(self.opacity)
                     .build(),
             )
             .padding(self.font_size * 0.3)
@@ -165,7 +172,7 @@ mod tests {
                 let WidgetNode::Label(label) = &node.children()[0] else {
                     panic!("expected watermark label")
                 };
-                assert_eq!(label.color, Some(ink.with_alpha(0.3)));
+                assert_eq!(label.text_color_in(&theme), ink.with_alpha(0.3));
             }
         }
     }
@@ -191,10 +198,7 @@ mod tests {
     #[test]
     fn watermark_builder_defaults() {
         let w = watermark::<TestMsg>("DRAFT");
-        assert_eq!(
-            w.color,
-            acmeui_theme::Theme::light().colors.muted_foreground
-        );
+        assert_eq!(w.color, crate::style::ColorToken::MutedForeground);
         assert_eq!(w.text, "DRAFT");
         assert!((w.opacity - 0.3).abs() < f32::EPSILON);
         assert!((w.font_size - 48.0).abs() < f32::EPSILON);
@@ -208,5 +212,26 @@ mod tests {
             panic!("expected Card variant");
         };
         assert_eq!(c.variant, crate::CardVariant::Plain);
+    }
+
+    /// ROADMAP 129: the default ink is the current theme's muted foreground.
+    #[test]
+    fn the_default_watermark_follows_the_current_theme() {
+        use acmeui_theme::{ThemeMode, packs};
+        let node: WidgetNode<TestMsg> = watermark("Draft").build();
+        let WidgetNode::Label(label) = &node.children()[0] else {
+            panic!("expected watermark label")
+        };
+        assert_eq!(label.color, None, "no fixed light colour");
+        for &pack in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(pack, mode).unwrap();
+                assert_eq!(
+                    label.text_color_in(&theme),
+                    theme.colors.muted_foreground.with_alpha(0.3),
+                    "{pack}/{mode:?}"
+                );
+            }
+        }
     }
 }

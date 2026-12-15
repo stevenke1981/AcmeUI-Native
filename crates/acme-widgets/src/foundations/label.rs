@@ -80,6 +80,24 @@ pub struct Label {
     pub style: Style,
 }
 /// Manual `PartialEq` — skips `cached` (rendering cache, not identity).
+impl Label {
+    /// The colour a host paints this label's text in (ROADMAP 129): the
+    /// style's theme token, else the fixed `color`, else the theme's
+    /// foreground, with its alpha scaled by the style's opacity.
+    pub fn text_color_in(&self, theme: &acmeui_theme::Theme) -> ThemeColor {
+        let color = self
+            .style
+            .text_color
+            .map(|token| token.resolve(theme))
+            .or(self.color)
+            .unwrap_or(theme.colors.foreground);
+        match self.style.opacity {
+            Some(opacity) => color.with_alpha(color.alpha * opacity),
+            None => color,
+        }
+    }
+}
+
 impl PartialEq for Label {
     fn eq(&self, other: &Self) -> bool {
         self.text == other.text
@@ -238,5 +256,34 @@ mod align_tests {
     fn overflowing_text_stays_anchored_left() {
         assert_eq!(label_align_offset(TextAlign::Center, 40.0, 100.0), 0.0);
         assert_eq!(label_align_offset(TextAlign::Right, 40.0, 100.0), 0.0);
+    }
+
+    #[test]
+    fn text_color_in_prefers_the_token_and_scales_alpha_by_opacity() {
+        use acmeui_style::ColorToken;
+        let theme = acmeui_theme::Theme::dark();
+        let plain = crate::label_builder::<()>("a").build();
+        let WidgetNode::Label(plain) = plain else {
+            panic!()
+        };
+        assert_eq!(plain.text_color_in(&theme), theme.colors.foreground);
+        let fixed = ThemeColor::rgb(10, 20, 30);
+        let both = crate::label_builder::<()>("a")
+            .color(fixed)
+            .text_color(ColorToken::Info)
+            .opacity(0.5)
+            .build();
+        let WidgetNode::Label(both) = both else {
+            panic!()
+        };
+        assert_eq!(
+            both.text_color_in(&theme),
+            theme.colors.info.with_alpha(theme.colors.info.alpha * 0.5)
+        );
+        let only_fixed = crate::label_builder::<()>("a").color(fixed).build();
+        let WidgetNode::Label(only_fixed) = only_fixed else {
+            panic!()
+        };
+        assert_eq!(only_fixed.text_color_in(&theme), fixed);
     }
 }

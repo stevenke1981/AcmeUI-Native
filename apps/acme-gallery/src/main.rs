@@ -1242,13 +1242,8 @@ impl Gallery {
                     "Watermark",
                     column()
                         .key("watermark_preview")
-                        .child(
-                            acmeui_ui::foundations::watermark_with_theme(
-                                "DRAFT",
-                                &self.current_theme(),
-                            )
-                            .build(),
-                        )
+                        // ROADMAP 129: the default builder follows the theme.
+                        .child(acmeui_ui::foundations::watermark("DRAFT").build())
                         .build(),
                 ),
             )
@@ -3259,12 +3254,7 @@ fn render_content(
                     .or(l.font_size)
                     .unwrap_or(theme.typography.body);
                 let y_text = rect.y - scroll_y;
-                let text_color = l
-                    .style
-                    .text_color
-                    .map(|token| token.resolve(theme))
-                    .or(l.color)
-                    .unwrap_or(colors.foreground);
+                let text_color = l.text_color_in(theme);
 
                 let mut display_text = l.text.as_str();
                 // Wrapped text must use the same content width as layout.
