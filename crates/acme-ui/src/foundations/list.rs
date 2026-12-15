@@ -72,31 +72,72 @@ impl<M: Clone + 'static> ListItemBuilder<M> {
 
 impl<M: Clone + 'static> From<ListItemBuilder<M>> for WidgetNode<M> {
     fn from(b: ListItemBuilder<M>) -> Self {
-        // ROADMAP 131: vector icons centre on the item's line.
-        let mut item_row = crate::style::Styled::items_center(row::<M>().key(b.id))
-            .gap(8.0)
-            .padding(4.0);
-
-        // Optional leading icon
-        if let Some(name) = b.icon {
-            item_row = item_row.child(icon(name).size(16.0));
-        }
-
-        // Label
-        item_row = item_row.child(label::<M>(b.label));
-
-        // Optional description
-        if let Some(desc) = b.description {
-            item_row = item_row.child(label::<M>(desc));
-        }
-
-        // Selected indicator
-        if b.selected {
-            item_row = item_row.child(icon(IconName::Check).size(14.0));
-        }
-
-        item_row.build()
+        item_node(b, 4.0)
     }
+}
+
+/// The item padding of a list size (ROADMAP 177).
+fn item_padding(size: crate::ControlSize) -> f32 {
+    match size {
+        crate::ControlSize::Xs | crate::ControlSize::Sm => 2.0,
+        crate::ControlSize::Md => 4.0,
+        crate::ControlSize::Lg => 6.0,
+        crate::ControlSize::Xl => 8.0,
+    }
+}
+
+fn item_node<M: Clone + 'static>(b: ListItemBuilder<M>, padding: f32) -> WidgetNode<M> {
+    use crate::style::{ColorToken, Styled};
+    // ROADMAP 131: vector icons centre on the item's line.
+    let mut item_row = crate::style::Styled::items_center(row::<M>().key(b.id))
+        .gap(8.0)
+        .padding(padding);
+    // ROADMAP 177: an enabled item sends `on_click`; a disabled one
+    // sends nothing and draws its text in the disabled token. A selected
+    // item reports itself selected. on_click and disabled were never
+    // applied.
+    if b.selected {
+        item_row = item_row.access_selected(true);
+    }
+    if let Some(msg) = b.on_click.filter(|_| !b.disabled) {
+        item_row = item_row.on_click(msg);
+    }
+    let (text_ink, description_ink) = if b.disabled {
+        (
+            Some(ColorToken::DisabledForeground),
+            ColorToken::DisabledForeground,
+        )
+    } else {
+        (None, ColorToken::MutedForeground)
+    };
+
+    // Optional leading icon
+    if let Some(name) = b.icon {
+        item_row = item_row.child(icon(name).size(16.0));
+    }
+
+    // Label
+    let mut title = crate::label_builder::<M>(b.label);
+    if let Some(ink) = text_ink {
+        title = title.text_color(ink);
+    }
+    item_row = item_row.child(title.build());
+
+    // Optional description, in muted text
+    if let Some(desc) = b.description {
+        item_row = item_row.child(
+            crate::label_builder::<M>(desc)
+                .text_color(description_ink)
+                .build(),
+        );
+    }
+
+    // Selected indicator
+    if b.selected {
+        item_row = item_row.child(icon(IconName::Check).size(14.0));
+    }
+
+    item_row.build()
 }
 
 // ---------------------------------------------------------------------------
@@ -155,7 +196,7 @@ impl<M: Clone + 'static> From<ListBuilder<M>> for WidgetNode<M> {
             ListVariant::Plain => {
                 let mut col = column::<M>().key(b.id).gap(0.0);
                 for item in b.items {
-                    col = col.child(item);
+                    col = col.child(item_node(item, item_padding(b.size)));
                 }
                 col.build()
             }
@@ -165,7 +206,7 @@ impl<M: Clone + 'static> From<ListBuilder<M>> for WidgetNode<M> {
                     .variant(CardVariant::Outlined)
                     .gap(0.0);
                 for item in b.items {
-                    card = card.child(item);
+                    card = card.child(item_node(item, item_padding(b.size)));
                 }
                 card.build()
             }
@@ -274,6 +315,77 @@ mod tests {
         assert_eq!(layout.children.len(), 2);
         for child in &layout.children {
             assert!(!child.children.is_empty());
+        }
+    }
+
+    /// ROADMAP 177: an enabled item sends `on_click`; a disabled one sends
+    /// nothing and draws its text in the disabled token.
+    #[test]
+    fn enabled_items_send_on_click_and_disabled_items_are_muted() {
+        use crate::style::ColorToken as T;
+        #[derive(Clone, Debug, PartialEq)]
+        enum Msg {
+            Open,
+        }
+        let text = |node: &WidgetNode<Msg>, i: usize| match &node.children()[i] {
+            WidgetNode::Label(l) => l.style.text_color,
+            _ => panic!("expected a label"),
+        };
+        let on: WidgetNode<Msg> = list_item("a", "Inbox")
+            .description("12 unread")
+            .on_click(Msg::Open)
+            .into();
+        let WidgetNode::Row(r) = &on else {
+            panic!("expected Row");
+        };
+        assert_eq!(r.message, Some(Msg::Open));
+        assert_eq!(
+            (text(&on, 0), text(&on, 1)),
+            (None, Some(T::MutedForeground))
+        );
+
+        let off: WidgetNode<Msg> = list_item("a", "Inbox")
+            .description("12 unread")
+            .on_click(Msg::Open)
+            .disabled(true)
+            .into();
+        let WidgetNode::Row(r) = &off else {
+            panic!("expected Row");
+        };
+        assert_eq!(r.message, None);
+        let disabled = Some(T::DisabledForeground);
+        assert_eq!((text(&off, 0), text(&off, 1)), (disabled, disabled));
+    }
+
+    /// ROADMAP 177: a selected item reports itself selected.
+    #[test]
+    fn a_selected_item_reports_itself_selected() {
+        let node: WidgetNode<TestMsg> = list_item("a", "A").selected(true).into();
+        assert_eq!(node.access_state().and_then(|s| s.selected), Some(true));
+        let node: WidgetNode<TestMsg> = list_item("a", "A").into();
+        assert_eq!(node.access_state().and_then(|s| s.selected), None);
+    }
+
+    /// ROADMAP 177: the list size sets each item's padding.
+    #[test]
+    fn the_list_size_sets_item_padding() {
+        for (size, pad) in [
+            (crate::ControlSize::Sm, 2.0),
+            (crate::ControlSize::Md, 4.0),
+            (crate::ControlSize::Lg, 6.0),
+            (crate::ControlSize::Xl, 8.0),
+        ] {
+            for variant in [ListVariant::Plain, ListVariant::Bordered] {
+                let node: WidgetNode<TestMsg> = list("l")
+                    .item(list_item("a", "A"))
+                    .variant(variant)
+                    .size(size)
+                    .into();
+                let WidgetNode::Row(r) = &node.children()[0] else {
+                    panic!("expected the item row");
+                };
+                assert_eq!(r.padding, acmeui_layout::Edges::all(pad), "{size:?}");
+            }
         }
     }
 }
