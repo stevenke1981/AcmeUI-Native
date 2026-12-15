@@ -251,6 +251,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] the speed dial toggle is a round 56 px button (ROADMAP 187);
   - [x] notification buttons share a right-aligned row, the close control a Subtle icon button (ROADMAP 188);
   - [x] the dropdown trigger draws its own chevron and reports its expanded state; the Gallery drops glyphs its font lacks (ROADMAP 189);
+  - [x] the about dialog icon is a muted 48 px tile and its version muted (ROADMAP 190);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

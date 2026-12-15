@@ -1,6 +1,6 @@
 # ROADMAP 190 — About 卡片的 app icon 改成方塊；版本號改用 muted 文字
 
-2026-12-15。基底 `master` @ `f726cc2`，分支 `sdk/roadmap-190-about-icon`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 189 截圖時看到的 Overlay 頁 About card。
+2026-12-15。基底 `master` @ `f726cc2`，#214 合併後 rebase 到 `c8023e2`。分支 `sdk/roadmap-190-about-icon`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 189 截圖時看到的 Overlay 頁 About card。
 
 ## 變更
 
@@ -18,5 +18,5 @@
 | 單元測試 | 新增一個測試，檢查 icon 的 variant、寬、高、圓角、置中、字母字級，以及版本號的顏色 |
 | Mutation | 以下 5 種改動都會讓測試失敗：<br>• icon 仍是 Interactive<br>• 不設寬度<br>• 不設字級<br>• 版本號不是 muted<br>• 字母不置中 |
 | 畫面 | 看過 Overlay 頁 About card 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,713 個<br>• acmeui-ui full 1,160 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,725 個<br>• acmeui-ui full 1,172 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、overlay 單一 feature 檢查 | PASS |

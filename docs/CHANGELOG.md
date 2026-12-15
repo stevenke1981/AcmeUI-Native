@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 190
+
+- **`about_dialog` app icon:** the first letter of the name sits centred in a 48 x 48 Muted tile with a 12 px radius and a 20 px font, like an avatar. Before, it was an Interactive card stretched to the dialog's width, with a focus-like blue border, so it looked like a text field holding "A".
+- **Version:** uses the MutedForeground token.
+- **Not changed:** the number and order of children (icon, name, version, description, credits, Close).
+
 ## Unreleased - ROADMAP 189
 
 - **`dropdown_menu` trigger:** it ends with a vector chevron, down when closed and up when open, like the combobox, and reports its expanded state. Before, callers wrote "▾" or "▴" into the label, which showed as a missing-glyph box in fonts without those characters.
