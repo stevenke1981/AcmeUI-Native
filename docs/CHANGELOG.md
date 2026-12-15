@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 144
+
+- **Value-axis ticks:** with `.axis_labels(true)`, `bar_chart`, `line_chart`, `area_chart` and `scatter_chart` now label value ticks of 1, 2 or 5 times a power of ten, and each label sits on its own gridline.
+  - **Range:** the value range widens to the nearest ticks. A `value_range` you set on bars or lines is kept as given, with only its ends labelled. Scatter x ranges snap to ticks too.
+  - **Gridlines:** bars draw them. Lines draw one per tick instead of their single mid line. Area and scatter follow the ticks instead of quarters.
+- **Value labels:** they now centre on the inner plot edges. Before, they sat at the canvas edges, about 12 px from the plotted extremes.
+- **Short charts:** where the ticks are closer than a caption, only the end ticks are labelled, but every tick keeps its gridline.
+- **Flat range:** its one gridline is mid-height rather than NaN.
+- **Unchanged:** charts without axis labels.
+
 ## Unreleased - ROADMAP 143
 
 - `area_chart` and `scatter_chart` gain `.axis_labels(bool)`, off by default, which is also a public field.

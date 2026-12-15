@@ -161,6 +161,51 @@ const AXIS_GAP: f32 = 4.0;
 /// Font size of axis labels and legend entries (ROADMAP 138).
 const CAPTION_SIZE: f32 = 12.0;
 
+/// Ticks for a value axis (ROADMAP 144): about five steps of 1, 2 or 5
+/// times a power of ten, from a multiple of the step at or below
+/// `domain.min` to one at or above `domain.max`. Returns the snapped
+/// domain and the tick values from the top down. A flat or invalid domain
+/// keeps its range and has the one tick `max`.
+pub(crate) fn nice_ticks(domain: Domain) -> (Domain, Vec<f32>) {
+    let (min, max) = (f64::from(domain.min), f64::from(domain.max));
+    if !(min.is_finite() && max.is_finite()) || min >= max {
+        return (domain, vec![domain.max]);
+    }
+    let raw = (max - min) / 5.0;
+    let magnitude = 10f64.powf(raw.log10().floor());
+    let step = magnitude
+        * match raw / magnitude {
+            n if n <= 1.0 => 1.0,
+            n if n <= 2.0 => 2.0,
+            n if n <= 5.0 => 5.0,
+            _ => 10.0,
+        };
+    let (lo, hi) = ((min / step).floor(), (max / step).ceil());
+    let steps = hi - lo;
+    let snapped = Domain {
+        min: (lo * step) as f32,
+        max: (hi * step) as f32,
+    };
+    if !(1.0..=20.0).contains(&steps) || !snapped.min.is_finite() || !snapped.max.is_finite() {
+        return (domain, vec![domain.max, domain.min]);
+    }
+    let ticks = (0..=steps as i64)
+        .rev()
+        .map(|k| ((lo + k as f64) * step) as f32)
+        .collect();
+    (snapped, ticks)
+}
+
+/// Where each of `ticks` falls from the top of the plot (0) to the
+/// bottom (1), for gridlines (ROADMAP 144).
+pub(crate) fn tick_fractions(domain: Domain, ticks: &[f32]) -> Vec<f32> {
+    if domain.min >= domain.max {
+        // A flat range: its one value is drawn mid-height.
+        return vec![0.5; ticks.len()];
+    }
+    ticks.iter().map(|&t| 1.0 - domain.ratio(t)).collect()
+}
+
 /// A value for an axis label: at most two decimals, without trailing zeros.
 pub(crate) fn axis_value(value: f32) -> String {
     let rounded = (value * 100.0).round() / 100.0;
@@ -174,8 +219,9 @@ pub(crate) struct Decorations {
     pub axis_labels: bool,
     /// Draw `legend` under the plot.
     pub legend: bool,
-    /// The value range; `None` draws no value labels (an empty chart).
-    pub domain: Option<Domain>,
+    /// The value labels from the top of the plot down, one per tick
+    /// (ROADMAP 144); empty draws no value labels (an empty chart).
+    pub values: Vec<f32>,
     pub x: XLabels,
     pub entries: Vec<LegendEntry>,
 }
@@ -234,40 +280,58 @@ pub(crate) fn decorate<M: Clone + 'static>(
     let Decorations {
         axis_labels,
         legend,
-        domain,
+        values,
         x,
         entries,
     } = decorations;
     if !axis_labels && !legend {
         return plot;
     }
-    let value_axis = domain.filter(|_| axis_labels);
+    let value_axis = axis_labels && !values.is_empty();
     // The width the value column and its gap take left of the plot.
-    let offset = if value_axis.is_some() {
+    let offset = if value_axis {
         VALUE_AXIS_WIDTH + AXIS_GAP
     } else {
         0.0
     };
     let mut chart = crate::column::<M>().key(id).gap(4.0);
     let mut plot_row = crate::row::<M>().gap(AXIS_GAP);
-    if let Some(domain) = value_axis {
-        let column = crate::column::<M>()
+    if value_axis {
+        // ROADMAP 144: the plot is inset AXIS_INSET at the top and bottom
+        // and the ticks are evenly spaced between, so each label sits
+        // centred in a slot `slot` tall whose centre is its tick, whatever
+        // the label's own height. Slots never overlap.
+        let steps = values.len().saturating_sub(1).max(1) as f32;
+        let spacing = ((height - 2.0 * AXIS_INSET) / steps).max(0.0);
+        let slot = spacing.min(2.0 * AXIS_INSET);
+        // Where the slots are closer than a caption, only the ends are
+        // labelled; every tick keeps its gridline.
+        let crowded = spacing < CAPTION_SIZE * 1.5;
+        let last = values.len() - 1;
+        let mut column = crate::column::<M>()
             .w(Length::px(VALUE_AXIS_WIDTH))
             .h(Length::px(height));
-        let value = |v: f32| {
-            caption::<M>(axis_value(v))
-                .text_align(TextAlign::Right)
-                .build()
-        };
         // One value (a flat series) is one label, centred.
-        let column = if domain.min == domain.max {
-            column.justify_center().child(value(domain.max))
+        column = if values.len() == 1 {
+            column.justify_center()
         } else {
-            column
-                .justify_between()
-                .child(value(domain.max))
-                .child(value(domain.min))
+            let edge = AXIS_INSET - slot * 0.5;
+            column.justify_between().pt(edge).pb(edge)
         };
+        for (i, v) in values.into_iter().enumerate() {
+            let mut cell = crate::column::<M>()
+                .h(Length::px(slot))
+                .flex_shrink(0.0)
+                .justify_center();
+            if !crowded || i == 0 || i == last {
+                cell = cell.child(
+                    caption::<M>(axis_value(v))
+                        .text_align(TextAlign::Right)
+                        .build(),
+                );
+            }
+            column = column.child(cell.build());
+        }
         plot_row = plot_row.child(column.build());
     }
     chart = chart.child(plot_row.child(plot).build());

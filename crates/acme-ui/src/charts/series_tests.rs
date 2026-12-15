@@ -449,7 +449,11 @@ fn decorated_charts_wrap_the_keyed_canvas_with_decorative_captions() {
     collect(&node, &mut labels, &mut canvases);
     let texts: Vec<&str> = labels.iter().map(|(t, _)| t.as_str()).collect();
     // Value range (max, then min), categories, then the legend.
-    assert_eq!(texts, ["100", "-10", "Q1", "Q2", "North", "South"]);
+    // ROADMAP 144: ticks from -50 to 100 by 50, categories, then the legend.
+    assert_eq!(
+        texts,
+        ["100", "50", "0", "-50", "Q1", "Q2", "North", "South"]
+    );
     assert!(
         labels.iter().all(|(_, decorative)| *decorative),
         "{labels:?}"
@@ -519,35 +523,91 @@ fn category_labels_sit_under_their_bars_and_points() {
     }
 }
 
+/// ROADMAP 144: every value label centres on its gridline, and the
+/// range snaps to ticks of 1, 2 or 5 times a power of ten.
 #[test]
-fn value_labels_span_the_plot_height() {
-    let node: Node = line_chart("l")
-        .series(ChartSeries::new("", [-20.0, 60.0]))
-        .height(180.0)
-        .axis_labels(true)
-        .build();
-    let nodes = laid_out(&node);
-    let find = |t: &str| {
-        nodes
+fn value_labels_centre_on_their_gridlines() {
+    for node in [
+        line_chart("l")
+            .series(ChartSeries::new("", [-20.0, 60.0]))
+            .height(180.0)
+            .axis_labels(true)
+            .build(),
+        bar_chart("b")
+            .bars([BarEntry::new("a", 47.0), BarEntry::new("b", 93.0)])
+            .height(220.0)
+            .axis_labels(true)
+            .build(),
+    ] {
+        let node: Node = node;
+        let nodes = laid_out(&node);
+        let (_, plot) = nodes
             .iter()
-            .find(|(n, _)| matches!(n, WidgetNode::Label(l) if l.text == t))
-            .map(|(_, r)| *r)
-            .unwrap()
-    };
-    let (max, min) = (find("60"), find("-20"));
-    let (_, plot) = nodes
-        .iter()
-        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
-        .unwrap();
-    assert!((max.y - plot.y).abs() < 0.5, "max at the top");
-    assert!(
-        (min.y + min.height - (plot.y + plot.height)).abs() < 0.5,
-        "min at the bottom"
-    );
-    assert!(
-        max.x + max.width <= plot.x,
-        "the value axis is left of the plot"
-    );
+            .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+            .unwrap();
+        let guide = color(|t| t.colors.border.with_alpha(0.45));
+        let mut lines: Vec<f32> = quads_of(&paint_in_place(&nodes), guide)
+            .iter()
+            .map(|r| r.origin.y.get() + r.size.height.get() * 0.5)
+            .collect();
+        lines.sort_by(f32::total_cmp);
+        let mut centres: Vec<(String, f32)> = nodes
+            .iter()
+            .filter_map(|(n, r)| match n {
+                WidgetNode::Label(l) if r.x + r.width <= plot.x => {
+                    Some((l.text.clone(), r.y + r.height * 0.5))
+                }
+                _ => None,
+            })
+            .collect();
+        centres.sort_by(|a, b| a.1.total_cmp(&b.1));
+        assert_eq!(lines.len(), centres.len(), "{centres:?} {lines:?}");
+        for ((text, y), line) in centres.iter().zip(&lines) {
+            assert!((y - line).abs() < 1.0, "{text} at {y}, gridline {line}");
+        }
+        let texts: Vec<&str> = centres.iter().map(|(t, _)| t.as_str()).collect();
+        assert!(
+            texts == ["60", "40", "20", "0", "-20"]
+                || texts == ["100", "80", "60", "40", "20", "0"],
+            "{texts:?}"
+        );
+    }
+}
+
+#[test]
+fn nice_ticks_use_one_two_or_five_steps() {
+    use super::series::nice_ticks;
+    for ((min, max), (lo, hi), ticks) in [
+        (
+            (0.0, 93.0),
+            (0.0, 100.0),
+            vec![100.0, 80.0, 60.0, 40.0, 20.0, 0.0],
+        ),
+        (
+            (-10.0, 60.0),
+            (-20.0, 60.0),
+            vec![60.0, 40.0, 20.0, 0.0, -20.0],
+        ),
+        ((24.0, 80.0), (20.0, 80.0), vec![80.0, 60.0, 40.0, 20.0]),
+        ((0.0, 1.0), (0.0, 1.0), vec![1.0, 0.8, 0.6, 0.4, 0.2, 0.0]),
+        ((5.0, 5.0), (5.0, 5.0), vec![5.0]),
+    ] {
+        let (domain, got) = nice_ticks(Domain { min, max });
+        assert_eq!((domain.min, domain.max), (lo, hi), "{min}..{max}");
+        assert_eq!(got.len(), ticks.len(), "{min}..{max}: {got:?}");
+        for (g, t) in got.iter().zip(&ticks) {
+            assert!((g - t).abs() < 1e-5, "{min}..{max}: {got:?}");
+        }
+    }
+    // A flat range's one gridline is mid-height, not NaN.
+    let flat = Domain { min: 5.0, max: 5.0 };
+    assert_eq!(super::series::tick_fractions(flat, &[5.0]), [0.5]);
+    // Opposite extremes keep their range rather than overflowing.
+    let (wide, _) = nice_ticks(Domain {
+        min: f32::MIN,
+        max: f32::MAX,
+    });
+    assert!(wide.min.is_finite() && wide.max.is_finite());
 }
 
 #[test]
@@ -617,7 +677,7 @@ fn area_points_sit_under_their_labels() {
             _ => None,
         })
         .collect();
-    assert_eq!(texts, ["60", "0", "Mon", "Tue", "Wed"]);
+    assert_eq!(texts, ["60", "40", "20", "0", "Mon", "Tue", "Wed"]);
 }
 
 #[test]
@@ -638,6 +698,10 @@ fn scatter_ranges_sit_at_the_plot_edges() {
     };
     let (x_min, x_max) = (find("-2"), find("8"));
     let (y_max, y_min) = (find("40"), find("10"));
+    // ROADMAP 144: 10 to 40 in steps of 10; the x range -2 to 8 is already
+    // on its ticks.
+    find("30");
+    find("20");
     let ink = color(|t| t.colors.primary);
     let mut dots: Vec<f32> = quads_of(&paint_in_place(&nodes), ink)
         .iter()
@@ -656,8 +720,14 @@ fn scatter_ranges_sit_at_the_plot_edges() {
         .iter()
         .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
         .unwrap();
-    assert!(y_max.x + y_max.width <= plot.x && (y_max.y - plot.y).abs() < 0.5);
-    assert!((y_min.y + y_min.height - (plot.y + plot.height)).abs() < 0.5);
+    // The value labels centre on the inner plot edges (12 px inset).
+    let centre = |r: acmeui_layout::LayoutRect| r.y + r.height * 0.5;
+    assert!(y_max.x + y_max.width <= plot.x);
+    assert!(
+        (centre(y_max) - (plot.y + 12.0)).abs() < 0.5,
+        "max on the top tick"
+    );
+    assert!((centre(y_min) - (plot.y + plot.height - 12.0)).abs() < 0.5);
 }
 
 #[test]
@@ -690,4 +760,53 @@ fn empty_and_flat_scatters_label_honestly() {
         .point(ScatterPoint::new("a", 1.0, 2.0))
         .build();
     assert!(matches!(plain, WidgetNode::Canvas(_)));
+}
+
+/// ROADMAP 144: a short chart labels only its end ticks, still on their
+/// gridlines, and a scatter's x range snaps to ticks too.
+#[test]
+fn short_charts_label_their_ends_and_scatter_x_snaps() {
+    let node: Node = bar_chart("b")
+        .bars([BarEntry::new("a", 47.0), BarEntry::new("b", 93.0)])
+        .height(100.0)
+        .axis_labels(true)
+        .build();
+    let nodes = laid_out(&node);
+    let (_, plot) = nodes
+        .iter()
+        .find(|(n, _)| matches!(n, WidgetNode::Canvas(_)))
+        .unwrap();
+    let values: Vec<(String, f32)> = nodes
+        .iter()
+        .filter_map(|(n, r)| match n {
+            WidgetNode::Label(l) if r.x + r.width <= plot.x => {
+                Some((l.text.clone(), r.y + r.height * 0.5))
+            }
+            _ => None,
+        })
+        .collect();
+    let texts: Vec<&str> = values.iter().map(|(t, _)| t.as_str()).collect();
+    assert_eq!(texts, ["100", "0"]);
+    assert!((values[0].1 - (plot.y + 12.0)).abs() < 1.0, "{values:?}");
+    assert!((values[1].1 - (plot.y + plot.height - 12.0)).abs() < 1.0);
+    // All six gridlines are still drawn.
+    let guide = color(|t| t.colors.border.with_alpha(0.45));
+    assert_eq!(quads_of(&paint_in_place(&nodes), guide).len(), 6);
+
+    let scatter: Node = scatter_chart("s")
+        .point(ScatterPoint::new("a", 3.0, 24.0))
+        .point(ScatterPoint::new("b", 97.0, 80.0))
+        .axis_labels(true)
+        .build();
+    let mut texts = Vec::new();
+    fn collect(n: &Node, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = n {
+            out.push(l.text.clone());
+        }
+        for c in n.children() {
+            collect(c, out);
+        }
+    }
+    collect(&scatter, &mut texts);
+    assert_eq!(texts, ["80", "60", "40", "20", "0", "100"]);
 }
