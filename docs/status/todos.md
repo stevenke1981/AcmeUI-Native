@@ -218,6 +218,18 @@ Source: [report](../team/roadmap-118/REPORT.md).
 - [x] `markdown_view` removes inline markup (strong, emphasis, code, links) instead of painting the markers (ROADMAP 158).
 - [ ] `markdown_view` draws no bold or italics and its links are not clickable: labels have one weight and style.
 - [x] `property_grid` rows separate a muted name cell from the value, and `alternating_rows` stripes every second row (ROADMAP 159).
+- [x] `switch` is a drawn pill, reports the check box role and on state, and sends `on_click` unless disabled (ROADMAP 160).
+- [ ] Builder fields that are stored but never read: a ROADMAP 160 regex scan of `crates/acme-ui/src` flags about 100. Each needs checking, as a field read through destructuring is a false positive. Messages come first:
+  - `select` (`on_select`, `selected_index`, `open`, `disabled`);
+  - `number_input` and `range_slider` (`min`, `max`, `step`, `on_change`);
+  - `rating` (`on_change`, `readonly`);
+  - `on_input` in `search_input` and `textarea`;
+  - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
+  - `date_picker` (`on_select_date`);
+  - `bottom_nav` items;
+  - `bottom_sheet` (`open`, `on_close`);
+  - `dock` panels.
+- [ ] A switch role in `AccessRole` (AccessKit has one) instead of the check box role: a public enum addition.
 - [x] Taskbar items are pressed toggle buttons (ROADMAP 126).
 
 ## ROADMAP 117 — Dialog titles are shown and named (2026-12-15)
