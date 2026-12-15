@@ -1,4 +1,5 @@
-//! Kbd component — a keyboard shortcut indicator rendered as a styled Label.
+//! Kbd component — a keyboard key: a 12 px label in a small outlined box
+//! (ROADMAP 173; it was a bare label).
 
 use crate::WidgetNode;
 
@@ -23,7 +24,12 @@ impl<M: Clone + 'static> KbdBuilder<M> {
         if let WidgetNode::Label(ref mut l) = lbl {
             l.font_size = Some(12.0);
         }
-        lbl
+        crate::card::<M>()
+            .variant(crate::CardVariant::Outlined)
+            .padding(4.0)
+            .border_radius(4.0)
+            .child(lbl)
+            .build()
     }
 }
 
@@ -70,9 +76,24 @@ mod tests {
     #[test]
     fn kbd_displays_label_text() {
         let node: WidgetNode<TestMsg> = kbd("Ctrl+S").build();
-        let WidgetNode::Label(l) = &node else {
-            panic!("expected Label variant");
+        let WidgetNode::Label(l) = &node.children()[0] else {
+            panic!("expected the key's Label");
         };
         assert_eq!(l.text, "Ctrl+S");
+    }
+
+    /// ROADMAP 173: a 12 px label in a small outlined box.
+    #[test]
+    fn the_key_is_a_12px_label_in_an_outlined_box() {
+        let node: WidgetNode<TestMsg> = kbd("Ctrl").build();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected Card");
+        };
+        assert_eq!(card.variant, crate::CardVariant::Outlined);
+        assert_eq!(card.border_radius, Some(4.0));
+        let WidgetNode::Label(l) = &card.children[0] else {
+            panic!("expected Label");
+        };
+        assert_eq!((l.text.as_str(), l.font_size), ("Ctrl", Some(12.0)));
     }
 }
