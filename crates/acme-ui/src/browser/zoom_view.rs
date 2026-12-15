@@ -1,7 +1,7 @@
 //! ZoomView component — a content container with zoom controls.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a ZoomView (content with zoom controls).
 pub struct ZoomViewBuilder<M> {
@@ -138,7 +138,7 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

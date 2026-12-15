@@ -2,8 +2,8 @@
 //! Aligns with Radix UI Announce / accessibility live region pattern.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::{LivePoliteness, label_builder};
+use acmeui_core::WidgetKey;
+use acmeui_widgets::{LivePoliteness, label_builder};
 
 /// Live region politeness level.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

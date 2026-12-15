@@ -11,11 +11,11 @@ use accesskit::{
     Action, ActionData, ActionRequest, Invalid, Live, Node as AccessNode, NodeId as AccessNodeId,
     Rect, Role, Toggled, Tree, TreeUpdate,
 };
-use acme_core::NodeId;
-use acme_layout::LayoutSnapshot;
-use acme_platform::{PlatformEvent, WindowId};
-use acme_widgets::retained_binding::{RetainedBinding, SyntheticIds};
-use acme_widgets::{LivePoliteness, TextInput, WidgetNode};
+use acmeui_core::NodeId;
+use acmeui_layout::LayoutSnapshot;
+use acmeui_platform::{PlatformEvent, WindowId};
+use acmeui_widgets::retained_binding::{RetainedBinding, SyntheticIds};
+use acmeui_widgets::{LivePoliteness, TextInput, WidgetNode};
 
 mod structure;
 #[cfg(test)]
@@ -177,7 +177,7 @@ impl AccessibilityAdapter {
     /// node's ID from `binding` instead of a per-call counter.
     ///
     /// `binding` must be bound to `root` with
-    /// [`acme_widgets::retained_binding::bind_retained`] for the same frame.
+    /// [`acmeui_widgets::retained_binding::bind_retained`] for the same frame.
     /// Each widget keeps its retained ID across frames, so the AccessKit ID and
     /// the `snapshot` lookup both stay stable, and match a layout computed with
     /// the same binding. Widgets the binding does not know take IDs from
@@ -390,9 +390,9 @@ impl AccessibilityAdapter {
             }
             AccessibilityAction::Expand(id) | AccessibilityAction::Collapse(id) => {
                 let key = if matches!(action, AccessibilityAction::Expand(_)) {
-                    acme_platform::PlatformKey::ArrowRight
+                    acmeui_platform::PlatformKey::ArrowRight
                 } else {
-                    acme_platform::PlatformKey::ArrowLeft
+                    acmeui_platform::PlatformKey::ArrowLeft
                 };
                 let window = WindowId(self.window_id);
                 let Some((cx, cy)) = self.press_point(*id) else {
@@ -1272,12 +1272,12 @@ pub fn initial_tree(snapshot: &LayoutSnapshot) -> TreeUpdate {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{NodeId, RetainedTree, ViewNode};
-    use acme_layout::LayoutEngine;
-    use acme_layout::LayoutRect;
-    use acme_widgets::retained_binding::bind_retained;
-    use acme_widgets::view_bridge::widget_to_views;
-    use acme_widgets::{
+    use acmeui_core::{NodeId, RetainedTree, ViewNode};
+    use acmeui_layout::LayoutEngine;
+    use acmeui_layout::LayoutRect;
+    use acmeui_widgets::retained_binding::bind_retained;
+    use acmeui_widgets::view_bridge::widget_to_views;
+    use acmeui_widgets::{
         DataGridColumn, DataGridRow, TabItem, TableColumn, TableRow, WidgetNode, button, column,
         datagrid, dialog, label, nav_item, nav_rail, row, scroll_view, separator, stack, tab_bar,
         table, text_input, tooltip,
@@ -1311,7 +1311,7 @@ mod tests {
 
     #[test]
     fn closing_focused_dialog_keeps_exported_focus_in_the_tree() {
-        use acme_widgets::{button, column, dialog};
+        use acmeui_widgets::{button, column, dialog};
         let description = |open| {
             column::<()>()
                 .child(dialog("dialog", button("ok", "OK").on_click(())).open(open))
@@ -1342,7 +1342,7 @@ mod tests {
 
     #[test]
     fn closed_dialog_export_hides_its_content_and_preserves_the_tail_id() {
-        use acme_widgets::{button, column, dialog};
+        use acmeui_widgets::{button, column, dialog};
         let d = || {
             dialog::<()>("d", button("secret", "Secret").on_click(()))
                 .title("Hidden")
@@ -2361,7 +2361,7 @@ mod tests {
             assert_eq!(binding.mismatches(), 0);
             let layout = roots[0].to_layout_with_binding(
                 &binding,
-                &acme_layout::WidgetLayoutContext {
+                &acmeui_layout::WidgetLayoutContext {
                     body_font_size: 14.0,
                     body_line_height: 21.0,
                     label_font_size: 13.0,
@@ -3109,7 +3109,7 @@ mod tests {
 
     #[test]
     fn canvas_accessibility_role_label_click_and_disabled() {
-        let interactive = acme_widgets::canvas::<TestMsg>()
+        let interactive = acmeui_widgets::canvas::<TestMsg>()
             .key("chart")
             .size(120.0, 60.0)
             .accessible_label("Sales sparkline")
@@ -3122,7 +3122,7 @@ mod tests {
         assert!(canvas_node.supports_action(Action::Click));
         assert!(!canvas_node.is_disabled());
 
-        let disabled = acme_widgets::canvas::<TestMsg>()
+        let disabled = acmeui_widgets::canvas::<TestMsg>()
             .key("disabled_chart")
             .size(120.0, 60.0)
             .accessible_label("Locked")
@@ -3138,13 +3138,13 @@ mod tests {
 
     #[test]
     fn label_live_politeness_maps_to_accesskit_live() {
-        let polite = acme_widgets::label_builder::<TestMsg>("Saved")
+        let polite = acmeui_widgets::label_builder::<TestMsg>("Saved")
             .live(LivePoliteness::Polite)
             .build();
-        let assertive = acme_widgets::label_builder::<TestMsg>("Failed")
+        let assertive = acmeui_widgets::label_builder::<TestMsg>("Failed")
             .live(LivePoliteness::Assertive)
             .build();
-        let off = acme_widgets::label_builder::<TestMsg>("Muted")
+        let off = acmeui_widgets::label_builder::<TestMsg>("Muted")
             .live(LivePoliteness::Off)
             .build();
         let plain = label::<TestMsg>("Plain");
@@ -3170,15 +3170,15 @@ mod tests {
     /// but exported to assistive technology with their text and live level.
     #[test]
     fn zero_size_labels_are_exported_without_taking_space() {
-        let root = acme_widgets::column::<TestMsg>()
+        let root = acmeui_widgets::column::<TestMsg>()
             .gap(8.0)
             .child(
-                acme_widgets::label_builder("Skip to content")
+                acmeui_widgets::label_builder("Skip to content")
                     .font_size(0.0)
                     .build(),
             )
             .child(
-                acme_widgets::label_builder("Saved")
+                acmeui_widgets::label_builder("Saved")
                     .font_size(0.0)
                     .live(LivePoliteness::Assertive)
                     .build(),
@@ -3213,14 +3213,14 @@ mod tests {
     /// exported label carries its text there; other roles keep only the label.
     #[test]
     fn label_text_is_exported_as_the_value_platform_adapters_read() {
-        let root = acme_widgets::column::<TestMsg>()
+        let root = acmeui_widgets::column::<TestMsg>()
             .child(label("Typography"))
             .child(
-                acme_widgets::label_builder("Saved")
+                acmeui_widgets::label_builder("Saved")
                     .live(LivePoliteness::Polite)
                     .build(),
             )
-            .child(WidgetNode::from(acme_widgets::button::<TestMsg>(
+            .child(WidgetNode::from(acmeui_widgets::button::<TestMsg>(
                 "b", "Save",
             )))
             .build();

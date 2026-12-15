@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "policy": "Hex values are only for acme-theme pack implementation and design references; never hardcode them in widgets.",
+  "policy": "Hex values are only for acmeui-theme pack implementation and design references; never hardcode them in widgets.",
   "palettes": [
     {
       "id": "calm-voice",

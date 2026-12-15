@@ -4,8 +4,8 @@
 
 use std::collections::HashSet;
 
-use acme_core::ViewNode;
-use acme_layout::{LayoutRect, LayoutSnapshot};
+use acmeui_core::ViewNode;
+use acmeui_layout::{LayoutRect, LayoutSnapshot};
 
 use super::*;
 
@@ -187,7 +187,7 @@ fn unsupported_widget_falls_back_without_mixing_ids_and_recovers() {
     let description = playground.build_tree();
     let before = ids(&playground.layout_root(&description));
     let mut unsupported = playground.build_tree();
-    variant_buttons(&mut unsupported).push(acme_widgets::text_input("input").build());
+    variant_buttons(&mut unsupported).push(acmeui_widgets::text_input("input").build());
     let fallback = playground.layout_root(&unsupported);
     assert_eq!(fallback, unsupported.to_layout(NodeId::new(1)));
     assert!(playground.retained_error_logged);

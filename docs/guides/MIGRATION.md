@@ -32,24 +32,24 @@ Verification status labels:
 
 | ID | Change | Crate or app | Type | Action |
 |----|--------|--------------|------|--------|
-| M1 | `PlatformError` has two new variants. `run()` returns `Err` in two new cases. | `acme-platform` | Breaking for exhaustive `match` | Add match arms. Do not expect `Ok(())` when no window opens. |
-| M2 | Renderer selection through `ACME_RENDER_BACKEND`. New public type `RenderBackendPreference`. `cpu-renderer` feature (default on). | `acme-platform` | Additive, behaviour | Check the environment value in your launch scripts. |
-| M3 | `GlyphAtlas` no longer clears mid-frame. Eviction runs in `begin_frame`. Glyphs can be dropped for one frame. | `acme-text` | Behaviour | Call `begin_frame()` once per frame. Read `atlas_full_glyphs`. |
+| M1 | `PlatformError` has two new variants. `run()` returns `Err` in two new cases. | `acmeui-platform` | Breaking for exhaustive `match` | Add match arms. Do not expect `Ok(())` when no window opens. |
+| M2 | Renderer selection through `ACME_RENDER_BACKEND`. New public type `RenderBackendPreference`. `cpu-renderer` feature (default on). | `acmeui-platform` | Additive, behaviour | Check the environment value in your launch scripts. |
+| M3 | `GlyphAtlas` no longer clears mid-frame. Eviction runs in `begin_frame`. Glyphs can be dropped for one frame. | `acmeui-text` | Behaviour | Call `begin_frame()` once per frame. Read `atlas_full_glyphs`. |
 | M4 | `apps/benchmark` runs headless. `--window` was removed. `--quick` and `--json PATH` were added. | `acme-benchmark` (app) | CLI | Remove `--window` from scripts. |
-| M5 | Retained binding API: `acme_widgets::retained_binding`, `to_layout_with_binding`, `update_with_binding`, `build_tree_update_with_binding`. | `acme-widgets`, `acme-accessibility` | Additive | Optional. Adopt when you need stable node IDs. |
-| M6 | Accessibility roles, states and actions changed for buttons, text inputs, tabs, navigation items and dialogs. | `acme-accessibility` | Behaviour | Review tests that check roles or actions. |
-| M7 | `AccessibilityAdapter::clear_widget_focus` was added. | `acme-accessibility` | Additive | Optional. |
-| M8 | Text input: cursor snaps to grapheme boundary. Escape cancels composition first. Read-only fields ignore undo and redo. `scroll_caret_into_view` was added. | `acme-textinput` | Behaviour, additive | Review keyboard and undo expectations. |
-| M9 | Core invalidation: parents and ancestors are marked dirty after child changes. | `acme-core` | Behaviour | Review code that uses `DirtyFlags`. |
+| M5 | Retained binding API: `acmeui_widgets::retained_binding`, `to_layout_with_binding`, `update_with_binding`, `build_tree_update_with_binding`. | `acmeui-widgets`, `acmeui-accessibility` | Additive | Optional. Adopt when you need stable node IDs. |
+| M6 | Accessibility roles, states and actions changed for buttons, text inputs, tabs, navigation items and dialogs. | `acmeui-accessibility` | Behaviour | Review tests that check roles or actions. |
+| M7 | `AccessibilityAdapter::clear_widget_focus` was added. | `acmeui-accessibility` | Additive | Optional. |
+| M8 | Text input: cursor snaps to grapheme boundary. Escape cancels composition first. Read-only fields ignore undo and redo. `scroll_caret_into_view` was added. | `acmeui-textinput` | Behaviour, additive | Review keyboard and undo expectations. |
+| M9 | Core invalidation: parents and ancestors are marked dirty after child changes. | `acmeui-core` | Behaviour | Review code that uses `DirtyFlags`. |
 | M10 | Gallery and Playground retained IDs, focus, layout, and shortcut changes. | apps only | No library API | None for library consumers. |
-| M11 | `RenderBatch.clip` type changed from `Option<[u32; 4]>` to `Option<[f32; 4]>`. Not in CHANGELOG. | `acme-render-wgpu` | Breaking for field users | Change the type in your code. |
-| M12 | `Application::background_tick` and `background_poll_interval` were added as default methods. Not in CHANGELOG. | `acme-platform` | Additive | None for implementers that keep the defaults. |
+| M11 | `RenderBatch.clip` type changed from `Option<[u32; 4]>` to `Option<[f32; 4]>`. Not in CHANGELOG. | `acmeui-render-wgpu` | Breaking for field users | Change the type in your code. |
+| M12 | `Application::background_tick` and `background_poll_interval` were added as default methods. Not in CHANGELOG. | `acmeui-platform` | Additive | None for implementers that keep the defaults. |
 | M13 | CHANGELOG `v0.2.0` says `route_action` returns `Option<PlatformEvent>`. The code returns `Vec<PlatformEvent>`. | documentation | Documentation error | Use `Vec`. |
-| M14 | Multi-page glyph atlas: new fields `GlyphDraw::atlas_page`, `acme_text::AtlasUpload::page`, `PreparedGlyph::atlas_page`; new `GlyphAtlasConfig`, `GlyphAtlas::with_config`/`Default`; page edge capped at 2048. | `acme-core`, `acme-text`, renderers | Breaking for struct literals, behaviour | Add the page fields; prefer `GlyphAtlas::default()`. |
-| M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acme-accessibility`, `acme-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
-| M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acme-core`, `acme-platform`, `acme-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
-| M17 | New `Label::decorative` field (ROADMAP 070). | `acme-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
-| M18 | Solid triangle meshes (ROADMAP 073). | `acme-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
+| M14 | Multi-page glyph atlas: new fields `GlyphDraw::atlas_page`, `acmeui_text::AtlasUpload::page`, `PreparedGlyph::atlas_page`; new `GlyphAtlasConfig`, `GlyphAtlas::with_config`/`Default`; page edge capped at 2048. | `acmeui-core`, `acmeui-text`, renderers | Breaking for struct literals, behaviour | Add the page fields; prefer `GlyphAtlas::default()`. |
+| M15 | A `TreeUpdate` focus that names no exported node (or a hidden one) now reports the root. A closed `Dialog` exports one hidden node with no descendants and takes no layout space (ROADMAP 068). | `acmeui-accessibility`, `acmeui-widgets` | Behaviour | Do not expect a dangling focus ID; focus an exported node instead. |
+| M16 | IME preedit cursor visibility and grapheme indices (ROADMAP 069). | `acmeui-core`, `acmeui-platform`, `acmeui-textinput` | Breaking | Use `PreeditCursor` for preedit events and text input. |
+| M17 | New `Label::decorative` field (ROADMAP 070). | `acmeui-widgets` | Breaking for struct literals | Add `decorative: false` to ordinary label literals. |
+| M18 | Solid triangle meshes (ROADMAP 073). | `acmeui-core` | Breaking for exhaustive matches | Handle `DrawCommand::Mesh` and `SceneError::InvalidMesh`. |
 
 ## 3. Details
 
@@ -81,9 +81,9 @@ pub enum PlatformError {
 **Before (0.2.0 code, fails to compile now).** Not compiled.
 
 ```rust,ignore
-fn describe(error: acme_platform::PlatformError) -> String {
+fn describe(error: acmeui_platform::PlatformError) -> String {
     match error {
-        acme_platform::PlatformError::EventLoop(message) => message,
+        acmeui_platform::PlatformError::EventLoop(message) => message,
     }
 }
 ```
@@ -91,9 +91,9 @@ fn describe(error: acme_platform::PlatformError) -> String {
 **Required action.** Add the new arms or a wildcard arm. Example (adapted from `docs/guides/SDK_GUIDE.md` section 4; compiled by `m01_*` in `migration_snippets.rs`):
 
 ```rust
-match acme_platform::run(app) {
+match acmeui_platform::run(app) {
     Ok(()) => {}
-    Err(acme_platform::PlatformError::NoWindows { reasons }) => {
+    Err(acmeui_platform::PlatformError::NoWindows { reasons }) => {
         eprintln!("no window could be opened: {}", reasons.join("; "));
         std::process::exit(1);
     }
@@ -118,7 +118,7 @@ The `cpu-renderer` Cargo feature was added and is on by default. Verified.
 
 **After.**
 
-- `crates/acme-platform/Cargo.toml` line 13-14: `default = ["cpu-renderer"]`, `cpu-renderer = ["dep:acme-render-cpu", "dep:softbuffer"]`.
+- `crates/acme-platform/Cargo.toml` line 13-14: `default = ["cpu-renderer"]`, `cpu-renderer = ["dep:acmeui-render-cpu", "dep:softbuffer"]`.
 - `RenderBackendPreference` (`crates/acme-platform/src/backend.rs` line 27) has variants `Auto` (default), `Gpu` and `Cpu`.
 - It is re-exported at `crates/acme-platform/src/lib.rs` line 7.
 - `RenderBackendPreference::from_env()` (line 65) is read when a window is created (`lib.rs` line 369).
@@ -145,7 +145,7 @@ Plan mapping (`plan_renderer`, `backend.rs` lines 106-119):
 **Code.** Compiled by `m02_*` in `migration_snippets.rs`.
 
 ```rust
-use acme_platform::RenderBackendPreference;
+use acmeui_platform::RenderBackendPreference;
 
 assert_eq!(
     RenderBackendPreference::from_env_value(Some(" GPU ")),
@@ -212,7 +212,7 @@ let dropped = fonts.diagnostics().atlas_full_glyphs;
 **What changed.** The benchmark runs without a window and without a GPU device. The command line has new options.
 Verified.
 
-**Before.** Commit `a1c3ebc^` ran the benchmark inside a window through `acme_platform::run(BenchmarkApp::new())`.
+**Before.** Commit `a1c3ebc^` ran the benchmark inside a window through `acmeui_platform::run(BenchmarkApp::new())`.
 It used `window_config()`.
 
 **After.**
@@ -244,7 +244,7 @@ This is new public API. The old functions still exist. Verified.
 
 | Identifier | Location |
 |------------|----------|
-| `acme_widgets::retained_binding` (public module) | `crates/acme-widgets/src/lib.rs` line 15 |
+| `acmeui_widgets::retained_binding` (public module) | `crates/acme-widgets/src/lib.rs` line 15 |
 | `bind_retained<'a, M>(roots: &'a [WidgetNode<M>], tree: &RetainedTree) -> RetainedBinding<'a>` | `crates/acme-widgets/src/retained_binding.rs` line 67 |
 | `RetainedBinding<'a>` with `id_for`, `len`, `is_empty`, `mismatches` | `retained_binding.rs` line 30 and following |
 | `SYNTHETIC_ID_BASE: u64 = 1 << 48` | `retained_binding.rs` line 26 |
@@ -269,8 +269,8 @@ and `build_tree_update` (line 288).
 **Pattern.** The Playground applies the same rules (`apps/playground/src/main.rs` lines 248-262), but it assigns IDs with its own helper `assign_retained_ids`. The snippet below is adapted. `viewport: (f32, f32)` and `scale_factor: f32` come from the window. It needs a function that returns `Result`.
 
 ```rust
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 let views = widget_to_views(std::slice::from_ref(description));
 if tree.reconcile_roots(&views).is_ok() {
@@ -321,7 +321,7 @@ adapter.clear_widget_focus();
 
 Covered in M6. The method exists at `crates/acme-accessibility/src/lib.rs` line 239.
 
-### M8. Text input (`acme-textinput`)
+### M8. Text input (`acmeui-textinput`)
 
 Source file: `crates/acme-textinput/src/lib.rs`.
 
@@ -348,7 +348,7 @@ pub fn scroll_caret_into_view(
 Compiled by `m08_*` in `migration_snippets.rs`. Example:
 
 ```rust
-acme_textinput::scroll_caret_into_view(&mut state, &mut fonts, &style, scale, content_width);
+acmeui_textinput::scroll_caret_into_view(&mut state, &mut fonts, &style, scale, content_width);
 ```
 
 **Required action.**
@@ -358,7 +358,7 @@ acme_textinput::scroll_caret_into_view(&mut state, &mut fonts, &style, scale, co
 3. Call `scroll_caret_into_view` after a caret change if the caret can leave the visible area.
 4. Do not claim Traditional Chinese IME support from this change. See section 5.
 
-### M9. Core invalidation (`acme-core`)
+### M9. Core invalidation (`acmeui-core`)
 
 **What changed.** `RetainedTree::reconcile_roots` now marks nodes dirty when their child list changes. It also marks ancestors
 dirty when layout can change. Verified.
@@ -380,7 +380,7 @@ Call `clear_dirty(id)` after you process each node.
 Command for the example (not run in this review):
 
 ```text
-cargo run --locked -p acme-core --example reconcile_dirty
+cargo run --locked -p acmeui-core --example reconcile_dirty
 ```
 
 ### M10. Application changes (not library API)
@@ -433,16 +433,16 @@ ROADMAP 011. Details: `docs/team/roadmap-011/SPEC.md`.
 
 **Breaking changes.** Struct-literal constructors must add the new field:
 
-- `acme_core::GlyphDraw { .., atlas_page: 0 }`
-- `acme_text::AtlasUpload { page: 0, .. }`
-- `acme_text::PreparedGlyph { .., atlas_page: 0 }`
+- `acmeui_core::GlyphDraw { .., atlas_page: 0 }`
+- `acmeui_text::AtlasUpload { page: 0, .. }`
+- `acmeui_text::PreparedGlyph { .., atlas_page: 0 }`
 
 Code that converts `PreparedText` into a `TextPrimitive` must copy the page:
 `AtlasUpload.page = region.page` and `GlyphDraw.atlas_page = glyph.atlas_page`. Without this,
 glyphs on page 1 and above are drawn from page 0.
 
-**Additive.** `acme_core::{ATLAS_PAGE_EDGE, ATLAS_MAX_PAGES}` (2048, 8); `GlyphFormat` derives `Hash`;
-`acme_text::GlyphAtlasConfig { page_width, page_height, max_pages }` (default 2048 × 2048 × 4);
+**Additive.** `acmeui_core::{ATLAS_PAGE_EDGE, ATLAS_MAX_PAGES}` (2048, 8); `GlyphFormat` derives `Hash`;
+`acmeui_text::GlyphAtlasConfig { page_width, page_height, max_pages }` (default 2048 × 2048 × 4);
 `GlyphAtlas::with_config`, `GlyphAtlas::default()`, `page_count`, `max_pages`, `page_evictions`.
 
 **Behaviour.**
@@ -487,7 +487,7 @@ Work through these steps in order.
   See [`MANUAL_VALIDATION.md`](MANUAL_VALIDATION.md). Do not claim these work after the upgrade.
 - The meaning of `RenderBatch.clip` (logical or physical pixels) is not verified (M11).
 - The benchmark JSON field list is not verified (M4).
-- The git dependency path (`acme-ui = { git = ..., rev = ... }`) is not verified by this guide. See `SDK_GUIDE.md` section 1.2.
+- The git dependency path (`acmeui-ui = { git = ..., rev = ... }`) is not verified by this guide. See `SDK_GUIDE.md` section 1.2.
 - A name-level comparison of public items between `05ac86e` and `HEAD` found no removed item name in `crates/*/src`
   (1627 declarations at the baseline, 2235 at `HEAD`). This check did not compare struct fields, enum variants, trait signatures
   or generic bounds. Those are **not verified** except where this guide names them.
@@ -513,14 +513,14 @@ Work through these steps in order.
 ### M16. IME preedit cursor (breaking, ROADMAP 069)
 
 `PlatformEvent::ImePreedit::cursor`, `TextInputState::preedit_cursor` and
-`TextInputState::set_preedit` use `acme_core::PreeditCursor`. Hosts receiving
+`TextInputState::set_preedit` use `acmeui_core::PreeditCursor`. Hosts receiving
 a platform event can pass its cursor straight to `set_preedit`. For synthetic
 events, count **extended grapheme clusters** from the start of the preedit.
 For example, the middle grapheme in `"é👩‍💻注"` is the entire emoji:
 
 ```rust
-use acme_core::PreeditCursor;
-use acme_textinput::TextInputState;
+use acmeui_core::PreeditCursor;
+use acmeui_textinput::TextInputState;
 
 let mut field = TextInputState::new();
 field.set_preedit("é👩‍💻注", PreeditCursor::Range { start: 1, end: 2 });
@@ -534,14 +534,14 @@ continue to anchor at the committed insertion point, adjusted for scrolling.
 
 ### M17. Decorative labels (breaking for struct literals, ROADMAP 070)
 
-Existing `acme_widgets::Label { ... }` literals need a `decorative` field.
+Existing `acmeui_widgets::Label { ... }` literals need a `decorative` field.
 Set it to `false` to keep the label's accessible text. The `label`,
 `label_with_size` and `label_builder` constructors supply this default.
 
 For a purely visual glyph, set the field to `true` or call `decorative()` on the builder.
 
 ```rust
-use acme_widgets::{WidgetNode, label_builder};
+use acmeui_widgets::{WidgetNode, label_builder};
 
 let swatch = label_builder::<()>("■").decorative().build();
 assert!(matches!(swatch, WidgetNode::Label(l) if l.decorative));
@@ -553,4 +553,4 @@ SDK consumer compiles and tests both a migrated struct literal and this builder.
 
 ### M18. Solid triangle meshes (ROADMAP 073)
 
-Render the union of the logical-pixel triangles in `DrawCommand::Mesh { triangles, color }` once, under the active clip and layer. Either winding is valid. Handle `SceneError::InvalidMesh` during preflight. Consumers of `acme_render_wgpu::batch::BatchPipeline` must also handle the new `Mesh` batch. The enum remains exhaustive so adding a primitive continues to surface missing backend support at compile time. Axis-aligned single lines retain their exact quad. Diagonal strokes now have butt caps and connected paths use bevel joins.
+Render the union of the logical-pixel triangles in `DrawCommand::Mesh { triangles, color }` once, under the active clip and layer. Either winding is valid. Handle `SceneError::InvalidMesh` during preflight. Consumers of `acmeui_render_wgpu::batch::BatchPipeline` must also handle the new `Mesh` batch. The enum remains exhaustive so adding a primitive continues to surface missing backend support at compile time. Axis-aligned single lines retain their exact quad. Diagonal strokes now have butt caps and connected paths use bevel joins.

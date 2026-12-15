@@ -1,10 +1,10 @@
 //! Controlled Sidebar demo with a page-scoped keyboard host, plus the
 //! single keyboard owner for the Layout page (NavigationMenu F6 / Sidebar F7 / Sidenav F8).
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::layout::{SidebarBuilder, SidebarItem, SidebarState};
-// Imported by path: `use super::*` also brings in `acme_widgets::sidebar`.
-use acme_ui::layout::sidebar as sidebar_builder;
+use acmeui_platform::PlatformKey;
+use acmeui_ui::layout::{SidebarBuilder, SidebarItem, SidebarState};
+// Imported by path: `use super::*` also brings in `acmeui_widgets::sidebar`.
+use acmeui_ui::layout::sidebar as sidebar_builder;
 
 /// Demo items: (value, label, disabled). The index is the message payload.
 const ITEMS: [(&str, &str, bool); 4] = [
@@ -71,10 +71,10 @@ impl Gallery {
             .key("gallery_layout_sidebar_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "點選項目切換；F7 進入側邊欄，↓/↑ 移動項目，Enter / Space 確認，←/→ 收合與展開，Esc 離開。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(

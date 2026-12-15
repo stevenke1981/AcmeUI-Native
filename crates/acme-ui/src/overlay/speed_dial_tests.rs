@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::RetainedTree;
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::RetainedTree;
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Message {
@@ -85,7 +85,7 @@ fn directions_preserve_messages_passive_fallback_and_closed_toggle() {
 #[test]
 fn direction_changes_and_keyed_reorders_preserve_current_controls_and_focus() {
     let mut tree = RetainedTree::new();
-    let mut focus = acme_core::FocusManager::new();
+    let mut focus = acmeui_core::FocusManager::new();
     let mut saved = None;
     for (step, direction) in DIRECTIONS.into_iter().enumerate() {
         let mut roots = vec![
@@ -123,20 +123,20 @@ fn direction_changes_and_keyed_reorders_preserve_current_controls_and_focus() {
 
 #[test]
 fn directional_real_layout_places_nonoverlapping_actions_on_requested_side() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for direction in DIRECTIONS {
         for width in [400.0, 600.0] {
             for scale in [1.0, 1.25, 2.0] {
                 let node = directional_dial("layout", true, direction);
-                let context = acme_layout::WidgetLayoutContext {
+                let context = acmeui_layout::WidgetLayoutContext {
                     body_font_size: 14.0,
                     body_line_height: 20.0,
                     label_font_size: 13.0,
                     control_height: 36.0,
                     scale_factor: scale,
                 };
-                let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &context);
-                let snapshot = acme_layout::LayoutEngine::new()
+                let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &context);
+                let snapshot = acmeui_layout::LayoutEngine::new()
                     .compute_with_text(&layout, (width, 400.0), &mut fonts, scale)
                     .unwrap();
                 let parent = snapshot.get(layout.id).unwrap();
@@ -263,16 +263,16 @@ fn toggle_identity_survives_open_close_and_keyed_instance_reordering() {
 fn configured_actions_have_bounded_real_layout_at_narrow_and_wide_widths() {
     for width in [240.0, 600.0] {
         let node = dial("layout", true);
-        let context = acme_layout::WidgetLayoutContext {
+        let context = acmeui_layout::WidgetLayoutContext {
             body_font_size: 14.0,
             body_line_height: 20.0,
             label_font_size: 13.0,
             control_height: 36.0,
             scale_factor: 1.0,
         };
-        let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &context);
-        let mut fonts = acme_text::FontSystem::new();
-        let snapshot = acme_layout::LayoutEngine::new()
+        let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &context);
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute_with_text(&layout, (width, 400.0), &mut fonts, 1.0)
             .unwrap();
         let parent = snapshot.get(layout.id).unwrap();

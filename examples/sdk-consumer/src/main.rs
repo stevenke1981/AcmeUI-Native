@@ -2,27 +2,27 @@
 //!
 //! The UI is built through the public immediate-mode SDK path:
 //! `WidgetNode` tree -> `LayoutNode` -> `LayoutEngine::compute_with_text`
-//! -> `acme_core::Painter` & `acme_core::HitTestLayer` / `ClickDetector`.
+//! -> `acmeui_core::Painter` & `acmeui_core::HitTestLayer` / `ClickDetector`.
 //! Whether the window is presented by the GPU or the CPU renderer is decided by
-//! `acme_platform::run` from `ACME_RENDER_BACKEND`, not by this crate.
+//! `acmeui_platform::run` from `ACME_RENDER_BACKEND`, not by this crate.
 #![forbid(unsafe_code)]
 
 use std::time::Instant;
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload, ClickDetector, CursorHint, GlyphDraw, GlyphFormat, HitRegionSpec, HitTestLayer,
     NodeId, Painter, Point, PointerOutcome, Scene, TextPrimitive,
 };
-use acme_layout::{LayoutEngine, LayoutNode, LayoutRect, LayoutSnapshot, WidgetLayoutContext};
-use acme_platform::{
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutRect, LayoutSnapshot, WidgetLayoutContext};
+use acmeui_platform::{
     Application, CursorIcon, FrameContext, PlatformEvent, WindowConfig, WindowId, WindowRequest,
     run,
 };
-use acme_text::{AtlasFormat, FontSystem, GlyphAtlas, TextConstraints, TextStyle};
-use acme_theme::{Theme, ThemeColor};
-use acme_ui::ButtonState;
-use acme_ui::painter_bridge::{layout_rect_to_logical, theme_color};
-use acme_ui::prelude::*;
+use acmeui_text::{AtlasFormat, FontSystem, GlyphAtlas, TextConstraints, TextStyle};
+use acmeui_theme::{Theme, ThemeColor};
+use acmeui_ui::ButtonState;
+use acmeui_ui::painter_bridge::{layout_rect_to_logical, theme_color};
+use acmeui_ui::prelude::*;
 
 const WINDOW_WIDTH: f64 = 640.0;
 const WINDOW_HEIGHT: f64 = 420.0;
@@ -419,7 +419,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::DrawCommand;
+    use acmeui_core::DrawCommand;
 
     #[test]
     fn frame_scene_is_non_empty_without_opening_a_window() {

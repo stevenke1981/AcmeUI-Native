@@ -8,8 +8,8 @@
 //! theme's muted foreground for disabled labels.
 
 use super::{MenuFocus, MenuIntent, menu_keyboard::MenuLevel};
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a ContextMenu (right-click context menu).
 pub struct ContextMenuBuilder<M> {
@@ -203,7 +203,7 @@ impl<M: Clone + 'static> From<ContextMenuBuilder<M>> for WidgetNode<M> {
 
 // Stack gives both children the same containing block. Account for the
 // anchor's own margin without lowering its entire subtree a second time.
-fn anchor_margin<M>(anchor: &WidgetNode<M>) -> acme_layout::Edges {
+fn anchor_margin<M>(anchor: &WidgetNode<M>) -> acmeui_layout::Edges {
     let style = match anchor {
         WidgetNode::Row(c) | WidgetNode::Column(c) | WidgetNode::Stack(c) => &c.style,
         WidgetNode::Card(c) => &c.style,
@@ -228,7 +228,7 @@ fn anchor_margin<M>(anchor: &WidgetNode<M>) -> acme_layout::Edges {
 
 impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
     fn from(options: ContextMenuOverlayBuilder<M>) -> Self {
-        use acme_widgets::style::Styled;
+        use acmeui_widgets::style::Styled;
         let b = options.menu;
         if !b.open {
             // Closed: render just the anchor widget, or a minimal label if none
@@ -246,7 +246,7 @@ impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
 
         if let Some((x, y)) = options.position {
             let margin = anchor_margin(&anchor);
-            dropdown.style_mut().margin = Some(acme_layout::Edges {
+            dropdown.style_mut().margin = Some(acmeui_layout::Edges {
                 left: margin.left + if x.is_finite() { x } else { 0.0 },
                 top: margin.top + if y.is_finite() { y } else { 0.0 },
                 ..Default::default()
@@ -266,8 +266,8 @@ impl<M: Clone + 'static> From<ContextMenuOverlayBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

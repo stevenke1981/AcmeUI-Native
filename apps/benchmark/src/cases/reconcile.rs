@@ -6,11 +6,11 @@
 //!   10 rows, 1000 buttons) through `widget_to_views`, `reconcile_roots`,
 //!   `bind_retained` and `to_layout_with_binding`.
 
-use acme_core::{RetainedTree, ViewNode};
-use acme_layout::WidgetLayoutContext;
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{WidgetNode, button, column, row};
+use acmeui_core::{RetainedTree, ViewNode};
+use acmeui_layout::WidgetLayoutContext;
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{WidgetNode, button, column, row};
 use anyhow::{Result, ensure};
 
 use crate::harness::{CaseResult, MetaValue, RunConfig, check_ok, measure};

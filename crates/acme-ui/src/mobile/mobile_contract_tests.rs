@@ -1,7 +1,7 @@
 //! Default and structural compatibility contracts, not interaction certification.
 use crate::WidgetNode;
-use acme_core::NodeId;
-use acme_layout::{LayoutKind, WidgetLayoutContext};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutKind, WidgetLayoutContext};
 fn shape(name: &str, node: WidgetNode<()>, kind: LayoutKind, children: usize) {
     let context = WidgetLayoutContext {
         body_font_size: 14.0,

@@ -1,20 +1,20 @@
 //! ROADMAP 012 D2: `render_text_input` must draw the IME preedit glyphs, not
 //! just the underline, and must shift the committed text after the caret by the
-//! preedit width. Uses only the public API of `acme-textinput`, `acme-text`,
-//! `acme-core` and `acme-theme`.
+//! preedit width. Uses only the public API of `acmeui-textinput`, `acmeui-text`,
+//! `acmeui-core` and `acmeui-theme`.
 //!
 //! Scale matrix as in `ime_dpi.rs`/`preedit_scroll.rs`. Glyph `x`/`width` are
-//! physical pixels (`acme-render-cpu` and wgpu both add `origin * scale`), so the
+//! physical pixels (`acmeui-render-cpu` and wgpu both add `origin * scale`), so the
 //! helpers below convert them back to logical pixels before comparing with the
 //! shaped widths of `byte_offset_to_x` peers.
 //!
 //! NOT covered: real 注音 composition under Windows IME (manual, NOT_RUN).
 
-use acme_core::PreeditCursor;
-use acme_core::{DrawCommand, Scene};
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
-use acme_textinput::{TextInputState, render_text_input};
-use acme_theme::Theme;
+use acmeui_core::PreeditCursor;
+use acmeui_core::{DrawCommand, Scene};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
+use acmeui_textinput::{TextInputState, render_text_input};
+use acmeui_theme::Theme;
 
 /// Logical tolerance for positions and widths.
 const EPS: f32 = 0.01;
@@ -414,7 +414,7 @@ fn long_preedit_right_edge_stays_inside_the_scrolled_field() {
         let content_w = narrow[2] - 2.0 * h.padding;
         let mut state = composing("", 0, LONG_PREEDIT);
         let (fonts, style) = (&mut h.fonts, h.style.clone());
-        acme_textinput::scroll_caret_into_view(&mut state, fonts, &style, scale, content_w);
+        acmeui_textinput::scroll_caret_into_view(&mut state, fonts, &style, scale, content_w);
         let scene = h.render(&mut state, scale);
         let runs = runs(&scene, scale);
         let composition = runs
@@ -441,7 +441,7 @@ fn long_preedit_right_edge_stays_inside_the_scrolled_field() {
 
 /// Render `scene` headlessly and return the `0x00RRGGBB` pixels.
 fn raster(scene: &Scene, width: u32, height: u32, scale: f32) -> Vec<u32> {
-    let mut renderer = acme_render_cpu::CpuRenderer::new(width, height, scale).expect("renderer");
+    let mut renderer = acmeui_render_cpu::CpuRenderer::new(width, height, scale).expect("renderer");
     renderer.render_scene(scene).expect("scene renders");
     renderer.pixels().to_vec()
 }
@@ -611,14 +611,14 @@ fn text_runs(scene: &Scene) -> Vec<(f32, f32, f32, f32, f32)> {
 /// caret at the selection *start*, which `set_selection_range` cannot express,
 /// so the Shift+Arrow path is driven instead.
 fn backwards_selection(text: &str, caret: usize, steps: usize, preedit: &str) -> TextInputState {
-    use acme_platform::PlatformKey;
+    use acmeui_platform::PlatformKey;
     let mut state = TextInputState::new();
     state.focused = true;
     state.text = text.to_string();
     state.move_cursor_to_offset(caret);
     for _ in 0..steps {
         assert!(
-            acme_textinput::handle_key(
+            acmeui_textinput::handle_key(
                 &mut state,
                 &PlatformKey::ArrowLeft,
                 true,

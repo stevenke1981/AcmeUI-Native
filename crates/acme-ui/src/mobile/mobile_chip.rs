@@ -1,9 +1,9 @@
 //! Mobile chip — compact tag with optional close icon.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::prelude::*;
 
 /// Builder for a mobile chip.
 pub struct MobileChipBuilder<M> {

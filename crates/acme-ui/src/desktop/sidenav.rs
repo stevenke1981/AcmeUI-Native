@@ -239,9 +239,9 @@ impl<M: Clone + 'static> From<SidenavBuilder<M>> for WidgetNode<M> {
                     .variant(variant)
                     .full_width(true)
                     .disabled(item.disabled);
-                    let btn = acme_widgets::style::Styled::text_align(
+                    let btn = acmeui_widgets::style::Styled::text_align(
                         btn,
-                        acme_widgets::style::TextAlign::Left,
+                        acmeui_widgets::style::TextAlign::Left,
                     );
                     col = col.child(if item.disabled {
                         btn.into()
@@ -277,8 +277,8 @@ impl<M: Clone + 'static> From<SidenavBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
@@ -738,8 +738,8 @@ mod tests {
 
     #[test]
     fn sidenav_item_keys_distinct_per_instance() {
-        use acme_core::RetainedTree;
-        use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+        use acmeui_core::RetainedTree;
+        use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
         let keys_of = |key: &str, selected: Option<&str>| {
             let node: WidgetNode<Nav> = typed(key, selected).into();
             let mut keys = Vec::new();

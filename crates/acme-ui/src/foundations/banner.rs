@@ -4,7 +4,7 @@
 //! Uses the V2 tone system for semantic background coloring (soft variant).
 
 use crate::WidgetNode;
-use acme_theme::Theme;
+use acmeui_theme::Theme;
 
 /// Builder for a banner widget.
 pub struct BannerBuilder<M> {
@@ -120,7 +120,7 @@ impl<M: Clone + 'static> BannerBuilder<M> {
     /// Build without a theme (uses default resolution).
     /// Prefer `build(&theme)` when a `Theme` is available for proper V2 colors.
     pub fn build_default(self) -> WidgetNode<M> {
-        let theme = acme_theme::Theme::light();
+        let theme = acmeui_theme::Theme::light();
         self.build(&theme)
     }
 }
@@ -135,7 +135,7 @@ impl<M: Clone + 'static> From<BannerBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::*;
-    use acme_theme::Theme;
+    use acmeui_theme::Theme;
 
     fn test_theme() -> Theme {
         Theme::light()

@@ -1,9 +1,9 @@
 //! Sparkline — immediate-mode inline trend chart rendered via [`WidgetNode::Canvas`].
 
 use crate::WidgetNode;
-use acme_core::{Point, WidgetKey};
-use acme_widgets::canvas;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{Point, WidgetKey};
+use acmeui_widgets::canvas;
+use acmeui_widgets::painter_bridge::theme_color;
 
 /// Builder for a sparkline widget.
 pub struct SparklineBuilder<M> {
@@ -87,7 +87,7 @@ impl<M: Clone + 'static> SparklineBuilder<M> {
                 }
 
                 let denom = (data.len() - 1) as f32;
-                let points: Vec<Point<acme_core::Logical>> = data
+                let points: Vec<Point<acmeui_core::Logical>> = data
                     .iter()
                     .enumerate()
                     .map(|(i, &val)| {
@@ -116,8 +116,8 @@ impl<M: Clone + 'static> From<SparklineBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter, Rect};
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Painter, Rect};
+    use acmeui_theme::Theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

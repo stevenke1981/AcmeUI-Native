@@ -3,8 +3,8 @@
 //! Renders as a Row of digit boxes. Filled cards for entered positions,
 //! outlined cards for empty positions, with a 6px gap between boxes.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a PinInput component.
 pub struct PinInputBuilder<M> {
@@ -109,8 +109,8 @@ impl<M: Clone + 'static> From<PinInputBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

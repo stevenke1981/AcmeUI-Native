@@ -11,16 +11,16 @@ publish = false
 [workspace]
 
 [dependencies]
-acme-core = { path = "../../crates/acme-core" }
-acme-layout = { path = "../../crates/acme-layout" }
-acme-platform = { path = "../../crates/acme-platform" }
-acme-render-wgpu = { path = "../../crates/acme-render-wgpu" }
-acme-text = { path = "../../crates/acme-text" }
-acme-theme = { path = "../../crates/acme-theme" }
-acme-ui = { path = "../../crates/acme-ui" }
+acmeui-core = { path = "../../crates/acme-core" }
+acmeui-layout = { path = "../../crates/acme-layout" }
+acmeui-platform = { path = "../../crates/acme-platform" }
+acmeui-render-wgpu = { path = "../../crates/acme-render-wgpu" }
+acmeui-text = { path = "../../crates/acme-text" }
+acmeui-theme = { path = "../../crates/acme-theme" }
+acmeui-ui = { path = "../../crates/acme-ui" }
 
 [dev-dependencies]
 # Path-only: the migration snippet tests (tests/migration_snippets.rs) call these crates directly.
-acme-accessibility = { path = "../../crates/acme-accessibility" }
-acme-textinput = { path = "../../crates/acme-textinput" }
-acme-widgets = { path = "../../crates/acme-widgets" }
+acmeui-accessibility = { path = "../../crates/acme-accessibility" }
+acmeui-textinput = { path = "../../crates/acme-textinput" }
+acmeui-widgets = { path = "../../crates/acme-widgets" }

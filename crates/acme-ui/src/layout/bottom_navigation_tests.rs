@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::RetainedTree;
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::RetainedTree;
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Message {
@@ -129,16 +129,16 @@ fn configured_navigation_has_finite_nonoverlapping_real_layout() {
     for width in [240.0, 600.0] {
         for labels in [false, true] {
             let node = navigation("layout", 1, labels, false);
-            let context = acme_layout::WidgetLayoutContext {
+            let context = acmeui_layout::WidgetLayoutContext {
                 body_font_size: 14.0,
                 body_line_height: 20.0,
                 label_font_size: 13.0,
                 control_height: 36.0,
                 scale_factor: 1.0,
             };
-            let layout = node.to_layout_with_context(acme_core::NodeId::new(1), &context);
-            let mut fonts = acme_text::FontSystem::new();
-            let snapshot = acme_layout::LayoutEngine::new()
+            let layout = node.to_layout_with_context(acmeui_core::NodeId::new(1), &context);
+            let mut fonts = acmeui_text::FontSystem::new();
+            let snapshot = acmeui_layout::LayoutEngine::new()
                 .compute_with_text(&layout, (width, 120.0), &mut fonts, 1.0)
                 .unwrap();
             let parent = snapshot.get(layout.id).unwrap();

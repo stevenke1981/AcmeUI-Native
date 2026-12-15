@@ -22,8 +22,8 @@ Agent 不得只把它當成 API 文件。每次使用時必須先判斷任務模
 - AcmeUI-Native 是從零建立的 Rust Native UI framework。
 - 渲染與視窗層為 wgpu + winit，排版為 Taffy，文字為 cosmic-text。
 - 核心 UI 使用 `WidgetNode<M>` 與 fluent builder API。
-- `acme-ui` 是高階元件庫；`acme-widgets` 是 primitives。
-- 顏色必須來自 `acme-theme` semantic tokens。
+- `acmeui-ui` 是高階元件庫；`acmeui-widgets` 是 primitives。
+- 顏色必須來自 `acmeui-theme` semantic tokens。
 - 專案**不是 GPUI**，禁止加入 GPUI 依賴。
 
 ## 1. 啟動時必須先輸出的內容
@@ -59,7 +59,7 @@ Validation: cargo check/test + screenshot/manual visual QA
 
 適用：建立新的 `apps/<name>`。
 
-預設以 `apps/playground` 作為 runtime 參考，使用 `acme-ui` 組合畫面。Agent 必須：
+預設以 `apps/playground` 作為 runtime 參考，使用 `acmeui-ui` 組合畫面。Agent 必須：
 
 1. 建立 app package 與 workspace member。
 2. 選擇 `default_template`、`apple_template`、`windows11_template` 或 `ubuntu25_template`。
@@ -69,7 +69,7 @@ Validation: cargo check/test + screenshot/manual visual QA
 
 ### `component`
 
-適用：新增或修改 `crates/acme-ui`、`acme-widgets` 元件。
+適用：新增或修改 `crates/acme-ui`、`acmeui-widgets` 元件。
 
 依本 Skill 的「新增元件」與 WidgetNode 規則執行。優先組合現有 primitives，避免新增重複元件。
 
@@ -83,7 +83,7 @@ Validation: cargo check/test + screenshot/manual visual QA
 
 適用：新增 theme pack、調整 semantic tokens 或 WCAG。
 
-先查 `libraries/palettes.json` 與現有 `acme_theme::packs`。Hex 值只能用於 theme pack 定義或設計文件；Widget 內禁止硬編碼。
+先查 `libraries/palettes.json` 與現有 `acmeui_theme::packs`。Hex 值只能用於 theme pack 定義或設計文件；Widget 內禁止硬編碼。
 
 ### `review`
 
@@ -185,7 +185,7 @@ Validation: cargo check/test + screenshot/manual visual QA
 本節只適用於目標已採用或明確選擇 AcmeUI-Native 的任務。其他技術棧保留其既有 view/component model。
 
 ```rust
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 enum AppMessage {
@@ -261,8 +261,8 @@ fn view() -> WidgetNode<AppMessage> {
 cargo fmt --all -- --check
 cargo check --workspace --all-targets
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p acme-ui --all-features
-cargo test -p acme-theme
+cargo test -p acmeui-ui --all-features
+cargo test -p acmeui-theme
 cargo check -p acme-ui-gallery
 ```
 

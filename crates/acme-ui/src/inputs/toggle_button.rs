@@ -4,8 +4,8 @@
 //! Secondary variant when not selected.
 
 use crate::{ControlSize, IconName};
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a ToggleButton component.
 pub struct ToggleButtonBuilder<M> {

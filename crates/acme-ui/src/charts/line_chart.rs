@@ -1,9 +1,9 @@
 //! LineChart — immediate-mode line chart rendered via [`WidgetNode::Canvas`].
 
 use crate::WidgetNode;
-use acme_core::{Point, RectStyle, WidgetKey};
-use acme_widgets::canvas;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{Point, RectStyle, WidgetKey};
+use acmeui_widgets::canvas;
+use acmeui_widgets::painter_bridge::theme_color;
 
 /// A single data point on the line chart.
 #[derive(Clone, Debug)]
@@ -123,7 +123,7 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
                 let line_color = theme_color(theme.colors.primary);
                 let dot_color = theme_color(theme.colors.primary);
 
-                let points: Vec<Point<acme_core::Logical>> = data
+                let points: Vec<Point<acmeui_core::Logical>> = data
                     .iter()
                     .enumerate()
                     .map(|(i, pt)| {
@@ -162,8 +162,8 @@ impl<M: Clone + 'static> From<LineChartBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{DrawCommand, Painter, Rect};
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Painter, Rect};
+    use acmeui_theme::Theme;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

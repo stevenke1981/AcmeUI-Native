@@ -1,6 +1,6 @@
 use super::*;
-use acme_core::{FocusManager, RetainedTree};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{FocusManager, RetainedTree};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Message {

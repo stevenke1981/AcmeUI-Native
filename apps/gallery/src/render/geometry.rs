@@ -1,7 +1,7 @@
 //! Color and geometry helpers — pure functions for rendering primitives.
 
-use acme_core::{Color, Logical, QuadPrimitive, Rect, RectStyle};
-use acme_theme::ThemeColor;
+use acmeui_core::{Color, Logical, QuadPrimitive, Rect, RectStyle};
+use acmeui_theme::ThemeColor;
 
 /// Convert a [`ThemeColor`] to [`Color`].
 pub fn rgba(color: ThemeColor) -> Color {

@@ -3,8 +3,8 @@
 //! Select an option at each level, optionally exposing the next level of children.
 //! When open, renders a Row of Columns — one Column of options per level.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// An option in the cascader hierarchy.
 #[derive(Clone, Debug)]
@@ -220,8 +220,8 @@ impl<M: Clone + 'static> From<CascaderBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

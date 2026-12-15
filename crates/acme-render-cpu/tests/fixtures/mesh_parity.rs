@@ -1,7 +1,7 @@
 //! Shared CPU/GPU reference frame, kept as eight human-readable rows.
 //! RGB is grayscale on opaque black. 2 = white, 1 = half, h = quarter.
 //! Run this test when changing the scene or its expected pixels.
-use acme_core::{Color, Painter, Point, Rect, Scene};
+use acmeui_core::{Color, Painter, Point, Rect, Scene};
 
 pub fn scene() -> Scene {
     let white = Color::rgba(1., 1., 1., 1.);
@@ -44,7 +44,7 @@ pub fn value(c: u8) -> u8 {
 /// Two mesh sizes share a scratch mask. The image covers the first mesh,
 /// the glyph covers the image, and the second mesh covers both.
 pub fn mixed() -> (Scene, [&'static [u8; 8]; 8]) {
-    use acme_core::{AtlasUpload, GlyphDraw, GlyphFormat, ImageKey, Rgba8Image, TextPrimitive};
+    use acmeui_core::{AtlasUpload, GlyphDraw, GlyphFormat, ImageKey, Rgba8Image, TextPrimitive};
     let square = |a, b| {
         [
             Point::new(a, a),

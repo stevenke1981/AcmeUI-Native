@@ -148,7 +148,7 @@ fn progress_paints_track_before_fill_with_semantic_colours_and_viewport_clips() 
                         .commands()
                         .iter()
                         .filter_map(|cmd| {
-                            if let acme_core::DrawCommand::Quad(q) = cmd {
+                            if let acmeui_core::DrawCommand::Quad(q) = cmd {
                                 Some(q.rect.size.width.get())
                             } else {
                                 None

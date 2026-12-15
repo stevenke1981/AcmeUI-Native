@@ -1,7 +1,7 @@
 //! Public API regressions for grapheme-aware text editing.
 
-use acme_platform::PlatformKey;
-use acme_textinput::{TextInputState, handle_key, handle_text};
+use acmeui_platform::PlatformKey;
+use acmeui_textinput::{TextInputState, handle_key, handle_text};
 use std::hint::black_box;
 use std::time::{Duration, Instant};
 use unicode_segmentation::UnicodeSegmentation;
@@ -56,7 +56,7 @@ fn extending_selection_and_forward_delete_preserve_exact_unicode() {
     assert_eq!(state.text, "xy");
 }
 
-/// Run with `cargo test --release --locked -p acme-textinput --test grapheme_navigation -- --ignored --nocapture`.
+/// Run with `cargo test --release --locked -p acmeui-textinput --test grapheme_navigation -- --ignored --nocapture`.
 /// Prints median nanoseconds per prev/next pair for exact text byte/grapheme counts.
 #[test]
 #[ignore = "reproducible local microbenchmark; run explicitly with --ignored"]

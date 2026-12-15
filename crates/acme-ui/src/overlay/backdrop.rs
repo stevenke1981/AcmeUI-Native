@@ -2,7 +2,7 @@
 //! Aligns with MUI Backdrop component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a backdrop overlay.
 pub struct BackdropBuilder<M> {

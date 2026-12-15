@@ -1,4 +1,4 @@
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 enum AppMessage {

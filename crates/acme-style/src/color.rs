@@ -5,8 +5,8 @@
 //! is resolved against the active [`Theme`] so that light/dark switching works
 //! automatically.
 
-use acme_core::Color;
-use acme_theme::{Theme, ThemeColor};
+use acmeui_core::Color;
+use acmeui_theme::{Theme, ThemeColor};
 
 /// A theme‑aware color reference for use with [`Style`](crate::Style).
 ///

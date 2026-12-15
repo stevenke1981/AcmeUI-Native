@@ -1,10 +1,10 @@
 //! Context menu demo for the Gallery overlay page.
 use super::*;
-use acme_ui::overlay::{
+use acmeui_ui::overlay::{
     ContextMenuOverlayBuilder, DropdownSubmenuBuilder, MenuFocus, MenuIntent, context_menu,
     dropdown_menu,
 };
-use acme_widgets::menu_item;
+use acmeui_widgets::menu_item;
 
 impl Gallery {
     fn context_builder(&self) -> ContextMenuOverlayBuilder<GalleryMessage> {
@@ -112,7 +112,7 @@ impl Gallery {
 
     fn navigate_menu(
         &self,
-        current: Option<&acme_core::WidgetKey>,
+        current: Option<&acmeui_core::WidgetKey>,
         intent: MenuIntent,
     ) -> MenuFocus {
         if self.context_menu_open {
@@ -137,7 +137,7 @@ impl Gallery {
     }
 
     pub(super) fn menu_key_event(&mut self, event: &PlatformEvent) -> Option<bool> {
-        use acme_platform::PlatformKey::*;
+        use acmeui_platform::PlatformKey::*;
         match event {
             PlatformEvent::ImePreedit { text, .. } => self.menu_preedit = !text.is_empty(),
             PlatformEvent::ImeCommit { .. }

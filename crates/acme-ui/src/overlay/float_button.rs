@@ -3,9 +3,9 @@
 //! resulting widget in its overlay; `placement` is host-owned metadata.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 /// FAB size and content presentation.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

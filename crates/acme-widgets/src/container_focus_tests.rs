@@ -1,7 +1,7 @@
 use crate::retained_binding::bind_retained;
 use crate::view_bridge::widget_to_views;
 use crate::{WidgetNode, column, label, row, stack};
-use acme_core::{FocusManager, RetainedTree};
+use acmeui_core::{FocusManager, RetainedTree};
 
 #[test]
 fn container_handlers_join_retained_focus_order_and_survive_reorders() {

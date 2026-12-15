@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use acme_core::{DrawCommand, Scene};
+use acmeui_core::{DrawCommand, Scene};
 
 use crate::atlas_pages::UploadKey;
 use crate::draws::DrawBatchDesc;

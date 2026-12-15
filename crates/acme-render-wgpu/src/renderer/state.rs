@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32};
 
-use acme_core::Rgba8Image;
+use acmeui_core::Rgba8Image;
 
 use crate::atlas_pages::AtlasPages;
 use crate::images::{ImageResource, ImageResourceKey};

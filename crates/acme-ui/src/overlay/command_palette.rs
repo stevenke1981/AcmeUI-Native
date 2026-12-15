@@ -1,7 +1,7 @@
 //! CommandPalette component — a dialog with a text input and a list of commands.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a command palette.
 pub struct CommandPaletteBuilder<M> {
@@ -95,7 +95,7 @@ impl<M: Clone + 'static> From<CommandPaletteBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
@@ -113,7 +113,7 @@ mod tests {
             .into();
         let layout = node.to_layout(NodeId::new(1));
         // Dialog content container
-        assert_eq!(layout.style.kind, acme_layout::LayoutKind::Column);
+        assert_eq!(layout.style.kind, acmeui_layout::LayoutKind::Column);
         assert_eq!(layout.style.width, crate::Length::px(480.0));
     }
 
@@ -121,7 +121,7 @@ mod tests {
     fn command_palette_empty_commands() {
         let node: WidgetNode<Msg> = command_palette::<Msg>("p").open(true).build();
         let layout = node.to_layout(NodeId::new(1));
-        assert_eq!(layout.style.kind, acme_layout::LayoutKind::Column);
+        assert_eq!(layout.style.kind, acmeui_layout::LayoutKind::Column);
     }
 
     #[test]

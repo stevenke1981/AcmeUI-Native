@@ -1,8 +1,8 @@
 //! Mobile card — elevated card with title, optional subtitle and media slot.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::CardVariant;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::CardVariant;
 
 /// Builder for a mobile card.
 pub struct MobileCardBuilder<M> {

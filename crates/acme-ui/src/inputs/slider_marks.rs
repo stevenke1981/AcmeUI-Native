@@ -2,7 +2,7 @@
 //! Absorbs gpui-component's marked slider strength.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single slider mark.
 #[derive(Clone, Debug)]

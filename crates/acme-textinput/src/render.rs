@@ -125,8 +125,8 @@ pub(crate) fn prepare_text_glyphs(
     let mut uploads = Vec::new();
     for region in &prepared.uploads {
         let pfmt = match region.format {
-            acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-            acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+            acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+            acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
         };
         uploads.push(SceneAtlasUpload {
             page: region.page,
@@ -138,8 +138,8 @@ pub(crate) fn prepare_text_glyphs(
     }
     for glyph in &prepared.glyphs {
         let gfmt = match glyph.format {
-            acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-            acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+            acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+            acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
         };
         glyphs.push(GlyphDraw {
             x: glyph.x as f32,

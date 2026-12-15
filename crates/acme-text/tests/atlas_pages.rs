@@ -20,7 +20,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use acme_text::{
+use acmeui_text::{
     AtlasFormat, AtlasUpload, FontSystem, GlyphAtlas, GlyphAtlasConfig, PreparedGlyph,
     PreparedText, TextConstraints, TextLayout, TextStyle,
 };
@@ -350,7 +350,7 @@ fn first_fill_spills_onto_page_one_without_overlap() {
     // and so bitmap sizes, and the prefix fills every page exactly.
     let mut atlas = GlyphAtlas::with_config(fill_config());
     atlas.begin_frame();
-    let mut prepared = acme_text::PreparedText {
+    let mut prepared = acmeui_text::PreparedText {
         atlas_generation: atlas.generation(),
         glyphs: Vec::new(),
         uploads: Vec::new(),

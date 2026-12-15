@@ -1,5 +1,5 @@
 [package]
-name = "acme-devtools"
+name = "acmeui-devtools"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,8 +11,8 @@ categories = ["development-tools"]
 
 [dependencies]
 tracing.workspace = true
-acme-core.workspace = true
-acme-layout.workspace = true
-acme-theme.workspace = true
-acme-widgets.workspace = true
-acme-render-wgpu.workspace = true
+acmeui-core.workspace = true
+acmeui-layout.workspace = true
+acmeui-theme.workspace = true
+acmeui-widgets.workspace = true
+acmeui-render-wgpu.workspace = true

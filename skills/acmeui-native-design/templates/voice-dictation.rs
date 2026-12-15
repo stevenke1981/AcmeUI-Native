@@ -1,7 +1,7 @@
 //! Voice-dictation / Typeless-like product workflow starter.
 //! This is not a third-party brand clone. Replace all placeholder copy and wire real services.
 
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum VoiceTone {

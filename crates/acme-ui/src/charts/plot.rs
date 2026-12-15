@@ -1,7 +1,7 @@
 //! Cartesian plot surface shared by the area and scatter charts.
-use acme_core::{Logical, Painter, Point, Rect, RectStyle};
-use acme_theme::Theme;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{Logical, Painter, Point, Rect, RectStyle};
+use acmeui_theme::Theme;
+use acmeui_widgets::painter_bridge::theme_color;
 
 pub(super) fn plot(
     p: &mut Painter<'_>,

@@ -109,51 +109,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "acme-accessibility"
-version = "0.2.0"
-dependencies = [
- "accesskit",
- "acme-core",
- "acme-layout",
- "acme-platform",
- "acme-theme",
- "acme-widgets",
-]
-
-[[package]]
-name = "acme-animation"
-version = "0.2.0"
-dependencies = [
- "slotmap",
-]
-
-[[package]]
 name = "acme-benchmark"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-layout",
- "acme-render-cpu",
- "acme-render-wgpu",
- "acme-text",
- "acme-widgets",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-render-cpu",
+ "acmeui-render-wgpu",
+ "acmeui-text",
+ "acmeui-widgets",
  "anyhow",
-]
-
-[[package]]
-name = "acme-core"
-version = "0.2.0"
-
-[[package]]
-name = "acme-devtools"
-version = "0.2.0"
-dependencies = [
- "acme-core",
- "acme-layout",
- "acme-render-wgpu",
- "acme-theme",
- "acme-widgets",
- "tracing",
 ]
 
 [[package]]
@@ -161,16 +126,16 @@ name = "acme-gallery"
 version = "0.2.0"
 dependencies = [
  "accesskit",
- "acme-accessibility",
- "acme-core",
- "acme-layout",
- "acme-platform",
- "acme-render-wgpu",
- "acme-style",
- "acme-text",
- "acme-textinput",
- "acme-theme",
- "acme-widgets",
+ "acmeui-accessibility",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-platform",
+ "acmeui-render-wgpu",
+ "acmeui-style",
+ "acmeui-text",
+ "acmeui-textinput",
+ "acmeui-theme",
+ "acmeui-widgets",
  "anyhow",
  "pollster",
  "tracing",
@@ -178,23 +143,94 @@ dependencies = [
 ]
 
 [[package]]
-name = "acme-layout"
+name = "acme-playground"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-text",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-platform",
+ "acmeui-render-wgpu",
+ "acmeui-text",
+ "acmeui-theme",
+ "acmeui-widgets",
+ "anyhow",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "acme-ui-gallery"
+version = "0.2.0"
+dependencies = [
+ "accesskit",
+ "acmeui-accessibility",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-platform",
+ "acmeui-render-cpu",
+ "acmeui-render-wgpu",
+ "acmeui-text",
+ "acmeui-textinput",
+ "acmeui-theme",
+ "acmeui-ui",
+ "acmeui-widgets",
+ "png",
+ "rqrr",
+]
+
+[[package]]
+name = "acmeui-accessibility"
+version = "0.2.0"
+dependencies = [
+ "accesskit",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-platform",
+ "acmeui-theme",
+ "acmeui-widgets",
+]
+
+[[package]]
+name = "acmeui-animation"
+version = "0.2.0"
+dependencies = [
+ "slotmap",
+]
+
+[[package]]
+name = "acmeui-core"
+version = "0.2.0"
+
+[[package]]
+name = "acmeui-devtools"
+version = "0.2.0"
+dependencies = [
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-render-wgpu",
+ "acmeui-theme",
+ "acmeui-widgets",
+ "tracing",
+]
+
+[[package]]
+name = "acmeui-layout"
+version = "0.2.0"
+dependencies = [
+ "acmeui-core",
+ "acmeui-text",
  "taffy",
 ]
 
 [[package]]
-name = "acme-platform"
+name = "acmeui-platform"
 version = "0.2.0"
 dependencies = [
  "accesskit",
  "accesskit_winit",
- "acme-core",
- "acme-render-cpu",
- "acme-render-wgpu",
+ "acmeui-core",
+ "acmeui-render-cpu",
+ "acmeui-render-wgpu",
  "arboard",
  "pollster",
  "softbuffer",
@@ -205,34 +241,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "acme-playground"
+name = "acmeui-render-cpu"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-layout",
- "acme-platform",
- "acme-render-wgpu",
- "acme-text",
- "acme-theme",
- "acme-widgets",
- "anyhow",
- "tracing",
- "tracing-subscriber",
+ "acmeui-core",
 ]
 
 [[package]]
-name = "acme-render-cpu"
+name = "acmeui-render-wgpu"
 version = "0.2.0"
 dependencies = [
- "acme-core",
-]
-
-[[package]]
-name = "acme-render-wgpu"
-version = "0.2.0"
-dependencies = [
- "acme-core",
- "acme-text",
+ "acmeui-core",
+ "acmeui-text",
  "bytemuck",
  "pollster",
  "thiserror 2.0.19",
@@ -242,83 +262,63 @@ dependencies = [
 ]
 
 [[package]]
-name = "acme-style"
+name = "acmeui-style"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-layout",
- "acme-theme",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-theme",
 ]
 
 [[package]]
-name = "acme-text"
+name = "acmeui-text"
 version = "0.2.0"
 dependencies = [
  "cosmic-text",
 ]
 
 [[package]]
-name = "acme-textinput"
+name = "acmeui-textinput"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-layout",
- "acme-platform",
- "acme-render-cpu",
- "acme-text",
- "acme-theme",
- "acme-widgets",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-platform",
+ "acmeui-render-cpu",
+ "acmeui-text",
+ "acmeui-theme",
+ "acmeui-widgets",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "acme-theme"
+name = "acmeui-theme"
 version = "0.2.0"
 dependencies = [
- "acme-core",
+ "acmeui-core",
 ]
 
 [[package]]
-name = "acme-ui"
+name = "acmeui-ui"
 version = "0.2.0"
 dependencies = [
- "acme-core",
- "acme-layout",
- "acme-text",
- "acme-theme",
- "acme-widgets",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-text",
+ "acmeui-theme",
+ "acmeui-widgets",
  "rqrr",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "acme-ui-gallery"
+name = "acmeui-widgets"
 version = "0.2.0"
 dependencies = [
- "accesskit",
- "acme-accessibility",
- "acme-core",
- "acme-layout",
- "acme-platform",
- "acme-render-cpu",
- "acme-render-wgpu",
- "acme-text",
- "acme-textinput",
- "acme-theme",
- "acme-ui",
- "acme-widgets",
- "png",
- "rqrr",
-]
-
-[[package]]
-name = "acme-widgets"
-version = "0.2.0"
-dependencies = [
- "acme-core",
- "acme-layout",
- "acme-style",
- "acme-theme",
+ "acmeui-core",
+ "acmeui-layout",
+ "acmeui-style",
+ "acmeui-theme",
 ]
 
 [[package]]

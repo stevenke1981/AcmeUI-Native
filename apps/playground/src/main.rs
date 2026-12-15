@@ -6,22 +6,24 @@
 
 use std::time::Instant;
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload, ClickDetector, CursorHint, GlyphDraw, GlyphFormat, HitRegionSpec, HitTestLayer,
     NodeId, Painter, Point, PointerOutcome, Rect, RetainedTree, Scene, TextPrimitive,
 };
-use acme_layout::{Edges, LayoutEngine, LayoutKind, LayoutNode, LayoutStyle, Length, Overflow};
-use acme_platform::{
+use acmeui_layout::{Edges, LayoutEngine, LayoutKind, LayoutNode, LayoutStyle, Length, Overflow};
+use acmeui_platform::{
     Application, CursorIcon, FrameContext, PlatformEvent, PlatformKey, WindowConfig, WindowId,
     WindowRequest,
 };
-use acme_text::{AtlasFormat, FontSystem, GlyphAtlas, TextConstraints, TextStyle};
-use acme_theme::packs::theme_by_name;
-use acme_theme::{Theme, ThemeColor, ThemeMode};
-use acme_widgets::painter_bridge::{layout_rect_to_logical, paint_canvas_with_theme, theme_color};
-use acme_widgets::retained_binding::{RetainedBinding, bind_retained};
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{
+use acmeui_text::{AtlasFormat, FontSystem, GlyphAtlas, TextConstraints, TextStyle};
+use acmeui_theme::packs::theme_by_name;
+use acmeui_theme::{Theme, ThemeColor, ThemeMode};
+use acmeui_widgets::painter_bridge::{
+    layout_rect_to_logical, paint_canvas_with_theme, theme_color,
+};
+use acmeui_widgets::retained_binding::{RetainedBinding, bind_retained};
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{
     ButtonState, ButtonVariant, WidgetNode, button, canvas, card, column, label, row, separator,
 };
 
@@ -35,7 +37,7 @@ fn main() -> anyhow::Result<()> {
         .with_target(false)
         .compact()
         .init();
-    acme_platform::run(Playground::new())?;
+    acmeui_platform::run(Playground::new())?;
     Ok(())
 }
 
@@ -89,7 +91,7 @@ struct Playground {
     retained: RetainedTree,
     retained_error_logged: bool,
     #[cfg(test)]
-    last_frame_layout: Option<([NodeId; 8], acme_layout::LayoutSnapshot)>,
+    last_frame_layout: Option<([NodeId; 8], acmeui_layout::LayoutSnapshot)>,
 }
 
 impl Playground {
@@ -797,7 +799,7 @@ impl Playground {
         theme: &Theme,
         index: usize,
         node_id: NodeId,
-        rect: Rect<acme_core::Logical>,
+        rect: Rect<acmeui_core::Logical>,
         scale_factor: f32,
         hovered_id: Option<NodeId>,
         pressed_id: Option<NodeId>,
@@ -1077,7 +1079,7 @@ impl Application for Playground {
         let hovered_id = self.click_detector.hovered();
         let pressed_id = self.click_detector.pressed();
 
-        // ── 5. Paint immediate scene via acme_core::Painter ──
+        // ── 5. Paint immediate scene via acmeui_core::Painter ──
         let mut painter = Painter::with_clear(theme_color(colors.background));
 
         // ── Fixed Header / Toolbar ──
@@ -1304,7 +1306,7 @@ impl Application for Playground {
                             };
                             painter.rect(
                                 canvas_rect,
-                                acme_core::RectStyle::default()
+                                acmeui_core::RectStyle::default()
                                     .radius(theme.radii.md)
                                     .border(if self.focused == 8 { 3.0 } else { 2.0 }, ring_color),
                             );
@@ -1363,7 +1365,7 @@ fn map_atlas_format(format: AtlasFormat) -> GlyphFormat {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::DrawCommand;
+    use acmeui_core::DrawCommand;
 
     fn ctx(width: f32, height: f32) -> FrameContext {
         FrameContext {
@@ -1396,7 +1398,7 @@ mod tests {
         })
     }
 
-    fn layout_rect(app: &Playground, id: NodeId) -> acme_layout::LayoutRect {
+    fn layout_rect(app: &Playground, id: NodeId) -> acmeui_layout::LayoutRect {
         let (_, snapshot) = app.last_frame_layout.as_ref().expect("frame layout stored");
         *snapshot.get(id).expect("node rect exists")
     }

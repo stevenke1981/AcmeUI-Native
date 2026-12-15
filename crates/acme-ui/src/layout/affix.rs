@@ -2,7 +2,7 @@
 //! Aligns with Ant Design Affix component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Affix position.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

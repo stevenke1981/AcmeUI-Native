@@ -1,6 +1,6 @@
 //! Inline card visibility belongs to this demo; this is not a modal host.
 use super::*;
-use acme_ui::overlay::about_dialog;
+use acmeui_ui::overlay::about_dialog;
 
 impl Gallery {
     pub(super) fn about_dialog_examples(&self) -> WidgetNode<GalleryMessage> {

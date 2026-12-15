@@ -4,7 +4,7 @@
 //! separator character. The last item is rendered as plain text
 //! (the current page) while earlier items are rendered as buttons.
 
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single breadcrumb item descriptor.
 #[derive(Clone, Debug)]
@@ -113,7 +113,7 @@ impl<M: Clone + 'static> From<BreadcrumbBuilder<M>> for crate::WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {

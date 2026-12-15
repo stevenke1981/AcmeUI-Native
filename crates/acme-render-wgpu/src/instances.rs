@@ -1,6 +1,6 @@
 //! GPU instance layouts and the conversions from scene primitives into instances.
 
-use acme_core::{
+use acmeui_core::{
     ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, DrawCommand, GlyphFormat as SceneGlyphFormat, ImagePrimitive,
     Scene,
 };
@@ -46,10 +46,10 @@ pub(crate) fn normalize_color(mut color: [f32; 4]) -> [f32; 4] {
     color
 }
 
-/// Convert a [`QuadPrimitive`] (logical pixels, acme_core types) into a GPU
+/// Convert a [`QuadPrimitive`] (logical pixels, acmeui_core types) into a GPU
 /// [`Instance`] by applying scale factor, physical clip bounds, and normalizing colors.
 pub(crate) fn quad_primitive_to_instance(
-    prim: &acme_core::QuadPrimitive,
+    prim: &acmeui_core::QuadPrimitive,
     clip: Option<[f32; 4]>,
     scale: f32,
     config_w: u32,
@@ -111,7 +111,7 @@ pub(crate) fn image_primitive_to_instance(
 /// clamped: clamping would sample another page's texels. UVs are normalized by
 /// [`ATLAS_PAGE_EDGE`].
 pub(crate) fn text_primitive_glyphs(
-    prim: &acme_core::TextPrimitive,
+    prim: &acmeui_core::TextPrimitive,
     format: SceneGlyphFormat,
     clip: Option<[f32; 4]>,
     scale: f32,

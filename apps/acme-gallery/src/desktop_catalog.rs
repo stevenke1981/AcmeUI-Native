@@ -1,10 +1,10 @@
-//! ROADMAP 118: desktop components from `acme_ui::desktop` that had no
+//! ROADMAP 118: desktop components from `acmeui_ui::desktop` that had no
 //! Gallery evidence, shown on the Layout page as static previews through
 //! [`super::foundations_catalog::catalog`]. Left out: `status_tray` (its
 //! foreground is an open owner decision). ROADMAP 122 adds `command_bar`,
 //! whose actions report to Gallery state.
 use super::*;
-use acme_ui::desktop::{
+use acmeui_ui::desktop::{
     Orientation, TaskbarItem, command_bar, dock, dock_panel, image_view, markdown_view, menubar,
     navigation_view, property_grid, resize_handle, taskbar, title_bar, window_controls,
 };

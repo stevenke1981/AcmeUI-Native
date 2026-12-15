@@ -10,7 +10,7 @@ Checks, in order:
 2. Packaging: `cargo package -p <library> --locked --no-verify` for each library.
    `cargo package --workspace` is not usable on cargo 1.88 while internal crates
    are unpublished: it fails at the first dependent crate with
-   "no matching package named `acme-text` found" in the crates.io index. Each
+   "no matching package named `acmeui-text` found" in the crates.io index. Each
    library is therefore packaged on its own, and its internal dependencies
    (transitive closure) are redirected to their local paths with
    `--config patch.crates-io.<dep>.path=...`. This verifies manifest

@@ -13,11 +13,11 @@
 //! An empty preedit takes no part in this module: the caller keeps its single-run
 //! path unchanged.
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload as SceneAtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, Point,
     QuadPrimitive, Rect, Scene, TextPrimitive,
 };
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle, TextWrap};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle, TextWrap};
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{CARET_WIDTH, TextInputState, byte_offset_to_x_inner, floor_char_boundary};
@@ -263,7 +263,7 @@ pub(crate) fn draw_preedit_underline(
         color,
         clip,
     );
-    let acme_core::PreeditCursor::Range { start, end } = state.preedit_cursor else {
+    let acmeui_core::PreeditCursor::Range { start, end } = state.preedit_cursor else {
         return;
     };
     let start = byte_offset_to_x_inner(
@@ -335,10 +335,10 @@ fn prepare_run(
     (glyphs, uploads)
 }
 
-fn glyph_format(format: acme_text::AtlasFormat) -> GlyphFormat {
+fn glyph_format(format: acmeui_text::AtlasFormat) -> GlyphFormat {
     match format {
-        acme_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
-        acme_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
+        acmeui_text::AtlasFormat::Alpha8 => GlyphFormat::Alpha8,
+        acmeui_text::AtlasFormat::Rgba8 => GlyphFormat::Rgba8,
     }
 }
 
@@ -346,7 +346,7 @@ fn clip_rect(clip: [f32; 4]) -> DrawCommand {
     DrawCommand::PushClip(Rect::new(clip[0], clip[1], clip[2], clip[3]))
 }
 
-fn push_quad(scene: &mut Scene, rect: Rect<acme_core::Logical>, color: [f32; 4], clip: [f32; 4]) {
+fn push_quad(scene: &mut Scene, rect: Rect<acmeui_core::Logical>, color: [f32; 4], clip: [f32; 4]) {
     scene.push(clip_rect(clip));
     scene.push(DrawCommand::Quad(QuadPrimitive {
         rect,

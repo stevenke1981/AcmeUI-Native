@@ -1,13 +1,13 @@
 //! Immediate-mode painting bridge between [`WidgetNode`], [`LayoutSnapshot`],
-//! [`Theme`], and [`acme_core::painter::Painter`].
+//! [`Theme`], and [`acmeui_core::painter::Painter`].
 
 use crate::overlay::{Dialog, Menu, Popover, PopoverPlacement};
 use crate::{Canvas, CardVariant, WidgetNode};
-use acme_core::{Color, Logical, NodeId, Painter, Rect, RectStyle};
-use acme_layout::{
+use acmeui_core::{Color, Logical, NodeId, Painter, Rect, RectStyle};
+use acmeui_layout::{
     LayoutEngine, LayoutNode, LayoutRect, LayoutSnapshot, Length, WidgetLayoutContext,
 };
-use acme_theme::{Theme, ThemeColor};
+use acmeui_theme::{Theme, ThemeColor};
 use std::collections::HashMap;
 
 pub(crate) const OVERLAY_SYNTHETIC_BASE: u64 = 1 << 56;
@@ -279,8 +279,8 @@ pub(crate) fn resolve_menu_geometry<M>(
 fn dialog_scrim_color(theme: &Theme) -> Color {
     let base = theme.shadows.xl.color;
     let min_alpha = match theme.mode {
-        acme_theme::ThemeMode::Light => 0.36,
-        acme_theme::ThemeMode::Dark => 0.56,
+        acmeui_theme::ThemeMode::Light => 0.36,
+        acmeui_theme::ThemeMode::Dark => 0.56,
     };
     let alpha = if base.alpha.is_finite() {
         base.alpha.clamp(min_alpha, 0.75)
@@ -346,7 +346,7 @@ pub(crate) fn resolved_cell_snapshot(
     Some((resolved, Some(cell_snap)))
 }
 
-/// Convert a semantic [`ThemeColor`] into an [`acme_core::geometry::Color`].
+/// Convert a semantic [`ThemeColor`] into an [`acmeui_core::geometry::Color`].
 #[inline]
 pub fn theme_color(color: ThemeColor) -> Color {
     Color::rgba(color.red, color.green, color.blue, color.alpha)
@@ -816,9 +816,9 @@ fn paint_tree_inner<M>(
                                 } else {
                                     theme.colors.foreground
                                 });
-                                let tip = acme_core::Point::new(x + 3., y);
-                                painter.line(acme_core::Point::new(x, y - 3.), tip, 1.5, ink);
-                                painter.line(tip, acme_core::Point::new(x, y + 3.), 1.5, ink);
+                                let tip = acmeui_core::Point::new(x + 3., y);
+                                painter.line(acmeui_core::Point::new(x, y - 3.), tip, 1.5, ink);
+                                painter.line(tip, acmeui_core::Point::new(x, y + 3.), 1.5, ink);
                             }
                         }
                     }
@@ -984,8 +984,8 @@ fn paint_table_grid_cell<M>(
 mod tests {
     use super::*;
     use crate::{button, canvas, card, column, scroll_view};
-    use acme_core::DrawCommand;
-    use acme_layout::LayoutEngine;
+    use acmeui_core::DrawCommand;
+    use acmeui_layout::LayoutEngine;
 
     #[test]
     fn theme_color_and_rect_helpers_convert_cleanly() {
@@ -1006,7 +1006,7 @@ mod tests {
     #[test]
     fn a_card_background_token_follows_the_theme_and_wins_over_a_fixed_colour() {
         use crate::card;
-        use acme_style::{ColorToken, Styled};
+        use acmeui_style::{ColorToken, Styled};
         for theme in [Theme::light(), Theme::dark()] {
             let root = column::<()>()
                 .child(
@@ -1174,7 +1174,7 @@ mod tests {
     /// of its Scene, and an unaligned button must equal the pre-063 chrome.
     #[test]
     fn bridge_button_paint_is_identical_for_any_text_align() {
-        use acme_style::{Styled, TextAlign};
+        use acmeui_style::{Styled, TextAlign};
         let theme = Theme::light();
         let scene_for = |align: Option<TextAlign>| {
             let mut b = button::<()>("ok", "Save changes").full_width(true);
@@ -1220,8 +1220,8 @@ mod tests {
     /// Paints a single fixed-size card and returns its chrome quad's
     /// (border_width, border_color).
     fn card_chrome(builder: crate::CardBuilder<()>, theme: &Theme) -> (f32, Color) {
-        use acme_layout::Length;
-        use acme_style::prelude::*;
+        use acmeui_layout::Length;
+        use acmeui_style::prelude::*;
         let root = builder.w(Length::px(120.0)).h(Length::px(60.0)).build();
         let layout = root.to_layout(NodeId::new(1));
         let snapshot = LayoutEngine::new()
@@ -1243,7 +1243,7 @@ mod tests {
 
     #[test]
     fn interactive_card_draws_ring_border_and_other_variants_are_unchanged() {
-        use acme_style::prelude::*;
+        use acmeui_style::prelude::*;
         let theme = Theme::light();
         let ring = theme_color(theme.colors.ring);
         let border = theme_color(theme.colors.border);
@@ -1285,7 +1285,7 @@ mod tests {
     #[test]
     fn detached_dialog_and_popover_keep_text_alignment_and_scroll_metrics() {
         use crate::{dialog, label, popover};
-        use acme_style::{Styled, TextAlign};
+        use acmeui_style::{Styled, TextAlign};
 
         let content = |align| {
             scroll_view::<()>("overlay-scroll")
@@ -1299,7 +1299,7 @@ mod tests {
         let popover = popover("popover", label("Anchor"))
             .open(true)
             .content(content(TextAlign::Center));
-        let anchor = LayoutNode::leaf(NodeId::new(1), acme_layout::LayoutStyle::default());
+        let anchor = LayoutNode::leaf(NodeId::new(1), acmeui_layout::LayoutStyle::default());
         let mut snapshot = LayoutSnapshot::default();
         snapshot.insert(
             anchor.id,

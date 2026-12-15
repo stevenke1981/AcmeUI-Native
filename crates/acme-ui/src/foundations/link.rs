@@ -5,7 +5,7 @@
 
 use crate::WidgetNode;
 use crate::style::{ColorToken, Styled};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a link widget.
 pub struct LinkBuilder<M> {
@@ -89,8 +89,8 @@ impl<M: Clone + 'static> From<LinkBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -192,7 +192,7 @@ mod tests {
         let node: WidgetNode<TestMsg> = link("home", "Home").build();
         let ctx = test_context();
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();

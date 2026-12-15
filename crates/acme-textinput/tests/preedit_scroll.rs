@@ -1,15 +1,15 @@
 //! ROADMAP 012 D: an IME preedit wider than the remaining field must scroll into
 //! view, and the composition cursor must stay visible. Uses only the public API
-//! of `acme-textinput` and `acme-text`, with the scale matrix of `ime_dpi.rs`.
+//! of `acmeui-textinput` and `acmeui-text`, with the scale matrix of `ime_dpi.rs`.
 //! Widths are logical pixels; the scale argument only affects raster placement.
 
-use acme_core::PreeditCursor;
-use acme_core::{DrawCommand, Scene};
-use acme_text::{FontSystem, GlyphAtlas, TextStyle};
-use acme_textinput::{
+use acmeui_core::PreeditCursor;
+use acmeui_core::{DrawCommand, Scene};
+use acmeui_text::{FontSystem, GlyphAtlas, TextStyle};
+use acmeui_textinput::{
     TextInputState, byte_offset_to_x, handle_text, render_text_input, scroll_caret_into_view,
 };
-use acme_theme::Theme;
+use acmeui_theme::Theme;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Visible text width used by the scroll tests (logical px).
@@ -187,7 +187,7 @@ fn empty_preedit_scroll_is_unchanged_and_matches_no_preedit() {
     }
 }
 
-fn rect_right<U>(rect: acme_core::Rect<U>) -> f32 {
+fn rect_right<U>(rect: acmeui_core::Rect<U>) -> f32 {
     rect.origin.x.get() + rect.size.width.get()
 }
 

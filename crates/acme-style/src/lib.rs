@@ -2,7 +2,7 @@
 //!
 //! # Overview
 //!
-//! `acme-style` provides a composable, chainable styling API inspired by both
+//! `acmeui-style` provides a composable, chainable styling API inspired by both
 //! [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui) (Zed's
 //! GPU-accelerated UI framework) and [Tailwind CSS](https://tailwindcss.com/).
 //!
@@ -19,7 +19,7 @@
 //! # Example
 //!
 //! ```ignore
-//! use acme_style::prelude::*;
+//! use acmeui_style::prelude::*;
 //!
 //! // Tailwind-style utility chaining
 //! col()
@@ -58,5 +58,5 @@ pub mod prelude {
     pub use crate::tailwind::*;
 
     // Re-export layout types commonly used with style methods
-    pub use acme_layout::{AlignItems, Edges, JustifyContent, Length, Overflow};
+    pub use acmeui_layout::{AlignItems, Edges, JustifyContent, Length, Overflow};
 }

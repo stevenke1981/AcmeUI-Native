@@ -1,5 +1,5 @@
 use super::*;
-use acme_ui::foundations::{DataListDensity, DataListItem, DataListOrientation, data_list};
+use acmeui_ui::foundations::{DataListDensity, DataListItem, DataListOrientation, data_list};
 
 impl Gallery {
     pub(super) fn data_list_examples(&self) -> WidgetNode<GalleryMessage> {

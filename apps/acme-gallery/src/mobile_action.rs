@@ -18,13 +18,13 @@ impl Gallery {
             .child(
                 mobile_action("Share · 分享")
                     .key("gallery_action_share")
-                    .icon(acme_ui::IconName::Star)
+                    .icon(acmeui_ui::IconName::Star)
                     .on_press(GalleryMessage::MobileActionPress(false)),
             )
             .child(
                 mobile_action("Delete · 刪除")
                     .key("gallery_action_delete")
-                    .icon(acme_ui::IconName::Close)
+                    .icon(acmeui_ui::IconName::Close)
                     .destructive(true)
                     .on_press(GalleryMessage::MobileActionPress(true)),
             )
@@ -40,7 +40,7 @@ impl Gallery {
                 column().width(260.0).child(
                     mobile_action("Long action description · 請先閱讀內容，再執行這個操作")
                         .key("gallery_action_long")
-                        .icon(acme_ui::IconName::Info),
+                        .icon(acmeui_ui::IconName::Info),
                 ),
             )
             .child(label(format!("Action: {}", self.action_status)))
@@ -63,12 +63,12 @@ impl Gallery {
             .gap(8.0)
             .child(
                 column().width(320.0).child(
-                    acme_ui::mobile::action_sheet("gallery_action_sheet")
+                    acmeui_ui::mobile::action_sheet("gallery_action_sheet")
                         .title("Photo · 相片")
-                        .action(acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[0]))
-                        .action(acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[1]).disabled(true))
+                        .action(acmeui_ui::mobile::ActionItem::new(SHEET_ACTIONS[0]))
+                        .action(acmeui_ui::mobile::ActionItem::new(SHEET_ACTIONS[1]).disabled(true))
                         .action(
-                            acme_ui::mobile::ActionItem::new(SHEET_ACTIONS[2]).destructive(true),
+                            acmeui_ui::mobile::ActionItem::new(SHEET_ACTIONS[2]).destructive(true),
                         )
                         .on_select(GalleryMessage::ActionSheetPick)
                         .build(),
@@ -90,10 +90,10 @@ pub(super) fn image_gallery_example() -> WidgetNode<GalleryMessage> {
     ]
     .into_iter()
     .fold(
-        acme_ui::browser::image_gallery("gallery_images")
+        acmeui_ui::browser::image_gallery("gallery_images")
             .columns(2)
             .thumbnail_size(140.0),
-        |gallery, name| gallery.image(acme_ui::browser::GalleryImage::new(name).caption(name)),
+        |gallery, name| gallery.image(acmeui_ui::browser::GalleryImage::new(name).caption(name)),
     )
     .build()
 }

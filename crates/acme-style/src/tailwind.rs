@@ -21,7 +21,7 @@
 //! | `20`  | 80 px | `20`                |
 //! | `24`  | 96 px | `24`                |
 
-use acme_layout::Length;
+use acmeui_layout::Length;
 
 /// Convert a Tailwind‑style spacing token to logical pixels.
 ///

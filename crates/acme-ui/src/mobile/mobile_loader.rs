@@ -4,7 +4,7 @@
 //! Messages wrap at character boundaries to fit narrow content areas.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 use std::time::Duration;
 
 /// Builder for a mobile loading indicator.

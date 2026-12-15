@@ -1,9 +1,9 @@
 //! Mobile search — rounded search input with icon and clear button.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::prelude::*;
 
 /// Builder for a mobile search bar.
 pub struct MobileSearchBuilder<M> {

@@ -6,8 +6,8 @@
 //! highlight, or activate, a different widget. These tests drive the real
 //! `Application::event` path with `frame()` between events, as the runtime does.
 
-use acme_platform::PlatformEvent;
-use acme_platform::PlatformKey;
+use acmeui_platform::PlatformEvent;
+use acmeui_platform::PlatformKey;
 
 use super::*;
 use crate::events::hit_test;

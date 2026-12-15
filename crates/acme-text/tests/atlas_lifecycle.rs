@@ -1,6 +1,6 @@
 //! ROADMAP 006 / B2: glyph atlas lifecycle under pressure.
 //!
-//! Uses only the public `acme_text` API. System fonts differ per OS, so a
+//! Uses only the public `acmeui_text` API. System fonts differ per OS, so a
 //! character that does not shape to exactly one glyph with a rasterized bitmap
 //! on the current machine is skipped. Latin must always shape. Hit rates are
 //! printed (run with `--nocapture`) and never asserted against a target.
@@ -18,7 +18,7 @@
 
 use std::collections::HashSet;
 
-use acme_text::{
+use acmeui_text::{
     AtlasFormat, AtlasUpload, FontSystem, GlyphAtlas, PreparedGlyph, PreparedText, TextConstraints,
     TextLayout, TextStyle,
 };

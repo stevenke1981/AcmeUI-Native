@@ -17,10 +17,10 @@
 //!   │  hit.rs — hit_test (pure query)            │  Layer 1
 //!   └────────────────────────────────────────────┘     Query
 
-use acme_core::PreeditCursor;
-use acme_core::{ClickDetector, HitTestLayer, Point, PointerOutcome};
-use acme_platform::PlatformKey;
-use acme_textinput::TextInputState;
+use acmeui_core::PreeditCursor;
+use acmeui_core::{ClickDetector, HitTestLayer, Point, PointerOutcome};
+use acmeui_platform::PlatformKey;
+use acmeui_textinput::TextInputState;
 
 use crate::events::{ActivationCtx, handle_message, refresh_ime_caret_rect};
 use crate::focus::{FocusTarget, target_at};
@@ -59,7 +59,7 @@ pub fn handle_pointer_pressed(
     button: u16,
     event_seq: &mut u64,
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
 ) -> bool {
@@ -157,7 +157,7 @@ pub fn handle_tab_key(
     text_input: &mut TextInputState,
     text_input_rect: [f32; 4],
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
     button_info: &[HitRegion],
@@ -248,10 +248,10 @@ pub fn handle_general_key(
     ctrl: bool,
     shift: bool,
     text: Option<&str>,
-    clipboard: &Option<acme_platform::Clipboard>,
+    clipboard: &Option<acmeui_platform::Clipboard>,
     text_input_rect: [f32; 4],
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
 ) -> bool {
@@ -264,9 +264,9 @@ pub fn handle_general_key(
         && matches!(t, "a" | "c" | "v" | "x" | "z" | "y")
     {
         let t = if t == "z" && shift { "y" } else { t };
-        acme_textinput::handle_keyboard_shortcut(text_input, t, clipboard.as_ref())
+        acmeui_textinput::handle_keyboard_shortcut(text_input, t, clipboard.as_ref())
     } else {
-        acme_textinput::handle_key(text_input, key, pressed, clipboard.as_ref(), ctrl, shift)
+        acmeui_textinput::handle_key(text_input, key, pressed, clipboard.as_ref(), ctrl, shift)
     };
     if changed {
         *ime_caret_window_rect =
@@ -280,13 +280,13 @@ pub fn handle_general_key(
 /// Drop a preedit left behind when a composition ends without a final empty
 /// preedit (IME disabled, window focus lost). Returns `true` if one was dropped.
 ///
-/// `acme_textinput::handle_key` ignores editing keys while a preedit is
+/// `acmeui_textinput::handle_key` ignores editing keys while a preedit is
 /// present, so a stale preedit would leave the field unresponsive.
 pub fn drop_stale_preedit(
     text_input: &mut TextInputState,
     text_input_rect: [f32; 4],
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
 ) -> bool {
@@ -309,7 +309,7 @@ pub fn handle_ime_preedit(
     text_input: &mut TextInputState,
     text_input_rect: [f32; 4],
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
 ) -> bool {
@@ -327,11 +327,11 @@ pub fn handle_ime_commit(
     ime_text: &mut String,
     text_input_rect: [f32; 4],
     dark: bool,
-    fonts: &mut acme_text::FontSystem,
+    fonts: &mut acmeui_text::FontSystem,
     last_scale_factor: f32,
     ime_caret_window_rect: &mut Option<[f32; 4]>,
 ) -> bool {
-    acme_textinput::handle_text(text_input, text);
+    acmeui_textinput::handle_text(text_input, text);
     *ime_text = text_input.text.clone();
     *ime_caret_window_rect =
         refresh_ime_caret_rect(text_input, text_input_rect, dark, fonts, last_scale_factor);
@@ -345,10 +345,10 @@ mod tests {
     #[test]
     fn text_edit_history_flows_through_gallery_key_dispatch() {
         let mut input = TextInputState::new();
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let mut caret = None;
         input.focused = true;
-        acme_textinput::handle_text(&mut input, "hello world");
+        acmeui_textinput::handle_text(&mut input, "hello world");
         let mut send = |input: &mut TextInputState, key, text, pressed, shift| {
             handle_general_key(
                 input, &key, pressed, true, shift, text, &None, [0.0; 4], false, &mut fonts, 1.0,
@@ -398,11 +398,11 @@ mod tests {
     #[test]
     fn stale_preedit_is_dropped_so_editing_keys_work_again() {
         let mut input = TextInputState::new();
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let mut caret = None;
         input.focused = true;
         let rect = [0.0, 0.0, 240.0, 40.0];
-        assert!(acme_textinput::handle_text(&mut input, "ab"));
+        assert!(acmeui_textinput::handle_text(&mut input, "ab"));
         assert!(handle_ime_preedit(
             "ㄓ",
             PreeditCursor::Hidden,
@@ -413,7 +413,7 @@ mod tests {
             1.0,
             &mut caret,
         ));
-        let backspace = |input: &mut TextInputState, fonts: &mut acme_text::FontSystem| {
+        let backspace = |input: &mut TextInputState, fonts: &mut acmeui_text::FontSystem| {
             let mut caret = None;
             handle_general_key(
                 input,
@@ -449,7 +449,7 @@ mod tests {
     #[test]
     fn gallery_forwards_the_platform_preedit_cursor() {
         let mut input = TextInputState::new();
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let mut caret = None;
         input.focused = true;
         let rect = [0.0, 0.0, 240.0, 40.0];

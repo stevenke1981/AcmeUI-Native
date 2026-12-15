@@ -236,8 +236,8 @@ fn the_spotlight_is_painted_around_the_target_in_the_ring_colour() {
             .commands()
             .iter()
             .filter_map(|command| match command {
-                acme_core::DrawCommand::Quad(q)
-                    if q.color == acme_core::Color::TRANSPARENT && q.border_color == ring =>
+                acmeui_core::DrawCommand::Quad(q)
+                    if q.color == acmeui_core::Color::TRANSPARENT && q.border_color == ring =>
                 {
                     Some([
                         q.rect.origin.x.get(),

@@ -1,7 +1,7 @@
 //! Controlled NavigationMenu demo with a page-scoped keyboard host.
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::layout::{NavMenuItem, NavigationMenuBuilder, nav_menu_item, navigation_menu};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::layout::{NavMenuItem, NavigationMenuBuilder, nav_menu_item, navigation_menu};
 
 /// Flat demo entries: (value, label, parent value, disabled).
 /// The flat index is the payload of `GalleryMessage::NavMenuSelect`.
@@ -92,10 +92,10 @@ impl Gallery {
             .key("gallery_nav_menu_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "點選項目前往；F6 進入選單，←/→ 移動項目，↓/↑ 移動子項目，Enter / Space 確認，Esc 離開。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(

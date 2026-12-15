@@ -1,8 +1,8 @@
-//! ROADMAP 114: input components from `acme_ui::inputs` that had no Gallery
+//! ROADMAP 114: input components from `acmeui_ui::inputs` that had no Gallery
 //! evidence. They are static previews: no state is wired, so they show each
 //! component's look in a fixed state.
 use super::*;
-use acme_ui::inputs::{
+use acmeui_ui::inputs::{
     SelectOption, ToggleItem, checkbox, color_picker, color_swatch, date_range_picker, file_upload,
     form_message, icon_button, input_otp, number_input, password_input, pin_input, radio,
     radio_group, range_slider, rating, search_input, select, slider, switch, tag_input, textarea,
@@ -120,7 +120,7 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
         ),
         (
             "icon_button",
-            icon_button("catalog_icon_button_view", acme_ui::IconName::Search).into(),
+            icon_button("catalog_icon_button_view", acmeui_ui::IconName::Search).into(),
         ),
         (
             "color_picker",

@@ -1,6 +1,6 @@
 //! Draw batch descriptors, scissor rectangles and per-page glyph draw splitting.
 
-use acme_core::GlyphFormat as SceneGlyphFormat;
+use acmeui_core::GlyphFormat as SceneGlyphFormat;
 
 use crate::atlas_pages::page_runs;
 use crate::images::ImageResourceKey;

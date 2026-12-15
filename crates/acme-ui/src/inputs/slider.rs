@@ -4,9 +4,9 @@
 //! optionally wrapped in a Column with a value label when `show_value` is true.
 
 use crate::style::Styled;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::*;
 
 /// Builder for a Slider component.
 pub struct SliderBuilder<M> {
@@ -185,8 +185,8 @@ impl<M: Clone + 'static> From<SliderBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {

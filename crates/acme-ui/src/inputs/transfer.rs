@@ -3,8 +3,8 @@
 //! Renders a Row with a source Column, a middle button Column (▶ / ◀), and a
 //! target Column. Items can be visually marked as selected.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// An item in the transfer list.
 #[derive(Clone, Debug)]
@@ -151,8 +151,8 @@ impl<M: Clone + 'static> From<TransferBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

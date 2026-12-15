@@ -6,11 +6,11 @@
 //! `CpuRenderer`. Its pixels must equal the same frame drawn from one
 //! 2048x2048 page. The test skips with a message when the host has no fonts.
 
-use acme_core::{ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, DrawCommand, Scene};
-use acme_render_cpu::CpuRenderer;
-use acme_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle};
-use acme_textinput::{TextInputState, handle_text, render_text_input};
-use acme_theme::Theme;
+use acmeui_core::{ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, DrawCommand, Scene};
+use acmeui_render_cpu::CpuRenderer;
+use acmeui_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle};
+use acmeui_textinput::{TextInputState, handle_text, render_text_input};
+use acmeui_theme::Theme;
 
 const PAGE_EDGE: u32 = 64;
 const MAX_PAGES: u32 = 4;

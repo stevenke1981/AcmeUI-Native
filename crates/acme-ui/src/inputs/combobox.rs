@@ -4,8 +4,8 @@
 //! and a dropdown Card of option Labels.
 
 use crate::inputs::select::SelectOption;
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a Combobox component.
 pub struct ComboboxBuilder<M> {
@@ -148,8 +148,8 @@ impl<M: Clone + 'static> From<ComboboxBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

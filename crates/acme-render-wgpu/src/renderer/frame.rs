@@ -3,7 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::Ordering;
 
-use acme_core::{DrawCommand, GlyphFormat as SceneGlyphFormat, Scene};
+use acmeui_core::{DrawCommand, GlyphFormat as SceneGlyphFormat, Scene};
 
 use crate::atlas_pages::{AtlasPages, UploadKey};
 use crate::batch::{self, RenderOp};
@@ -46,7 +46,10 @@ fn srgb_channel_to_linear(channel: f32) -> f64 {
     }
 }
 
-pub(crate) fn linearized_clear_color(clear: acme_core::Color, target_is_srgb: bool) -> wgpu::Color {
+pub(crate) fn linearized_clear_color(
+    clear: acmeui_core::Color,
+    target_is_srgb: bool,
+) -> wgpu::Color {
     let clean = |v: f32| {
         if v.is_finite() {
             v.clamp(0.0, 1.0)
@@ -679,7 +682,7 @@ impl Renderer {
 #[cfg(all(test, target_os = "windows"))]
 mod recovery_tests {
     use super::*;
-    use acme_core::{AtlasUpload, Color, GlyphDraw, GlyphFormat, Point, TextPrimitive};
+    use acmeui_core::{AtlasUpload, Color, GlyphDraw, GlyphFormat, Point, TextPrimitive};
     use std::sync::Arc;
     use winit::event_loop::EventLoop;
     use winit::platform::windows::EventLoopBuilderExtWindows;

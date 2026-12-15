@@ -108,7 +108,7 @@ fn checked_state_is_in_the_accessible_name() {
 
 #[test]
 fn track_colours_are_semantic_theme_tokens() {
-    use acme_widgets::style::ColorToken;
+    use acmeui_widgets::style::ColorToken;
     for (checked, expected) in [(false, ColorToken::Muted), (true, ColorToken::Primary)] {
         let node: WidgetNode<Msg> = mobile_toggle("Wi-Fi").checked(checked).into();
         let WidgetNode::Stack(root) = node else {

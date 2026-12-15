@@ -5,17 +5,17 @@
 //! selection or [`NativeProfile::for_platform`] for deterministic previews and
 //! tests.
 
-use acme_core::WidgetKey;
-use acme_layout::{Length, WidgetLayoutContext};
-use acme_theme::{
+use acmeui_core::WidgetKey;
+use acmeui_layout::{Length, WidgetLayoutContext};
+use acmeui_theme::{
     Theme, ThemeMode,
     packs::{
         ThemePack, apple::ApplePack, material::MaterialPack, ubuntu::UbuntuPack,
         windows11::Windows11Pack,
     },
 };
-use acme_widgets::style::prelude::Styled;
-use acme_widgets::{Button, ButtonSize, button};
+use acmeui_widgets::style::prelude::Styled;
+use acmeui_widgets::{Button, ButtonSize, button};
 
 /// Operating-system family used by the component adaptation layer.
 ///

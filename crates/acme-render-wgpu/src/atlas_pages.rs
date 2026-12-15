@@ -1,6 +1,6 @@
 //! Per-page glyph atlas textures (ROADMAP 011).
 
-use acme_core::{ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, GlyphFormat};
+use acmeui_core::{ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, GlyphFormat};
 
 /// One atlas page: an `ATLAS_PAGE_EDGE` square texture plus the bind group
 /// that exposes it to the text pipeline.
@@ -457,7 +457,7 @@ mod tests {
     }
 
     /// Needs a real or fallback wgpu adapter. Run with
-    /// `cargo test --locked -p acme-render-wgpu -- --ignored atlas_pages_ensure_gpu`.
+    /// `cargo test --locked -p acmeui-render-wgpu -- --ignored atlas_pages_ensure_gpu`.
     #[test]
     #[ignore = "requires a wgpu adapter; run with -- --ignored"]
     fn atlas_pages_ensure_gpu() {

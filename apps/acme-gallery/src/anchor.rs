@@ -1,6 +1,6 @@
 //! Controlled navigation messages; this preview does not scroll to targets.
 use super::*;
-use acme_ui::layout::{AnchorItem, anchor};
+use acmeui_ui::layout::{AnchorItem, anchor};
 
 pub(super) const HREFS: [&str; 3] = ["#intro", "#api", "#get"];
 

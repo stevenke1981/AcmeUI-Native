@@ -5,7 +5,7 @@
 //!
 //! Renders as a Row with an optional tone-icon and a small label.
 
-use acme_widgets::*;
+use acmeui_widgets::*;
 use std::marker::PhantomData;
 
 /// Mapping from tone to a short icon character.
@@ -110,8 +110,8 @@ impl<M: Clone + 'static> From<FormMessageBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

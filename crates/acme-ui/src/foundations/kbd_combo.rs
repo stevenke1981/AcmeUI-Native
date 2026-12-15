@@ -2,7 +2,7 @@
 //! Absorbs gpui-component's keyboard shortcut display strength.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a keyboard shortcut combination.
 pub struct KbdComboBuilder<M> {

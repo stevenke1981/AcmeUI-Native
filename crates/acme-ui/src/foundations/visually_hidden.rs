@@ -2,7 +2,7 @@
 //! Aligns with Radix UI Visually Hidden primitive.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for visually hidden content.
 pub struct VisuallyHiddenBuilder<M> {
@@ -63,18 +63,18 @@ mod tests {
     /// Hidden text sits between two visible labels without adding space or a gap.
     #[test]
     fn visually_hidden_and_live_region_take_no_space_in_a_row() {
-        use acme_core::NodeId;
-        use acme_layout::LayoutEngine;
+        use acmeui_core::NodeId;
+        use acmeui_layout::LayoutEngine;
         let hidden: [WidgetNode<Msg>; 2] = [
             visually_hidden("Description").into(),
             crate::foundations::live_region("Saved").into(),
         ];
         for item in hidden {
-            let row = acme_widgets::row::<Msg>()
+            let row = acmeui_widgets::row::<Msg>()
                 .gap(8.0)
-                .child(acme_widgets::label("Before"))
+                .child(acmeui_widgets::label("Before"))
                 .child(item)
-                .child(acme_widgets::label("After"))
+                .child(acmeui_widgets::label("After"))
                 .build();
             let layout = row.to_layout(NodeId::new(1));
             let snapshot = LayoutEngine::new()

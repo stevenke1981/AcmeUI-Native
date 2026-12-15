@@ -19,23 +19,23 @@ v0.1 must not claim working Traditional Chinese IME.
 
 ```mermaid
 flowchart TD
-  APP["apps/gallery"] --> PLATFORM["acme-platform runtime"]
-  APP --> WIDGETS["acme-widgets"]
-  PLATFORM --> RENDER["acme-render-wgpu"]
-  PLATFORM --> TEXT["acme-text"]
-  PLATFORM --> LAYOUT["acme-layout"]
-  PLATFORM --> CORE["acme-core"]
+  APP["apps/gallery"] --> PLATFORM["acmeui-platform runtime"]
+  APP --> WIDGETS["acmeui-widgets"]
+  PLATFORM --> RENDER["acmeui-render-wgpu"]
+  PLATFORM --> TEXT["acmeui-text"]
+  PLATFORM --> LAYOUT["acmeui-layout"]
+  PLATFORM --> CORE["acmeui-core"]
   RENDER --> CORE
   TEXT --> CORE
   LAYOUT --> CORE
   WIDGETS --> CORE
   WIDGETS --> LAYOUT
-  WIDGETS --> THEME["acme-theme"]
+  WIDGETS --> THEME["acmeui-theme"]
   THEME --> CORE
 ```
 
 Platform, wgpu, Taffy and cosmic-text types stay behind their crate boundaries.
-`acme-core` is the shared pure-data contract and never depends on those libraries.
+`acmeui-core` is the shared pure-data contract and never depends on those libraries.
 The renderer consumes framework-owned prepared-glyph and atlas-upload descriptors;
 neither cosmic-text nor wgpu resource types cross that adapter boundary.
 

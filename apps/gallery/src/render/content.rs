@@ -1,13 +1,13 @@
 //! Widget-content rendering — DFS dispatch that paints each widget variant.
 
-use acme_core::{Color, NodeId, Painter, Rect, RectStyle};
-use acme_layout::{LayoutNode, LayoutSnapshot};
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
-use acme_theme::Theme;
-use acme_widgets::ButtonState;
-use acme_widgets::WidgetNode;
-use acme_widgets::label_align_offset;
-use acme_widgets::painter_bridge::paint_canvas_with_theme;
+use acmeui_core::{Color, NodeId, Painter, Rect, RectStyle};
+use acmeui_layout::{LayoutNode, LayoutSnapshot};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextStyle};
+use acmeui_theme::Theme;
+use acmeui_widgets::ButtonState;
+use acmeui_widgets::WidgetNode;
+use acmeui_widgets::label_align_offset;
+use acmeui_widgets::painter_bridge::paint_canvas_with_theme;
 
 use crate::render::geometry::{rect_from_array, rect_style, rgba};
 use crate::render::style::push_widget_style;
@@ -67,11 +67,11 @@ pub fn render_content(
                     ..TextStyle::default()
                 };
                 let wrap = match l.wrap {
-                    acme_widgets::LabelWrap::None => acme_text::TextWrap::None,
-                    acme_widgets::LabelWrap::Word => acme_text::TextWrap::Word,
-                    acme_widgets::LabelWrap::Character => acme_text::TextWrap::Glyph,
+                    acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
+                    acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::Word,
+                    acmeui_widgets::LabelWrap::Character => acmeui_text::TextWrap::Glyph,
                 };
-                let wrapped = l.wrap != acme_widgets::LabelWrap::None;
+                let wrapped = l.wrap != acmeui_widgets::LabelWrap::None;
                 let truncated = l.style.truncate == Some(true) && !wrapped;
                 let shaped = if truncated {
                     fonts.shape_with_ellipsis(&l.text, &style, rect.width, scale)
@@ -452,7 +452,7 @@ pub fn find_text_input_marker(
 }
 
 /// --- Table rendering sub-function ---
-use acme_widgets::{DataGrid, Table, VirtualList};
+use acmeui_widgets::{DataGrid, Table, VirtualList};
 
 #[allow(clippy::too_many_arguments)]
 fn render_table_content(

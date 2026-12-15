@@ -1,11 +1,11 @@
 //! Standalone public-API tests; see REPORT-P5-mobile.md for the rustc command.
 //! This avoids adding a dev-dependency to the component crate.
 
-use acme_accessibility::{AccNode, build_tree_update};
-use acme_core::NodeId;
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_ui::WidgetNode;
-use acme_ui::mobile::{mobile_segmented, mobile_stepper, mobile_toggle};
+use acmeui_accessibility::{AccNode, build_tree_update};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_ui::WidgetNode;
+use acmeui_ui::mobile::{mobile_segmented, mobile_stepper, mobile_toggle};
 
 fn walk(widget: WidgetNode<()>) -> Vec<AccNode> {
     let context = WidgetLayoutContext {

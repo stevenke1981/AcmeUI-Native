@@ -5,13 +5,13 @@
 //! and text insertion.
 #![forbid(unsafe_op_in_unsafe_fn)]
 
-use acme_core::{
+use acmeui_core::{
     AtlasUpload as SceneAtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, Point,
     PreeditCursor, QuadPrimitive, Rect, Scene, TextPrimitive,
 };
-use acme_platform::{Clipboard, PlatformKey};
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextLayout, TextStyle, TextWrap};
-use acme_theme::{Theme, ThemeColor};
+use acmeui_platform::{Clipboard, PlatformKey};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextLayout, TextStyle, TextWrap};
+use acmeui_theme::{Theme, ThemeColor};
 use unicode_segmentation::UnicodeSegmentation;
 
 mod boundary;

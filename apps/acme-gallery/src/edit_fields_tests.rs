@@ -2,7 +2,7 @@
 //! `input_group`, typing only into the focused field, and hand-off to the
 //! F6-F8 card hosts. Physical keyboard and IME acceptance stay manual.
 use super::*;
-use acme_platform::PlatformKey;
+use acmeui_platform::PlatformKey;
 
 fn frame(g: &mut Gallery) {
     g.frame(FrameContext {
@@ -257,7 +257,7 @@ fn leaving_the_page_forgets_the_fields() {
 fn set_value(g: &mut Gallery, node: NodeId, value: &str) -> bool {
     g.accessibility_request(&accesskit::ActionRequest {
         action: accesskit::Action::SetValue,
-        target: acme_accessibility::to_access_id(node),
+        target: acmeui_accessibility::to_access_id(node),
         data: Some(accesskit::ActionData::Value(value.into())),
     })
 }
@@ -278,7 +278,7 @@ fn assistive_set_value_replaces_the_text_of_the_exported_field() {
     let exported = tree
         .nodes
         .iter()
-        .find(|(id, _)| *id == acme_accessibility::to_access_id(node))
+        .find(|(id, _)| *id == acmeui_accessibility::to_access_id(node))
         .map(|(_, node)| node)
         .expect("the host's input is the exported field");
     assert_eq!(exported.role(), accesskit::Role::TextInput);
@@ -322,7 +322,7 @@ fn set_value_cancels_composition_and_ignores_other_nodes() {
     g.event(PlatformEvent::ImePreedit {
         window: WindowId(1),
         text: "ㄅㄆ".into(),
-        cursor: acme_core::PreeditCursor::Hidden,
+        cursor: acmeui_core::PreeditCursor::Hidden,
     });
     assert!(!g.name_field.input.preedit.is_empty());
     let node = g.name_field.input_node.expect("painted input");
@@ -334,7 +334,7 @@ fn set_value_cancels_composition_and_ignores_other_nodes() {
     g.event(PlatformEvent::ImePreedit {
         window: WindowId(1),
         text: "ㄇ".into(),
-        cursor: acme_core::PreeditCursor::Hidden,
+        cursor: acmeui_core::PreeditCursor::Hidden,
     });
     assert!(set_value(&mut g, node, ""));
     assert!(g.name_field.input.preedit.is_empty());

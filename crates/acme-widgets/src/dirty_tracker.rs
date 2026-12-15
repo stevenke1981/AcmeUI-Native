@@ -1,8 +1,8 @@
 //! Frame dirty-gating tracker combining [`RetainedTree`] dirty flags,
 //! reconcile reports, viewport size changes, and [`Theme`] equality.
 
-use acme_core::{DirtyFlags, Logical, NodeId, ReconcileReport, RetainedTree, Size};
-use acme_theme::Theme;
+use acmeui_core::{DirtyFlags, Logical, NodeId, ReconcileReport, RetainedTree, Size};
+use acmeui_theme::Theme;
 use std::collections::HashSet;
 
 /// Work required for the current frame after evaluating retained and external changes.
@@ -244,7 +244,7 @@ mod tests {
     fn reconcile_frame<M>(
         tree: &mut RetainedTree,
         widgets: &[WidgetNode<M>],
-    ) -> Result<ReconcileReport, acme_core::TreeError> {
+    ) -> Result<ReconcileReport, acmeui_core::TreeError> {
         let views = widget_to_views(widgets);
         tree.reconcile_roots(&views)
     }

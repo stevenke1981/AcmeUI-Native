@@ -3,8 +3,8 @@
 //! Renders as a Column with a Row of selected tags (each a small label with "✕")
 //! and, when open, a Card dropdown with checkable option labels.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// A single multi-select option.
 #[derive(Clone, Debug)]
@@ -141,8 +141,8 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

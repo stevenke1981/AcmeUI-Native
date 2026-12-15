@@ -2,7 +2,7 @@
 //! Aligns with Ant Design Typography component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Title level (h1–h5).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -190,8 +190,8 @@ impl<M: Clone + 'static> From<TextBuilder<M>> for WidgetNode<M> {
             }
             TextType::Secondary | TextType::Disabled => {
                 use crate::style::Styled;
-                return acme_widgets::label_builder(b.text)
-                    .text_color(acme_widgets::style::ColorToken::MutedForeground)
+                return acmeui_widgets::label_builder(b.text)
+                    .text_color(acmeui_widgets::style::ColorToken::MutedForeground)
                     .build();
             }
             _ => {}
@@ -291,7 +291,7 @@ mod tests {
             assert_eq!(l.text, "note");
             assert_eq!(
                 l.style.text_color,
-                Some(acme_widgets::style::ColorToken::MutedForeground),
+                Some(acmeui_widgets::style::ColorToken::MutedForeground),
                 "{kind:?}"
             );
         }

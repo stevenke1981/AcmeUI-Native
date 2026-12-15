@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{Edges, LayoutEngine, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{Edges, LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn sample(orientation: DataListOrientation, density: DataListDensity) -> WidgetNode<()> {
     data_list()
@@ -76,7 +76,7 @@ fn default_density_preserves_existing_content_spacing_and_empty_behavior() {
 
 #[test]
 fn densities_change_real_extent_without_overlapping_or_losing_content() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for orientation in [
         DataListOrientation::Vertical,
         DataListOrientation::Horizontal,
@@ -153,7 +153,7 @@ fn density_changes_and_keyed_instance_reorders_keep_all_retained_ids() {
             assert_eq!(binding.mismatches(), 0);
             let node = &roots[usize::from(reverse)];
             let layout = node.to_layout_with_binding(&binding, &context(1.0));
-            fn ids(node: &acme_layout::LayoutNode, out: &mut Vec<NodeId>) {
+            fn ids(node: &acmeui_layout::LayoutNode, out: &mut Vec<NodeId>) {
                 out.push(node.id);
                 for child in &node.children {
                     ids(child, out);

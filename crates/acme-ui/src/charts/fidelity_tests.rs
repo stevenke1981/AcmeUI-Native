@@ -1,8 +1,8 @@
 use super::*;
 use crate::WidgetNode;
-use acme_core::NodeId;
-use acme_layout::LayoutEngine;
-use acme_theme::{Theme, ThemeColor};
+use acmeui_core::NodeId;
+use acmeui_layout::LayoutEngine;
+use acmeui_theme::{Theme, ThemeColor};
 
 fn colored_labels(node: &WidgetNode<()>, ink: &mut Vec<(String, ThemeColor)>) {
     if let WidgetNode::Label(l) = node
@@ -55,16 +55,16 @@ fn fidelity_scatter_sizes_the_canvas_and_toggles_grid_lines() {
             panic!("expected Canvas")
         };
         let theme = Theme::light();
-        let mut painter = acme_core::Painter::new();
+        let mut painter = acmeui_core::Painter::new();
         canvas.paint_into(
             &mut painter,
-            acme_core::Rect::new(0., 0., r.width, r.height),
+            acmeui_core::Rect::new(0., 0., r.width, r.height),
             &theme,
         );
-        let border = acme_widgets::theme_color(theme.colors.border);
+        let border = acmeui_widgets::theme_color(theme.colors.border);
         let scene = painter.finish();
         let guides = scene.commands().iter().filter(|cmd| {
-            matches!(cmd, acme_core::DrawCommand::Quad(q) if q.color == border && q.rect.size.height.get() == 1.)
+            matches!(cmd, acmeui_core::DrawCommand::Quad(q) if q.color == border && q.rect.size.height.get() == 1.)
         }).count();
         assert_eq!(guides, if grid { 3 } else { 0 });
     }

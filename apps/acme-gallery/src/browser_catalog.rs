@@ -1,8 +1,8 @@
-//! ROADMAP 120: the browser components from `acme_ui::browser` that are
+//! ROADMAP 120: the browser components from `acmeui_ui::browser` that are
 //! implemented, as static previews. The other twelve are placeholders,
 //! listed apart in the inventory.
 use super::*;
-use acme_ui::browser::{carousel, carousel_slide, lightbox, zoom_view};
+use acmeui_ui::browser::{carousel, carousel_slide, lightbox, zoom_view};
 
 /// The browser catalog entries in display order: (name, node).
 pub(super) fn browser_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryMessage>)> {

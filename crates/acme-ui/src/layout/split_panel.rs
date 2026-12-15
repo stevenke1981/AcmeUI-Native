@@ -1,7 +1,7 @@
 //! SplitPanel component — a row with two panels separated by a visual divider.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a split panel layout.
 pub struct SplitPanelBuilder<M> {
@@ -71,7 +71,7 @@ impl<M: Clone + 'static> From<SplitPanelBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::{WidgetNode, label};
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

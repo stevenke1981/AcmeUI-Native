@@ -1,5 +1,5 @@
 use super::*;
-use acme_widgets::{WidgetKey, WidgetNode, menu, menu_item, style::ColorToken};
+use acmeui_widgets::{WidgetKey, WidgetNode, menu, menu_item, style::ColorToken};
 
 fn key(value: &str) -> WidgetKey {
     value.into()
@@ -118,7 +118,7 @@ fn rings(node: &WidgetNode<i32>) -> Vec<&str> {
 
 #[test]
 fn menu_keyboard_default_matches_legacy_widget_trees() {
-    use acme_widgets::*;
+    use acmeui_widgets::*;
     let item = menu_item("go", "Go").on_click(1);
     let context = || {
         context_menu("ctx")
@@ -174,7 +174,7 @@ fn menu_keyboard_default_matches_legacy_widget_trees() {
 
 #[test]
 fn menu_keyboard_passive_parent_keeps_its_name_and_empty_submenu_can_close() {
-    use acme_widgets::CardVariant;
+    use acmeui_widgets::CardVariant;
     let builder = || {
         context_menu("ctx")
             .item(

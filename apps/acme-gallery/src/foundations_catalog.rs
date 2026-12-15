@@ -1,7 +1,7 @@
-//! ROADMAP 112: display components from `acme_ui::foundations` that had no
+//! ROADMAP 112: display components from `acmeui_ui::foundations` that had no
 //! Gallery evidence, each keyed `catalog_<name>` under a caption.
 use super::*;
-use acme_ui::foundations::{
+use acmeui_ui::foundations::{
     ResultStatus, TimelineItemKind, alert, avatar, banner, callout, chip, code, description_item,
     descriptions, divider, empty_state, indicator, kbd, kbd_combo, key_value, labeled_divider,
     metric_card, notice, progress, quote, result, skeleton, statistic, status_dot, timeline,
@@ -55,7 +55,7 @@ pub(super) fn foundations_catalog_entries(
             "quote",
             quote("Simple things should be simple.", Some("Alan Kay")),
         ),
-        ("code", code("cargo test -p acme-ui").into()),
+        ("code", code("cargo test -p acmeui-ui").into()),
         (
             "empty_state",
             empty_state("No messages · 沒有訊息")
@@ -122,8 +122,8 @@ pub(super) fn catalog(
                 .key(format!("catalog_{name}").as_str())
                 .gap(6.0)
                 .child(
-                    acme_widgets::label_builder(caption(name))
-                        .text_color(acme_widgets::style::ColorToken::MutedForeground)
+                    acmeui_widgets::label_builder(caption(name))
+                        .text_color(acmeui_widgets::style::ColorToken::MutedForeground)
                         .build(),
                 )
                 .child(node)

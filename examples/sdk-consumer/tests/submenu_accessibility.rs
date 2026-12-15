@@ -1,7 +1,7 @@
 //! Exercise the component builders and the public AccessKit exporter together.
-use acme_accessibility::build_tree_update;
-use acme_ui::overlay::{context_menu, dropdown_menu};
-use acme_ui::{WidgetNode, menu_item};
+use acmeui_accessibility::build_tree_update;
+use acmeui_ui::overlay::{context_menu, dropdown_menu};
+use acmeui_ui::{WidgetNode, menu_item};
 
 #[test]
 fn nested_items_export_the_same_names_and_roles_as_top_level_items() {

@@ -1,6 +1,6 @@
 //! Inputs category page builders.
 
-use acme_widgets::{WidgetNode, column, label, label_builder};
+use acmeui_widgets::{WidgetNode, column, label, label_builder};
 
 use crate::helpers::standard_component_sections;
 use crate::render::{build_layout_context, build_theme};

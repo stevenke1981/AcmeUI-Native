@@ -58,8 +58,8 @@ mod tests {
     use super::*;
     use crate::foundations::IconName;
     use crate::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -83,7 +83,7 @@ mod tests {
             .build();
         // Column with icon + title + description should have non-zero height
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();

@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 #[test]
 fn gestures_require_begin_dead_zone_and_directional_release_threshold() {
     let mut state = SwipeActionsState::default();
@@ -106,7 +106,7 @@ fn wrapping_list_and_trailing_action_targets_fit_real_layouts() {
         control_height: 36.0,
         scale_factor: 1.0,
     };
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [240.0, 360.0, 600.0] {
         for revealed in [false, true] {
             let node = crate::column()

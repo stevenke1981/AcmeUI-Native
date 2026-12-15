@@ -3,9 +3,9 @@
 
 use super::*;
 use crate::WidgetNode;
-use acme_core::{Color, DrawCommand, Painter, Rect};
-use acme_theme::packs::{available_themes, theme_by_name};
-use acme_theme::{Theme, ThemeColor, ThemeMode, contrast_ratio};
+use acmeui_core::{Color, DrawCommand, Painter, Rect};
+use acmeui_theme::packs::{available_themes, theme_by_name};
+use acmeui_theme::{Theme, ThemeColor, ThemeMode, contrast_ratio};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {}

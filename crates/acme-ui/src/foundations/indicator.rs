@@ -2,7 +2,7 @@
 //! Absorbs gpui-component's indicator strength (richer than status_dot).
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Indicator status variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

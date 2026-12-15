@@ -1,5 +1,5 @@
 [package]
-name = "acme-layout"
+name = "acmeui-layout"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,5 +11,5 @@ categories = ["gui"]
 
 [dependencies]
 taffy.workspace = true
-acme-core.workspace = true
-acme-text.workspace = true
+acmeui-core.workspace = true
+acmeui-text.workspace = true

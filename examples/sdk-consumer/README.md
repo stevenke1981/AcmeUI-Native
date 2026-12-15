@@ -7,14 +7,14 @@ not a member of the root workspace (it has its own `[workspace]` table), it is
 
 ## What it shows
 
-- `acme_platform::run` with an `Application` implementation.
-- A declarative UI from `acme_ui::prelude` (`default_template`, `card`, `label`,
+- `acmeui_platform::run` with an `Application` implementation.
+- A declarative UI from `acmeui_ui::prelude` (`default_template`, `card`, `label`,
   `button`) converted to a `LayoutNode` tree and laid out by
   `LayoutEngine::compute_with_text`.
-- Immediate-mode rendering through `acme_core::Painter` (`Painter::with_clear`,
+- Immediate-mode rendering through `acmeui_core::Painter` (`Painter::with_clear`,
   `rounded_rect_bordered`, `text_primitive`, `finish_checked`).
 - Spatial hit testing and click/hover/drag routing through
-  `acme_core::HitTestLayer` and `ClickDetector`, plus `WindowRequest::SetCursor`
+  `acmeui_core::HitTestLayer` and `ClickDetector`, plus `WindowRequest::SetCursor`
   cursor synchronization.
 - A headless `#[test]` that builds one frame `Scene` and routes button pointer
   clicks and drag-out cancellation without opening a window.

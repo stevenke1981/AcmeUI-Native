@@ -8,10 +8,10 @@ impl Gallery {
             ThemeMode::Light
         };
         let mut previews = column().key("theme_pack_swatches").gap(8.0).child(
-            acme_widgets::label_builder(
+            acmeui_widgets::label_builder(
                 "Accent / surface / text / background. Use the toolbar to switch light/dark.",
             )
-            .wrap(acme_widgets::LabelWrap::Character)
+            .wrap(acmeui_widgets::LabelWrap::Character)
             .build(),
         );
         for name in available_themes() {
@@ -73,7 +73,7 @@ mod tests {
             assert!(names.contains(pack), "missing {pack}");
         }
         assert_eq!(names.len(), available_themes().len() + 1);
-        fn noninteractive(node: &acme_core::ViewNode) {
+        fn noninteractive(node: &acmeui_core::ViewNode) {
             assert!(!node.focusable);
             for child in &node.children {
                 noninteractive(child);

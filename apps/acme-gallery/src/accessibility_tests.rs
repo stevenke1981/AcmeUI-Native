@@ -13,7 +13,7 @@ fn frame(g: &mut Gallery) {
 fn request(action: Action, node: NodeId) -> ActionRequest {
     ActionRequest {
         action,
-        target: acme_accessibility::to_access_id(node),
+        target: acmeui_accessibility::to_access_id(node),
         data: None,
     }
 }
@@ -43,7 +43,7 @@ fn exported() -> (Gallery, accesskit::TreeUpdate) {
 }
 
 fn find(tree: &accesskit::TreeUpdate, node: NodeId) -> &accesskit::Node {
-    let id = acme_accessibility::to_access_id(node);
+    let id = acmeui_accessibility::to_access_id(node);
     &tree
         .nodes
         .iter()
@@ -90,7 +90,7 @@ fn an_accessibility_click_activates_the_control_and_focuses_it() {
     assert_eq!(g.selected_category, 3);
     frame(&mut g);
     let tree = g.accessibility_tree_update().expect("tree");
-    assert_eq!(tree.focus, acme_accessibility::to_access_id(target));
+    assert_eq!(tree.focus, acmeui_accessibility::to_access_id(target));
 }
 
 #[test]
@@ -108,7 +108,7 @@ fn focus_requests_only_land_on_exported_nodes() {
     assert!(g.accessibility_request(&request(Action::Focus, target)));
     assert_eq!(
         g.accessibility_tree_update().expect("tree").focus,
-        acme_accessibility::to_access_id(target)
+        acmeui_accessibility::to_access_id(target)
     );
     assert_eq!(
         g.selected_category, category,
@@ -135,7 +135,7 @@ fn focus_inside_a_page_returns_to_the_root_when_the_page_goes_away() {
         !tree
             .nodes
             .iter()
-            .any(|(id, _)| *id == acme_accessibility::to_access_id(in_page)),
+            .any(|(id, _)| *id == acmeui_accessibility::to_access_id(in_page)),
         "the control left with its page"
     );
     assert_eq!(tree.focus, root, "the focus left with it");
@@ -207,7 +207,7 @@ fn unsupported_actions_and_non_controls_change_nothing() {
     assert_eq!(g.selected_category, category);
 }
 
-fn render(g: &mut Gallery) -> acme_core::Scene {
+fn render(g: &mut Gallery) -> acmeui_core::Scene {
     g.frame(FrameContext {
         window: WindowId(1),
         logical_width: 1100.0,
@@ -217,8 +217,8 @@ fn render(g: &mut Gallery) -> acme_core::Scene {
 }
 
 /// Outlined quads in the theme's ring colour.
-fn rings(g: &Gallery, scene: &acme_core::Scene) -> Vec<[f32; 4]> {
-    let ring = acme_widgets::painter_bridge::theme_color(g.current_theme().colors.ring);
+fn rings(g: &Gallery, scene: &acmeui_core::Scene) -> Vec<[f32; 4]> {
+    let ring = acmeui_widgets::painter_bridge::theme_color(g.current_theme().colors.ring);
     scene
         .commands()
         .iter()
@@ -226,7 +226,7 @@ fn rings(g: &Gallery, scene: &acme_core::Scene) -> Vec<[f32; 4]> {
             DrawCommand::Quad(quad)
                 if quad.border_width == 2.0
                     && quad.border_color == ring
-                    && quad.color == acme_core::Color::TRANSPARENT =>
+                    && quad.color == acmeui_core::Color::TRANSPARENT =>
             {
                 let r = quad.rect;
                 Some([
@@ -319,7 +319,7 @@ fn pointer_and_key_input_release_the_assistive_focus() {
         press(1.0, 1.0),
         PlatformEvent::Key {
             window: WindowId(1),
-            key: acme_platform::PlatformKey::Tab,
+            key: acmeui_platform::PlatformKey::Tab,
             pressed: true,
             shift: false,
             ctrl: false,
@@ -554,14 +554,14 @@ fn panel_ids_pair_each_detached_layout_node_with_its_retained_widget() {
         .key("panel")
         .child(button("first", "First").on_click(GalleryMessage::DpiInfo))
         .child(
-            acme_widgets::popover(
+            acmeui_widgets::popover(
                 "nested",
                 button("anchor", "Anchor").on_click(GalleryMessage::DpiInfo),
             )
             .content(label("Inside"))
             .build(),
         )
-        .child(acme_widgets::tooltip(
+        .child(acmeui_widgets::tooltip(
             "tip",
             button("tipped", "Tipped"),
             "Hint",

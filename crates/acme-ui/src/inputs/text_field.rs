@@ -6,9 +6,9 @@
 //! for `mobile_search`; see ADR 0007.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::prelude::*;
 
 /// TextField variant. All three variants currently share the outlined
 /// input chrome.
@@ -221,7 +221,9 @@ mod tests {
         assert_eq!(b.variant, TextFieldVariant::Outlined);
     }
 
-    fn parts(node: &WidgetNode<Msg>) -> (Vec<&acme_widgets::Label>, &acme_widgets::TextInput<Msg>) {
+    fn parts(
+        node: &WidgetNode<Msg>,
+    ) -> (Vec<&acmeui_widgets::Label>, &acmeui_widgets::TextInput<Msg>) {
         let WidgetNode::Column(c) = node else {
             panic!("expected Column");
         };
@@ -285,8 +287,8 @@ mod tests {
 
     #[test]
     fn text_field_input_is_focusable_and_small_is_shorter() {
-        use acme_core::NodeId;
-        use acme_widgets::view_bridge::widget_to_views;
+        use acmeui_core::NodeId;
+        use acmeui_widgets::view_bridge::widget_to_views;
         let node: WidgetNode<Msg> = text_field().key("f").into();
         let views = widget_to_views(std::slice::from_ref(&node));
         let input_view = &views[0].children[0];
@@ -296,7 +298,7 @@ mod tests {
         let height = |size| {
             let node: WidgetNode<Msg> = text_field().size(size).into();
             let layout = node.to_layout(NodeId::new(1));
-            let snapshot = acme_layout::LayoutEngine::new()
+            let snapshot = acmeui_layout::LayoutEngine::new()
                 .compute(&layout, (300.0, 200.0))
                 .expect("layout");
             snapshot

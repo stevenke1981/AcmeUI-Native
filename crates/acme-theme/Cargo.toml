@@ -1,5 +1,5 @@
 [package]
-name = "acme-theme"
+name = "acmeui-theme"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,4 +10,4 @@ keywords = ["acmeui", "theme", "design-tokens"]
 categories = ["gui"]
 
 [dependencies]
-acme-core.workspace = true
+acmeui-core.workspace = true

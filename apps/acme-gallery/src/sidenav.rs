@@ -1,10 +1,10 @@
 //! Typed Sidenav demo with a page-scoped keyboard host (F8). Part of the
 //! Layout keyboard owner: NavigationMenu F6 / Sidebar F7 / Sidenav F8.
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::desktop::{SidenavBuilder, sidenav_item, sidenav_section};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::desktop::{SidenavBuilder, sidenav_item, sidenav_section};
 // Imported by path: `use super::*` may also bring in a `sidenav` module/widget.
-use acme_ui::desktop::sidenav as sidenav_builder;
+use acmeui_ui::desktop::sidenav as sidenav_builder;
 
 /// Demo items: (value, label, disabled, section index). The flat index is
 /// the message payload.
@@ -73,10 +73,10 @@ impl Gallery {
             .key("gallery_layout_sidenav_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "點選項目切換；F8 進入側邊導覽，↓/↑ 移動項目（跨區段），Enter / Space 確認，Esc 離開。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(

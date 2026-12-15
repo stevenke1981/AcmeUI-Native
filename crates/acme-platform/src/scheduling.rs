@@ -1,5 +1,5 @@
 //! Deadlines shared by background work and transient frame retries.
-use acme_render_wgpu::SurfaceAction;
+use acmeui_render_wgpu::SurfaceAction;
 use std::time::{Duration, Instant};
 
 /// A skipped frame remains pending, but never requests an immediate busy loop.

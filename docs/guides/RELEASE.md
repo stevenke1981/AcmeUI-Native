@@ -43,7 +43,7 @@ Findings (verified):
 - The `v0.2.1` entry says `Application::on_gpu_recovered` was added. That method already exists at the baseline commit `05ac86e`.
   So the CHANGELOG headings do not map to commits.
 - The `v0.2.0` entry says `route_action` returns `Option<PlatformEvent>`. At `05ac86e` the code returns `Vec<PlatformEvent>` (see `MIGRATION.md` M13).
-- The headings `v0.2.1` to `v0.2.3` were never published as packages. This project has published no crate. Note: the name `acme-core` on crates.io belongs to an unrelated project that already has versions `0.2.2`-`0.4.0` (see section 8).
+- The headings `v0.2.1` to `v0.2.3` were never published as packages. This project has published no crate. Note: the name `acmeui-core` on crates.io belongs to an unrelated project that already has versions `0.2.2`-`0.4.0` (see section 8).
 
 Options for the owner **(owner)**:
 
@@ -74,33 +74,33 @@ Method: `cargo metadata --format-version 1 --no-deps --locked` with `CARGO_TARGE
 The workspace has 18 packages. 14 are libraries under `crates/`. The 4 app packages are `publish = []`.
 
 Edges: 69 workspace dependency edges. All are `normal` kind. There are no build dependencies and no internal dev dependencies.
-One internal dependency is optional: `acme-platform` depends on `acme-render-cpu` through the `cpu-renderer` feature.
+One internal dependency is optional: `acmeui-platform` depends on `acmeui-render-cpu` through the `cpu-renderer` feature.
 Cargo requires optional dependencies to be on the registry when a crate that names them is packaged, so the order below applies even when the feature is off. This Cargo behaviour is **not verified** by a dry run.
 
 Publish in this order. Crates in the same layer do not depend on each other, so their order inside a layer does not matter.
 
 | Order | Layer | Crates |
 |-------|-------|--------|
-| 1 | 0 | `acme-animation`, `acme-core`, `acme-text` |
-| 2 | 1 | `acme-layout`, `acme-render-cpu`, `acme-render-wgpu`, `acme-theme` |
-| 3 | 2 | `acme-platform`, `acme-style` |
-| 4 | 3 | `acme-widgets` |
-| 5 | 4 | `acme-accessibility`, `acme-devtools`, `acme-textinput`, `acme-ui` |
+| 1 | 0 | `acmeui-animation`, `acmeui-core`, `acmeui-text` |
+| 2 | 1 | `acmeui-layout`, `acmeui-render-cpu`, `acmeui-render-wgpu`, `acmeui-theme` |
+| 3 | 2 | `acmeui-platform`, `acmeui-style` |
+| 4 | 3 | `acmeui-widgets` |
+| 5 | 4 | `acmeui-accessibility`, `acmeui-devtools`, `acmeui-textinput`, `acmeui-ui` |
 
 Direct dependencies per crate (verified):
 
-- `acme-core`, `acme-animation`, `acme-text`: none.
-- `acme-theme`: `acme-core`.
-- `acme-render-cpu`: `acme-core`.
-- `acme-render-wgpu`: `acme-core`, `acme-text`.
-- `acme-layout`: `acme-core`, `acme-text`.
-- `acme-platform`: `acme-core`, `acme-render-wgpu`, `acme-render-cpu` (optional).
-- `acme-style`: `acme-core`, `acme-layout`, `acme-theme`.
-- `acme-widgets`: `acme-core`, `acme-layout`, `acme-style`, `acme-theme`.
-- `acme-accessibility`: `acme-core`, `acme-layout`, `acme-platform`, `acme-theme`, `acme-widgets`.
-- `acme-devtools`: `acme-core`, `acme-layout`, `acme-render-wgpu`, `acme-theme`, `acme-widgets`.
-- `acme-textinput`: `acme-core`, `acme-layout`, `acme-platform`, `acme-text`, `acme-theme`, `acme-widgets`.
-- `acme-ui`: `acme-core`, `acme-layout`, `acme-text`, `acme-theme`, `acme-widgets`.
+- `acmeui-core`, `acmeui-animation`, `acmeui-text`: none.
+- `acmeui-theme`: `acmeui-core`.
+- `acmeui-render-cpu`: `acmeui-core`.
+- `acmeui-render-wgpu`: `acmeui-core`, `acmeui-text`.
+- `acmeui-layout`: `acmeui-core`, `acmeui-text`.
+- `acmeui-platform`: `acmeui-core`, `acmeui-render-wgpu`, `acmeui-render-cpu` (optional).
+- `acmeui-style`: `acmeui-core`, `acmeui-layout`, `acmeui-theme`.
+- `acmeui-widgets`: `acmeui-core`, `acmeui-layout`, `acmeui-style`, `acmeui-theme`.
+- `acmeui-accessibility`: `acmeui-core`, `acmeui-layout`, `acmeui-platform`, `acmeui-theme`, `acmeui-widgets`.
+- `acmeui-devtools`: `acmeui-core`, `acmeui-layout`, `acmeui-render-wgpu`, `acmeui-theme`, `acmeui-widgets`.
+- `acmeui-textinput`: `acmeui-core`, `acmeui-layout`, `acmeui-platform`, `acmeui-text`, `acmeui-theme`, `acmeui-widgets`.
+- `acmeui-ui`: `acmeui-core`, `acmeui-layout`, `acmeui-text`, `acmeui-theme`, `acmeui-widgets`.
 
 Publish commands **(owner only)**, one crate at a time. Wait until each version is visible on the registry before the next one:
 
@@ -122,20 +122,20 @@ The table maps each gate to its CI source. Status is for this draft only.
 | G2 | Format | `cargo fmt --all -- --check` | `ci.yml` job `rust` | NOT_RUN |
 | G3 | Workspace check | `cargo check --locked --workspace --all-targets` | `ci.yml` job `rust` | NOT_RUN |
 | G4 | Lock file in sync | `git diff --exit-code -- Cargo.lock` | `ci.yml` job `rust` | NOT_RUN |
-| G5 | `acme-ui` all features | `cargo check --locked -p acme-ui --all-targets --all-features` | `ci.yml` job `rust` | NOT_RUN |
-| G6 | Clippy, full workspace and `acme-ui` all features | `cargo clippy --locked --workspace --all-targets -- -D warnings`; `cargo clippy --locked -p acme-ui --all-targets --all-features -- -D warnings` | `ci.yml` job `rust` | NOT_RUN |
+| G5 | `acmeui-ui` all features | `cargo check --locked -p acmeui-ui --all-targets --all-features` | `ci.yml` job `rust` | NOT_RUN |
+| G6 | Clippy, full workspace and `acmeui-ui` all features | `cargo clippy --locked --workspace --all-targets -- -D warnings`; `cargo clippy --locked -p acmeui-ui --all-targets --all-features -- -D warnings` | `ci.yml` job `rust` | NOT_RUN |
 | G7 | Workspace tests | `cargo test --locked --workspace` | `ci.yml` job `rust` | NOT_RUN |
-| G8 | `acme-ui` tests | `cargo test --locked -p acme-ui --all-features` | `ci.yml` job `rust` | NOT_RUN |
+| G8 | `acmeui-ui` tests | `cargo test --locked -p acmeui-ui --all-features` | `ci.yml` job `rust` | NOT_RUN |
 | G9 | Milestone evidence | `python scripts/verify_sdk.py --profile milestone --output <new-directory>` | `scripts/verify_sdk.py` (profile `milestone`) | NOT_RUN |
 | G10 | CPU evidence | `python scripts/verify_sdk.py --profile cpu --output <new-directory>` | `.github/workflows/cpu-renderer.yml` | NOT_RUN |
-| G11 | GPU-free platform build | `cargo check --locked -p acme-platform --no-default-features` | `cpu-renderer.yml` | NOT_RUN |
+| G11 | GPU-free platform build | `cargo check --locked -p acmeui-platform --no-default-features` | `cpu-renderer.yml` | NOT_RUN |
 | G12 | External consumer | copy `Cargo.lock` to `examples/sdk-consumer`, then `cargo test` and `cargo build` there | `ci.yml` job `sdk-consumer` | NOT_RUN |
-| G13 | Cross-target compile | `cargo check --locked -p acme-ui --lib --all-features --target <t>` for `wasm32-unknown-unknown`, `aarch64-linux-android`, `aarch64-apple-ios` | `ci.yml` job `cross-target` | NOT_RUN |
+| G13 | Cross-target compile | `cargo check --locked -p acmeui-ui --lib --all-features --target <t>` for `wasm32-unknown-unknown`, `aarch64-linux-android`, `aarch64-apple-ios` | `ci.yml` job `cross-target` | NOT_RUN |
 | G14 | Dependency bans and sources | `cargo deny check bans sources` | `ci.yml` job `audit` | NOT_RUN |
 | G15 | Licence policy | `cargo deny check licenses` | `ci.yml` job `audit` (`cargo deny check bans licenses sources`) | NOT_RUN |
 | G16 | Advisory audit | `cargo audit` (no exceptions since ROADMAP 078) | `ci.yml` job `audit` | NOT_RUN |
 | G17 | Packageable crates | `python scripts/check_package.py` | `ci.yml` job `audit` | NOT_RUN |
-| G18 | Git dependency from outside the repo | scratch crate in a temporary directory with `acme-ui = { git = "file:///...", rev = "<sha>" }` and `cargo check` | Manual. **Not in CI.** PASS locally in ROADMAP 007. | NOT_RUN |
+| G18 | Git dependency from outside the repo | scratch crate in a temporary directory with `acmeui-ui = { git = "file:///...", rev = "<sha>" }` and `cargo check` | Manual. **Not in CI.** PASS locally in ROADMAP 007. | NOT_RUN |
 | G20 | crates.io name availability | `curl https://index.crates.io/ac/me/<name>` for each of the 14 names (404 = free) | Manual | NOT_RUN |
 | G19 | CI result on the release commit | `gh run watch` on the pushed branch; all jobs green | `.github/workflows/ci.yml` | NOT_RUN (no push) |
 
@@ -177,7 +177,7 @@ A status changes only when a dated sign-off exists in `docs/guides/MANUAL_VALIDA
 
 ## 8. Risks and open items
 
-- **(owner) Name collision:** `acme-core` is already taken on crates.io by an unrelated project (checked 2026-11-07; the other 13 names were free). `cargo publish -p acme-core` will fail, and the whole chain depends on it. Rename the crate (for example `acmeui-core`) or move all crates to a common unused prefix before the first publish. `check_package.py` cannot detect this, because it patches crates.io to local paths.
+- **(owner) Name collision:** `acmeui-core` is already taken on crates.io by an unrelated project (checked 2026-11-07; the other 13 names were free). `cargo publish -p acmeui-core` will fail, and the whole chain depends on it. Rename the crate (for example `acmeui-core`) or move all crates to a common unused prefix before the first publish. `check_package.py` cannot detect this, because it patches crates.io to local paths.
 - **(owner) License text in packages:** resolved in ROADMAP 065 — every library crate carries `LICENSE-MIT` and `LICENSE-APACHE`, enforced by `scripts/check_package.py` (see `LICENSES.md` item 7).
 - The git dependency form (`SDK_GUIDE.md` section 1.2) passed locally with a `file://` URL. The GitHub URL form is not verified.
 - `RenderBatch.clip` (M11) and the `route_action` note (M13) are recorded in the CHANGELOG ROADMAP 007 entry.

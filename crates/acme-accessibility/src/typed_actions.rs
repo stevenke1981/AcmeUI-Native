@@ -1,5 +1,5 @@
 use crate::{AccessibilityAction, NodeId, RetainedBinding, WidgetNode};
-use acme_widgets::retained_binding::is_synthetic;
+use acmeui_widgets::retained_binding::is_synthetic;
 
 impl AccessibilityAction {
     /// Resolve Click/Activate to the exact current widget's typed message.

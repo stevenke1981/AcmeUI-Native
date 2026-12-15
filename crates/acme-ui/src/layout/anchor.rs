@@ -2,7 +2,7 @@
 //! Aligns with Ant Design Anchor component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single anchor link item.
 #[derive(Clone, Debug)]

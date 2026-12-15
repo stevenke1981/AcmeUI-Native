@@ -1,6 +1,6 @@
 //! Modal demo for the Gallery overlay page.
 use super::*;
-use acme_ui::overlay::modal;
+use acmeui_ui::overlay::modal;
 
 impl Gallery {
     pub(super) fn modal_examples(&self) -> WidgetNode<GalleryMessage> {

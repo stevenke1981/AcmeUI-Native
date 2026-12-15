@@ -1,7 +1,7 @@
-//! ROADMAP 113: layout components from `acme_ui::layout` that had no Gallery
+//! ROADMAP 113: layout components from `acmeui_ui::layout` that had no Gallery
 //! evidence, shown through [`super::foundations_catalog::catalog`].
 use super::*;
-use acme_ui::layout::{
+use acmeui_ui::layout::{
     BreadcrumbItem, ImageItem, SettingsGroup, SettingsRow, affix, app_bar, breadcrumb, form,
     form_field, grid, image_list, inset, masonry, pagination, scroll_area, settings_page,
     split_panel, status_bar, stepper, tabs,

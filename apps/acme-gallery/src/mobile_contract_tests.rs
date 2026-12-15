@@ -16,7 +16,7 @@ fn find<'a>(
 }
 #[test]
 fn all_fifteen_p3_builders_have_gallery_examples_with_stable_bound_roots() {
-    use acme_layout::LayoutKind::*;
+    use acmeui_layout::LayoutKind::*;
     let expected = [
         ("gallery_action_share", Row),
         ("gallery_avatar_md", Stack),

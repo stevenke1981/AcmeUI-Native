@@ -70,7 +70,7 @@ impl<M: Clone + 'static> From<GridBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::label;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}

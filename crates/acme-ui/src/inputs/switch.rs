@@ -4,8 +4,8 @@
 //! and a label. When checked the thumb slides to the right and the track
 //! uses an accent variant.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a Switch toggle component.
 pub struct SwitchBuilder<M> {
@@ -91,8 +91,8 @@ impl<M: Clone + 'static> From<SwitchBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

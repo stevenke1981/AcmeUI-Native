@@ -4,8 +4,8 @@
 //! Renders as a Column with an icon placeholder, app name, version,
 //! optional description, optional credits, and a close button.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for an AboutDialog component.
 pub struct AboutDialogBuilder<M> {
@@ -119,7 +119,7 @@ impl<M: Clone + 'static> From<AboutDialogBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

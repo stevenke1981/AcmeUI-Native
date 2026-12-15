@@ -3,7 +3,7 @@
 //! All functions in this file are pure (no `&self` or `&mut self`), taking only
 //! the explicit state they need. This makes them testable and reusable.
 
-use acme_widgets::{
+use acmeui_widgets::{
     ButtonVariant, WidgetNode, button, column, label, label_builder, label_with_size, row,
     separator,
 };
@@ -310,8 +310,8 @@ pub fn table_display_order(sort_col: Option<usize>, sort_asc: bool) -> Vec<usize
 #[cfg(test)]
 mod anatomy_tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutEngine;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutEngine;
 
     #[test]
     fn the_anatomy_diagram_reads_as_one_sentence() {
@@ -320,7 +320,7 @@ mod anatomy_tests {
         let snapshot = LayoutEngine::new()
             .compute(&layout, (600.0, 400.0))
             .expect("layout");
-        let nodes = acme_accessibility::build_tree_update(&diagram, &snapshot, None, None).nodes;
+        let nodes = acmeui_accessibility::build_tree_update(&diagram, &snapshot, None, None).nodes;
         let texts: Vec<String> = nodes
             .iter()
             .filter(|(_, node)| node.role() == accesskit::Role::Label)

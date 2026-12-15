@@ -1,6 +1,6 @@
 //! Opinionated, usable application shells for AcmeUI applications.
 
-use acme_widgets::{WidgetNode, column, label, label_with_size};
+use acmeui_widgets::{WidgetNode, column, label, label_with_size};
 
 use crate::native::{NativePlatform, NativeProfile};
 
@@ -300,10 +300,10 @@ mod tests {
     fn platform_templates_use_different_native_geometry() {
         let apple = apple_template::<()>("Apple")
             .build()
-            .to_layout(acme_core::NodeId::new(1));
+            .to_layout(acmeui_core::NodeId::new(1));
         let windows = windows11_template::<()>("Windows")
             .build()
-            .to_layout(acme_core::NodeId::new(1));
+            .to_layout(acmeui_core::NodeId::new(1));
         assert_ne!(apple.style.padding, windows.style.padding);
         assert_ne!(apple.style.gap, windows.style.gap);
     }

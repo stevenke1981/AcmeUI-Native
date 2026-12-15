@@ -13,7 +13,7 @@ fn frame(g: &mut Gallery) {
 fn request(action: Action, node: NodeId) -> ActionRequest {
     ActionRequest {
         action,
-        target: acme_accessibility::to_access_id(node),
+        target: acmeui_accessibility::to_access_id(node),
         data: None,
     }
 }
@@ -56,7 +56,7 @@ fn focus_moves_keyboard_focus_and_the_exported_tree_follows() {
     let tree = g
         .accessibility_tree(WindowId(0))
         .expect("tree after a frame");
-    assert_eq!(tree.focus, acme_accessibility::to_access_id(density.node));
+    assert_eq!(tree.focus, acmeui_accessibility::to_access_id(density.node));
     assert!(tree.nodes.len() > 10);
 }
 

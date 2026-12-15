@@ -117,9 +117,9 @@ pub struct GlyphAtlasConfig {
 }
 
 impl GlyphAtlasConfig {
-    /// Largest accepted `max_pages`; equals `acme_core::ATLAS_MAX_PAGES`.
+    /// Largest accepted `max_pages`; equals `acmeui_core::ATLAS_MAX_PAGES`.
     pub const MAX_PAGES_CAP: u32 = 8;
-    /// Default page edge; equals `acme_core::ATLAS_PAGE_EDGE`.
+    /// Default page edge; equals `acmeui_core::ATLAS_PAGE_EDGE`.
     pub const DEFAULT_PAGE_EDGE: u32 = 2048;
     /// Default page budget (4 × 2048² holds as many texels as one 4096² page).
     pub const DEFAULT_MAX_PAGES: u32 = 4;

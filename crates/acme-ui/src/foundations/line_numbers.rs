@@ -3,8 +3,8 @@
 //! Renders as a Column of right-aligned line number labels.
 //! The highlighted line gets an accent background.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 use std::marker::PhantomData;
 
 /// Builder for a LineNumbers component.
@@ -86,8 +86,8 @@ impl<M: Clone + 'static> From<LineNumbersBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutKind;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutKind;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

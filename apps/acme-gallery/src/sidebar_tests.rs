@@ -1,5 +1,5 @@
 use super::*;
-use acme_platform::PlatformKey;
+use acmeui_platform::PlatformKey;
 
 fn frame(g: &mut Gallery) {
     g.frame(FrameContext {
@@ -897,7 +897,7 @@ fn gallery_layout_owner_frame_border_is_ring_with_3_to_1_contrast() {
                 .collect();
             assert_eq!(frames.len(), 1, "one 2px ring frame (dark={dark}, F{host})");
             assert!(
-                acme_theme::contrast_ratio(theme.colors.ring, theme.colors.background) >= 3.0,
+                acmeui_theme::contrast_ratio(theme.colors.ring, theme.colors.background) >= 3.0,
                 "ring vs background, dark={dark}"
             );
             let accent = rgba(theme.colors.accent);
@@ -931,8 +931,8 @@ fn gallery_theme_packs_ring_contrast_against_surface_and_background() {
                     None => continue,
                 }
             };
-            let s = acme_theme::contrast_ratio(theme.colors.ring, theme.colors.surface);
-            let b = acme_theme::contrast_ratio(theme.colors.ring, theme.colors.background);
+            let s = acmeui_theme::contrast_ratio(theme.colors.ring, theme.colors.surface);
+            let b = acmeui_theme::contrast_ratio(theme.colors.ring, theme.colors.background);
             report.push(format!("{name} {mode:?}: surface {s:.2} background {b:.2}"));
             if s < 3.0 || b < 3.0 {
                 failing.push(format!("{name} {mode:?}"));

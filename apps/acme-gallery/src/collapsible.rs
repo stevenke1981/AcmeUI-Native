@@ -1,6 +1,6 @@
 //! Controlled Collapsible preview; the host owns open/disabled state.
 use super::*;
-use acme_ui::foundations::collapsible;
+use acmeui_ui::foundations::collapsible;
 
 pub(super) fn row_action(widget: &WidgetNode<GalleryMessage>) -> Option<GalleryMessage> {
     action_examples::row_action(widget).or_else(|| {

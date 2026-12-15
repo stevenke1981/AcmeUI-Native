@@ -1,8 +1,8 @@
 //! Accessibility category page builders.
 
 use crate::types::*;
-use acme_style::{ColorToken, Styled};
-use acme_widgets::{WidgetNode, button, column, label, row, stack};
+use acmeui_style::{ColorToken, Styled};
+use acmeui_widgets::{WidgetNode, button, column, label, row, stack};
 
 impl crate::Gallery {
     pub fn accessibility_page(&self) -> WidgetNode<GalleryMessage> {

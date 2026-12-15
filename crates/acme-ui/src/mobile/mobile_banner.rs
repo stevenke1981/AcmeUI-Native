@@ -3,9 +3,9 @@
 //! Text wraps at character boundaries; tone surfaces resolve from the live theme.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::{ColorToken, Styled};
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::{ColorToken, Styled};
 
 /// Tone for the banner alert.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

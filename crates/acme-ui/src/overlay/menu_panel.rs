@@ -1,6 +1,6 @@
 //! Shared lowering for the two menu builders. Child panels reuse their parent's skin.
 use super::MenuFocus;
-use acme_widgets::{style::Styled, *};
+use acmeui_widgets::{style::Styled, *};
 
 #[derive(Clone, Copy)]
 pub(super) enum MenuStyle {
@@ -83,7 +83,7 @@ impl MenuStyle {
                     panel = panel
                         .padding(6.)
                         .gap(3.)
-                        .min_w(acme_layout::Length::px(150.));
+                        .min_w(acmeui_layout::Length::px(150.));
                 }
                 for row in rows {
                     panel = panel.child(row);

@@ -4,8 +4,8 @@
 //! Retained binding shares its stable identities with layout and accessibility;
 //! focus eligibility includes containers carrying activation messages.
 
-use acme_core::ViewNode;
-use acme_core::WidgetKey;
+use acmeui_core::ViewNode;
+use acmeui_core::WidgetKey;
 
 use crate::WidgetNode;
 

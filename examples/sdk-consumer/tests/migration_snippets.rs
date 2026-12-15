@@ -10,16 +10,16 @@
 //! check the documented behaviour. M4 (benchmark CLI) and M10 (app-only changes)
 //! have no library API and therefore no test here.
 
-use acme_accessibility::{AccNodeId, AccessibilityAction, AccessibilityAdapter};
-use acme_core::{DirtyFlags, NodeId, RetainedTree, Scene, ViewNode};
-use acme_layout::{LayoutEngine, LayoutSnapshot, WidgetLayoutContext};
-use acme_platform::{Application, FrameContext, PlatformError, PlatformEvent};
-use acme_render_wgpu::batch::{RenderBatch, compile_scene};
-use acme_text::{FontSystem, GlyphAtlas, TextConstraints, TextLayout, TextStyle};
-use acme_textinput::TextInputState;
-use acme_ui::prelude::{WidgetNode, button, card, label};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_accessibility::{AccNodeId, AccessibilityAction, AccessibilityAdapter};
+use acmeui_core::{DirtyFlags, NodeId, RetainedTree, Scene, ViewNode};
+use acmeui_layout::{LayoutEngine, LayoutSnapshot, WidgetLayoutContext};
+use acmeui_platform::{Application, FrameContext, PlatformError, PlatformEvent};
+use acmeui_render_wgpu::batch::{RenderBatch, compile_scene};
+use acmeui_text::{FontSystem, GlyphAtlas, TextConstraints, TextLayout, TextStyle};
+use acmeui_textinput::TextInputState;
+use acmeui_ui::prelude::{WidgetNode, button, card, label};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 // ---------------------------------------------------------------------------
 // M1. PlatformError and run() (breaking)
@@ -28,9 +28,9 @@ use acme_widgets::view_bridge::widget_to_views;
 /// Snippet "After" from M1, wrapped in a function. Not called: `run` opens a window.
 #[allow(dead_code)]
 fn m01_run_and_report(app: impl Application) {
-    match acme_platform::run(app) {
+    match acmeui_platform::run(app) {
         Ok(()) => {}
-        Err(acme_platform::PlatformError::NoWindows { reasons }) => {
+        Err(acmeui_platform::PlatformError::NoWindows { reasons }) => {
             eprintln!("no window could be opened: {}", reasons.join("; "));
             std::process::exit(1);
         }
@@ -63,7 +63,7 @@ fn m01_platform_error_messages_match_the_guide() {
 
 #[test]
 fn m02_render_backend_env_value_snippet() {
-    use acme_platform::RenderBackendPreference;
+    use acmeui_platform::RenderBackendPreference;
 
     assert_eq!(
         RenderBackendPreference::from_env_value(Some(" GPU ")),
@@ -127,7 +127,7 @@ fn m03_glyph_atlas_begin_frame_snippet_drops_nothing_in_a_roomy_atlas() {
 /// up to `max_pages` pages of `page_width` x `page_height`.
 #[test]
 fn m03_with_config_snippet_opts_into_multiple_pages() {
-    use acme_text::GlyphAtlasConfig;
+    use acmeui_text::GlyphAtlasConfig;
 
     let mut atlas = GlyphAtlas::with_config(GlyphAtlasConfig {
         page_width: 2048,
@@ -251,7 +251,7 @@ fn m06_clear_widget_focus_snippet_moves_focus_to_the_root() {
         .nodes
         .iter()
         .find(|(_, node)| node.label() == Some("OK"))
-        .map(|(id, _)| acme_accessibility::from_access_id(*id))
+        .map(|(id, _)| acmeui_accessibility::from_access_id(*id))
         .expect("OK button is exported");
     adapter.focus_widget(ok);
     assert_ne!(focused_id(&adapter), root_id_of(&adapter));
@@ -286,13 +286,13 @@ fn m07_clear_widget_focus_signature_and_idempotence() {
 }
 
 // ---------------------------------------------------------------------------
-// M8. Text input (acme-textinput)
+// M8. Text input (acmeui-textinput)
 // ---------------------------------------------------------------------------
 
 #[test]
 fn m08_scroll_caret_into_view_snippet_and_readonly_undo() {
     let _signature: fn(&mut TextInputState, &mut FontSystem, &TextStyle, f32, f32) =
-        acme_textinput::scroll_caret_into_view;
+        acmeui_textinput::scroll_caret_into_view;
 
     // ---- snippet from M8 ----
     let mut state = TextInputState::new();
@@ -300,7 +300,7 @@ fn m08_scroll_caret_into_view_snippet_and_readonly_undo() {
     let style = TextStyle::default();
     let scale = 1.0;
     let content_width = 240.0;
-    acme_textinput::scroll_caret_into_view(&mut state, &mut fonts, &style, scale, content_width);
+    acmeui_textinput::scroll_caret_into_view(&mut state, &mut fonts, &style, scale, content_width);
     // ---- end snippet ----
 
     // Control: an editable field can undo its insert.
@@ -317,7 +317,7 @@ fn m08_scroll_caret_into_view_snippet_and_readonly_undo() {
 }
 
 // ---------------------------------------------------------------------------
-// M9. Core invalidation (acme-core)
+// M9. Core invalidation (acmeui-core)
 // ---------------------------------------------------------------------------
 
 #[test]
@@ -409,7 +409,7 @@ fn m13_route_action_returns_a_vec_of_events() {
 
 #[test]
 fn m16_preedit_cursor_uses_graphemes_and_can_be_hidden() {
-    use acme_core::PreeditCursor;
+    use acmeui_core::PreeditCursor;
     let mut field = TextInputState::new();
     field.set_preedit("é👩‍💻注", PreeditCursor::Range { start: 1, end: 2 });
     assert_eq!(
@@ -422,7 +422,7 @@ fn m16_preedit_cursor_uses_graphemes_and_can_be_hidden() {
 
 #[test]
 fn m17_label_literal_and_decorative_builder_produce_label_leaves() {
-    use acme_widgets::{Label, label_builder};
+    use acmeui_widgets::{Label, label_builder};
 
     let caption = Label {
         text: "Tea".into(),

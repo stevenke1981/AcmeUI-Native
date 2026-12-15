@@ -30,8 +30,8 @@ use std::collections::HashMap;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-use acme_core::{PreeditCursor, Scene};
-use acme_render_wgpu::{Renderer, SurfaceAction};
+use acmeui_core::{PreeditCursor, Scene};
+use acmeui_render_wgpu::{Renderer, SurfaceAction};
 use thiserror::Error;
 use unicode_segmentation::UnicodeSegmentation;
 use winit::{
@@ -550,7 +550,7 @@ pub trait Application: 'static {
     }
 
     /// The full accessibility tree of `window`, for example from
-    /// `acme_accessibility::AccessibilityAdapter::build_tree_update`. Called
+    /// `acmeui_accessibility::AccessibilityAdapter::build_tree_update`. Called
     /// when assistive technology first asks for the tree and after every
     /// presented frame while it stays active. `None` leaves the platform tree
     /// unchanged; `None` on the first request also schedules a redraw, so an
@@ -561,7 +561,7 @@ pub trait Application: 'static {
 
     /// One assistive-technology request for `window`, delivered on the UI
     /// thread in arrival order. Route it, for example with
-    /// `acme_accessibility::AccessibilityAdapter::handle_request`, and handle
+    /// `acmeui_accessibility::AccessibilityAdapter::handle_request`, and handle
     /// the resulting events in order. Return `true` to redraw.
     fn accessibility_action(
         &mut self,
@@ -1386,7 +1386,7 @@ mod tests {
 
         impl Application for ImageApp {
             fn frame(&mut self, _ctx: FrameContext) -> Scene {
-                use acme_core::{DrawCommand, ImageKey, ImagePrimitive, Rect, Rgba8Image};
+                use acmeui_core::{DrawCommand, ImageKey, ImagePrimitive, Rect, Rgba8Image};
 
                 let pixels = vec![0x80; self.width as usize * self.height as usize * 4];
                 let image = Rgba8Image::new(
@@ -1418,7 +1418,7 @@ mod tests {
             scale_factor: 1.0,
         };
         let first = app.frame(ctx.clone());
-        let acme_core::DrawCommand::Image(first_image) = &first.commands()[0] else {
+        let acmeui_core::DrawCommand::Image(first_image) = &first.commands()[0] else {
             panic!("expected image command");
         };
         assert_eq!(first_image.image.revision(), 0);
@@ -1431,7 +1431,7 @@ mod tests {
         app.width = 1;
         app.height = 2;
         let second = app.frame(ctx);
-        let acme_core::DrawCommand::Image(second_image) = &second.commands()[0] else {
+        let acmeui_core::DrawCommand::Image(second_image) = &second.commands()[0] else {
             panic!("expected image command");
         };
         assert_eq!(second_image.image.key(), first_image.image.key());

@@ -6,9 +6,9 @@
 //! category button and the text run drawn on top of it. Nothing here restates
 //! the theme tokens the shell is supposed to use.
 use super::*;
-use acme_core::Color as SceneColor;
-use acme_core::DrawCommand;
-use acme_theme::contrast_ratio;
+use acmeui_core::Color as SceneColor;
+use acmeui_core::DrawCommand;
+use acmeui_theme::contrast_ratio;
 
 const AA: f32 = 4.5;
 
@@ -31,7 +31,7 @@ fn shell(pack: &str, dark: bool, selected: usize, hovered: Option<usize>) -> Gal
     gallery
 }
 
-fn render(gallery: &mut Gallery) -> acme_core::Scene {
+fn render(gallery: &mut Gallery) -> acmeui_core::Scene {
     gallery.frame(FrameContext {
         window: WindowId(0),
         logical_width: 1100.0,
@@ -58,12 +58,12 @@ fn category_rects(gallery: &Gallery) -> Vec<[f32; 4]> {
 struct Painted {
     bg: ThemeColor,
     fg: ThemeColor,
-    label: acme_core::TextPrimitive,
-    marker: Option<acme_core::TextPrimitive>,
+    label: acmeui_core::TextPrimitive,
+    marker: Option<acmeui_core::TextPrimitive>,
 }
 
 /// Horizontal ink extent (min, max) of a painted text run, in window space.
-fn ink_x(t: &acme_core::TextPrimitive) -> (f32, f32) {
+fn ink_x(t: &acmeui_core::TextPrimitive) -> (f32, f32) {
     let ox = t.origin.x.get();
     let lo = t.glyphs.iter().map(|g| ox + g.x).fold(f32::MAX, f32::min);
     let hi = t
@@ -76,7 +76,7 @@ fn ink_x(t: &acme_core::TextPrimitive) -> (f32, f32) {
 
 /// The quad that fills the category button and the text runs painted after it
 /// (before the next quad): the label is the last run, a marker (if any) the first.
-fn painted(scene: &acme_core::Scene, rect: [f32; 4], context: &str) -> Painted {
+fn painted(scene: &acmeui_core::Scene, rect: [f32; 4], context: &str) -> Painted {
     let near = |a: f32, b: f32| (a - b).abs() < 0.01;
     let commands = scene.commands();
     let quad_at = commands
@@ -171,8 +171,8 @@ fn design_system_full_sizing_box_paints_primary_foreground_in_every_theme() {
 // A demo box or badge paints its own label immediately after its fill.
 // Other labels in the same section may follow before the next quad.
 fn box_and_label(
-    scene: &acme_core::Scene,
-    r: acme_layout::LayoutRect,
+    scene: &acmeui_core::Scene,
+    r: acmeui_layout::LayoutRect,
     scroll: f32,
 ) -> (ThemeColor, ThemeColor) {
     let rect = Rect::new(r.x, r.y - scroll, r.width, r.height);
@@ -195,7 +195,7 @@ fn box_and_label(
 
 #[test]
 fn overlay_status_preview_paints_the_selected_theme() {
-    use acme_ui::{Tone, resolve_tone};
+    use acmeui_ui::{Tone, resolve_tone};
 
     let mut gallery = Gallery::new();
     gallery.selected_category = 4;

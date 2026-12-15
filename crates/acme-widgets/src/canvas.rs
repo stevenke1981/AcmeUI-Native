@@ -1,9 +1,9 @@
 //! Custom immediate-mode drawing surface widget.
 
 use crate::WidgetNode;
-use acme_core::{CursorHint, Logical, Painter, Rect, WidgetKey};
-use acme_layout::{LayoutKind, LayoutStyle, Length};
-use acme_theme::Theme;
+use acmeui_core::{CursorHint, Logical, Painter, Rect, WidgetKey};
+use acmeui_layout::{LayoutKind, LayoutStyle, Length};
+use acmeui_theme::Theme;
 use std::fmt;
 use std::sync::Arc;
 
@@ -91,7 +91,7 @@ impl<M> Canvas<M> {
         (self.paint)(painter, rect, theme);
     }
 
-    /// Compute the effective [`LayoutStyle`] passed into `acme-layout`.
+    /// Compute the effective [`LayoutStyle`] passed into `acmeui-layout`.
     pub fn effective_layout(&self) -> LayoutStyle {
         let mut style = self.layout.clone();
         style.kind = LayoutKind::Leaf;
@@ -247,8 +247,8 @@ impl<M> From<CanvasBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::LayoutEngine;
+    use acmeui_core::NodeId;
+    use acmeui_layout::LayoutEngine;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[derive(Clone, Debug, PartialEq)]
@@ -298,7 +298,7 @@ mod tests {
             .size(100.0, 50.0)
             .paint(move |painter, rect, theme| {
                 calls_ref.fetch_add(1, Ordering::SeqCst);
-                let color = acme_core::Color::rgba(
+                let color = acmeui_core::Color::rgba(
                     theme.colors.primary.red,
                     theme.colors.primary.green,
                     theme.colors.primary.blue,

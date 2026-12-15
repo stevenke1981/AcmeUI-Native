@@ -2,7 +2,7 @@
 //! Aligns with Radix Themes Inset.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Inset side.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

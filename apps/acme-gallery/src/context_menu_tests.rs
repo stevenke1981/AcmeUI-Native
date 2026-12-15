@@ -2,7 +2,7 @@ use super::*;
 
 fn menu_key(
     g: &mut Gallery,
-    key: acme_platform::PlatformKey,
+    key: acmeui_platform::PlatformKey,
     repeat: bool,
     modifiers: [bool; 3],
 ) -> bool {
@@ -23,7 +23,7 @@ fn menu_key(
 
 #[test]
 fn menu_keyboard_host_routes_nested_keys_and_guards_activation() {
-    use acme_platform::PlatformKey::*;
+    use acmeui_platform::PlatformKey::*;
     let mut g = Gallery::new();
     g.selected_category = 4;
     frame(&mut g);
@@ -48,7 +48,7 @@ fn menu_keyboard_host_routes_nested_keys_and_guards_activation() {
     g.event(PlatformEvent::ImePreedit {
         window: WindowId(1),
         text: "注音".into(),
-        cursor: acme_core::PreeditCursor::Hidden,
+        cursor: acmeui_core::PreeditCursor::Hidden,
     });
     menu_key(&mut g, Escape, false, plain);
     menu_key(&mut g, Enter, false, plain);
@@ -86,7 +86,7 @@ fn frame(g: &mut Gallery) {
 
 #[test]
 fn menu_keyboard_child_ring_matches_visible_click_target_in_both_skins() {
-    use acme_platform::PlatformKey::*;
+    use acmeui_platform::PlatformKey::*;
     for (shortcut, message) in [
         (6, GalleryMessage::ContextMenuCopyPath),
         (7, GalleryMessage::DropdownSelect(3)),
@@ -253,7 +253,7 @@ fn right_click_opens_at_pointer_and_outside_or_escape_closes() {
         if escape {
             g.event(PlatformEvent::Key {
                 window: WindowId(1),
-                key: acme_platform::PlatformKey::Escape,
+                key: acmeui_platform::PlatformKey::Escape,
                 pressed: true,
                 shift: false,
                 ctrl: false,

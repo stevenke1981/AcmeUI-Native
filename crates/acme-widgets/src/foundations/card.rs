@@ -1,9 +1,9 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::{Edges, LayoutKind, LayoutStyle};
-use acme_style::Style;
-use acme_style::prelude::*;
-use acme_theme::ThemeColor;
+use acmeui_core::WidgetKey;
+use acmeui_layout::{Edges, LayoutKind, LayoutStyle};
+use acmeui_style::Style;
+use acmeui_style::prelude::*;
+use acmeui_theme::ThemeColor;
 
 /// Card style variant.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
@@ -120,8 +120,8 @@ impl<M> Styled for CardBuilder<M> {
 #[cfg(test)]
 mod layout_tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, LayoutKind, Length, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, LayoutKind, Length, WidgetLayoutContext};
 
     #[test]
     fn card_existing_style_is_honoured_in_both_layout_paths_and_empty_style_keeps_defaults() {

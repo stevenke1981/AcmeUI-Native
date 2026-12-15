@@ -1,8 +1,8 @@
 //! Standalone cross-crate regression. Build and run commands are in the
 //! ROADMAP 067 report (the component crate has no AccessKit dependency).
-use acme_accessibility::build_tree_update;
-use acme_ui::layout::sidebar::{SidebarItem, SidebarState, sidebar};
-use acme_ui::{IconName, WidgetNode};
+use acmeui_accessibility::build_tree_update;
+use acmeui_ui::layout::sidebar::{SidebarItem, SidebarState, sidebar};
+use acmeui_ui::{IconName, WidgetNode};
 
 #[test]
 fn sidebar_exports_full_names_and_only_the_current_selection() {

@@ -5,7 +5,7 @@
 //! complete, that layout IDs are stable across frames and category switches,
 //! and that the bound layout has the same shape as the sequential one.
 
-use acme_layout::LayoutSnapshot;
+use acmeui_layout::LayoutSnapshot;
 
 use super::*;
 
@@ -186,7 +186,7 @@ fn frame_uses_retained_ids_for_layout_and_accessibility() {
         let root = gallery.retained.tree().roots()[0];
         assert_eq!(
             tree.root,
-            acme_accessibility::to_access_id(root),
+            acmeui_accessibility::to_access_id(root),
             "accessibility root is not the retained root on page {page:?}"
         );
     }
@@ -245,7 +245,7 @@ fn all_gallery_frames_pass_shared_scene_preflight() {
             // Include the cache-hit frame, where one-shot glyph uploads disappear.
             for frame_index in 0..2 {
                 let scene = gallery.frame(FrameContext {
-                    window: acme_platform::WindowId(0),
+                    window: acmeui_platform::WindowId(0),
                     logical_width: VIEWPORT.0,
                     logical_height: VIEWPORT.1,
                     scale_factor: 1.0,
@@ -256,7 +256,7 @@ fn all_gallery_frames_pass_shared_scene_preflight() {
                     "page {page:?}, dark={dark}, frame={frame_index}"
                 );
                 assert!(
-                    !acme_render_wgpu::batch::compile_scene(&scene).is_empty(),
+                    !acmeui_render_wgpu::batch::compile_scene(&scene).is_empty(),
                     "valid Gallery page must retain drawable batches: {page:?}"
                 );
             }

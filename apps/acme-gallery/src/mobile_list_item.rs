@@ -1,6 +1,6 @@
 //! Private Gallery host for the mobile list's existing Row messages.
 use super::*;
-use acme_platform::PlatformKey;
+use acmeui_platform::PlatformKey;
 
 /// Classify only this demo's row actions; other components own their routing.
 pub(super) fn row_action(widget: &WidgetNode<GalleryMessage>) -> Option<GalleryMessage> {
@@ -31,12 +31,12 @@ impl Gallery {
             let mut node: WidgetNode<GalleryMessage> =
                 mobile_list_item(title, self.list_details.then_some(detail))
                     .key(key)
-                    .trailing_icon(acme_ui::IconName::ChevronRight)
+                    .trailing_icon(acmeui_ui::IconName::ChevronRight)
                     .on_tap(GalleryMessage::MobileListItemTap(index))
                     .into();
             if self.list_focus == Some(index) {
                 if let WidgetNode::Row(row) = &mut node {
-                    row.style.background = Some(acme_widgets::style::ColorToken::Accent);
+                    row.style.background = Some(acmeui_widgets::style::ColorToken::Accent);
                 }
             }
             node
@@ -46,13 +46,13 @@ impl Gallery {
             .child(item(order[0])).child(item(order[1]))
             .child(mobile_list_item("Information · 資訊", Some("Read-only row · 唯讀項目")).key("gallery_list_passive"))
             .child(column().width(320.0).child(mobile_list_item("A longer title · 較長的清單標題", Some("Long details wrap inside the row. 詳細資訊會在項目內換行，請閱讀後再繼續下一步。"))
-                .key("gallery_list_long").trailing_icon(acme_ui::IconName::Info)))
+                .key("gallery_list_long").trailing_icon(acmeui_ui::IconName::Info)))
             .child(row().gap(8.0)
                 .child(button("gallery_list_reverse", "Reverse items").on_click(GalleryMessage::MobileListItemReverse))
                 .child(button("gallery_list_details", "Toggle details").on_click(GalleryMessage::MobileListItemDetails)))
             .child(label(format!("Last opened: {}", match self.last_list_tap { Some(0) => "Wi-Fi", Some(1) => "Notifications", _ => "none" })))
-            .child(acme_widgets::label_builder("Keyboard: F6 enters the list; Tab / Shift+Tab or arrows move; Enter / Space opens; Escape leaves.")
-                .wrap(acme_widgets::LabelWrap::Character).build())
+            .child(acmeui_widgets::label_builder("Keyboard: F6 enters the list; Tab / Shift+Tab or arrows move; Enter / Space opens; Escape leaves.")
+                .wrap(acmeui_widgets::LabelWrap::Character).build())
             .build()
     }
     fn reveal_list_focus(&mut self) {

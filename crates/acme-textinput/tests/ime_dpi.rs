@@ -1,6 +1,6 @@
 //! ROADMAP 005 / D3: TextInput caret, preedit and IME candidate geometry across
-//! the DPI scale matrix. Uses only the public API of `acme-textinput`, plus the
-//! public `acme-text`, `acme-theme` and `acme-platform` types it already depends on.
+//! the DPI scale matrix. Uses only the public API of `acmeui-textinput`, plus the
+//! public `acmeui-text`, `acmeui-theme` and `acmeui-platform` types it already depends on.
 //!
 //! Limits (see the batch report):
 //! - Geometry checked here is logical. `FontSystem::shape` receives `scale`, but
@@ -9,11 +9,11 @@
 //!   `gallery` binary) and real 注音 composition under Windows IME are NOT covered.
 //!   Manual IME validation remains NOT_RUN.
 
-use acme_core::PreeditCursor;
-use acme_platform::PlatformKey;
-use acme_text::{FontSystem, TextConstraints, TextStyle};
-use acme_textinput::{TextInputState, byte_offset_to_x, handle_key, handle_text};
-use acme_theme::Theme;
+use acmeui_core::PreeditCursor;
+use acmeui_platform::PlatformKey;
+use acmeui_text::{FontSystem, TextConstraints, TextStyle};
+use acmeui_textinput::{TextInputState, byte_offset_to_x, handle_key, handle_text};
+use acmeui_theme::Theme;
 use unicode_segmentation::UnicodeSegmentation;
 
 /// Scale matrix from BRIEF D3 (1.75 included because it is cheap).

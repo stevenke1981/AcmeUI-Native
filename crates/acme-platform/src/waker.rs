@@ -227,7 +227,7 @@ where
 mod tests {
     use super::*;
     use crate::FrameContext;
-    use acme_core::Scene;
+    use acmeui_core::Scene;
 
     const _: () = {
         fn assert_send_sync_clone<T: Send + Sync + Clone>() {}

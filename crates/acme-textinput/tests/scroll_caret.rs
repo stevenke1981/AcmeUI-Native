@@ -1,9 +1,9 @@
 //! ROADMAP 005 E1: `scroll_caret_into_view` keeps the caret inside the visible
-//! text area. Uses only the public API of `acme-textinput` and `acme-text`.
+//! text area. Uses only the public API of `acmeui-textinput` and `acmeui-text`.
 //! Widths are logical pixels; the scale argument only affects raster placement.
 
-use acme_text::{FontSystem, TextStyle};
-use acme_textinput::{TextInputState, handle_text, scroll_caret_into_view};
+use acmeui_text::{FontSystem, TextStyle};
+use acmeui_textinput::{TextInputState, handle_text, scroll_caret_into_view};
 
 const CONTENT_W: f32 = 120.0;
 const SCALES: [f32; 4] = [1.0, 1.25, 1.5, 2.0];
@@ -195,9 +195,9 @@ fn empty_text_keeps_scroll_at_zero() {
 /// parked the caret on the right edge and render_text_input skipped it.
 #[test]
 fn caret_is_drawn_inside_the_field_at_the_end_of_overflowing_text() {
-    use acme_core::{DrawCommand, Scene};
-    use acme_text::GlyphAtlas;
-    use acme_theme::Theme;
+    use acmeui_core::{DrawCommand, Scene};
+    use acmeui_text::GlyphAtlas;
+    use acmeui_theme::Theme;
 
     let theme = Theme::light();
     let field = [0.0_f32, 0.0, 200.0, 40.0];
@@ -209,7 +209,7 @@ fn caret_is_drawn_inside_the_field_at_the_end_of_overflowing_text() {
         handle_text(&mut state, &"w".repeat(60));
         for _ in 0..2 {
             let mut scene = Scene::default();
-            acme_textinput::render_text_input(
+            acmeui_textinput::render_text_input(
                 &mut scene, &mut state, &mut fonts, &mut atlas, field, &theme, scale, true, None,
             );
             let carets: Vec<_> = scene

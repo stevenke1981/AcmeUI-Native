@@ -14,8 +14,8 @@
 //! - `keyed_reorder`: the root's children alternate between two orders; every
 //!   node keeps its `NodeId`.
 
-use acme_core::NodeId;
-use acme_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length};
 use anyhow::Result;
 
 use crate::harness::{CaseResult, MetaValue, RunConfig, check_ok, measure};

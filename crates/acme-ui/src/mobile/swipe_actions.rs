@@ -5,9 +5,9 @@
 //! invokes an action. The host owns pointer identity/capture and cancellation.
 //! This is threshold-based reveal on release, without translation or animation.
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 /// Backend-neutral gesture state using logical coordinates.
 #[derive(Clone, Debug, Default)]

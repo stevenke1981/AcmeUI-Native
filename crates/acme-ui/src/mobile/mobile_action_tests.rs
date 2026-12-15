@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::style::ColorToken;
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::style::ColorToken;
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
     Press,
@@ -76,7 +76,7 @@ fn defaults_and_public_states_control_activation_and_semantic_colours() {
 }
 #[test]
 fn narrow_and_wide_real_layouts_wrap_without_icon_overlap() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [180.0, 320.0, 640.0] {
         for icon in [false, true] {
             let mut b = mobile_action::<Msg>("LongUnbrokenActionLabel · 請閱讀後再執行這個操作");

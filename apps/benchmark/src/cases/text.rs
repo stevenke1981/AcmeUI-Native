@@ -18,9 +18,9 @@
 //! shape counts do not depend on the host fonts. `shape_calls_per_frame` is the
 //! `FontSystem::shape_calls` difference over one untimed frame.
 
-use acme_core::NodeId;
-use acme_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length, TextMeasureSpec, TextWrapMode};
-use acme_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle, TextWrap};
+use acmeui_core::NodeId;
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutStyle, Length, TextMeasureSpec, TextWrapMode};
+use acmeui_text::{FontSystem, GlyphAtlas, GlyphAtlasConfig, TextConstraints, TextStyle, TextWrap};
 use anyhow::Result;
 
 use crate::harness::{CaseResult, MetaValue, RunConfig, check_ok, measure};

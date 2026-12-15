@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -90,7 +90,7 @@ fn defaults_public_optional_fields_and_unicode_keep_distinct_actions() {
 }
 #[test]
 fn long_title_and_body_fit_narrow_cards_and_actions_stay_below_text() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [180.0, 320.0, 600.0] {
         for body in [
             None,

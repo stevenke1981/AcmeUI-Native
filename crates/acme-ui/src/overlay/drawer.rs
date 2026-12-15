@@ -1,9 +1,9 @@
 //! Drawer component — a side panel overlay using Stack positioning.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::painter_bridge::theme_color;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::painter_bridge::theme_color;
+use acmeui_widgets::style::Styled;
 
 /// Edge where the drawer slides out from.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -131,14 +131,14 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
         let mut stack = crate::stack::<M>()
             .key(self.id)
             .w_full()
-            .min_h(acme_layout::Length::Px(160.0));
+            .min_h(acmeui_layout::Length::Px(160.0));
         if self.backdrop {
             let mut scrim = crate::canvas::<M>()
                 .key(format!("{id_str}_backdrop").as_str())
                 .accessible_label("Close drawer")
-                .layout(acme_layout::LayoutStyle {
-                    width: acme_layout::Length::Percent(1.0),
-                    height: acme_layout::Length::Percent(1.0),
+                .layout(acmeui_layout::LayoutStyle {
+                    width: acmeui_layout::Length::Percent(1.0),
+                    height: acmeui_layout::Length::Percent(1.0),
                     ..Default::default()
                 })
                 .paint(|painter, rect, theme| {
@@ -164,7 +164,7 @@ impl<M: Clone + 'static> From<DrawerBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::{WidgetNode, label};
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
@@ -254,8 +254,8 @@ mod tests {
             .content(label("Body"))
             .into();
 
-        let layout = root.to_layout(acme_core::NodeId::new(1));
-        let snapshot = acme_layout::LayoutEngine::new()
+        let layout = root.to_layout(acmeui_core::NodeId::new(1));
+        let snapshot = acmeui_layout::LayoutEngine::new()
             .compute(&layout, (360.0, 240.0))
             .unwrap();
         let stack_rect = snapshot.get(layout.id).expect("stack layout");
@@ -265,9 +265,9 @@ mod tests {
         assert_eq!(scrim_rect.width, stack_rect.width);
         assert_eq!(scrim_rect.height, stack_rect.height);
 
-        let viewport = acme_core::Rect::new(0.0, 0.0, 360.0, 240.0);
+        let viewport = acmeui_core::Rect::new(0.0, 0.0, 360.0, 240.0);
         let registry =
-            acme_widgets::hit_bridge::build_hit_layer(&root, &layout, &snapshot, viewport);
+            acmeui_widgets::hit_bridge::build_hit_layer(&root, &layout, &snapshot, viewport);
         assert!(
             registry
                 .layer
@@ -276,7 +276,7 @@ mod tests {
                 .any(|e| e.id == scrim_id && e.enabled),
             "scrim must register a hit region"
         );
-        let pt = acme_core::Point::new(
+        let pt = acmeui_core::Point::new(
             scrim_rect.x + scrim_rect.width - 2.0,
             scrim_rect.y + scrim_rect.height - 2.0,
         );

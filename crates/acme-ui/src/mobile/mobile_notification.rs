@@ -4,9 +4,9 @@
 //! deadline; rendering the card does not schedule a timer or emit dismissal.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 /// Builder for a mobile notification card.
 pub struct MobileNotificationBuilder<M> {
@@ -78,7 +78,7 @@ impl<M: Clone + 'static> From<MobileNotificationBuilder<M>> for WidgetNode<M> {
         let mut card = crate::card::<M>()
             .key(b.id.clone())
             .w(Length::Percent(1.0))
-            .variant(acme_widgets::CardVariant::Elevated)
+            .variant(acmeui_widgets::CardVariant::Elevated)
             .border_radius(12.0)
             .padding(12.0)
             .gap(8.0)

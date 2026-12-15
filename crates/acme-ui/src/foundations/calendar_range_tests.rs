@@ -1,9 +1,9 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
-fn days(node: &WidgetNode<()>) -> Vec<(u32, &acme_widgets::Card<()>)> {
+fn days(node: &WidgetNode<()>) -> Vec<(u32, &acmeui_widgets::Card<()>)> {
     node.children()
         .iter()
         .flat_map(|week| week.children())
@@ -91,7 +91,7 @@ fn context(scale: f32) -> WidgetLayoutContext {
 
 #[test]
 fn calendar_weekday_and_day_slots_align_without_overlap_at_real_text_scales() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for scale in [1.0, 1.25, 2.0] {
         for (year, month) in [(2026, 11), (2024, 2), (2026, 8)] {
             let node = calendar::<()>(year, month).selected_range(5, 12).build();

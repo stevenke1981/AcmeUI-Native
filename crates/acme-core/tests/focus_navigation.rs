@@ -1,5 +1,5 @@
 //! Public-API regressions for keyboard focus and pointer-capture independence.
-use acme_core::{FocusManager, NodeId, PointerId};
+use acmeui_core::{FocusManager, NodeId, PointerId};
 
 fn ids() -> [NodeId; 3] {
     [NodeId::new(1), NodeId::new(2), NodeId::new(3)]

@@ -1,8 +1,8 @@
 //! Controlled CheckboxCards demo with a page-scoped keyboard host, plus the
 //! single keyboard owner for the Inputs page (RadioCards F6 / CheckboxCards F7).
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::inputs::{CheckboxCardOption, CheckboxCardsBuilder, checkbox_cards};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::inputs::{CheckboxCardOption, CheckboxCardsBuilder, checkbox_cards};
 
 /// Demo options: (value, label). The index is the message payload.
 const CHANNELS: [(&str, &str); 4] = [
@@ -88,10 +88,10 @@ impl Gallery {
             .key("gallery_checkbox_cards_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "點選卡片切換勾選；F7 進入群組，方向鍵移動焦點，Space 切換，Esc 離開。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(column().width(360.0).child(self.checkbox_cards_builder()))

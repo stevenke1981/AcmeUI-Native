@@ -1,6 +1,6 @@
 use super::*;
 use std::time::{Duration, Instant};
-fn frame(g: &mut Gallery, width: f32, height: f32, scale: f32) -> acme_core::Scene {
+fn frame(g: &mut Gallery, width: f32, height: f32, scale: f32) -> acmeui_core::Scene {
     g.frame(FrameContext {
         window: WindowId(1),
         logical_width: width,
@@ -118,19 +118,19 @@ fn snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through() {
                         .unwrap();
                     assert!(!action.scrolled && action.rect[1] >= r[1]);
                     let surface_index = scene.commands().iter().rposition(|command| {
-                        matches!(command, acme_core::DrawCommand::Quad(q) if q.rect.origin.x.get() == r[0] && q.rect.origin.y.get() == r[1] && q.rect.size.width.get() == r[2])
+                        matches!(command, acmeui_core::DrawCommand::Quad(q) if q.rect.origin.x.get() == r[0] && q.rect.origin.y.get() == r[1] && q.rect.size.width.get() == r[2])
                     }).unwrap();
                     let theme = g.current_theme();
                     let color =
-                        |c: ThemeColor| acme_core::Color::rgba(c.red, c.green, c.blue, c.alpha);
-                    let acme_core::DrawCommand::Quad(surface) = &scene.commands()[surface_index]
+                        |c: ThemeColor| acmeui_core::Color::rgba(c.red, c.green, c.blue, c.alpha);
+                    let acmeui_core::DrawCommand::Quad(surface) = &scene.commands()[surface_index]
                     else {
                         unreachable!()
                     };
                     assert_eq!(surface.color, color(theme.colors.background));
                     let mut text_count = 0;
                     for command in &scene.commands()[surface_index..] {
-                        if let acme_core::DrawCommand::Text(text) = command {
+                        if let acmeui_core::DrawCommand::Text(text) = command {
                             assert_eq!(text.color, color(theme.colors.foreground));
                             assert!(!text.glyphs.is_empty() && text.origin.y.get() >= r[1]);
                             text_count += 1;
@@ -138,7 +138,7 @@ fn snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through() {
                     }
                     assert_eq!(text_count, 4, "only overlay content follows its surface");
                     // The overlay's text follows all page content and retains clips.
-                    let acme_core::DrawCommand::PopClip = scene.commands().last().unwrap() else {
+                    let acmeui_core::DrawCommand::PopClip = scene.commands().last().unwrap() else {
                         panic!("overlay clip")
                     };
                     g.cursor = (r[0] + r[2] - 2.0, r[1] + 2.0);

@@ -1,5 +1,5 @@
 //! Immediate-mode hit-testing bridge connecting [`WidgetNode`], [`LayoutSnapshot`],
-//! [`acme_core::hit_layer::HitTestLayer`], and [`acme_core::hit_layer::ClickDetector`].
+//! [`acmeui_core::hit_layer::HitTestLayer`], and [`acmeui_core::hit_layer::ClickDetector`].
 
 use crate::WidgetNode;
 use crate::painter_bridge::{
@@ -8,11 +8,11 @@ use crate::painter_bridge::{
     resolved_cell_snapshot,
 };
 use crate::retained_binding::RetainedBinding;
-use acme_core::{
+use acmeui_core::{
     ClickDetector, CursorHint, HitBehavior, HitRegionSpec, HitResult, HitTestLayer, HitZLayer,
     Logical, NodeId, Point, PointerOutcome, Rect,
 };
-use acme_layout::{LayoutNode, LayoutSnapshot, WidgetLayoutContext};
+use acmeui_layout::{LayoutNode, LayoutSnapshot, WidgetLayoutContext};
 use std::collections::HashMap;
 
 /// Outcome of routing pointer events against a [`HitTestLayer`] and message table.
@@ -820,7 +820,7 @@ mod tests {
         button, canvas, column, dialog, label, nav_item, nav_rail, row, scroll_view, sidebar,
         stack, tab_bar, text_input,
     };
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_ctx() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -1268,7 +1268,7 @@ mod tests {
     #[test]
     fn build_hit_layer_with_binding_uses_custom_context_for_detached_overlays() {
         use crate::{popover, retained_binding::bind_retained, view_bridge::widget_to_views};
-        use acme_core::RetainedTree;
+        use acmeui_core::RetainedTree;
 
         let custom_ctx = WidgetLayoutContext {
             body_font_size: 16.0,
@@ -1492,7 +1492,7 @@ mod tests {
     #[test]
     fn build_hit_layer_with_context_aligns_detached_dialog_and_menu_rects() {
         use crate::{menu, menu_item};
-        use acme_layout::LayoutRect;
+        use acmeui_layout::LayoutRect;
 
         let custom_ctx = WidgetLayoutContext {
             body_font_size: 16.0,
@@ -1514,7 +1514,7 @@ mod tests {
         .modal(true)
         .width(260.0)
         .build();
-        let dlg_leaf = LayoutNode::leaf(NodeId::new(1), acme_layout::LayoutStyle::default());
+        let dlg_leaf = LayoutNode::leaf(NodeId::new(1), acmeui_layout::LayoutStyle::default());
         let mut dlg_snap = LayoutSnapshot::default();
         dlg_snap.insert(
             dlg_leaf.id,

@@ -7,8 +7,8 @@
 //! - A [`Row`] of tag badges (using the [`tag()`](crate::tag) builder style)
 //! - A [`TextInput`] at the end for typing new tags
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a [`TagInput`] component.
 pub struct TagInputBuilder<M> {

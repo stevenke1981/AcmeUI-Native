@@ -2,7 +2,7 @@
 //! Aligns with MUI AppBar component.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// AppBar position.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

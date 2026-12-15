@@ -14,7 +14,7 @@
         "test",
         "--locked",
         "-p",
-        "acme-render-cpu"
+        "acmeui-render-cpu"
       ],
       "status": "NOT_RUN",
       "exit_code": null,

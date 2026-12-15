@@ -7,7 +7,7 @@
 //! Transparent layer pixels leave the parent unchanged when blended, so this
 //! gives the same pixels as compositing the whole frame.
 
-use acme_core::{DrawCommand, Logical, Point};
+use acmeui_core::{DrawCommand, Logical, Point};
 
 use super::{Bounds, blend};
 

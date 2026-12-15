@@ -2,7 +2,7 @@
 //! Absorbs gpui-component's clipboard/copy-button strength.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Copy feedback state.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

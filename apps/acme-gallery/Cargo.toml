@@ -6,20 +6,20 @@ license.workspace = true
 publish = false
 
 [dependencies]
-acme-ui = { workspace = true, features = ["full"] }
-acme-core.workspace = true
-acme-layout.workspace = true
-acme-theme.workspace = true
-acme-widgets.workspace = true
-acme-text.workspace = true
-acme-textinput.workspace = true
-acme-render-wgpu.workspace = true
-acme-platform.workspace = true
-acme-accessibility.workspace = true
+acmeui-ui = { workspace = true, features = ["full"] }
+acmeui-core.workspace = true
+acmeui-layout.workspace = true
+acmeui-theme.workspace = true
+acmeui-widgets.workspace = true
+acmeui-text.workspace = true
+acmeui-textinput.workspace = true
+acmeui-render-wgpu.workspace = true
+acmeui-platform.workspace = true
+acmeui-accessibility.workspace = true
 accesskit.workspace = true
 
 [dev-dependencies]
-acme-render-cpu.workspace = true
+acmeui-render-cpu.workspace = true
 png.workspace = true
 # QR decoder: proves the painted Gallery QR code scans.
 rqrr = { version = "0.10", default-features = false }

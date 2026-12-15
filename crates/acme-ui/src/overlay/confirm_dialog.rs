@@ -1,7 +1,7 @@
 //! ConfirmDialog component — a modal dialog with title, message, and confirm/cancel buttons.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Builder for a confirm dialog.
 pub struct ConfirmDialogBuilder<M> {
@@ -74,7 +74,7 @@ impl<M: Clone> ConfirmDialogBuilder<M> {
 
     /// Build the widget node tree.
     ///
-    /// Uses `acme_widgets::dialog()` internally and wraps title, message,
+    /// Uses `acmeui_widgets::dialog()` internally and wraps title, message,
     /// and confirm/cancel buttons as content.
     pub fn build(self) -> WidgetNode<M> {
         let msg_label = crate::label::<M>(self.message);
@@ -144,7 +144,7 @@ impl<M: Clone + 'static> From<ConfirmDialogBuilder<M>> for WidgetNode<M> {
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
@@ -165,7 +165,7 @@ mod tests {
             .into();
         let layout = node.to_layout(NodeId::new(1));
         // Dialog lays out its content inside the configured width.
-        assert_eq!(layout.style.kind, acme_layout::LayoutKind::Column);
+        assert_eq!(layout.style.kind, acmeui_layout::LayoutKind::Column);
         assert_eq!(layout.style.width, crate::Length::px(400.0));
     }
 

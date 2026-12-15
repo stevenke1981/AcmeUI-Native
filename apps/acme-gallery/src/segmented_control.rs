@@ -1,7 +1,7 @@
 //! Controlled report period selector on the Inputs page.
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::inputs::{SegmentedControlBuilder, segmented_control};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::inputs::{SegmentedControlBuilder, segmented_control};
 
 const PERIODS: [(&str, &str); 3] = [("day", "今日"), ("week", "本週"), ("month", "本月")];
 const UNAVAILABLE: usize = 1;
@@ -31,10 +31,10 @@ impl Gallery {
             .key("gallery_report_period_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "選擇報表期間。點選或按 F8 進入群組，按 ← / → 切換，按 Tab 或 Esc 離開。本週資料暫未提供。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(

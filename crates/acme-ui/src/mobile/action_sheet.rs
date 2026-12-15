@@ -10,7 +10,7 @@
 
 use crate::WidgetNode;
 use crate::style::{ColorToken, Styled};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single action in the action sheet.
 #[derive(Clone, Debug)]
@@ -148,8 +148,8 @@ impl<M: Clone + 'static> From<ActionSheetBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {
@@ -301,13 +301,13 @@ mod tests {
 
     #[test]
     fn clicking_an_action_in_real_layout_sends_its_index() {
-        use acme_core::{ClickDetector, Point, Rect};
-        use acme_widgets::hit_bridge::build_hit_layer_with_context;
+        use acmeui_core::{ClickDetector, Point, Rect};
+        use acmeui_widgets::hit_bridge::build_hit_layer_with_context;
 
         let node = sheet();
         let ctx = test_context();
         let layout = node.to_layout_with_context(NodeId::new(1), &ctx);
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
             .expect("layout");

@@ -10,8 +10,8 @@
 //! The two field-geometry regressions below failed before the ROADMAP 005 fix
 //! wave and now run by default.
 
-use acme_core::PreeditCursor;
-use acme_layout::LayoutSnapshot;
+use acmeui_core::PreeditCursor;
+use acmeui_layout::LayoutSnapshot;
 
 use super::*;
 

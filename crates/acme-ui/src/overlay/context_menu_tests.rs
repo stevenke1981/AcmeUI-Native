@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{FocusManager, NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, LayoutNode, LayoutRect, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{FocusManager, NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, LayoutNode, LayoutRect, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn dropdown_card(node: &WidgetNode<u8>) -> &WidgetNode<u8> {
     &node.children()[1]
@@ -31,13 +31,13 @@ fn layout_context() -> WidgetLayoutContext {
 
 #[test]
 fn positioned_context_menu_dispatches_only_the_topmost_action() {
-    use acme_core::{ClickDetector, Point, Rect};
-    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    use acmeui_core::{ClickDetector, Point, Rect};
+    use acmeui_widgets::hit_bridge::build_hit_layer_with_context;
     let context = layout_context();
     let mut tree = RetainedTree::new();
     let mut previous = None;
     for (x, y) in [(27.0, 19.0), (44.0, 31.0)] {
-        use acme_widgets::style::Styled;
+        use acmeui_widgets::style::Styled;
         let anchor = crate::button("anchor", "Open")
             .ml(15.)
             .mt(9.)
@@ -329,7 +329,7 @@ fn context_menu_actionable_items_have_finite_positive_non_overlapping_rects() {
         };
         assert_alignment(&roots[0], &layout);
 
-        let mut fonts = acme_text::FontSystem::new();
+        let mut fonts = acmeui_text::FontSystem::new();
         let snapshot = LayoutEngine::new()
             .compute_with_text(&layout, (800.0, 600.0), &mut fonts, 1.0)
             .unwrap();
@@ -415,8 +415,8 @@ fn cascade_parent_has_indicator_and_preserves_its_activation() {
 
 #[test]
 fn cascade_open_key_routes_nested_clicks_and_outside_dismissal() {
-    use acme_core::{ClickDetector, Point, Rect};
-    use acme_widgets::hit_bridge::build_hit_layer_with_context;
+    use acmeui_core::{ClickDetector, Point, Rect};
+    use acmeui_widgets::hit_bridge::build_hit_layer_with_context;
     let build = || {
         context_menu("ctx")
             .item(menu_item("first", "First"))

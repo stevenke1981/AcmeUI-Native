@@ -1,8 +1,8 @@
 //! The Inputs page editing demo (a `text_field` and an `input_group`) and the
 //! routing shared by every [`EditHost`]: Tab walks the page's hosts in order.
 use super::*;
-use acme_ui::inputs::input_group::input_group;
-use acme_ui::inputs::text_field::text_field;
+use acmeui_ui::inputs::input_group::input_group;
+use acmeui_ui::inputs::text_field::text_field;
 
 impl Gallery {
     pub(super) fn text_field_examples(&self) -> WidgetNode<GalleryMessage> {
@@ -69,7 +69,7 @@ impl Gallery {
     /// window focus blurs the hosts it does not land on.
     pub(super) fn edit_hosts_event(&mut self, event: &PlatformEvent) -> Option<bool> {
         if let PlatformEvent::Key {
-            key: acme_platform::PlatformKey::Tab,
+            key: acmeui_platform::PlatformKey::Tab,
             pressed: true,
             shift,
             ..

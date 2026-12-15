@@ -1,7 +1,7 @@
 //! Shared slice weights, legend semantics and clockwise sector geometry.
-use acme_core::{Logical, Painter, Point, Rect};
-use acme_theme::ThemeColor;
-use acme_widgets::{
+use acmeui_core::{Logical, Painter, Point, Rect};
+use acmeui_theme::ThemeColor;
+use acmeui_widgets::{
     WidgetNode, column, label_builder, label_with_size, painter_bridge::theme_color, row,
 };
 use std::f64::consts::TAU;

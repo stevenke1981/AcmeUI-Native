@@ -154,7 +154,7 @@ mod tests {
     use crate::FrameContext;
     use accesskit::{Action, ActionRequest, Node, NodeId, Role, Tree, TreeUpdate};
     use accesskit_winit::WindowEvent as AkEvent;
-    use acme_core::Scene;
+    use acmeui_core::Scene;
 
     #[derive(Default)]
     struct App {

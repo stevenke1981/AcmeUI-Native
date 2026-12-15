@@ -85,7 +85,7 @@ fn pointer_actions_dispatch_and_disabled_rows_have_no_hit() {
 }
 #[test]
 fn action_paint_indices_semantic_label_colours_and_clips_follow_live_theme() {
-    use acme_widgets::style::ColorToken;
+    use acmeui_widgets::style::ColorToken;
     let mut g = Gallery::new();
     for pack in ["default", "apple"] {
         g.theme_pack = pack.into();
@@ -166,7 +166,7 @@ fn action_paint_indices_semantic_label_colours_and_clips_follow_live_theme() {
                     .commands()
                     .iter()
                     .filter_map(|command| match command {
-                        acme_core::DrawCommand::Text(text) => Some(text),
+                        acmeui_core::DrawCommand::Text(text) => Some(text),
                         _ => None,
                     })
                     .nth(4)

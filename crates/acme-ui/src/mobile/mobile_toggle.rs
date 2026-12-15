@@ -4,8 +4,8 @@
 //! thumb on top. Colours come from theme tokens (primary when on, muted when off).
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::style::prelude::*;
 
 /// Minimum touch target height, as `mobile_button` md.
 const TOUCH_HEIGHT: f32 = 44.0;
@@ -83,7 +83,7 @@ impl<M: Clone + 'static> From<MobileToggleBuilder<M>> for WidgetNode<M> {
             .variant(crate::ButtonVariant::Ghost)
             .full_width(true)
             .disabled(b.disabled);
-        host.style.height = Some(acme_layout::Length::px(TOUCH_HEIGHT));
+        host.style.height = Some(acmeui_layout::Length::px(TOUCH_HEIGHT));
         let host: WidgetNode<M> = match message {
             Some(msg) => host.on_click(msg),
             None => host.into(),

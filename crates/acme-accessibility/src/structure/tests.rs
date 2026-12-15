@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 
 use accesskit::{Action, Node as AccessNode, NodeId as AccessNodeId, Role, TreeUpdate};
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::LayoutSnapshot;
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
-use acme_widgets::{
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::LayoutSnapshot;
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
+use acmeui_widgets::{
     DataGridColumn, DataGridRow, TableColumn, TableRow, TableSelectionMode, TreeNode, WidgetNode,
     button, column, datagrid, label, row, table, tree,
 };
@@ -127,7 +127,7 @@ fn tree_items_have_no_bounds_without_a_tree_rect() {
 #[test]
 fn tree_item_name_falls_back_to_first_label_inside_its_content() {
     let folder = row::<Msg>()
-        .child(acme_widgets::label_builder("■").decorative().build())
+        .child(acmeui_widgets::label_builder("■").decorative().build())
         .child(label::<Msg>("Folder"))
         .build();
     let blank = row::<Msg>().child(button::<Msg>("noop", "")).build();

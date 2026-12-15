@@ -2,9 +2,9 @@
 
 use super::radial::{draw_sectors, slices};
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_theme::ThemeColor;
-use acme_widgets::{canvas, column, label_with_size, stack, style::Styled};
+use acmeui_core::WidgetKey;
+use acmeui_theme::ThemeColor;
+use acmeui_widgets::{canvas, column, label_with_size, stack, style::Styled};
 
 /// A single donut slice descriptor.
 #[derive(Clone, Debug)]
@@ -124,7 +124,7 @@ impl<M: Clone + 'static> From<DonutChartBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

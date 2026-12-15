@@ -1,6 +1,6 @@
 //! Host-controlled visual range preview; calendar cells remain passive.
 use super::*;
-use acme_ui::foundations::calendar;
+use acmeui_ui::foundations::calendar;
 
 impl Gallery {
     pub(super) fn calendar_range_examples(&self) -> WidgetNode<GalleryMessage> {
@@ -12,8 +12,8 @@ impl Gallery {
             .key("gallery_calendar_range")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder("November 5–12 · 日期範圍預覽（日期格僅供顯示）")
-                    .wrap(acme_widgets::LabelWrap::Word)
+                acmeui_widgets::label_builder("November 5–12 · 日期範圍預覽（日期格僅供顯示）")
+                    .wrap(acmeui_widgets::LabelWrap::Word)
                     .build(),
             )
             .child(

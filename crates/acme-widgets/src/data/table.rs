@@ -1,5 +1,5 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 // ============================================================================
 // SortDirection
@@ -191,7 +191,7 @@ pub struct Table<M> {
     #[doc(hidden)]
     pub(crate) resize_state: Option<ResizeState>,
     /// Optional style overrides for the table or grid's outer layout box.
-    pub style: acme_style::Style,
+    pub style: acmeui_style::Style,
     /// Flat list of all cell widgets (for reconciliation / children()).
     pub(crate) all_cells: Vec<WidgetNode<M>>,
 }
@@ -282,15 +282,15 @@ pub fn table<M>(key: impl Into<WidgetKey>) -> Table<M> {
         state: TableState::Normal,
         resize_state: None,
         all_cells: Vec::new(),
-        style: acme_style::Style::default(),
+        style: acmeui_style::Style::default(),
     }
 }
 
-impl<M> acme_style::Styled for Table<M> {
-    fn style(&self) -> &acme_style::Style {
+impl<M> acmeui_style::Styled for Table<M> {
+    fn style(&self) -> &acmeui_style::Style {
         &self.style
     }
-    fn style_mut(&mut self) -> &mut acme_style::Style {
+    fn style_mut(&mut self) -> &mut acmeui_style::Style {
         &mut self.style
     }
 }

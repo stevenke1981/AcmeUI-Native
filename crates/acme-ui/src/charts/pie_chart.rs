@@ -2,9 +2,9 @@
 
 use super::radial::{draw_sectors, slices};
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_theme::ThemeColor;
-use acme_widgets::{canvas, column};
+use acmeui_core::WidgetKey;
+use acmeui_theme::ThemeColor;
+use acmeui_widgets::{canvas, column};
 
 /// A single pie slice descriptor.
 #[derive(Clone, Debug)]

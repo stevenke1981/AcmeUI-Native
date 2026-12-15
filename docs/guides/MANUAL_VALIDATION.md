@@ -40,10 +40,10 @@ device-loss on real hardware.
 
 | Coverage | Where (indicative) |
 |----------|--------------------|
-| Pure surface status machine (`suspended` / `device_lost` / acquire → Skip, DeviceLost, Reconfigure, Rendered) | `acme-render-wgpu` `resolve_surface_action` unit tests |
+| Pure surface status machine (`suspended` / `device_lost` / acquire → Skip, DeviceLost, Reconfigure, Rendered) | `acmeui-render-wgpu` `resolve_surface_action` unit tests |
 | Recovery bookkeeping (`gpu_epoch`, clear device-lost flag after recovery) | `complete_recovery_state` / related unit tests |
-| Atlas clear contract (cache hit → `clear()` → re-upload + generation bump) | `acme-text` `atlas_clear_forces_reupload*` |
-| `Application::on_gpu_recovered` default noop + override registration | `acme-platform` unit tests |
+| Atlas clear contract (cache hit → `clear()` → re-upload + generation bump) | `acmeui-text` `atlas_clear_forces_reupload*` |
+| `Application::on_gpu_recovered` default noop + override registration | `acmeui-platform` unit tests |
 | Gallery / Playground override clears CPU `GlyphAtlas` after recovery | app `on_gpu_recovered` implementations |
 | Device-lost callback / uncaptured Internal+OOM → `AtomicBool` wiring | `register_device_error_handlers` + related tests |
 | Ignored GPU smoke (adapter/device + handler registration when GPU available) | `#[ignore]` smoke in render crate → run only with intentional `--ignored` |
@@ -131,10 +131,10 @@ Architecture and geometry only — **not** real 注音 candidate UI placement.
 
 | Coverage | Where (indicative) |
 |----------|--------------------|
-| IME preedit / commit event model (incl. `WindowId` on detailed variants) | `acme-platform` event types + dispatch tests |
-| TextInput preedit/commit / password masking / grapheme cursor | `acme-textinput` unit tests |
-| Caret geometry: `ime_caret_area` (scroll, line height, insert advances x) | `acme-textinput` unit tests |
-| `resolve_ime_cursor_area` prefers app rect over mouse fallback | `acme-platform` unit tests |
+| IME preedit / commit event model (incl. `WindowId` on detailed variants) | `acmeui-platform` event types + dispatch tests |
+| TextInput preedit/commit / password masking / grapheme cursor | `acmeui-textinput` unit tests |
+| Caret geometry: `ime_caret_area` (scroll, line height, insert advances x) | `acmeui-textinput` unit tests |
+| `resolve_ime_cursor_area` prefers app rect over mouse fallback | `acmeui-platform` unit tests |
 | Gallery `ime_cursor_area` wiring (field origin + padding + caret cache) | Gallery `refresh_ime_caret_cache` / `Application::ime_cursor_area` |
 
 ### Manual steps

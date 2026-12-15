@@ -4,7 +4,7 @@
 //! description (smaller muted label), and an optional Row of action buttons.
 
 use crate::style::Styled;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A single action button descriptor for the page header.
 #[derive(Clone, Debug)]
@@ -82,7 +82,7 @@ impl<M: Clone + 'static> From<PageHeaderBuilder<M>> for crate::WidgetNode<M> {
         let mut col = crate::column::<M>().key(b.id).gap(4.0);
 
         // Title
-        let theme = acme_theme::Theme::light();
+        let theme = acmeui_theme::Theme::light();
         col = col.child(
             crate::label_builder(&b.title)
                 .font_size(theme.typography.h2)
@@ -131,7 +131,7 @@ mod conversion_tests;
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {

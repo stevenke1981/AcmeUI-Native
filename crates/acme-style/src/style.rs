@@ -4,8 +4,8 @@
 //! and then applied to a widget during layout / rendering.
 
 use crate::color::ColorToken;
-pub use acme_layout::TextAlign;
-use acme_layout::{AlignItems, Edges, JustifyContent, LayoutKind, LayoutStyle, Length, Overflow};
+pub use acmeui_layout::TextAlign;
+use acmeui_layout::{AlignItems, Edges, JustifyContent, LayoutKind, LayoutStyle, Length, Overflow};
 
 /// Shadow descriptor (offset + blur + color).
 #[derive(Clone, Copy, Debug, PartialEq)]

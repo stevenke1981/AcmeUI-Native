@@ -1,6 +1,6 @@
 //! Inline preview demo; this host controls visibility, without a modal overlay.
 use super::*;
-use acme_ui::overlay::fullscreen;
+use acmeui_ui::overlay::fullscreen;
 
 impl Gallery {
     pub(super) fn fullscreen_examples(&self) -> WidgetNode<GalleryMessage> {

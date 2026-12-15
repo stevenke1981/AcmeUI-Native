@@ -1,10 +1,10 @@
 use super::*;
 use crate::WidgetNode;
-use acme_core::{DrawCommand, Painter, QuadPrimitive, Rect};
-use acme_theme::Theme;
-use acme_widgets::painter_bridge::theme_color;
+use acmeui_core::{DrawCommand, Painter, QuadPrimitive, Rect};
+use acmeui_theme::Theme;
+use acmeui_widgets::painter_bridge::theme_color;
 
-fn chart_canvas(node: &WidgetNode<()>) -> Option<&acme_widgets::Canvas<()>> {
+fn chart_canvas(node: &WidgetNode<()>) -> Option<&acmeui_widgets::Canvas<()>> {
     if let WidgetNode::Canvas(canvas) = node {
         return Some(canvas);
     }
@@ -27,7 +27,7 @@ fn paint(node: &WidgetNode<()>, theme: &Theme) -> (String, Vec<QuadPrimitive>) {
     (canvas.accessible_label.clone().unwrap(), quads)
 }
 
-fn chart_scene(node: &WidgetNode<()>, theme: &Theme) -> acme_core::Scene {
+fn chart_scene(node: &WidgetNode<()>, theme: &Theme) -> acmeui_core::Scene {
     let mut p = Painter::new();
     chart_canvas(node)
         .unwrap()
@@ -35,11 +35,11 @@ fn chart_scene(node: &WidgetNode<()>, theme: &Theme) -> acme_core::Scene {
     p.finish_checked().unwrap()
 }
 
-fn mesh_ink_at(scene: &acme_core::Scene, x: f32, y: f32) -> Option<acme_core::Color> {
+fn mesh_ink_at(scene: &acmeui_core::Scene, x: f32, y: f32) -> Option<acmeui_core::Color> {
     for cmd in scene.commands().iter().rev() {
         if let DrawCommand::Mesh { triangles, color } = cmd {
             for [a, b, c] in triangles {
-                let edge = |a: &acme_core::Point<_>, b: &acme_core::Point<_>| {
+                let edge = |a: &acmeui_core::Point<_>, b: &acmeui_core::Point<_>| {
                     (b.x.get() - a.x.get()) * (y - a.y.get())
                         - (b.y.get() - a.y.get()) * (x - a.x.get())
                 };

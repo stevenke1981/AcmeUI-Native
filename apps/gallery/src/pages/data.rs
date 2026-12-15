@@ -1,8 +1,8 @@
 //! Data category page builders (Tree, Table, DataGrid, VirtualList).
 
-use acme_widgets::style::prelude::{Length, Styled};
-use acme_widgets::{DataGridColumn, DataGridRow, SortDirection, TableColumn, TableRow, TreeNode};
-use acme_widgets::{
+use acmeui_widgets::style::prelude::{Length, Styled};
+use acmeui_widgets::{DataGridColumn, DataGridRow, SortDirection, TableColumn, TableRow, TreeNode};
+use acmeui_widgets::{
     WidgetKey, WidgetNode, button, column, datagrid, label, label_with_size, row, separator, table,
     tree, virtual_list,
 };

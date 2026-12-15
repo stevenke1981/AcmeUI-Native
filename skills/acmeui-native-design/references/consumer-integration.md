@@ -14,15 +14,15 @@ Common development form:
 
 ```toml
 [dependencies]
-acme-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
-acme-platform = { path = "../AcmeUI-Native/crates/acme-platform" }
+acmeui-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
+acmeui-platform = { path = "../AcmeUI-Native/crates/acme-platform" }
 ```
 
 Common reproducible Git form:
 
 ```toml
 [dependencies]
-acme-ui = { git = "https://github.com/stevenke1981/AcmeUI-Native.git", rev = "<commit>" }
+acmeui-ui = { git = "https://github.com/stevenke1981/AcmeUI-Native.git", rev = "<commit>" }
 ```
 
 Do not replace a pinned `rev` with a moving branch unless the user explicitly requests an

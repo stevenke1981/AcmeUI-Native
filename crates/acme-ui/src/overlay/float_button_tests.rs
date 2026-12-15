@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 #[derive(Clone, Debug, PartialEq)]
 enum Msg {
@@ -83,7 +83,7 @@ fn fab_has_elevated_surface_and_one_typed_action() {
 }
 #[test]
 fn fab_sizes_are_real_and_long_extended_labels_stay_bounded() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for width in [120.0, 240.0, 600.0] {
         for size in [
             FloatButtonSize::Mini,

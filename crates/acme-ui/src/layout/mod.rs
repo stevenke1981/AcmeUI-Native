@@ -1,4 +1,4 @@
-//! High-level layout components built from acme-widgets primitives.
+//! High-level layout components built from acmeui-widgets primitives.
 
 pub mod affix;
 pub mod anchor;

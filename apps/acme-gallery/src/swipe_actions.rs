@@ -1,7 +1,7 @@
 //! One-item Gallery host; the public component/state do not depend on winit.
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::mobile::{SwipeActionsState, swipe_actions};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::mobile::{SwipeActionsState, swipe_actions};
 pub(super) struct SwipeDemo {
     pub state: SwipeActionsState,
     pub visible: bool,
@@ -37,7 +37,7 @@ impl SwipeDemo {
 fn find_rect(
     widget: &WidgetNode<GalleryMessage>,
     layout: &LayoutNode,
-    snapshot: &acme_layout::LayoutSnapshot,
+    snapshot: &acmeui_layout::LayoutSnapshot,
 ) -> Option<[f32; 4]> {
     if widget
         .key()
@@ -56,7 +56,7 @@ fn find_rect(
 impl Gallery {
     pub(super) fn swipe_examples(&self) -> WidgetNode<GalleryMessage> {
         let mut demo=column().key("gallery_swipe_examples").gap(8.0)
-            .child(acme_widgets::label_builder("Drag left to reveal; right to close. F7 toggles; Enter archives; Delete deletes; Escape closes.").wrap(acme_widgets::LabelWrap::Character).build())
+            .child(acmeui_widgets::label_builder("Drag left to reveal; right to close. F7 toggles; Enter archives; Delete deletes; Escape closes.").wrap(acmeui_widgets::LabelWrap::Character).build())
             .child(row().gap(8.0)
                 .child(button("gallery_swipe_toggle","Reveal / hide (F7)").on_click(GalleryMessage::SwipeToggle))
                 .child(button("gallery_swipe_restore","Restore item").on_click(GalleryMessage::SwipeRestore)));
@@ -87,7 +87,7 @@ impl Gallery {
         &mut self,
         widget: &WidgetNode<GalleryMessage>,
         layout: &LayoutNode,
-        snapshot: &acme_layout::LayoutSnapshot,
+        snapshot: &acmeui_layout::LayoutSnapshot,
         clip: Option<[f32; 4]>,
     ) {
         self.swipe.rect = find_rect(widget, layout, snapshot);

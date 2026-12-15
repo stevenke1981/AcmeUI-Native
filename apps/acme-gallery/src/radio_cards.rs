@@ -1,7 +1,7 @@
 //! Controlled RadioCards demo with a page-scoped keyboard host.
 use super::*;
-use acme_platform::PlatformKey;
-use acme_ui::inputs::{RadioCardOption, RadioCardsBuilder, radio_cards};
+use acmeui_platform::PlatformKey;
+use acmeui_ui::inputs::{RadioCardOption, RadioCardsBuilder, radio_cards};
 
 const PLANS: [(&str, &str, &str); 3] = [
     ("starter", "入門方案", "適合個人與小型專案 · Starter"),
@@ -50,10 +50,10 @@ impl Gallery {
             .key("gallery_radio_cards_demo")
             .gap(8.0)
             .child(
-                acme_widgets::label_builder(
+                acmeui_widgets::label_builder(
                     "點選卡片選擇方案；F6 進入群組，方向鍵移動，Enter / Space 確認，Esc 離開。",
                 )
-                .wrap(acme_widgets::LabelWrap::Word)
+                .wrap(acmeui_widgets::LabelWrap::Word)
                 .build(),
             )
             .child(column().width(360.0).child(self.radio_cards_builder()))

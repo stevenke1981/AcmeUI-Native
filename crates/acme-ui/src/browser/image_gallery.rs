@@ -5,7 +5,7 @@
 
 use crate::WidgetNode;
 use crate::style::{ColorToken, Styled};
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// An image item in the gallery.
 #[derive(Clone, Debug)]
@@ -178,8 +178,8 @@ impl<M: Clone + 'static> From<ImageGalleryBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutEngine, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
 
     fn test_context() -> WidgetLayoutContext {
         WidgetLayoutContext {

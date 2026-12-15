@@ -3,12 +3,12 @@
 //! All functions are pure with respect to `Gallery` — state is passed explicitly
 //! via [`RenderCtx`] so that rendering logic is decoupled from app state.
 
-use acme_core::{NodeId, Painter, Scene};
-use acme_layout::{LayoutNode, LayoutSnapshot, WidgetLayoutContext};
-use acme_text::{FontSystem, GlyphAtlas};
-use acme_textinput::{TextInputState, render_text_input};
-use acme_theme::Theme;
-use acme_widgets::{ButtonState, WidgetNode, button};
+use acmeui_core::{NodeId, Painter, Scene};
+use acmeui_layout::{LayoutNode, LayoutSnapshot, WidgetLayoutContext};
+use acmeui_text::{FontSystem, GlyphAtlas};
+use acmeui_textinput::{TextInputState, render_text_input};
+use acmeui_theme::Theme;
+use acmeui_widgets::{ButtonState, WidgetNode, button};
 
 use crate::events::scroll_text_input_to_caret;
 use crate::render::layout::GalleryNodeIds;

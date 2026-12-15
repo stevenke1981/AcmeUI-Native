@@ -264,7 +264,7 @@ Soft variant (for badges, alerts):
 ## 10. Implementation Order
 
 ### Phase 1 — Theme V2 (now)
-- Rewrite `acme-theme` with full token set
+- Rewrite `acmeui-theme` with full token set
 - Add soft color tokens (success-soft, warning-soft, danger-soft)
 - Add elevation surface ladder
 - Add shadow tokens
@@ -273,7 +273,7 @@ Soft variant (for badges, alerts):
 - Add `ControlSize` with proper px mapping
 
 ### Phase 2 — Core Components (now)
-- Rewrite `acme-ui` components with V2 design tokens
+- Rewrite `acmeui-ui` components with V2 design tokens
 - Implement consistent state handling (hover/focus/pressed/disabled/loading/selected)
 - Add soft variants to Badge, Alert
 - Add focus ring support

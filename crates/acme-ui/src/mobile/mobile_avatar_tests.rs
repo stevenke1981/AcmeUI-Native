@@ -1,8 +1,8 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::retained_binding::bind_retained;
-use acme_widgets::view_bridge::widget_to_views;
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::retained_binding::bind_retained;
+use acmeui_widgets::view_bridge::widget_to_views;
 
 fn context() -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -49,7 +49,7 @@ fn circular_sizes_defaults_placeholder_and_public_edits_preserve_noninteractive_
             assert!(label.color.is_none());
             assert_eq!(
                 label.style.text_align,
-                Some(acme_widgets::style::TextAlign::Center)
+                Some(acmeui_widgets::style::TextAlign::Center)
             );
             let views = widget_to_views(&[node]);
             assert!(!views[0].focusable && !views[0].children[0].focusable);
@@ -59,7 +59,7 @@ fn circular_sizes_defaults_placeholder_and_public_edits_preserve_noninteractive_
 
 #[test]
 fn actual_layout_keeps_exact_diameters_and_text_square_inside_the_circle() {
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     for size in [
         MobileAvatarSize::Sm,
         MobileAvatarSize::Md,

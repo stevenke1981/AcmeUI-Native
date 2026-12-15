@@ -2,7 +2,7 @@
 //! Aligns with shadcn/ui Toggle Group.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Selection mode for the toggle group.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// A tooltip that wraps a child and shows text on hover.
 #[derive(Clone, Debug, PartialEq)]

@@ -3,8 +3,8 @@
 //! Renders as a [`Row`] with evenly distributed [`Column`] items.
 //! Each item displays an icon and text label.
 
-use acme_core::WidgetKey;
-use acme_widgets::*;
+use acmeui_core::WidgetKey;
+use acmeui_widgets::*;
 
 /// Builder for a single bottom navigation item.
 pub struct BottomNavItemBuilder<M> {
@@ -130,8 +130,8 @@ impl<M: Clone + 'static> From<BottomNavBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{LayoutKind, Length};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{LayoutKind, Length};
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}

@@ -1,9 +1,9 @@
 //! Mobile segmented control — N-segment row with selected highlight.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::prelude::*;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::prelude::*;
 
 /// Builder for a mobile segmented control.
 pub struct MobileSegmentedBuilder<M> {

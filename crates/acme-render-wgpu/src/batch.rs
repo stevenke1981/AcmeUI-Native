@@ -8,7 +8,7 @@
 //! Also provides [`scene_from_frame`] to bridge the legacy [`Frame`] format.
 
 use crate::Frame;
-use acme_core::{ClipStack, DrawCommand, GlyphFormat, Scene, SceneError};
+use acmeui_core::{ClipStack, DrawCommand, GlyphFormat, Scene, SceneError};
 
 /// The GPU pipeline used to draw a batch.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -354,10 +354,10 @@ fn compile_ops_with_limit(
 /// This is a **bridge** for migration: new code should produce `Scene`
 /// directly via [`Scene::push`] / [`DrawCommand`].
 pub fn scene_from_frame(frame: &Frame) -> Scene {
-    use acme_core::{AtlasUpload, GlyphDraw, QuadPrimitive, TextPrimitive};
-    use acme_text::AtlasFormat as TextAtlasFormat;
+    use acmeui_core::{AtlasUpload, GlyphDraw, QuadPrimitive, TextPrimitive};
+    use acmeui_text::AtlasFormat as TextAtlasFormat;
 
-    let mut scene = Scene::with_clear(acme_core::Color::rgba(
+    let mut scene = Scene::with_clear(acmeui_core::Color::rgba(
         frame.clear[0],
         frame.clear[1],
         frame.clear[2],
@@ -375,11 +375,11 @@ pub fn scene_from_frame(frame: &Frame) -> Scene {
     // 1. Unclipped quads.
     for q in &frame.quads {
         scene.push(DrawCommand::Quad(QuadPrimitive {
-            rect: acme_core::Rect::new(q.rect[0], q.rect[1], q.rect[2], q.rect[3]),
-            color: acme_core::Color::rgba(q.color[0], q.color[1], q.color[2], q.color[3]),
+            rect: acmeui_core::Rect::new(q.rect[0], q.rect[1], q.rect[2], q.rect[3]),
+            color: acmeui_core::Color::rgba(q.color[0], q.color[1], q.color[2], q.color[3]),
             radius: q.radius,
             border_width: q.border_width,
-            border_color: acme_core::Color::rgba(
+            border_color: acmeui_core::Color::rgba(
                 q.border_color[0],
                 q.border_color[1],
                 q.border_color[2],
@@ -402,18 +402,18 @@ pub fn scene_from_frame(frame: &Frame) -> Scene {
         }
 
         let clip_prim =
-            acme_core::Rect::new(clip_rect[0], clip_rect[1], clip_rect[2], clip_rect[3]);
+            acmeui_core::Rect::new(clip_rect[0], clip_rect[1], clip_rect[2], clip_rect[3]);
         scene.push(DrawCommand::PushClip(clip_prim));
 
         for cq in &frame.clipped_quads[clip_start..clip_end] {
             scene.push(DrawCommand::Quad(QuadPrimitive {
-                rect: acme_core::Rect::new(
+                rect: acmeui_core::Rect::new(
                     cq.quad.rect[0],
                     cq.quad.rect[1],
                     cq.quad.rect[2],
                     cq.quad.rect[3],
                 ),
-                color: acme_core::Color::rgba(
+                color: acmeui_core::Color::rgba(
                     cq.quad.color[0],
                     cq.quad.color[1],
                     cq.quad.color[2],
@@ -421,7 +421,7 @@ pub fn scene_from_frame(frame: &Frame) -> Scene {
                 ),
                 radius: cq.quad.radius,
                 border_width: cq.quad.border_width,
-                border_color: acme_core::Color::rgba(
+                border_color: acmeui_core::Color::rgba(
                     cq.quad.border_color[0],
                     cq.quad.border_color[1],
                     cq.quad.border_color[2],
@@ -469,13 +469,13 @@ pub fn scene_from_frame(frame: &Frame) -> Scene {
         }
 
         if let Some(clip) = run.clip {
-            scene.push(DrawCommand::PushClip(acme_core::Rect::new(
+            scene.push(DrawCommand::PushClip(acmeui_core::Rect::new(
                 clip[0], clip[1], clip[2], clip[3],
             )));
         }
         scene.push(DrawCommand::Text(TextPrimitive {
-            origin: acme_core::Point::new(run.origin[0], run.origin[1]),
-            color: acme_core::Color::rgba(run.color[0], run.color[1], run.color[2], run.color[3]),
+            origin: acmeui_core::Point::new(run.origin[0], run.origin[1]),
+            color: acmeui_core::Color::rgba(run.color[0], run.color[1], run.color[2], run.color[3]),
             glyphs,
             uploads,
         }));
@@ -490,7 +490,7 @@ pub fn scene_from_frame(frame: &Frame) -> Scene {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{AtlasUpload, Color, Point, QuadPrimitive, Rect, TextPrimitive};
+    use acmeui_core::{AtlasUpload, Color, Point, QuadPrimitive, Rect, TextPrimitive};
 
     // ------------------------------------------------------------------
     // Basic batching tests
@@ -515,7 +515,7 @@ mod tests {
         DrawCommand::Text(TextPrimitive {
             origin: Point::new(0.0, 0.0),
             color: Color::rgba(1.0, 1.0, 1.0, 1.0),
-            glyphs: vec![acme_core::GlyphDraw {
+            glyphs: vec![acmeui_core::GlyphDraw {
                 x: 0.0,
                 y: 0.0,
                 width: 10.0,
@@ -548,7 +548,7 @@ mod tests {
             DrawCommand::PopClip,
             DrawCommand::PushClip(Rect::new(0.0, 0.0, 10.0, 10.0)),
             DrawCommand::EndLayer,
-            DrawCommand::BeginLayer(acme_core::LayerParams { opacity: 0.5 }),
+            DrawCommand::BeginLayer(acmeui_core::LayerParams { opacity: 0.5 }),
         ] {
             let mut scene = Scene::new();
             scene.push(make_quad(0.0, 0.0, 1.0, 1.0));
@@ -597,8 +597,8 @@ mod tests {
 
     #[test]
     fn image_batches_preserve_painter_order() {
-        let image = acme_core::Rgba8Image::new(
-            acme_core::ImageKey::new(3),
+        let image = acmeui_core::Rgba8Image::new(
+            acmeui_core::ImageKey::new(3),
             0,
             1,
             1,
@@ -607,7 +607,7 @@ mod tests {
         .unwrap();
         let mut scene = Scene::new();
         scene.push(make_quad(0.0, 0.0, 20.0, 20.0));
-        scene.push(DrawCommand::Image(acme_core::ImagePrimitive::contain(
+        scene.push(DrawCommand::Image(acmeui_core::ImagePrimitive::contain(
             image,
             Rect::new(0.0, 0.0, 20.0, 20.0),
         )));
@@ -663,7 +663,7 @@ mod tests {
     fn layer_boundary_flushes_batches() {
         let mut scene = Scene::new();
         scene.push(make_quad(0.0, 0.0, 10.0, 10.0));
-        scene.push(DrawCommand::BeginLayer(acme_core::LayerParams {
+        scene.push(DrawCommand::BeginLayer(acmeui_core::LayerParams {
             opacity: 0.5,
         }));
         scene.push(make_quad(5.0, 5.0, 10.0, 10.0));
@@ -707,7 +707,7 @@ mod tests {
             origin: Point::new(0.0, 0.0),
             color: Color::rgba(1.0, 1.0, 1.0, 1.0),
             glyphs: vec![
-                acme_core::GlyphDraw {
+                acmeui_core::GlyphDraw {
                     x: 0.0,
                     y: 0.0,
                     width: 10.0,
@@ -717,7 +717,7 @@ mod tests {
                     atlas_page: 0,
                     format: GlyphFormat::Alpha8,
                 },
-                acme_core::GlyphDraw {
+                acmeui_core::GlyphDraw {
                     x: 10.0,
                     y: 0.0,
                     width: 10.0,
@@ -757,7 +757,7 @@ mod tests {
         scene.push(DrawCommand::PopClip);
         scene.push(make_text(true));
         scene.push(make_text(false));
-        scene.push(DrawCommand::BeginLayer(acme_core::LayerParams {
+        scene.push(DrawCommand::BeginLayer(acmeui_core::LayerParams {
             opacity: 0.5,
         }));
         scene.push(make_quad(0.0, 0.0, 10.0, 10.0));
@@ -850,7 +850,7 @@ mod tests {
         let mut frame = Frame::default();
         for (index, clip) in clips.into_iter().enumerate() {
             frame.text.push(crate::TextRun {
-                prepared: acme_text::PreparedText {
+                prepared: acmeui_text::PreparedText {
                     atlas_generation: 0,
                     glyphs: vec![],
                     uploads: vec![],
@@ -906,8 +906,8 @@ mod tests {
 
     #[test]
     fn scene_from_frame_propagates_glyph_and_upload_pages() {
-        use acme_text::{AtlasFormat as TextFormat, AtlasUpload as TextUpload, PreparedGlyph};
-        let prepared = acme_text::PreparedText {
+        use acmeui_text::{AtlasFormat as TextFormat, AtlasUpload as TextUpload, PreparedGlyph};
+        let prepared = acmeui_text::PreparedText {
             atlas_generation: 0,
             glyphs: vec![PreparedGlyph {
                 atlas_id: 1,

@@ -1,8 +1,8 @@
-use acme_core::{
+use acmeui_core::{
     ATLAS_MAX_PAGES, AtlasUpload, Color, DrawCommand, GlyphDraw, GlyphFormat, LayerParams, Point,
     QuadPrimitive, Rect, Scene, TextPrimitive,
 };
-use acme_render_cpu::{CpuRenderError, CpuRenderer};
+use acmeui_render_cpu::{CpuRenderError, CpuRenderer};
 
 fn text_scene(glyph: GlyphDraw, uploads: Vec<AtlasUpload>) -> Scene {
     let mut scene = Scene::new();

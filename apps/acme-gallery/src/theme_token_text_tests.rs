@@ -2,9 +2,9 @@
 //! the active theme's colours, read back from the painted Scene, in every
 //! theme pack and mode.
 use super::*;
-use acme_core::DrawCommand;
+use acmeui_core::DrawCommand;
 
-fn render(gallery: &mut Gallery) -> acme_core::Scene {
+fn render(gallery: &mut Gallery) -> acmeui_core::Scene {
     gallery.frame(FrameContext {
         window: WindowId(0),
         logical_width: 1100.0,
@@ -15,10 +15,10 @@ fn render(gallery: &mut Gallery) -> acme_core::Scene {
 
 /// Colours of the text runs whose baseline lies inside `rect` (page coordinates).
 fn text_colors(
-    scene: &acme_core::Scene,
-    rect: acme_layout::LayoutRect,
+    scene: &acmeui_core::Scene,
+    rect: acmeui_layout::LayoutRect,
     scroll: f32,
-) -> Vec<acme_core::Color> {
+) -> Vec<acmeui_core::Color> {
     scene
         .commands()
         .iter()

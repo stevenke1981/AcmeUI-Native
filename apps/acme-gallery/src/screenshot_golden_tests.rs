@@ -19,7 +19,7 @@
 //! `<name>.diff.png`.
 
 use super::*;
-use acme_render_cpu::CpuRenderer;
+use acmeui_render_cpu::CpuRenderer;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
@@ -124,7 +124,7 @@ fn render(case: &Case) -> Frame {
     cpu.render_scene(&scene).expect("gallery scene renders");
     let rgb = to_rgb(&cpu);
 
-    let mut without_text = acme_core::Scene::with_clear(scene.clear_color());
+    let mut without_text = acmeui_core::Scene::with_clear(scene.clear_color());
     for command in scene.commands() {
         if !matches!(command, DrawCommand::Text(_)) {
             without_text.push(command.clone());

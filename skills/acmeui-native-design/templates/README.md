@@ -7,7 +7,7 @@ These files are composable `WidgetNode` starters, not complete runtime binaries.
 1. Read `catalog.yaml` and select the template.
 2. Copy the selected `.rs` file into `apps/<app>/src/view.rs` or a feature module.
 3. Rename state/message types to the product domain.
-4. Add the required `acme-ui` feature families.
+4. Add the required `acmeui-ui` feature families.
 5. Wire messages into the application's update/event handling.
 6. Replace placeholder labels with real state.
 7. Implement permission/loading/error states before visual sign-off.

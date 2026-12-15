@@ -1,10 +1,10 @@
-//! Layer 1 — Hit testing: pure function backed by [`acme_core::HitTestLayer`].
+//! Layer 1 — Hit testing: pure function backed by [`acmeui_core::HitTestLayer`].
 //!
 //! Given hit-region data and current cursor/scroll state, returns the
 //! top-most hit-region index under the cursor, or `None`.
 
 #[cfg(test)]
-use acme_core::Point;
+use acmeui_core::Point;
 
 #[cfg(test)]
 use crate::render::build_hit_layer;
@@ -22,7 +22,7 @@ pub fn same_hit_list(before: &[HitRegion], after: &[HitRegion]) -> bool {
             .all(|(a, b)| a.node == b.node && a.message == b.message)
 }
 
-/// Reverse-iterate hit regions via [`acme_core::HitTestLayer`] to find the
+/// Reverse-iterate hit regions via [`acmeui_core::HitTestLayer`] to find the
 /// top-most match under cursor.
 ///
 /// * `button_info` — hit regions collected during the last frame.

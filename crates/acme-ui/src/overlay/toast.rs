@@ -4,9 +4,9 @@
 //! `duration_ms` is scheduling metadata; building a widget starts no timer.
 
 use crate::{Tone, WidgetNode};
-use acme_core::WidgetKey;
-use acme_layout::Length;
-use acme_widgets::style::Styled;
+use acmeui_core::WidgetKey;
+use acmeui_layout::Length;
+use acmeui_widgets::style::Styled;
 
 /// Builder for a toast notification.
 pub struct ToastBuilder<M> {
@@ -99,8 +99,8 @@ impl<M: Clone> ToastBuilder<M> {
                     // Screen readers announce the message when it appears:
                     // danger and warning interrupt, other tones wait.
                     .live(match self.tone {
-                        Tone::Danger | Tone::Warning => acme_widgets::LivePoliteness::Assertive,
-                        _ => acme_widgets::LivePoliteness::Polite,
+                        Tone::Danger | Tone::Warning => acmeui_widgets::LivePoliteness::Assertive,
+                        _ => acmeui_widgets::LivePoliteness::Polite,
                     })
                     .wrap(crate::LabelWrap::Character)
                     .min_w(Length::px(0.0))
@@ -164,7 +164,7 @@ mod acceptance_tests;
 mod tests {
     use super::*;
     use crate::WidgetNode;
-    use acme_core::NodeId;
+    use acmeui_core::NodeId;
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
@@ -206,11 +206,11 @@ mod tests {
     }
 
     /// (text, live politeness) of every label in the toast.
-    fn labels(node: &WidgetNode<Msg>) -> Vec<(String, Option<acme_widgets::LivePoliteness>)> {
+    fn labels(node: &WidgetNode<Msg>) -> Vec<(String, Option<acmeui_widgets::LivePoliteness>)> {
         let mut out = Vec::new();
         fn walk(
             node: &WidgetNode<Msg>,
-            out: &mut Vec<(String, Option<acme_widgets::LivePoliteness>)>,
+            out: &mut Vec<(String, Option<acmeui_widgets::LivePoliteness>)>,
         ) {
             if let WidgetNode::Label(label) = node {
                 out.push((label.text.clone(), label.live));
@@ -223,7 +223,7 @@ mod tests {
 
     #[test]
     fn the_message_is_a_live_region_whose_urgency_follows_the_tone() {
-        use acme_widgets::LivePoliteness::{Assertive, Polite};
+        use acmeui_widgets::LivePoliteness::{Assertive, Polite};
         for (tone, live) in [
             (Tone::Neutral, Polite),
             (Tone::Primary, Polite),

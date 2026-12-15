@@ -1,6 +1,6 @@
 //! Gallery host: bottom placement and deadlines stay outside the toast builder.
 use super::*;
-use acme_ui::overlay::toast;
+use acmeui_ui::overlay::toast;
 use std::time::{Duration, Instant};
 
 pub(super) struct SnackbarDemo {
@@ -54,7 +54,7 @@ impl SnackbarDemo {
     fn widget(&self) -> WidgetNode<GalleryMessage> {
         let mut builder = toast("Item archived · 項目已封存。You can undo this change.")
             .key("gallery_snackbar_active")
-            .tone(acme_ui::Tone::Success)
+            .tone(acmeui_ui::Tone::Success)
             .on_dismiss(GalleryMessage::SnackbarDismiss);
         if self.with_action {
             builder = builder.action("Undo · 復原", GalleryMessage::SnackbarAction);
@@ -93,7 +93,7 @@ impl Gallery {
     }
     pub(super) fn paint_snackbar(
         &mut self,
-        scene: &mut acme_core::Scene,
+        scene: &mut acmeui_core::Scene,
         context: &FrameContext,
         theme: &Theme,
     ) {
@@ -125,11 +125,11 @@ impl Gallery {
         let height = snapshot.get(layout.id).unwrap().height;
         let x = SIDEBAR_WIDTH + (context.logical_width - SIDEBAR_WIDTH - width).max(0.0) / 2.0;
         let y = (context.logical_height - height - 16.0).max(TOOLBAR_HEIGHT);
-        let mut shifted = acme_layout::LayoutSnapshot::default();
+        let mut shifted = acmeui_layout::LayoutSnapshot::default();
         for (id, rect) in snapshot.iter() {
             shifted.insert(
                 id,
-                acme_layout::LayoutRect {
+                acmeui_layout::LayoutRect {
                     x: rect.x + x,
                     y: rect.y + y,
                     ..*rect
@@ -147,11 +147,11 @@ impl Gallery {
             let tree = if retained_ids {
                 let binding =
                     bind_retained(std::slice::from_ref(&widget), &self.snackbar.retained.tree);
-                acme_accessibility::build_tree_update_with_binding(
+                acmeui_accessibility::build_tree_update_with_binding(
                     &widget, &shifted, &binding, None, None,
                 )
             } else {
-                acme_accessibility::build_tree_update(&widget, &shifted, None, None)
+                acmeui_accessibility::build_tree_update(&widget, &shifted, None, None)
             };
             self.accessibility.overlay = accessibility::OverlayTree::new(tree);
         }

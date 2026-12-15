@@ -5,7 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use acme_core::{
+use acmeui_core::{
     ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, Color, DrawCommand, GlyphDraw,
     GlyphFormat as SceneGlyphFormat, ImageFit, ImageKey, ImagePrimitive, LayerParams, Point,
     QuadPrimitive, Rect, Rgba8Image, Scene, SceneError, TextPrimitive,
@@ -58,7 +58,7 @@ fn same_key_revisions_are_distinct_resources_within_one_scene() {
     for revision in [10, 11] {
         scene.push(DrawCommand::Image(ImagePrimitive::contain(
             test_image(revision, 2, 2),
-            acme_core::Rect::new(0.0, 0.0, 10.0, 10.0),
+            acmeui_core::Rect::new(0.0, 0.0, 10.0, 10.0),
         )));
     }
 
@@ -108,7 +108,7 @@ fn image_upload_layout_rejects_device_limit_and_row_pitch_overflow() {
 fn image_instance_uses_contained_rect_and_rgba_mode() {
     let primitive = ImagePrimitive::contain(
         test_image(0, 2, 1),
-        acme_core::Rect::new(0.0, 0.0, 100.0, 100.0),
+        acmeui_core::Rect::new(0.0, 0.0, 100.0, 100.0),
     );
     let instance = image_primitive_to_instance(&primitive, None, 2.0, 800, 600);
     assert_eq!(instance.rect, [0.0, 50.0, 200.0, 100.0]);
@@ -245,7 +245,7 @@ fn device_lost_flag_maps_to_device_lost_action() {
 }
 
 #[test]
-#[ignore = "requires real GPU adapter; run with cargo test -p acme-render-wgpu -- --ignored"]
+#[ignore = "requires real GPU adapter; run with cargo test -p acmeui-render-wgpu -- --ignored"]
 fn device_recovery_smoke_ignored() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     // Adapter + device + handler registration only (no window / surface).
@@ -277,8 +277,8 @@ fn invalid_scale_and_color_are_normalized() {
     );
 }
 
-fn scene_glyph(page: u32, x: f32) -> acme_core::GlyphDraw {
-    acme_core::GlyphDraw {
+fn scene_glyph(page: u32, x: f32) -> acmeui_core::GlyphDraw {
+    acmeui_core::GlyphDraw {
         x,
         y: 0.0,
         width: 4.0,
@@ -291,10 +291,10 @@ fn scene_glyph(page: u32, x: f32) -> acme_core::GlyphDraw {
 }
 
 /// Alpha text primitive whose glyph `i` sits on `pages[i]` at x = `i`.
-fn text_with_pages(pages: &[u32]) -> acme_core::TextPrimitive {
-    acme_core::TextPrimitive {
-        origin: acme_core::Point::new(0.0, 0.0),
-        color: acme_core::Color::rgba(1.0, 1.0, 1.0, 1.0),
+fn text_with_pages(pages: &[u32]) -> acmeui_core::TextPrimitive {
+    acmeui_core::TextPrimitive {
+        origin: acmeui_core::Point::new(0.0, 0.0),
+        color: acmeui_core::Color::rgba(1.0, 1.0, 1.0, 1.0),
         glyphs: pages
             .iter()
             .enumerate()
@@ -304,9 +304,9 @@ fn text_with_pages(pages: &[u32]) -> acme_core::TextPrimitive {
     }
 }
 
-fn scene_upload(page: u32, format: SceneGlyphFormat, origin: [u32; 2]) -> acme_core::AtlasUpload {
+fn scene_upload(page: u32, format: SceneGlyphFormat, origin: [u32; 2]) -> acmeui_core::AtlasUpload {
     let bpp = scene_bytes_per_pixel(format);
-    acme_core::AtlasUpload {
+    acmeui_core::AtlasUpload {
         page,
         origin,
         size: [2, 2],
@@ -1061,7 +1061,7 @@ fn assert_pixel_close(actual: [u8; 4], expected: [u8; 4], tolerance: u8, context
 }
 
 #[test]
-#[ignore = "requires GPU or WARP adapter; run with cargo test -p acme-render-wgpu -- --ignored"]
+#[ignore = "requires GPU or WARP adapter; run with cargo test -p acmeui-render-wgpu -- --ignored"]
 fn offscreen_layer_opacity_overlapping_quads_primary_and_warp_ignored() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     for force_warp in [false, true] {
@@ -1163,7 +1163,7 @@ fn offscreen_layer_opacity_overlapping_quads_primary_and_warp_ignored() {
 }
 
 #[test]
-#[ignore = "requires GPU or WARP adapter; run with cargo test -p acme-render-wgpu -- --ignored"]
+#[ignore = "requires GPU or WARP adapter; run with cargo test -p acmeui-render-wgpu -- --ignored"]
 fn offscreen_nested_layers_zero_full_opacity_and_spanning_clips_ignored() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     for force_warp in [false, true] {
@@ -1290,7 +1290,7 @@ fn offscreen_nested_layers_zero_full_opacity_and_spanning_clips_ignored() {
 }
 
 #[test]
-#[ignore = "requires GPU or WARP adapter; run with cargo test -p acme-render-wgpu -- --ignored"]
+#[ignore = "requires GPU or WARP adapter; run with cargo test -p acmeui-render-wgpu -- --ignored"]
 fn offscreen_srgb_target_override_prevents_double_gamma_primary_and_warp_ignored() {
     let _gpu_guard = GPU_TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     for force_warp in [false, true] {
@@ -1331,7 +1331,7 @@ fn offscreen_srgb_target_override_prevents_double_gamma_primary_and_warp_ignored
                 atlas_page: 0,
                 format: SceneGlyphFormat::Alpha8,
             }],
-            uploads: vec![acme_core::AtlasUpload {
+            uploads: vec![acmeui_core::AtlasUpload {
                 page: 0,
                 origin: [0, 0],
                 size: [16, 16],
@@ -1464,14 +1464,14 @@ fn offscreen_mesh_reused_larger_mask_parity_ignored() {
             continue;
         };
         // A full-frame mesh grows the mask to 32 x 32 before the small scene.
-        let mut p = acme_core::Painter::new();
+        let mut p = acmeui_core::Painter::new();
         p.fill_rect(Rect::new(0., 0., 32., 32.), Color::rgba(0., 0., 0., 1.));
         p.fill_convex_polygon(
             &[
-                acme_core::Point::new(0., 0.),
-                acme_core::Point::new(32., 0.),
-                acme_core::Point::new(32., 32.),
-                acme_core::Point::new(0., 32.),
+                acmeui_core::Point::new(0., 0.),
+                acmeui_core::Point::new(32., 0.),
+                acmeui_core::Point::new(32., 32.),
+                acmeui_core::Point::new(0., 32.),
             ],
             Color::rgba(1., 1., 1., 1.),
         );
@@ -1516,9 +1516,9 @@ fn mesh_composite_uv_uses_prepared_mask_size() {
     let mut scene = Scene::new();
     scene.push(DrawCommand::Mesh {
         triangles: vec![[
-            acme_core::Point::new(0., 0.),
-            acme_core::Point::new(10., 0.),
-            acme_core::Point::new(0., 6.),
+            acmeui_core::Point::new(0., 0.),
+            acmeui_core::Point::new(10., 0.),
+            acmeui_core::Point::new(0., 6.),
         ]],
         color: Color::rgba(1., 1., 1., 1.),
     });

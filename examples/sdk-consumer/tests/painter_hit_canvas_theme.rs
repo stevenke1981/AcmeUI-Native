@@ -1,18 +1,18 @@
 #![forbid(unsafe_code)]
 
-use acme_core::{
+use acmeui_core::{
     ClickDetector, CursorHint, DrawCommand, HitRegionSpec, HitTestLayer, Logical, NodeId, Painter,
     Point, PointerOutcome, Rect, RectStyle,
 };
-use acme_layout::LayoutEngine;
-use acme_theme::packs::theme_by_name;
-use acme_theme::{Theme, ThemeMode, contrast_ratio};
-use acme_widgets::hit_bridge::build_hit_layer;
-use acme_widgets::painter_bridge::{
+use acmeui_layout::LayoutEngine;
+use acmeui_theme::packs::theme_by_name;
+use acmeui_theme::{Theme, ThemeMode, contrast_ratio};
+use acmeui_widgets::hit_bridge::build_hit_layer;
+use acmeui_widgets::painter_bridge::{
     layout_rect_to_logical, paint_canvas_with_theme, paint_widget_tree_overlays_or_primitives,
     theme_color,
 };
-use acme_widgets::{WidgetNode, canvas, column};
+use acmeui_widgets::{WidgetNode, canvas, column};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum CanvasAction {

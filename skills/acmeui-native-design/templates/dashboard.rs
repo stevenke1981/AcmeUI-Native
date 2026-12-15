@@ -1,6 +1,6 @@
 //! Operational dashboard starter. Replace placeholder metrics with validated data.
 
-use acme_ui::prelude::*;
+use acmeui_ui::prelude::*;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum DashboardMessage {

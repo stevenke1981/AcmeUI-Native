@@ -2,7 +2,7 @@
 //! Pixels exposed to window presenters use 0x00RRGGBB (softbuffer format).
 //! The internal framebuffer uses straight 0xAARRGGBB for correct layer compositing.
 
-use acme_core::{
+use acmeui_core::{
     ATLAS_MAX_PAGES, ATLAS_PAGE_EDGE, AtlasUpload, Color, DrawCommand, GlyphFormat, ImagePrimitive,
     QuadPrimitive, Rect, Scene, SceneError, TextPrimitive,
 };
@@ -50,7 +50,7 @@ struct Bounds {
     bottom: f32,
 }
 impl Bounds {
-    fn from_rect(rect: Rect<acme_core::Logical>, scale: f32) -> Self {
+    fn from_rect(rect: Rect<acmeui_core::Logical>, scale: f32) -> Self {
         let x = rect.origin.x.get() * scale;
         let y = rect.origin.y.get() * scale;
         Self {
@@ -774,9 +774,9 @@ mod layer_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::{AtlasUpload, GlyphDraw, ImageFit, ImageKey, LayerParams, Point, Rgba8Image};
+    use acmeui_core::{AtlasUpload, GlyphDraw, ImageFit, ImageKey, LayerParams, Point, Rgba8Image};
 
-    fn quad(rect: Rect<acme_core::Logical>, color: Color) -> DrawCommand {
+    fn quad(rect: Rect<acmeui_core::Logical>, color: Color) -> DrawCommand {
         DrawCommand::Quad(QuadPrimitive {
             rect,
             color,

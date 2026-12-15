@@ -1,7 +1,7 @@
 use super::*;
-use acme_core::{NodeId, RetainedTree};
-use acme_layout::{LayoutEngine, WidgetLayoutContext};
-use acme_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
+use acmeui_core::{NodeId, RetainedTree};
+use acmeui_layout::{LayoutEngine, WidgetLayoutContext};
+use acmeui_widgets::{retained_binding::bind_retained, view_bridge::widget_to_views};
 
 fn context() -> WidgetLayoutContext {
     WidgetLayoutContext {
@@ -47,12 +47,12 @@ fn square_is_independent_of_elevation_outline_and_setter_order() {
                 assert_eq!(
                     card.variant,
                     if outlined {
-                        acme_widgets::CardVariant::Outlined
+                        acmeui_widgets::CardVariant::Outlined
                     } else {
-                        acme_widgets::CardVariant::Elevated
+                        acmeui_widgets::CardVariant::Elevated
                     }
                 );
-                assert_eq!(card.padding, acme_layout::Edges::all(16.0));
+                assert_eq!(card.padding, acmeui_layout::Edges::all(16.0));
                 assert_eq!(card.children.len(), 1);
                 assert!(card.background_color.is_none());
             }
@@ -72,7 +72,7 @@ fn square_is_independent_of_elevation_outline_and_setter_order() {
 #[test]
 fn changing_corners_keeps_real_layout_and_retained_content_identity() {
     let mut tree = RetainedTree::new();
-    let mut fonts = acme_text::FontSystem::new();
+    let mut fonts = acmeui_text::FontSystem::new();
     let mut saved = None;
     for square in [false, true, false] {
         let node: WidgetNode<()> = paper()

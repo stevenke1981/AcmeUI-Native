@@ -1,7 +1,7 @@
 //! Mobile button — full-width tappable button with size variants.
 
 use crate::WidgetNode;
-use acme_core::WidgetKey;
+use acmeui_core::WidgetKey;
 
 /// Size preset for mobile buttons.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -65,9 +65,9 @@ impl<M: Clone + 'static> MobileButtonBuilder<M> {
 impl<M: Clone + 'static> From<MobileButtonBuilder<M>> for WidgetNode<M> {
     fn from(b: MobileButtonBuilder<M>) -> Self {
         let button_size = match b.size {
-            MobileButtonSize::Sm => acme_widgets::ButtonSize::Small,
-            MobileButtonSize::Md => acme_widgets::ButtonSize::Medium,
-            MobileButtonSize::Lg => acme_widgets::ButtonSize::Large,
+            MobileButtonSize::Sm => acmeui_widgets::ButtonSize::Small,
+            MobileButtonSize::Md => acmeui_widgets::ButtonSize::Medium,
+            MobileButtonSize::Lg => acmeui_widgets::ButtonSize::Large,
         };
         let mut btn = crate::button(b.id, b.text)
             .size(button_size)
@@ -75,7 +75,7 @@ impl<M: Clone + 'static> From<MobileButtonBuilder<M>> for WidgetNode<M> {
             .disabled(b.disabled);
         // Mobile controls keep larger touch targets than the desktop button
         // presets while reusing the same semantic visual states.
-        btn.style.height = Some(acme_layout::Length::px(b.size.height()));
+        btn.style.height = Some(acmeui_layout::Length::px(b.size.height()));
         if let Some(msg) = b.on_press {
             btn = btn.primary();
             return btn.on_click(msg);
@@ -87,8 +87,8 @@ impl<M: Clone + 'static> From<MobileButtonBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use acme_core::NodeId;
-    use acme_layout::{Length, WidgetLayoutContext};
+    use acmeui_core::NodeId;
+    use acmeui_layout::{Length, WidgetLayoutContext};
 
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
@@ -125,9 +125,21 @@ mod tests {
     #[test]
     fn mobile_button_maps_size_and_touch_height() {
         let cases = [
-            (MobileButtonSize::Sm, acme_widgets::ButtonSize::Small, 36.0),
-            (MobileButtonSize::Md, acme_widgets::ButtonSize::Medium, 44.0),
-            (MobileButtonSize::Lg, acme_widgets::ButtonSize::Large, 52.0),
+            (
+                MobileButtonSize::Sm,
+                acmeui_widgets::ButtonSize::Small,
+                36.0,
+            ),
+            (
+                MobileButtonSize::Md,
+                acmeui_widgets::ButtonSize::Medium,
+                44.0,
+            ),
+            (
+                MobileButtonSize::Lg,
+                acmeui_widgets::ButtonSize::Large,
+                52.0,
+            ),
         ];
 
         for (mobile_size, button_size, height) in cases {
@@ -151,7 +163,7 @@ mod tests {
             };
             let layout = node.to_layout_with_context(NodeId::new(1), &context);
             assert_eq!(layout.style.height, Length::px(height));
-            let snapshot = acme_layout::LayoutEngine::new()
+            let snapshot = acmeui_layout::LayoutEngine::new()
                 .compute(&layout, (240.0, 120.0))
                 .unwrap();
             assert_eq!(snapshot.get(layout.id).unwrap().width, 240.0);

@@ -90,10 +90,10 @@ fn speed_dial_gallery_paint_and_hit_slots_match_across_theme_scale_and_open_stat
             for open in [false, true] {
                 g.speed_dial.open = open;
                 for direction in [
-                    acme_ui::overlay::SpeedDialDirection::Up,
-                    acme_ui::overlay::SpeedDialDirection::Down,
-                    acme_ui::overlay::SpeedDialDirection::Left,
-                    acme_ui::overlay::SpeedDialDirection::Right,
+                    acmeui_ui::overlay::SpeedDialDirection::Up,
+                    acmeui_ui::overlay::SpeedDialDirection::Down,
+                    acmeui_ui::overlay::SpeedDialDirection::Left,
+                    acmeui_ui::overlay::SpeedDialDirection::Right,
                 ] {
                     g.speed_dial.direction = direction;
                     let widget = g.speed_dial_examples();
@@ -152,7 +152,7 @@ fn speed_dial_gallery_paint_and_hit_slots_match_across_theme_scale_and_open_stat
 
 #[test]
 fn gallery_speed_dial_direction_cycle_keeps_pointer_actions_and_clears_old_press() {
-    use acme_ui::overlay::SpeedDialDirection;
+    use acmeui_ui::overlay::SpeedDialDirection;
     let mut g = Gallery::new();
     g.selected_category = 4;
     frame(&mut g);

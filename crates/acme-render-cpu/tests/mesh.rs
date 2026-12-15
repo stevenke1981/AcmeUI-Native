@@ -1,5 +1,5 @@
-use acme_core::{Color, Logical, Painter, Point, Rect};
-use acme_render_cpu::CpuRenderer;
+use acmeui_core::{Color, Logical, Painter, Point, Rect};
+use acmeui_render_cpu::CpuRenderer;
 
 const WHITE: Color = Color {
     r: 1.,
