@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 196
+
+- **`image_gallery` placeholders:** the Muted card is 100% wide and high, so it fills its thumbnail, and centres its label on both axes. Before, the thumbnail column had a fixed size but the card was only as tall as its label: a small box at the top of each cell over blank space.
+- **Not changed:** the tree.
+
 ## Unreleased - ROADMAP 195
 
 - **`modal` header:** the header row uses `justify_between`, so the close control sits at its right end. Before, it sat right after the title text.

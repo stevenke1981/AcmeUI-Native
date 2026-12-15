@@ -257,6 +257,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] Gallery paints Muted and Plain cards and inline dialogs as the SDK does (ROADMAP 193);
   - [x] command palette, confirm dialog and modal inset their content 16 px (ROADMAP 194);
   - [x] the modal close control sits at the header's right end (ROADMAP 195);
+  - [x] image gallery placeholders fill their thumbnails (ROADMAP 196);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
