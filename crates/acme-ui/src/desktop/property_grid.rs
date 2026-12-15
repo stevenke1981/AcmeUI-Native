@@ -71,16 +71,49 @@ impl<M: Clone + 'static> PropertyGridBuilder<M> {
     }
 }
 
+/// Space around each row's name and value (ROADMAP 159).
+const ROW_PADDING: f32 = 6.0;
+
 impl<M: Clone + 'static> From<PropertyGridBuilder<M>> for WidgetNode<M> {
     fn from(b: PropertyGridBuilder<M>) -> Self {
         let mut col = column::<M>().key(b.id).gap(0.0);
 
-        for item in &b.items {
-            let row = row::<M>()
-                .child(label::<M>(item.label.clone()))
-                .child(label::<M>(item.value.clone()))
+        // ROADMAP 159: the name takes 40 % in the muted text token and the
+        // value the rest, 12 px apart; they were painted against each other
+        // ("Width1280"). With `alternating_rows`, every second row is a
+        // muted card (only cards paint a background); the flag was stored
+        // but never applied.
+        use crate::style::{ColorToken, Styled};
+        for (i, item) in b.items.iter().enumerate() {
+            let line = row::<M>()
+                .gap(12.0)
+                .child(
+                    crate::label_builder::<M>(item.label.clone())
+                        .text_color(ColorToken::MutedForeground)
+                        .wrap(crate::LabelWrap::Character)
+                        .w(crate::Length::Percent(0.4))
+                        .flex_shrink(0.0)
+                        .build(),
+                )
+                .child(
+                    crate::label_builder::<M>(item.value.clone())
+                        .wrap(crate::LabelWrap::Character)
+                        .min_w(crate::Length::px(0.0))
+                        .flex_1()
+                        .build(),
+                )
                 .build();
-            col = col.child(row);
+            let cell = if b.alternating_rows && i % 2 == 1 {
+                card::<M>()
+                    .variant(CardVariant::Muted)
+                    .border_radius(4.0)
+                    .padding(ROW_PADDING)
+                    .child(line)
+                    .build()
+            } else {
+                column::<M>().padding(ROW_PADDING).child(line).build()
+            };
+            col = col.child(cell);
         }
 
         col.build()
@@ -131,5 +164,56 @@ mod tests {
         assert_eq!(pg.items[1].label, "Age");
         assert_eq!(pg.items[1].value, "30");
         assert!(!pg.alternating_rows);
+    }
+
+    /// ROADMAP 159: the name and value are separate cells 12 px apart, the
+    /// name muted at 40 %; every second row is a muted card only with
+    /// alternating rows.
+    #[test]
+    fn rows_separate_name_and_value_and_alternate_muted_cards() {
+        use crate::style::ColorToken;
+        let grid = || {
+            property_grid::<TestMsg>("pg")
+                .item("Width", "1280")
+                .item("Height", "720")
+                .item("Depth", "32")
+        };
+        let line = |cell: &WidgetNode<TestMsg>| -> (String, String) {
+            let WidgetNode::Row(r) = &cell.children()[0] else {
+                panic!("expected the name / value row");
+            };
+            assert_eq!(r.gap, 12.0);
+            let [WidgetNode::Label(name), WidgetNode::Label(value)] = r.children.as_slice() else {
+                panic!("expected two labels");
+            };
+            assert_eq!(name.style.text_color, Some(ColorToken::MutedForeground));
+            assert_eq!(name.style.width, Some(crate::Length::Percent(0.4)));
+            assert_eq!(value.style.text_color, None);
+            assert_eq!(value.style.flex_grow, Some(1.0));
+            (name.text.clone(), value.text.clone())
+        };
+        let striped: WidgetNode<TestMsg> = grid().into();
+        let kinds: Vec<bool> = striped
+            .children()
+            .iter()
+            .map(|c| matches!(c, WidgetNode::Card(card) if card.variant == CardVariant::Muted))
+            .collect();
+        assert_eq!(kinds, [false, true, false]);
+        let pairs: Vec<_> = striped.children().iter().map(line).collect();
+        assert_eq!(
+            pairs,
+            [
+                ("Width".to_string(), "1280".to_string()),
+                ("Height".to_string(), "720".to_string()),
+                ("Depth".to_string(), "32".to_string()),
+            ]
+        );
+        let plain: WidgetNode<TestMsg> = grid().alternating_rows(false).into();
+        assert!(
+            plain
+                .children()
+                .iter()
+                .all(|c| matches!(c, WidgetNode::Column(_)))
+        );
     }
 }

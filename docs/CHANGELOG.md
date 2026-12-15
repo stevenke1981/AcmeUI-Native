@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 159
+
+- **`property_grid` rows:** each row has two cells 12 px apart.
+  - The name takes 40 % of the width, in MutedForeground, and wraps.
+  - The value takes the rest.
+  - Before, the two labels touched, as in "Width1280".
+- **`.alternating_rows(true)`:** the default. Every second row is now a muted card; the flag was stored but never applied. With `false`, every row is a padded column.
+
 ## Unreleased - ROADMAP 158
 
 - **`markdown_view` inline markup:** headings, list items, blockquotes and paragraphs now show their inline markdown without the markers, so the markers are no longer painted or read aloud.
