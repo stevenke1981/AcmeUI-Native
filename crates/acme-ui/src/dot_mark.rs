@@ -51,6 +51,84 @@ pub(crate) fn dot_mark<M: Clone + 'static>(
         .build()
 }
 
+/// The dot diameter of a grip `cross` pixels thick: one pixel inside the
+/// track, between 1.5 and 3 px.
+#[cfg(any(feature = "desktop", feature = "layout"))]
+fn grip_dot(cross: f32) -> f32 {
+    (cross - 1.0).clamp(1.5, 3.0)
+}
+
+/// A decorative grip for a `thickness`-px resize track (ROADMAP 153): three
+/// MutedForeground dots along the track, stacked when `vertical`, each one
+/// diameter apart. It replaced "║" / "═" / "⋮" / "⋯" labels, glyphs the
+/// golden font lacks, that also overflowed 4–6 px tracks.
+#[cfg(any(feature = "desktop", feature = "layout"))]
+pub(crate) fn grip_mark<M: Clone + 'static>(vertical: bool, thickness: f32) -> WidgetNode<M> {
+    let length = grip_dot(thickness) * 5.0;
+    let (width, height) = if vertical {
+        (thickness, length)
+    } else {
+        (length, thickness)
+    };
+    acmeui_widgets::canvas::<M>()
+        .size(width, height)
+        .paint(move |painter, rect, theme| {
+            let ink = acmeui_widgets::painter_bridge::theme_color(
+                ColorToken::MutedForeground.resolve(theme),
+            );
+            let (w, h) = (rect.size.width.get(), rect.size.height.get());
+            let d = grip_dot(if vertical { w } else { h });
+            let (cx, cy) = (rect.origin.x.get() + w * 0.5, rect.origin.y.get() + h * 0.5);
+            for step in [-2.0, 0.0, 2.0] {
+                let offset = step * d;
+                let centre = if vertical {
+                    acmeui_core::Point::new(cx, cy + offset)
+                } else {
+                    acmeui_core::Point::new(cx + offset, cy)
+                };
+                painter.circle(centre, d * 0.5, ink);
+            }
+        })
+        .decorative()
+        .build()
+}
+
+/// Test support: the dot centres a decorative [`grip_mark`] paints in a
+/// `width` x `height` rect, and their light-theme ink.
+#[cfg(all(test, any(feature = "desktop", feature = "layout")))]
+pub(crate) fn grip_dots<M>(
+    node: &WidgetNode<M>,
+    width: f32,
+    height: f32,
+) -> Option<(Vec<(f32, f32)>, acmeui_core::Color)> {
+    use acmeui_core::DrawCommand;
+    let WidgetNode::Canvas(canvas) = node else {
+        return None;
+    };
+    if !canvas.decorative {
+        return None;
+    }
+    let mut painter = acmeui_core::Painter::new();
+    let rect = acmeui_core::Rect::new(0.0, 0.0, width, height);
+    canvas.paint_into(&mut painter, rect, &acmeui_theme::Theme::light());
+    let drawn = painter.finish();
+    let mut ink = None;
+    let mut centres = Vec::new();
+    for command in drawn.commands() {
+        let DrawCommand::Quad(q) = command else {
+            return None;
+        };
+        if *ink.get_or_insert(q.color) != q.color {
+            return None;
+        }
+        centres.push((
+            q.rect.origin.x.get() + q.rect.size.width.get() * 0.5,
+            q.rect.origin.y.get() + q.rect.size.height.get() * 0.5,
+        ));
+    }
+    Some((centres, ink?))
+}
+
 /// The ten points of a five-pointed star filling `rect`'s square, its
 /// outer points on the square's inscribed circle, the first at the top.
 #[cfg(feature = "inputs")]
@@ -239,6 +317,34 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    /// ROADMAP 153: a grip paints three muted dots along its track, centred
+    /// across it, inside the rect, for thin and thick tracks.
+    #[cfg(any(feature = "desktop", feature = "layout"))]
+    #[test]
+    fn grips_paint_three_muted_dots_along_the_track() {
+        let muted = theme_color(ColorToken::MutedForeground.resolve(&acmeui_theme::Theme::light()));
+        for thickness in [4.0_f32, 6.0, 12.0] {
+            let d = grip_dot(thickness);
+            let long = 5.0 * d;
+            let vertical = grip_mark::<()>(true, thickness);
+            let (dots, ink) = grip_dots(&vertical, thickness, long).expect("vertical grip");
+            assert_eq!(ink, muted);
+            let expected: Vec<(f32, f32)> = [-2.0, 0.0, 2.0]
+                .iter()
+                .map(|s| (thickness / 2.0, long / 2.0 + s * d))
+                .collect();
+            assert_eq!(dots, expected, "{thickness}");
+            assert!(d < thickness && d * 5.0 <= long);
+            let horizontal = grip_mark::<()>(false, thickness);
+            let (dots, _) = grip_dots(&horizontal, long, thickness).expect("horizontal grip");
+            let expected: Vec<(f32, f32)> = [-2.0, 0.0, 2.0]
+                .iter()
+                .map(|s| (long / 2.0 + s * d, thickness / 2.0))
+                .collect();
+            assert_eq!(dots, expected, "{thickness}");
         }
     }
 }

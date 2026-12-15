@@ -80,14 +80,16 @@ impl<M: Clone + 'static> From<TitleBarBuilder<M>> for WidgetNode<M> {
             let mut buttons_row = row::<M>().gap(4.0);
             if let Some(msg) = b.on_minimize {
                 buttons_row = buttons_row.child(
-                    button("minimize", "─")
+                    button("minimize", "")
+                        .leading_icon(acmeui_widgets::IconName::Minus)
                         .with_accessible_name("Minimize")
                         .on_click(msg),
                 );
             }
             if let Some(msg) = b.on_maximize {
                 buttons_row = buttons_row.child(
-                    button("maximize", "□")
+                    button("maximize", "")
+                        .leading_icon(acmeui_widgets::IconName::Maximize)
                         .with_accessible_name("Maximize")
                         .on_click(msg),
                 );
@@ -160,5 +162,39 @@ mod tests {
         assert_eq!(tb.on_close, Some(Msg::Close));
         assert_eq!(tb.on_minimize, Some(Msg::Min));
         assert_eq!(tb.on_maximize, Some(Msg::Max));
+    }
+
+    /// ROADMAP 153: minimize and maximize are icon-only Minus / Maximize
+    /// buttons, like close, and keep their names.
+    #[test]
+    fn the_controls_draw_icons_and_keep_their_names() {
+        fn buttons<M>(
+            n: &WidgetNode<M>,
+            out: &mut Vec<(String, Option<acmeui_widgets::IconName>, Option<String>)>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push((
+                    b.label.clone(),
+                    b.leading_icon,
+                    b.accessible_name().map(str::to_string),
+                ));
+            }
+            n.children().iter().for_each(|c| buttons(c, out));
+        }
+        use acmeui_widgets::IconName::{Close, Maximize, Minus};
+        let expect = |icon, name: &str| (String::new(), Some(icon), Some(name.to_string()));
+        let expected = [
+            expect(Minus, "Minimize"),
+            expect(Maximize, "Maximize"),
+            expect(Close, "Close"),
+        ];
+        let node: WidgetNode<()> = title_bar::<()>("tb", "App")
+            .on_minimize(())
+            .on_maximize(())
+            .on_close(())
+            .into();
+        let mut found = Vec::new();
+        buttons(&node, &mut found);
+        assert_eq!(found, expected);
     }
 }

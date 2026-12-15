@@ -40,11 +40,14 @@ pub enum IconName {
     Home,
     Delete,
     ChevronUp,
+    Maximize,
+    MoreHorizontal,
+    MoreVertical,
 }
 
 impl IconName {
     /// Every icon name, in declaration order.
-    pub const ALL: [IconName; 30] = [
+    pub const ALL: [IconName; 33] = [
         Self::Check,
         Self::Close,
         Self::Menu,
@@ -75,6 +78,9 @@ impl IconName {
         Self::Home,
         Self::Delete,
         Self::ChevronUp,
+        Self::Maximize,
+        Self::MoreHorizontal,
+        Self::MoreVertical,
     ];
 
     /// A Unicode stand-in for this icon, for plain-text contexts. Widgets
@@ -111,6 +117,9 @@ impl IconName {
             Self::Home => "⌂",
             Self::Delete => "🗑",
             Self::ChevronUp => "▴",
+            Self::Maximize => "□",
+            Self::MoreHorizontal => "⋯",
+            Self::MoreVertical => "⋮",
         }
     }
 
@@ -148,6 +157,9 @@ impl IconName {
             Self::Home => "Home",
             Self::Delete => "Delete",
             Self::ChevronUp => "Collapse",
+            Self::Maximize => "Maximize",
+            Self::MoreHorizontal => "More",
+            Self::MoreVertical => "More",
         }
     }
 }

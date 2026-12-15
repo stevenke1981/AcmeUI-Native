@@ -1,9 +1,8 @@
 //! DragRegion component — a draggable area for window moving or panel dragging.
 //!
 //! Renders as a column with explicit height wrapping a muted Card that shows
-//! a subtle drag indicator "⋯" and optional child content.
+//! a subtle drag indicator (the MoreHorizontal icon) and optional child content.
 
-use crate::style::Styled;
 use crate::*;
 
 /// Builder for a DragRegion component.
@@ -54,12 +53,14 @@ impl<M: Clone + 'static> DragRegionBuilder<M> {
 
 impl<M: Clone + 'static> From<DragRegionBuilder<M>> for WidgetNode<M> {
     fn from(b: DragRegionBuilder<M>) -> Self {
+        // ROADMAP 153: the MoreHorizontal icon in the muted token, not a "⋯"
+        // label.
         let mut inner = card::<M>().variant(CardVariant::Muted).child(
-            label_builder::<M>("⋯")
-                .font_size(14.0)
-                .text_color(crate::style::ColorToken::MutedForeground)
-                .decorative()
-                .build(),
+            crate::foundations::icon::token_icon::<M>(
+                acmeui_widgets::IconName::MoreHorizontal,
+                16.0,
+                crate::style::ColorToken::MutedForeground,
+            ),
         );
 
         if let Some(child) = b.child {
