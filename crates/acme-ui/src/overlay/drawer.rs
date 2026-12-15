@@ -39,6 +39,9 @@ pub fn drawer<M: Clone + 'static>(id: impl Into<WidgetKey>) -> DrawerBuilder<M> 
     }
 }
 
+/// The closed indicator's side (ROADMAP 191).
+const INDICATOR_SIZE: f32 = 32.0;
+
 impl<M: Clone + 'static> DrawerBuilder<M> {
     /// Set the drawer title.
     pub fn title(mut self, value: impl Into<String>) -> Self {
@@ -83,12 +86,19 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
     /// When closed: renders a minimal indicator `Card`.
     pub fn build(self) -> WidgetNode<M> {
         if !self.open {
-            // Minimal closed indicator
+            // Minimal closed indicator. ROADMAP 191: a 32 px tile with the
+            // icon centred; it stretched into a full-width bar.
+            use crate::style::Styled;
             return crate::card::<M>()
                 .key(self.id)
                 .variant(crate::CardVariant::Muted)
                 .child(crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Menu).build())
-                .padding(4.0)
+                .padding(0.0)
+                .border_radius(6.0)
+                .w(crate::Length::Px(INDICATOR_SIZE))
+                .h(crate::Length::Px(INDICATOR_SIZE))
+                .items_center()
+                .justify_center()
                 .build();
         }
 
@@ -327,6 +337,26 @@ mod tests {
             inks.push(expected);
         }
         assert_ne!(inks[0], inks[1], "light and dark differ");
+    }
+
+    /// ROADMAP 191: the closed indicator is a 32 px tile with the icon
+    /// centred, not a full-width bar.
+    #[test]
+    fn the_closed_indicator_is_a_32px_tile() {
+        let node: WidgetNode<Msg> = drawer::<Msg>("d").into();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected the indicator card");
+        };
+        assert_eq!(card.style.width, Some(crate::Length::Px(32.0)));
+        assert_eq!(card.style.height, Some(crate::Length::Px(32.0)));
+        assert_eq!(
+            card.style.justify_content,
+            Some(acmeui_layout::JustifyContent::Center)
+        );
+        assert_eq!(
+            card.style.align_items,
+            Some(acmeui_layout::AlignItems::Center)
+        );
     }
 
     /// ROADMAP 145: the closed indicator draws the Menu icon, not "☰".

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 191
+
+- **`drawer` closed indicator:** the Menu icon sits centred in a 32 x 32 Muted tile with a 6 px radius. Before, it was a Muted card with 4 px padding, stretched by its column into a full-width bar.
+- **Not changed:** the tree (one keyed card holding a Menu icon). The indicator has no message and cannot open the drawer; an `on_open` message is a public API decision left to the owner.
+
 ## Unreleased - ROADMAP 190
 
 - **`about_dialog` app icon:** the first letter of the name sits centred in a 48 x 48 Muted tile with a 12 px radius and a 20 px font, like an avatar. Before, it was an Interactive card stretched to the dialog's width, with a focus-like blue border, so it looked like a text field holding "A".
