@@ -8,7 +8,7 @@
   - `[`Row`]`、`[`Column`]`、`[`Card`]`、`[`Button`]`、`[`ScrollView`]`、`[`WidgetNode<M>`]` 改成指向 `crate::WidgetNode` 和它的 variant。
   - `tag()` 連結改用 `fn@crate::foundations::tag`，因為同名的有函式也有模組，需要指明是函式。
   - 不存在的 `TagInput` 連結改成指向 `tag_input`。
-- **workspace 其他地方，13 個**：acmeui-ui 修好後，整個 workspace 執行 `cargo doc` 才看得到這些：
+- **workspace 其他地方，17 個**：acmeui-ui 修好後，整個 workspace 執行 `cargo doc` 才看得到這些：
 
   | 位置 | 修法 |
   |---|---|

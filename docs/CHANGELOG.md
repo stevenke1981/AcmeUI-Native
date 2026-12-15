@@ -2,7 +2,7 @@
 
 ## Unreleased - ROADMAP 136
 
-- Every intra-doc link resolves: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo doc -p acmeui-ui --all-features --no-deps` are warning-free. Their 32 unresolved links, in acmeui-core, -theme, -style, -widgets, -ui, the Gallery and the playground, now point at real items. CI checks both on Ubuntu.
+- Every intra-doc link resolves: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo doc -p acmeui-ui --all-features --no-deps` are warning-free. Their 36 unresolved links, in acmeui-core, -theme, -style, -widgets, -ui, the Gallery and the playground, now point at real items. CI checks both on Ubuntu.
 
 ## v0.3.0 — prepared 2026-12-15 (not tagged, not published)
 
