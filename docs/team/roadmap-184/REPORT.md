@@ -1,6 +1,6 @@
 # ROADMAP 184 — image_view 的佔位框撐滿外框
 
-2026-12-15。基底 `master` @ `6a8eb09`，分支 `sdk/roadmap-184-image-view`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 182 截圖時看到的 Layout 頁 image_view。
+2026-12-15。基底 `master` @ `6a8eb09`，#208 合併後 rebase 到 `89632ed`。分支 `sdk/roadmap-184-image-view`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 182 截圖時看到的 Layout 頁 image_view。
 
 ## 變更
 
@@ -21,3 +21,5 @@
 | 單元測試 | 新增一個測試，檢查：<br>• padding<br>• 撐滿寬高<br>• 置中<br>• 圖示<br>• description 的字級和顏色 |
 | Mutation | 以下 5 種改動都會讓測試失敗：<br>• 沒有 padding<br>• 不撐滿高度<br>• 不垂直置中<br>• description 不用 caption 字級<br>• description 不變淡 |
 | 畫面 | 看過 Layout 頁 desktop catalog 裡 image_view 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
+| 測試數量（rebase 後） | • workspace 2,720 個<br>• acmeui-ui full 1,167 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、desktop 單一 feature 檢查 | PASS |
