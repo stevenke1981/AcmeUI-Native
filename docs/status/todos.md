@@ -33,6 +33,14 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 124 — Focus inside the notification pauses it (2026-12-15)
+
+Source: [report](../team/roadmap-124/REPORT.md).
+
+- [x] Assistive-technology focus on Undo or Close pauses the countdown; leaving or a releasing key resumes it.
+- [x] `notification` button keys carry its id.
+- [ ] Five Overlay buttons are named "Close", so the notification's cannot be told apart: a naming decision.
+
 ## ROADMAP 123 — Paragraph ellipsis by grapheme; code chips (2026-12-15)
 
 Source: [report](../team/roadmap-123/REPORT.md).
@@ -149,7 +157,8 @@ Source: [report](../team/roadmap-111/REPORT.md).
 Source: [report](../team/roadmap-110/REPORT.md).
 
 - [x] The pointer over the shown card (in the viewport, with the scroll applied) pauses the countdown. Leaving the card or the window resumes it with the time left; Close cancels it.
-- [ ] Keyboard focus inside the notification does not pause it, and the hover pause has not been checked with a real pointer.
+- [x] Focus inside the notification pauses it (ROADMAP 124).
+- [ ] The hover pause has not been checked with a real pointer.
 
 ## ROADMAP 109 — `qr_code` paints a scannable QR code (2026-12-15)
 

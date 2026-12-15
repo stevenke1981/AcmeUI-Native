@@ -110,6 +110,10 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
             content = content.child(crate::label(desc));
         }
 
+        // ROADMAP 124: button keys carry the notification id; fixed keys gave
+        // two notifications the same retained identity.
+        let action_key = format!("{}_action", b.id.as_str());
+        let close_key = format!("{}_close", b.id.as_str());
         let mut card = crate::card::<M>()
             .key(b.id)
             .variant(acme_widgets::CardVariant::Elevated)
@@ -124,11 +128,11 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
         card = card.child(body);
 
         if let (Some(label), Some(msg)) = (b.action_label, b.on_action) {
-            let btn = crate::button("notif_action", label).on_click(msg);
+            let btn = crate::button(action_key.as_str(), label).on_click(msg);
             card = card.child(btn);
         }
         if let Some(msg) = b.on_close {
-            let close = crate::button("notif_close", "✕")
+            let close = crate::button(close_key.as_str(), "✕")
                 .with_accessible_name("Close")
                 .on_click(msg);
             card = card.child(close);
@@ -179,6 +183,27 @@ mod tests {
     fn notification_type_icons() {
         assert_eq!(NotificationType::Success.icon_char(), "✓");
         assert_eq!(NotificationType::Error.icon_char(), "✗");
+    }
+
+    /// ROADMAP 124: the action and close button keys carry the id.
+    #[test]
+    fn button_keys_carry_the_id() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Keyed {
+            Undo,
+            Close,
+        }
+        let node: WidgetNode<Keyed> = notification("Saved")
+            .key("toast")
+            .action("Undo", Keyed::Undo)
+            .on_close(Keyed::Close)
+            .into();
+        let keys: Vec<_> = node
+            .children()
+            .iter()
+            .filter_map(|child| child.key().map(|k| k.as_str().to_string()))
+            .collect();
+        assert_eq!(keys, ["toast_action", "toast_close"]);
     }
 }
 

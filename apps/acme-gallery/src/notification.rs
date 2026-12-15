@@ -38,9 +38,9 @@ impl Gallery {
             .flatten();
     }
 
-    /// Pause the countdown while the pointer (window coordinates, `None`
-    /// once it leaves the window) is over the notification, and resume it
-    /// with the time that was left once the pointer moves away.
+    /// Record whether the pointer (window coordinates, `None` once it leaves
+    /// the window) is over the notification, then pause or resume the
+    /// countdown (see [`Gallery::notification_hold`]).
     pub(super) fn notification_hover(&mut self, pointer: Option<(f32, f32)>, now: Instant) -> bool {
         let [cx, cy, cw, ch] = self.viewport_clip;
         let over = pointer
@@ -52,7 +52,31 @@ impl Gallery {
                     && (rx..rx + rw).contains(&x)
                     && (ry..ry + rh).contains(&page_y)
             });
-        match (over, self.notification_deadline, self.notification_paused) {
+        self.notification_pointer_over = over;
+        self.notification_hold(now)
+    }
+
+    /// Whether assistive-technology focus is on a node inside the shown
+    /// notification, such as its Undo or Close button.
+    fn notification_has_focus(&self) -> bool {
+        let Some([rx, ry, rw, rh]) = self.notification_rect else {
+            return false;
+        };
+        self.accessibility
+            .focus
+            .and_then(|node| self.node_rect(node))
+            .is_some_and(|([x, y, w, h], scrolled)| {
+                let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+                scrolled && (rx..rx + rw).contains(&cx) && (ry..ry + rh).contains(&cy)
+            })
+    }
+
+    /// ROADMAP 110 and 124: pause the countdown while the pointer is over the
+    /// notification or focus is inside it, and resume it with the time that
+    /// was left once neither holds. Returns whether the state changed.
+    pub(super) fn notification_hold(&mut self, now: Instant) -> bool {
+        let held = self.notification_pointer_over || self.notification_has_focus();
+        match (held, self.notification_deadline, self.notification_paused) {
             (true, Some(at), _) => {
                 self.notification_paused = Some(at.saturating_duration_since(now));
                 self.notification_deadline = None;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 124
+
+- Showcase Gallery: assistive-technology focus inside the desktop notification pauses its countdown, as the pointer does. Moving focus out, or a key or press that releases it, resumes it with the time that was left.
+- acme-ui: `notification` action and close button keys carry the notification id instead of `notif_action` and `notif_close`.
+
 ## Unreleased - ROADMAP 123
 
 - acme-ui: `paragraph(..).ellipsis(true)` counts grapheme clusters. Its byte slice panicked on any Chinese paragraph over 80 bytes. acme-ui now depends on the workspace's `unicode-segmentation`.
