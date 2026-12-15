@@ -1,9 +1,7 @@
 //! Shared slice weights, legend semantics and clockwise sector geometry.
 use acmeui_core::{Logical, Painter, Point, Rect};
 use acmeui_theme::ThemeColor;
-use acmeui_widgets::{
-    WidgetNode, column, label_builder, label_with_size, painter_bridge::theme_color, row,
-};
+use acmeui_widgets::{WidgetNode, column, label_with_size, painter_bridge::theme_color, row};
 use std::f64::consts::TAU;
 
 fn weight(value: f32) -> f64 {
@@ -26,7 +24,7 @@ pub(super) struct Slices<M> {
     pub total_text: String,
 }
 
-pub(super) fn slices<'a, M>(
+pub(super) fn slices<'a, M: Clone + 'static>(
     id: &str,
     data: impl Iterator<Item = (&'a str, f32, ThemeColor)> + Clone,
 ) -> Slices<M> {
@@ -51,12 +49,14 @@ pub(super) fn slices<'a, M>(
             });
         }
         legend = legend.child(
-            row()
+            acmeui_widgets::style::Styled::items_center(row())
                 .gap(4.)
+                // ROADMAP 155: a drawn 10 px swatch in the slice colour, not a
+                // "■" label (a glyph the golden font lacks).
                 .child(
-                    label_builder("■")
-                        .font_size(12.)
-                        .color(color)
+                    acmeui_widgets::canvas::<M>()
+                        .size(10., 10.)
+                        .paint(move |painter, rect, _| painter.fill_rect(rect, theme_color(color)))
                         .decorative()
                         .build(),
                 )

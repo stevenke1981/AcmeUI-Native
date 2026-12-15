@@ -469,8 +469,8 @@ fn m20_button_icons_are_icon_names_and_icon_only_buttons_keep_a_name() {
     assert!(matches!(glyph, WidgetNode::Canvas(c) if c.decorative));
     // ROADMAP 150 added ChevronUp, ROADMAP 153 Maximize, MoreHorizontal
     // and MoreVertical; `IconName` is non-exhaustive.
-    // ROADMAP 154 added Refresh.
-    assert_eq!(IconName::ALL.len(), 34);
+    // ROADMAP 154 added Refresh, ROADMAP 155 Image.
+    assert_eq!(IconName::ALL.len(), 35);
 }
 
 #[test]

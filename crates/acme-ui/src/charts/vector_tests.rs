@@ -142,7 +142,9 @@ fn vector_pie_wedges_start_at_noon_and_keep_a_readable_legend() {
         let mut labels = vec![];
         legend_text(&node, &mut labels);
         assert!(labels.contains(&("First — 0.125 (25%)".into(), false)));
-        assert_eq!(labels.iter().filter(|(s, d)| s == "■" && *d).count(), 2);
+        // ROADMAP 155: drawn swatches, not "■" labels.
+        assert_eq!(super::fidelity_tests::swatches(&node, &theme).len(), 2);
+        assert!(labels.iter().all(|(s, _)| s != "■"));
         let only = pie_chart("single")
             .slice(PieSlice::new("Bad", f32::NAN, b))
             .slice(PieSlice::new("Minus", -2., b))
@@ -184,7 +186,9 @@ fn vector_donut_preserves_hole_slice_order_thickness_and_center_label() {
         legend_text(&node, &mut labels);
         assert!(labels.contains(&("Budget".into(), false)));
         assert!(labels.contains(&("Other — 3 (75%)".into(), false)));
-        assert_eq!(labels.iter().filter(|(s, d)| s == "■" && *d).count(), 2);
+        // ROADMAP 155: drawn swatches, not "■" labels.
+        assert_eq!(super::fidelity_tests::swatches(&node, &theme).len(), 2);
+        assert!(labels.iter().all(|(s, _)| s != "■"));
         let scene = chart_scene(&node, &theme);
         assert_eq!(scene.commands().len(), 2);
         for (x, y, color) in [

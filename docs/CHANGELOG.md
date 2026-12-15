@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 155
+
+- **`IconName::Image`:** a new icon, Lucide `image`. `IconName::ALL` now lists 35 icons.
+- **Closed `lightbox`:** it draws the Image icon in MutedForeground instead of a "📷" label.
+- **`input_otp`:**
+  - Each cell is an outlined 40 × 48 card with its digit centred.
+  - An empty cell is the box alone. Before, it was an unbordered stack with a "□" label, which was both a missing glyph and read aloud.
+- **`pie_chart` and `donut_chart` legends:** the markers are drawn 10 px swatches in each slice colour instead of "■" labels, and each legend row centres its swatch. This re-blesses the `charts_meshes_light` golden.
+
 ## Unreleased - ROADMAP 154
 
 - **`IconName::Refresh`:** a new icon, Lucide `refresh-cw`. `IconName::ALL` now lists 34 icons.

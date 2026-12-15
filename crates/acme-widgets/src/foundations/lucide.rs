@@ -43,6 +43,7 @@ pub(crate) fn shapes(name: IconName) -> &'static [IconShape] {
         IconName::MoreHorizontal => MOREHORIZONTAL,
         IconName::MoreVertical => MOREVERTICAL,
         IconName::Refresh => REFRESH,
+        IconName::Image => IMAGE,
     }
 }
 
@@ -763,4 +764,43 @@ const REFRESH: &[IconShape] = &[
         [3.0, 16.0],
     ]),
     IconShape::Line(&[[8.0, 16.0], [3.0, 16.0], [3.0, 21.0]]),
+];
+
+/// Lucide `image`.
+const IMAGE: &[IconShape] = &[
+    IconShape::Closed(&[
+        [5.0, 3.0],
+        [19.0, 3.0],
+        [19.765, 3.152],
+        [20.414, 3.586],
+        [20.848, 4.235],
+        [21.0, 5.0],
+        [21.0, 19.0],
+        [20.848, 19.765],
+        [20.414, 20.414],
+        [19.765, 20.848],
+        [19.0, 21.0],
+        [5.0, 21.0],
+        [4.235, 20.848],
+        [3.586, 20.414],
+        [3.152, 19.765],
+        [3.0, 19.0],
+        [3.0, 5.0],
+        [3.152, 4.235],
+        [3.586, 3.586],
+        [4.235, 3.152],
+    ]),
+    IconShape::Ring {
+        center: [9.0, 9.0],
+        radius: 2.0,
+    },
+    IconShape::Line(&[
+        [21.0, 15.0],
+        [17.914, 11.914],
+        [17.265, 11.481],
+        [16.5, 11.328],
+        [15.735, 11.481],
+        [15.086, 11.914],
+        [6.0, 21.0],
+    ]),
 ];

@@ -58,6 +58,7 @@ ICONS = [
     ("MoreHorizontal", "ellipsis"),
     ("MoreVertical", "ellipsis-vertical"),
     ("Refresh", "refresh-cw"),
+    ("Image", "image"),
 ]
 
 NUMBER = re.compile(r"[-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?")

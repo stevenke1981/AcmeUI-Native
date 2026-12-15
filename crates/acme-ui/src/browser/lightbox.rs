@@ -49,11 +49,25 @@ impl<M: Clone + 'static> LightboxBuilder<M> {
 impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
     fn from(b: LightboxBuilder<M>) -> Self {
         if !b.open {
-            // Closed state: minimal indicator
+            // Closed state: minimal indicator. ROADMAP 155: the Image icon in
+            // the muted token, not a "📷" label.
+            let indicator = acmeui_widgets::canvas::<M>()
+                .size(16.0, 16.0)
+                .paint(|painter, rect, theme| {
+                    let ink = crate::style::ColorToken::MutedForeground.resolve(theme);
+                    acmeui_widgets::paint_icon(
+                        painter,
+                        acmeui_widgets::IconName::Image,
+                        rect,
+                        acmeui_widgets::painter_bridge::theme_color(ink),
+                    );
+                })
+                .decorative()
+                .build();
             return crate::card::<M>()
                 .key(b.id)
                 .variant(CardVariant::Muted)
-                .child(crate::label_builder::<M>("📷").decorative().build())
+                .child(indicator)
                 .padding(4.0)
                 .build();
         }
@@ -171,5 +185,34 @@ mod tests {
         let node: WidgetNode<TestMsg> = lightbox("lb", "Photo").open(false).into();
         // Closed: Card with Muted variant
         assert!(matches!(node, WidgetNode::Card(_)));
+    }
+
+    /// ROADMAP 155: closed, the indicator is a decorative canvas that paints
+    /// exactly the Image icon in the muted token, in light and dark.
+    #[test]
+    fn the_closed_indicator_draws_the_muted_image_icon() {
+        let node: WidgetNode<()> = lightbox::<()>("lb", "View").into();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected the closed card");
+        };
+        let WidgetNode::Canvas(canvas) = &card.children[0] else {
+            panic!("expected the indicator canvas");
+        };
+        assert!(canvas.decorative);
+        let rect = acmeui_core::Rect::new(0.0, 0.0, 16.0, 16.0);
+        for theme in [acmeui_theme::Theme::light(), acmeui_theme::Theme::dark()] {
+            let mut drawn = acmeui_core::Painter::new();
+            canvas.paint_into(&mut drawn, rect, &theme);
+            let mut expected = acmeui_core::Painter::new();
+            acmeui_widgets::paint_icon(
+                &mut expected,
+                acmeui_widgets::IconName::Image,
+                rect,
+                acmeui_widgets::painter_bridge::theme_color(theme.colors.muted_foreground),
+            );
+            let (drawn, expected) = (drawn.finish(), expected.finish());
+            assert!(!expected.commands().is_empty());
+            assert_eq!(drawn.commands(), expected.commands());
+        }
     }
 }
