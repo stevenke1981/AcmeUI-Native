@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 195
+
+- **`modal` header:** the header row uses `justify_between`, so the close control sits at its right end. Before, it sat right after the title text.
+- **Not changed:** the tree (the header is still [title row, close]).
+
 ## Unreleased - ROADMAP 194
 
 - **`command_palette`, `confirm_dialog` and `modal`:** the content column has 16 px padding on every side. Before, neither the column nor the `dialog` (whose SDK layout sets only width and height) added any, so the title, search field and commands touched the panel's edge.
