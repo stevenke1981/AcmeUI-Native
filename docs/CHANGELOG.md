@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 161
+
+- **`select` list:** the option list is shown only with `.open(true)` on an enabled select. Before, it was always shown, whatever `open` said.
+- **`select` trigger:**
+  - It is an outlined field keyed `{id}_trigger`, with the caret on the right: ChevronDown while closed, ChevronUp while open.
+  - It reports its text as its name and whether the list is shown as its expanded state.
+  - The placeholder, and a disabled select, use MutedForeground.
+- **`select` options:** each option row reports its name and selected state. The selected option shows a check mark, and the others keep an empty slot of the same width.
+- **Unchanged:** `on_select` is still one message for every option, so it cannot tell which option was chosen. A per-option message is a public API decision.
+
 ## Unreleased - ROADMAP 160
 
 - **`switch` drawing:** the switch is now a drawn 36 × 20 pill.

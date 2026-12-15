@@ -59,6 +59,8 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
                 .placeholder("Choose a city · 選擇城市")
                 .option(SelectOption::new("Taipei", "tpe"))
                 .option(SelectOption::new("Kaohsiung", "khh"))
+                .selected_index(Some(0))
+                .open(true)
                 .into(),
         ),
         (
