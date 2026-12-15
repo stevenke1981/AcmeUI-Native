@@ -89,8 +89,16 @@ impl<M: Clone + 'static> MultiSelectBuilder<M> {
 
 impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
     fn from(b: MultiSelectBuilder<M>) -> Self {
-        // Build the tag row: selected items as small labels with a close icon
-        let mut tag_row = row::<M>().gap(4.0);
+        // ROADMAP 169: each chosen option is a Muted chip (tags were
+        // unpainted rows), the placeholder is muted, and `disabled`, never
+        // applied, mutes the chips and keeps the list closed.
+        use crate::style::{ColorToken, Styled};
+        let muted = |text: &str| {
+            crate::label_builder::<M>(text)
+                .text_color(ColorToken::MutedForeground)
+                .build()
+        };
+        let mut tag_row = row::<M>().gap(4.0).items_center();
 
         // Find selected options to build tags
         let selected_labels: Vec<&str> = b
@@ -101,20 +109,32 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
             .collect();
 
         if selected_labels.is_empty() {
-            tag_row = tag_row.child(label::<M>(&b.placeholder));
+            tag_row = tag_row.child(muted(&b.placeholder));
         } else {
             for label_text in &selected_labels {
-                let tag = row::<M>().gap(2.0).child(label::<M>(*label_text)).child(
-                    crate::foundations::icon::icon::<M>(crate::IconName::Close)
-                        .size(12.0)
+                let text = if b.disabled {
+                    muted(label_text)
+                } else {
+                    label::<M>(*label_text)
+                };
+                let chip = card::<M>().variant(CardVariant::Muted).padding(4.0).child(
+                    row::<M>()
+                        .gap(4.0)
+                        .items_center()
+                        .child(text)
+                        .child(
+                            crate::foundations::icon::icon::<M>(crate::IconName::Close)
+                                .size(12.0)
+                                .build(),
+                        )
                         .build(),
                 );
-                tag_row = tag_row.child(tag);
+                tag_row = tag_row.child(chip.build());
             }
         }
 
         // Build the dropdown with all options
-        if b.open {
+        if b.open && !b.disabled {
             let mut dropdown = card::<M>().variant(CardVariant::Outlined);
             // ROADMAP 137: a check icon marks the chosen options, not "✓ ".
             for opt in &b.options {
@@ -239,8 +259,12 @@ mod tests {
         let WidgetNode::Row(tag_row) = &container.children[0] else {
             panic!("expected Row");
         };
-        // The tag row has one tag (each tag is a Row of label + close icon)
+        // The tag row has one tag: a Muted chip (ROADMAP 169).
         assert_eq!(tag_row.children.len(), 1);
+        let WidgetNode::Card(chip) = &tag_row.children[0] else {
+            panic!("expected a Card chip");
+        };
+        assert_eq!(chip.variant, CardVariant::Muted);
     }
 
     #[test]
@@ -256,5 +280,35 @@ mod tests {
         let WidgetNode::Card(_) = &container.children[1] else {
             panic!("expected Card dropdown");
         };
+    }
+
+    /// ROADMAP 169: the placeholder is muted, and `disabled` mutes the chips
+    /// and keeps the list closed.
+    #[test]
+    fn disabled_mutes_the_chips_and_keeps_the_list_closed() {
+        let muted = Some(crate::style::ColorToken::MutedForeground);
+        for disabled in [false, true] {
+            let node: WidgetNode<TestMsg> = multi_select("ms")
+                .option(multi_select_option("Red", "red"))
+                .selected_values(vec!["red".to_string()])
+                .open(true)
+                .disabled(disabled)
+                .into();
+            let WidgetNode::Column(col) = &node else {
+                panic!("expected Column");
+            };
+            assert_eq!(col.children.len(), if disabled { 1 } else { 2 });
+            let chip = &col.children[0].children()[0];
+            let WidgetNode::Label(text) = &chip.children()[0].children()[0] else {
+                panic!("expected the chip label");
+            };
+            assert_eq!(text.text, "Red");
+            assert_eq!(text.style.text_color, disabled.then_some(muted).flatten());
+        }
+        let empty: WidgetNode<TestMsg> = multi_select("ms").placeholder("Pick").into();
+        let WidgetNode::Label(hint) = &empty.children()[0].children()[0] else {
+            panic!("expected the placeholder");
+        };
+        assert_eq!(hint.style.text_color, muted);
     }
 }

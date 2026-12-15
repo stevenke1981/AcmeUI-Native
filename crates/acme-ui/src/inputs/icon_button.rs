@@ -87,13 +87,25 @@ fn control_size_to_button_size(s: ControlSize) -> ButtonSize {
 
 impl<M: Clone + 'static> From<IconButtonBuilder<M>> for WidgetNode<M> {
     fn from(b: IconButtonBuilder<M>) -> Self {
+        // ROADMAP 169: `selected` was never applied. A selected
+        // icon button is drawn Primary and reports itself pressed; an
+        // unselected one keeps its variant and no toggle state, since a
+        // plain `bool` cannot tell an ordinary button from an unpressed
+        // toggle.
         let btn_size = control_size_to_button_size(b.size);
-        let btn = button::<M>(b.id, "")
+        let mut btn = button::<M>(b.id, "")
             .leading_icon(b.icon)
             .with_accessible_name(b.icon.accessible_name())
-            .variant(b.variant)
+            .variant(if b.selected {
+                ButtonVariant::Primary
+            } else {
+                b.variant
+            })
             .size(btn_size)
             .disabled(b.disabled);
+        if b.selected {
+            btn = btn.with_accessibility_toggled(true);
+        }
         if let Some(msg) = b.on_click {
             btn.on_click(msg)
         } else {
@@ -152,5 +164,26 @@ mod tests {
             panic!("expected Button");
         };
         assert!(b.disabled);
+    }
+
+    /// ROADMAP 169: a selected icon button is Primary and reports itself
+    /// pressed; an unselected one keeps its variant and no toggle state.
+    #[test]
+    fn selected_draws_primary_and_reports_pressed() {
+        for (selected, variant, toggled) in [
+            (false, ButtonVariant::Ghost, None),
+            (true, ButtonVariant::Primary, Some(true)),
+        ] {
+            let node: WidgetNode<TestMsg> = icon_button("i", IconName::Search)
+                .variant(ButtonVariant::Ghost)
+                .selected(selected)
+                .into();
+            let WidgetNode::Button(btn) = &node else {
+                panic!("expected Button");
+            };
+            assert_eq!(btn.variant, variant);
+            assert_eq!(btn.accessibility_toggled(), toggled);
+            assert_eq!(btn.accessible_name(), Some("Search"));
+        }
     }
 }
