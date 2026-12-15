@@ -38,6 +38,7 @@ pub(crate) fn shapes(name: IconName) -> &'static [IconShape] {
         IconName::Share => SHARE,
         IconName::Home => HOME,
         IconName::Delete => DELETE,
+        IconName::ChevronUp => CHEVRONUP,
     }
 }
 
@@ -662,3 +663,6 @@ const DELETE: &[IconShape] = &[
         [16.0, 6.0],
     ]),
 ];
+
+/// Lucide `chevron-up`.
+const CHEVRONUP: &[IconShape] = &[IconShape::Line(&[[18.0, 15.0], [12.0, 9.0], [6.0, 15.0]])];

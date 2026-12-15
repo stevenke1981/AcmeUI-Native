@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - ROADMAP 150
+
+These widgets now draw icons instead of disclosure glyphs that the Gallery's golden font (Noto Sans) lacks:
+
+- **`IconName::ChevronUp`:** a new icon, Lucide `chevron-up`. `IconName::ALL` now lists 30 icons. See MIGRATION M27.
+- **`combobox`:** the toggle is an icon-only button. It draws ChevronDown when closed and ChevronUp when open, instead of "▾" / "▴". Its names, "Show options" and "Hide options", are unchanged.
+- **`navigation_menu`:** a parent with children draws a trailing ChevronDown icon. Its label and name are now "Products" instead of "Products ▾". The active child no longer has a "▸ " prefix; it keeps the primary colours and reports selected to assistive technology.
+- **`stepper`:**
+  - The active step's arrow is the ChevronRight icon instead of a "▶" label.
+  - The row centres its children, so the arrow sits level with the labels.
+  - `StepperBuilder::build()` now requires `M: 'static`, as `From<StepperBuilder<M>>` already did. See MIGRATION M27.
+
 ## Unreleased - ROADMAP 149
 
 These widgets now draw icons instead of glyphs the Gallery's golden font (Noto Sans) lacks:

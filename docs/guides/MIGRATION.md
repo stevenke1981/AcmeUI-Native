@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M27 | `IconName::ChevronUp`; `IconName::ALL` is a 30-element array; `StepperBuilder::build()` needs `M: 'static`; `navigation_menu` and `combobox` lose glyphs from their labels (ROADMAP 150). | `acmeui-widgets`, `acmeui-ui` | Breaking for code that names `[IconName; 29]` or reads labels; behaviour | Write `IconName::ALL.len()` instead of 29; read `trailing_icon` / `leading_icon`. |
 
 ## 3. Details
 
@@ -785,3 +786,24 @@ assert_eq!(field.cursor(), byte_offset);
 
 Compiled. ASCII text behaves as before.
 
+### M27. ChevronUp and glyph-free disclosure labels (breaking, behaviour; ROADMAP 150)
+
+Changes:
+
+- **`IconName::ChevronUp`:** a new icon. `IconName::ALL` has type `[IconName; 30]`. Code that names the array type, or compares its length with 29, needs `IconName::ALL.len()`. `IconName` is already `#[non_exhaustive]`, so `match` arms need no change.
+- **`combobox`:** the toggle's `label` is empty. Its `leading_icon` is `ChevronDown` when closed and `ChevronUp` when open.
+- **`navigation_menu`:**
+  - A parent's `label` is its plain label. It no longer ends in " ▾"; the button has `trailing_icon: Some(ChevronDown)` instead.
+  - The active child's `label` has no "▸ " prefix. `accessibility_selected()` reports `Some(true)` for it and `Some(false)` for its siblings.
+- **`stepper`:**
+  - The active step's arrow is a decorative icon canvas instead of a "▶" label.
+  - `StepperBuilder::build()` requires `M: 'static`, as `From<StepperBuilder<M>>` already did.
+
+```rust
+use acmeui_ui::IconName;
+
+assert!(IconName::ALL.contains(&IconName::ChevronUp));
+assert_eq!(IconName::ALL.len(), 30);
+```
+
+`examples/sdk-consumer` checks the count.

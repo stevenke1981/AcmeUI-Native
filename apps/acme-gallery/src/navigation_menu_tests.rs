@@ -499,10 +499,20 @@ fn gallery_navigation_menu_enter_space_escape_ignore_os_auto_repeat() {
 #[test]
 fn gallery_navigation_menu_rejects_child_of_disabled_parent() {
     let mut g = layout();
-    let demo = format!("{:?}", g.nav_menu_examples());
-    // The disabled parent now carries a child, so it shows the dropdown marker.
-    assert!(
-        demo.contains("支援 ▾"),
+    // The disabled parent now carries a child, so it draws the dropdown
+    // chevron (ROADMAP 150: an icon, no longer a "支援 ▾" label).
+    fn parent(node: &WidgetNode<GalleryMessage>) -> Option<&acmeui_ui::Button<GalleryMessage>> {
+        match node {
+            WidgetNode::Button(b) if b.label == "支援" => Some(b),
+            _ => node.children().iter().find_map(parent),
+        }
+    }
+    let demo = g.nav_menu_examples();
+    let support = parent(&demo).expect("the disabled parent");
+    assert!(support.disabled);
+    assert_eq!(
+        support.trailing_icon,
+        Some(acmeui_ui::IconName::ChevronDown),
         "the demo must offer the child entry"
     );
     let before = (
