@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 176
+
+- **`about_dialog` and `bottom_sheet`:** when closed, each is an empty keyed column that takes no space. Both default to closed, yet drew their whole content whether open or not, because `open` was never applied. drawer, mobile_drawer and lightbox already show only a closed state.
+- **Behaviour change:** callers that never call `.open(true)` now see nothing. The Gallery's demos already call it. See MIGRATION M40.
+
 ## Unreleased - ROADMAP 175
 
 - **`tag` fill:** it is a small rounded box (radius 4), padded by size (Sm 2, Md 4, Lg 6). Before, it was a row with no fill, so only the text showed.
