@@ -69,9 +69,14 @@ impl<M: Clone + 'static> FullscreenBuilder<M> {
             } else {
                 crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Close).build()
             };
+            // ROADMAP 208: the spacer grows, so the close control sits at the
+            // header's right end; an empty row had no width, leaving it at
+            // the left.
+            use crate::style::Styled;
             let header = crate::row::<M>()
                 .key(format!("{}_header", self.id.as_str()))
-                .child(crate::row::<M>().build())
+                .items_center()
+                .child(crate::row::<M>().flex_1().build())
                 .child(close)
                 .build();
             content = content.child(header);
@@ -162,6 +167,46 @@ mod tests {
         };
         // only body column (no header row)
         assert_eq!(col.children.len(), 1);
+    }
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum CloseMsg {
+        Close,
+    }
+
+    /// ROADMAP 208: the close control sits at the header's right end.
+    #[test]
+    fn the_close_control_sits_at_the_right_end() {
+        let node: WidgetNode<CloseMsg> = fullscreen("fs")
+            .on_close(CloseMsg::Close)
+            .child(crate::label::<CloseMsg>("Content"))
+            .build();
+        // The fullscreen fills a 400 px column, as it fills its overlay.
+        let root = crate::column::<CloseMsg>()
+            .width(400.0)
+            .child(node.clone())
+            .build();
+        let layout = root.to_layout_with_context(NodeId::new(1), &test_context());
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 300.0))
+            .unwrap();
+        let card_layout = &layout.children[0];
+        let header = &card_layout.children[0].children[0];
+        let card = *snapshot.get(card_layout.id).unwrap();
+        let close = *snapshot.get(header.children[1].id).unwrap();
+        assert_eq!(card.width, 400.0);
+        // The card's 16 px padding is the only gap at the right.
+        assert_eq!(close.x + close.width, card.x + card.width - 16.0);
+        let WidgetNode::Card(c) = &node else {
+            panic!("expected the card");
+        };
+        let WidgetNode::Column(content) = &c.children[0] else {
+            panic!("expected the content column");
+        };
+        let WidgetNode::Row(row) = &content.children[0] else {
+            panic!("expected the header row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
     }
 
     #[test]
