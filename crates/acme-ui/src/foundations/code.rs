@@ -61,11 +61,23 @@ impl<M: Clone + 'static> From<CodeBuilder<M>> for WidgetNode<M> {
                 .child(crate::label(b.text))
                 .build()
         } else {
-            let mut node = crate::label(format!("`{}`", b.text));
-            if let WidgetNode::Label(ref mut l) = node {
+            // ROADMAP 123: inline code is a small chip around the text. It
+            // painted, and exposed, literal backticks.
+            let mut text = crate::label(b.text);
+            if let WidgetNode::Label(ref mut l) = text {
                 l.font_size = Some(13.0);
             }
-            node
+            let card_variant = match b.variant {
+                CodeVariant::Ghost => return text,
+                CodeVariant::Outline => acme_widgets::CardVariant::Outlined,
+                CodeVariant::Soft | CodeVariant::Solid => acme_widgets::CardVariant::Muted,
+            };
+            crate::card::<M>()
+                .key(b.id)
+                .variant(card_variant)
+                .padding(4.0)
+                .child(text)
+                .build()
         }
     }
 }
@@ -77,19 +89,36 @@ mod tests {
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
 
-    #[test]
-    fn code_inline_produces_label() {
-        let node: WidgetNode<Msg> = code("let x = 1").into();
-        assert!(matches!(node, WidgetNode::Label(_)));
+    fn texts(node: &WidgetNode<Msg>, out: &mut Vec<String>) {
+        if let WidgetNode::Label(l) = node {
+            out.push(l.text.clone());
+        }
+        for child in node.children() {
+            texts(child, out);
+        }
     }
 
+    /// ROADMAP 123: inline code is a keyed chip whose text has no backticks.
     #[test]
-    fn code_inline_wraps_backticks() {
-        let node: WidgetNode<Msg> = code("foo").into();
-        let WidgetNode::Label(l) = &node else {
-            panic!("expected Label");
-        };
-        assert_eq!(l.text, "`foo`");
+    fn code_inline_is_a_chip_without_backticks() {
+        let node: WidgetNode<Msg> = code("foo").key("snippet").into();
+        assert!(matches!(node, WidgetNode::Card(_)));
+        assert_eq!(node.key().map(|k| k.as_str()), Some("snippet"));
+        let mut out = Vec::new();
+        texts(&node, &mut out);
+        assert_eq!(out, ["foo"]);
+    }
+
+    /// ROADMAP 123: the variant picks the chip; ghost code is bare text.
+    #[test]
+    fn code_variants_pick_the_chip() {
+        let ghost: WidgetNode<Msg> = code("x").variant(CodeVariant::Ghost).into();
+        assert!(matches!(&ghost, WidgetNode::Label(l) if l.text == "x"));
+        let outline: WidgetNode<Msg> = code("x").variant(CodeVariant::Outline).into();
+        assert!(matches!(
+            &outline,
+            WidgetNode::Card(c) if c.variant == acme_widgets::CardVariant::Outlined
+        ));
     }
 
     #[test]

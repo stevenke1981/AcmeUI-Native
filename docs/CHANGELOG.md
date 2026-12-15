@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 123
+
+- acme-ui: `paragraph(..).ellipsis(true)` counts grapheme clusters. Its byte slice panicked on any Chinese paragraph over 80 bytes. acme-ui now depends on the workspace's `unicode-segmentation`.
+- acme-ui: inline `code` and `text(..).code()` are a small keyed chip without literal backticks, and `code` honours its variant. `text()` secondary and disabled text take the muted ink.
+
 ## Unreleased - ROADMAP 122
 
 - Showcase Gallery: the Layout desktop catalog shows an interactive `command_bar`, whose actions report the last one to Gallery state, and the native catalog adds `native_template`. 8 real gaps remain.

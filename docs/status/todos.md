@@ -33,6 +33,15 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 123 — Paragraph ellipsis by grapheme; code chips (2026-12-15)
+
+Source: [report](../team/roadmap-123/REPORT.md).
+
+- [x] `paragraph` ellipsis counts graphemes; the byte slice panicked on Chinese text.
+- [x] Inline code is a keyed chip without backticks; `code` honours its variant.
+- [x] `text()` secondary and disabled text are muted.
+- [ ] `text()` delete, underline and mark still show markers: labels have no text decorations.
+
 ## ROADMAP 122 — Interactive command_bar; native_template (2026-12-15)
 
 Source: [report](../team/roadmap-122/REPORT.md).
@@ -126,7 +135,7 @@ Source: [report](../team/roadmap-112/REPORT.md).
 - [x] `component_inventory_tests.rs` compares every acme-ui `pub fn` with the Gallery's calls against `NOT_YET_IN_GALLERY` (134 entries).
 - [x] The Foundations catalog shows 23 display components, laid out and painted in light and dark. `divider`, `labeled_divider` and `skeleton` painted nothing and were fixed.
 - [ ] Show the remaining constructors: 8 after ROADMAP 122: `status_tray`, `backdrop` and `watermark` wait on owner decisions; the other five return values, not widgets. 24 placeholders (12 charts, 12 browser) are listed apart.
-- [ ] Inline `code` paints, and exposes, literal backticks.
+- [x] Inline `code` is a chip without literal backticks (ROADMAP 123).
 
 ## ROADMAP 111 — A tour step change scrolls its target into view (2026-12-15)
 
