@@ -96,7 +96,8 @@ impl<M: Clone + 'static> From<WindowControlsBuilder<M>> for WidgetNode<M> {
         }
 
         if b.show_close {
-            let btn = button("close", "✕")
+            let btn = button("close", "")
+                .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Close")
                 .variant(ButtonVariant::Danger)
                 .size(ButtonSize::Small);

@@ -94,7 +94,8 @@ impl<M: Clone + 'static> From<TitleBarBuilder<M>> for WidgetNode<M> {
             }
             if let Some(msg) = b.on_close {
                 buttons_row = buttons_row.child(
-                    button("close", "✕")
+                    button("close", "")
+                        .leading_icon(acmeui_widgets::IconName::Close)
                         .with_accessible_name("Close")
                         .on_click(msg),
                 );

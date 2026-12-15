@@ -1,6 +1,7 @@
 //! MultiSelect component.
 //!
-//! Renders as a Column with a Row of selected tags (each a small label with "✕")
+//! Renders as a Column with a Row of selected tags (each a small label with a
+//! decorative close icon)
 //! and, when open, a Card dropdown with checkable option labels.
 
 use acmeui_core::WidgetKey;
@@ -88,7 +89,7 @@ impl<M: Clone + 'static> MultiSelectBuilder<M> {
 
 impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
     fn from(b: MultiSelectBuilder<M>) -> Self {
-        // Build the tag row: selected items as small labels with "✕"
+        // Build the tag row: selected items as small labels with a close icon
         let mut tag_row = row::<M>().gap(4.0);
 
         // Find selected options to build tags
@@ -103,10 +104,11 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
             tag_row = tag_row.child(label::<M>(&b.placeholder));
         } else {
             for label_text in &selected_labels {
-                let tag = row::<M>()
-                    .gap(2.0)
-                    .child(label::<M>(*label_text))
-                    .child(crate::label_builder::<M>("✕").decorative().build());
+                let tag = row::<M>().gap(2.0).child(label::<M>(*label_text)).child(
+                    crate::foundations::icon::icon::<M>(crate::IconName::Close)
+                        .size(12.0)
+                        .build(),
+                );
                 tag_row = tag_row.child(tag);
             }
         }
@@ -237,7 +239,7 @@ mod tests {
         let WidgetNode::Row(tag_row) = &container.children[0] else {
             panic!("expected Row");
         };
-        // The tag row has one tag (each tag is a Row of label + "✕")
+        // The tag row has one tag (each tag is a Row of label + close icon)
         assert_eq!(tag_row.children.len(), 1);
     }
 

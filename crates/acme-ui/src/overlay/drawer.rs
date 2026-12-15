@@ -99,7 +99,8 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
                 .gap(8.0)
                 .child(title_label)
                 .child(
-                    crate::button::<M>(format!("{id_str}_close").as_str(), "✕")
+                    crate::button::<M>(format!("{id_str}_close").as_str(), "")
+                        .leading_icon(acmeui_widgets::IconName::Close)
                         .with_accessible_name("Close")
                         .variant(crate::ButtonVariant::Ghost)
                         .on_click(msg.clone()),

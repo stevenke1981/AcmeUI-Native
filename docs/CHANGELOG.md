@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - ROADMAP 142
+
+- Close, dismiss and remove buttons draw the Lucide Close icon on an empty label instead of a "✕" text label. They keep their names ("Close", "Dismiss", "Remove …"). This covers:
+  - lightbox, title_bar and window_controls;
+  - alert, banner and tag;
+  - tag_input and mobile_banner;
+  - mobile_drawer, drawer, fullscreen and modal;
+  - notification and toast.
+- The passive modal and fullscreen close, and multi_select's tag close, are decorative Close icons instead of "✕" labels.
+- In the Gallery, the dismiss button showed a missing-glyph box, because the bundled font has no "✕". It now shows the icon.
+
 ## Unreleased - ROADMAP 141
 
 - **`text_field` error:** a decorative warning icon in the danger colour beside the plain message, instead of a "⚠ " prefix. The message is still read as the input's validation description.

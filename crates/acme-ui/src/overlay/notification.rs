@@ -142,7 +142,8 @@ impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
             card = card.child(btn);
         }
         if let Some(msg) = b.on_close {
-            let close = crate::button(close_key.as_str(), "✕")
+            let close = crate::button(close_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::Close)
                 .with_accessible_name("Close")
                 .on_click(msg);
             card = card.child(close);
