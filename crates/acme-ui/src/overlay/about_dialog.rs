@@ -66,6 +66,11 @@ impl<M: Clone + 'static> AboutDialogBuilder<M> {
     }
 }
 
+/// The app icon tile's side, corner radius and letter size (ROADMAP 190).
+const ICON_SIZE: f32 = 48.0;
+const ICON_RADIUS: f32 = 12.0;
+const ICON_LETTER_SIZE: f32 = 20.0;
+
 impl<M: Clone + 'static> From<AboutDialogBuilder<M>> for WidgetNode<M> {
     fn from(b: AboutDialogBuilder<M>) -> Self {
         // ROADMAP 176: a closed dialog is an empty keyed column that takes no
@@ -82,17 +87,34 @@ impl<M: Clone + 'static> From<AboutDialogBuilder<M>> for WidgetNode<M> {
             .next()
             .map(|c| c.to_string())
             .unwrap_or_default();
+        // ROADMAP 190: a 48 px Muted tile with the letter centred, as an
+        // avatar's. It was an Interactive card, stretched across the column
+        // with a focus-like border, so it read as a text field.
+        use crate::style::{ColorToken, Styled};
+        let mut letter = label::<M>(icon_letter);
+        if let WidgetNode::Label(ref mut l) = letter {
+            l.font_size = Some(ICON_LETTER_SIZE);
+        }
         let icon = card::<M>()
-            .padding(12.0)
-            .variant(CardVariant::Interactive)
-            .child(label::<M>(icon_letter));
+            .variant(CardVariant::Muted)
+            .padding(0.0)
+            .border_radius(ICON_RADIUS)
+            .w(crate::Length::Px(ICON_SIZE))
+            .h(crate::Length::Px(ICON_SIZE))
+            .items_center()
+            .justify_center()
+            .child(letter);
+        // The version is secondary text.
+        let version = crate::label_builder::<M>(&b.version)
+            .text_color(ColorToken::MutedForeground)
+            .build();
 
         let mut dialog_content = column::<M>()
             .key(b.id)
             .gap(12.0)
             .child(icon)
             .child(label(&b.app_name))
-            .child(label(&b.version));
+            .child(version);
 
         if let Some(ref desc) = b.description {
             dialog_content = dialog_content.child(label(desc));
@@ -178,6 +200,37 @@ mod tests {
             panic!("expected Label for version");
         };
         assert_eq!(ver.text, "2.0.0");
+    }
+
+    /// ROADMAP 190: the app icon is a 48 px Muted tile with a centred,
+    /// larger letter, not a stretched Interactive card; the version is muted.
+    #[test]
+    fn the_app_icon_is_a_muted_tile_and_the_version_is_muted() {
+        use crate::style::ColorToken;
+        let node: WidgetNode<TestMsg> = about_dialog("about", "MyApp")
+            .version("2.0.0")
+            .open(true)
+            .into();
+        let col = &node.children()[0];
+        let WidgetNode::Card(icon) = &col.children()[0] else {
+            panic!("expected the icon card");
+        };
+        assert_eq!(icon.variant, CardVariant::Muted);
+        assert_eq!(icon.style.width, Some(crate::Length::Px(48.0)));
+        assert_eq!(icon.style.height, Some(crate::Length::Px(48.0)));
+        assert_eq!(icon.border_radius, Some(12.0));
+        assert_eq!(
+            icon.style.justify_content,
+            Some(acmeui_layout::JustifyContent::Center)
+        );
+        let WidgetNode::Label(letter) = &icon.children[0] else {
+            panic!("expected the letter");
+        };
+        assert_eq!((letter.text.as_str(), letter.font_size), ("M", Some(20.0)));
+        let WidgetNode::Label(version) = &col.children()[2] else {
+            panic!("expected the version");
+        };
+        assert_eq!(version.style.text_color, Some(ColorToken::MutedForeground));
     }
 
     #[test]
