@@ -124,11 +124,14 @@ impl<M: Clone + 'static> From<TransferBuilder<M>> for WidgetNode<M> {
         let middle = column::<M>()
             .gap(8.0)
             .child(
-                button::<M>(format!("{}-to", b.id.as_str()).as_str(), "▶")
+                // ROADMAP 149: Chevron icons, not "▶" / "◀" glyphs.
+                button::<M>(format!("{}-to", b.id.as_str()).as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronRight)
                     .with_accessible_name("Move to target"),
             )
             .child(
-                button::<M>(format!("{}-from", b.id.as_str()).as_str(), "◀")
+                button::<M>(format!("{}-from", b.id.as_str()).as_str(), "")
+                    .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                     .with_accessible_name("Move to source"),
             );
 
@@ -212,5 +215,42 @@ mod tests {
         let layout = node.to_layout(NodeId::new(1));
         assert_eq!(layout.style.kind, LayoutKind::Row);
         assert!(!layout.children.is_empty());
+    }
+
+    /// ROADMAP 149: the move buttons draw Chevron icons and keep their names.
+    #[test]
+    fn the_move_buttons_draw_chevron_icons() {
+        fn buttons<M>(
+            n: &WidgetNode<M>,
+            out: &mut Vec<(String, Option<acmeui_widgets::IconName>, Option<String>)>,
+        ) {
+            if let WidgetNode::Button(b) = n {
+                out.push((
+                    b.label.clone(),
+                    b.leading_icon,
+                    b.accessible_name().map(str::to_string),
+                ));
+            }
+            n.children().iter().for_each(|c| buttons(c, out));
+        }
+        let node: WidgetNode<TestMsg> = transfer("t").into();
+        let mut found = Vec::new();
+        buttons(&node, &mut found);
+        use acmeui_widgets::IconName::{ChevronLeft, ChevronRight};
+        assert_eq!(
+            found,
+            [
+                (
+                    String::new(),
+                    Some(ChevronRight),
+                    Some("Move to target".into())
+                ),
+                (
+                    String::new(),
+                    Some(ChevronLeft),
+                    Some("Move to source".into())
+                ),
+            ]
+        );
     }
 }

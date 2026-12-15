@@ -206,27 +206,32 @@ impl<M: Clone + 'static> From<DatePickerBuilder<M>> for WidgetNode<M> {
             };
         }
 
-        // Open: header + weekdays + day grid.
+        // Open: header + weekdays + day grid. ROADMAP 149: the month
+        // arrows draw Chevron icons, not "◀" / "▶" glyphs.
         let prev_key = format!("{}-prev", b.id.as_str());
         let next_key = format!("{}-next", b.id.as_str());
         let prev_btn: WidgetNode<M> = if let Some(ref msg) = b.on_prev_month {
-            button::<M>(prev_key.as_str(), "◀")
+            button::<M>(prev_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                 .with_accessible_name("Previous month")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg.clone())
         } else {
-            button::<M>(prev_key.as_str(), "◀")
+            button::<M>(prev_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                 .with_accessible_name("Previous month")
                 .variant(ButtonVariant::Ghost)
                 .into()
         };
         let next_btn: WidgetNode<M> = if let Some(ref msg) = b.on_next_month {
-            button::<M>(next_key.as_str(), "▶")
+            button::<M>(next_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronRight)
                 .with_accessible_name("Next month")
                 .variant(ButtonVariant::Ghost)
                 .on_click(msg.clone())
         } else {
-            button::<M>(next_key.as_str(), "▶")
+            button::<M>(next_key.as_str(), "")
+                .leading_icon(acmeui_widgets::IconName::ChevronRight)
                 .with_accessible_name("Next month")
                 .variant(ButtonVariant::Ghost)
                 .into()
@@ -683,7 +688,12 @@ mod tests {
         let WidgetNode::Button(btn) = &header.children[0] else {
             panic!("expected Button for prev");
         };
-        assert_eq!(btn.label, "◀");
+        // ROADMAP 149: an icon-only button, not a "◀" glyph.
+        assert_eq!(btn.label, "");
+        assert_eq!(
+            btn.leading_icon,
+            Some(acmeui_widgets::IconName::ChevronLeft)
+        );
         assert_eq!(btn.activate(), Some(&TestMsg::Prev));
     }
 
@@ -705,7 +715,12 @@ mod tests {
         let WidgetNode::Button(btn) = &header.children[2] else {
             panic!("expected Button for next");
         };
-        assert_eq!(btn.label, "▶");
+        // ROADMAP 149: an icon-only button, not a "▶" glyph.
+        assert_eq!(btn.label, "");
+        assert_eq!(
+            btn.leading_icon,
+            Some(acmeui_widgets::IconName::ChevronRight)
+        );
         assert_eq!(btn.activate(), Some(&TestMsg::Next));
     }
 
@@ -721,7 +736,12 @@ mod tests {
         let WidgetNode::Button(btn) = &header.children[0] else {
             panic!("expected Button for prev");
         };
-        assert_eq!(btn.label, "◀");
+        // ROADMAP 149: an icon-only button, not a "◀" glyph.
+        assert_eq!(btn.label, "");
+        assert_eq!(
+            btn.leading_icon,
+            Some(acmeui_widgets::IconName::ChevronLeft)
+        );
         assert!(
             btn.activate().is_none(),
             "prev button should have no message when not wired"
@@ -740,7 +760,12 @@ mod tests {
         let WidgetNode::Button(btn) = &header.children[2] else {
             panic!("expected Button for next");
         };
-        assert_eq!(btn.label, "▶");
+        // ROADMAP 149: an icon-only button, not a "▶" glyph.
+        assert_eq!(btn.label, "");
+        assert_eq!(
+            btn.leading_icon,
+            Some(acmeui_widgets::IconName::ChevronRight)
+        );
         assert!(
             btn.activate().is_none(),
             "next button should have no message when not wired"

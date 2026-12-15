@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased - ROADMAP 149
+
+These widgets now draw icons instead of glyphs the Gallery's golden font (Noto Sans) lacks:
+
+- **Arrow buttons:** the `date_picker` month arrows, the `transfer` move buttons and the `pagination` page arrows are icon-only buttons with Chevron icons instead of "◀" / "▶" and "◂" / "▸". Their names are unchanged.
+- **`date_range_picker`:** it draws the Calendar icon and a ChevronRight separator instead of "📅" and "→".
+- **`mobile::search_bar`:** it draws the Search icon in the MutedForeground token instead of "🔍".
+- **`copy_button`:** in its copied state it draws the Check icon. The default copied label is now "Copied" instead of "Copied ✓".
+
 ## Unreleased - ROADMAP 148
 
 - **Todo audit:** `docs/status/todos.md` had 17 open items that earlier ROADMAPs had already finished. Each is now ticked, with the ROADMAP that finished it.

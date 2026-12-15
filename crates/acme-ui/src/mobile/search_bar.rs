@@ -75,10 +75,12 @@ impl<M: Clone + 'static> From<SearchBarBuilder<M>> for crate::WidgetNode<M> {
         // Search icon
         // Colours are theme tokens, resolved against the active theme when
         // painted; the size is the active theme's body size by default.
-        let icon = crate::label_builder("🔍")
-            .text_color(ColorToken::MutedForeground)
-            .decorative()
-            .build();
+        // ROADMAP 149: the Search icon in the muted token, not a "🔍" glyph.
+        let icon = crate::foundations::icon::token_icon::<M>(
+            acmeui_widgets::IconName::Search,
+            16.0,
+            ColorToken::MutedForeground,
+        );
 
         // Input area — a Card styled as an input field
         let display_text = if b.value.is_empty() {
