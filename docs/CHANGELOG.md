@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 194
+
+- **`command_palette`, `confirm_dialog` and `modal`:** the content column has 16 px padding on every side. Before, neither the column nor the `dialog` (whose SDK layout sets only width and height) added any, so the title, search field and commands touched the panel's edge.
+- **Not changed:** the tree. The inset is the overlay module's `pub(crate)` constant `DIALOG_INSET`, not public API.
+
 ## Unreleased - ROADMAP 193
 
 - **Gallery card painting:** a Muted card fills with the `muted` token, and Plain and Muted cards draw no border, as the SDK `painter_bridge` does. Before, Muted filled with `surface` like Plain, and both drew a 1 px border.

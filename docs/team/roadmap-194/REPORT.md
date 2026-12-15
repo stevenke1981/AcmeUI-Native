@@ -1,6 +1,6 @@
 # ROADMAP 194 — dialog 類 overlay 的內容加上內距
 
-2026-12-15。基底 `master` @ `0e5302e`，分支 `sdk/roadmap-194-dialog-inset`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 193 讓 Gallery 畫出 inline dialog 的面板之後，看到 command_palette 的內容緊貼面板邊緣。
+2026-12-15。基底 `master` @ `0e5302e`，#218 合併後 rebase 到 `9a656d8`。分支 `sdk/roadmap-194-dialog-inset`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 193 讓 Gallery 畫出 inline dialog 的面板之後，看到 command_palette 的內容緊貼面板邊緣。
 
 ## 變更
 
@@ -21,5 +21,5 @@
 | 單元測試 | 新增 `overlay::dialog_inset_tests`，檢查三個元件的內容 column 內距都是 16 |
 | Mutation | 三個元件各自拿掉內距，都會讓測試失敗 |
 | 畫面 | 看過 Overlay 頁 command_palette 和 Modal demo 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,714 個<br>• acmeui-ui full 1,161 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,728 個<br>• acmeui-ui full 1,174 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、overlay 單一 feature 檢查 | PASS |
