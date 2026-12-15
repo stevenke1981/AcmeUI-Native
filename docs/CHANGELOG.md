@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 156
+
+- **Gallery tour spotlight:** while a step is shown, the Gallery dims the tour's target row around the current target with the `scrim` token, then outlines the target in the ring colour as before. The dimmed area is the union of the three targets, padded past the ring. The rest of the page and the tour's own step controls are not dimmed.
+
 ## Unreleased - ROADMAP 155
 
 - **`IconName::Image`:** a new icon, Lucide `image`. `IconName::ALL` now lists 35 icons.

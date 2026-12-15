@@ -1,4 +1,5 @@
 use super::*;
+use crate::tour::{TOUR_TARGETS, scrim_pieces};
 
 #[test]
 fn tour_scroll_does_not_shrink_the_gallery_toolbar() {
@@ -371,4 +372,89 @@ fn an_off_screen_step_change_scrolls_down_and_finishing_does_not_scroll() {
     assert!(g.tour.apply(GalleryMessage::TourRestart));
     frame(&mut g);
     assert!(g.scroll > 0.0, "restart reveals the first target");
+}
+
+/// ROADMAP 156: the pieces cover the area minus the hole exactly once.
+#[test]
+fn scrim_pieces_tile_the_area_around_the_hole() {
+    let area = [0.0, 0.0, 100.0, 40.0];
+    let area_size = 100.0 * 40.0;
+    for hole in [
+        [20.0_f32, 10.0, 30.0, 20.0],
+        [-5.0, -5.0, 30.0, 60.0],
+        [80.0, 10.0, 40.0, 10.0],
+    ] {
+        let pieces = scrim_pieces(area, hole);
+        let span = |start: f32, end: f32| (end - start).max(0.0);
+        let cut = span(hole[0].max(0.0), (hole[0] + hole[2]).min(100.0))
+            * span(hole[1].max(0.0), (hole[1] + hole[3]).min(40.0));
+        let covered: f32 = pieces.iter().map(|[_, _, w, h]| w * h).sum();
+        assert!(
+            (covered - (area_size - cut)).abs() < 0.01,
+            "{hole:?}: {pieces:?}"
+        );
+        // No piece reaches into the hole or past the area.
+        for [x, y, w, h] in &pieces {
+            assert!(*x >= 0.0 && *y >= 0.0 && x + w <= 100.0 && y + h <= 40.0);
+            let overlap_w = (x + w).min(hole[0] + hole[2]) - x.max(hole[0]);
+            let overlap_h = (y + h).min(hole[1] + hole[3]) - y.max(hole[1]);
+            assert!(
+                overlap_w <= 0.0 || overlap_h <= 0.0,
+                "{pieces:?} enters {hole:?}"
+            );
+        }
+    }
+    assert_eq!(scrim_pieces(area, [200.0, 0.0, 10.0, 10.0]), vec![area]);
+}
+
+/// ROADMAP 156: the other targets lie under scrim quads; the current one
+/// does not, in light and dark.
+#[test]
+fn the_spotlight_dims_the_other_targets_with_the_scrim_token() {
+    let mut g = Gallery::new();
+    g.selected_category = 4;
+    for dark in [false, true] {
+        g.dark = dark;
+        for step in 0..3 {
+            g.tour.current = step;
+            g.scroll = 0.0;
+            frame(&mut g);
+            let [_, y, _, _] = g.tour_spotlight.expect("target");
+            g.scroll = (y - 200.0).clamp(0.0, g.max_scroll);
+            let scene = g.frame(FrameContext {
+                window: WindowId(1),
+                logical_width: 1100.0,
+                logical_height: 760.0,
+                scale_factor: 1.0,
+            });
+            let scrim = theme_color(g.current_theme().colors.scrim);
+            let dims: Vec<[f32; 4]> = scene
+                .commands()
+                .iter()
+                .filter_map(|command| match command {
+                    acmeui_core::DrawCommand::Quad(q) if q.color == scrim => Some([
+                        q.rect.origin.x.get(),
+                        q.rect.origin.y.get() + g.scroll,
+                        q.rect.size.width.get(),
+                        q.rect.size.height.get(),
+                    ]),
+                    _ => None,
+                })
+                .collect();
+            assert!(!dims.is_empty(), "dark={dark} step={step}: no scrim");
+            let covered = |[x, y, w, h]: [f32; 4]| {
+                let (cx, cy) = (x + w / 2.0, y + h / 2.0);
+                dims.iter().any(|[dx, dy, dw, dh]| {
+                    (*dx..dx + dw).contains(&cx) && (*dy..dy + dh).contains(&cy)
+                })
+            };
+            for (i, (key, _)) in TOUR_TARGETS.iter().enumerate() {
+                assert_eq!(
+                    covered(target_rect(&g, key)),
+                    i != step,
+                    "dark={dark} step={step}: {key}"
+                );
+            }
+        }
+    }
 }

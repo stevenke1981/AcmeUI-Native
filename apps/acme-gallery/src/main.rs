@@ -379,6 +379,9 @@ struct Gallery {
     tour: TourDemo,
     /// The current tour step's target rectangle, in page coordinates.
     tour_spotlight: Option<[f32; 4]>,
+    /// The tour's target row while a step is shown; the spotlight dims it
+    /// around the target (ROADMAP 156).
+    tour_area: Option<[f32; 4]>,
     about_visible: bool,
     about_closes: usize,
     notification_visible: bool,
@@ -508,6 +511,7 @@ impl Gallery {
             header_saves: 0,
             tour: TourDemo::default(),
             tour_spotlight: None,
+            tour_area: None,
             about_visible: true,
             about_closes: 0,
             notification_visible: true,
