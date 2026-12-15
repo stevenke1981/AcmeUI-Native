@@ -962,7 +962,27 @@ fn paint_tree_inner<M>(
                 );
             }
         }
-        WidgetNode::Label(_) | WidgetNode::Tree(_) => {}
+        // ROADMAP 205: each visible node's content paints in its row; a
+        // tree painted nothing.
+        WidgetNode::Tree(t) => {
+            for ((node, _), row_layout) in t.visible_tree_nodes().into_iter().zip(&layout.children)
+            {
+                if let Some(content_layout) = row_layout.children.first() {
+                    paint_tree_inner(
+                        &node.content,
+                        content_layout,
+                        snapshot,
+                        theme,
+                        painter,
+                        viewport,
+                        scroll_offsets,
+                        draw_primitives,
+                        next_synthetic,
+                    );
+                }
+            }
+        }
+        WidgetNode::Label(_) => {}
     }
 }
 
@@ -1525,6 +1545,54 @@ mod tests {
             colors.contains(&theme_color(theme.colors.danger)),
             "datagrid compound cell must render"
         );
+    }
+
+    /// ROADMAP 205: each visible tree node's content paints in its row,
+    /// indented by its depth; an unsized tree lays out every visible node.
+    #[test]
+    fn tree_rows_paint_their_content_indented_by_depth() {
+        use crate::{TreeNode, tree};
+
+        let theme = Theme::light();
+        let swatch = |pick: fn(&Theme) -> acmeui_theme::ThemeColor| {
+            canvas::<()>()
+                .size(10.0, 10.0)
+                .paint(move |p, r, t| p.fill_rect(r, theme_color(pick(t))))
+                .build()
+        };
+        let mut sample = tree::<()>("t").indent(16.0).child(
+            TreeNode::new("root", swatch(|t| t.colors.warning))
+                .expanded(true)
+                .child(TreeNode::new("leaf", swatch(|t| t.colors.danger))),
+        );
+        for i in 0..5 {
+            sample = sample.child(TreeNode::new(format!("n{i}"), crate::label("n")));
+        }
+        let root = column::<()>().child(sample.build()).build();
+        let layout = root.to_layout(NodeId::new(1));
+        assert_eq!(
+            layout.children[0].children.len(),
+            7,
+            "every visible node has a row"
+        );
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (300.0, 400.0))
+            .unwrap();
+        let mut painter = Painter::new();
+        paint_widget_tree_overlays_or_primitives(&root, &layout, &snapshot, &theme, &mut painter);
+        let scene = painter.finish_checked().expect("valid scene");
+        let at = |color| {
+            scene.commands().iter().find_map(|cmd| match cmd {
+                DrawCommand::Quad(q) if q.color == color => {
+                    Some((q.rect.origin.x.get(), q.rect.origin.y.get()))
+                }
+                _ => None,
+            })
+        };
+        let parent = at(theme_color(theme.colors.warning)).expect("the root's content paints");
+        let child = at(theme_color(theme.colors.danger)).expect("the child's content paints");
+        assert_eq!(child.0 - parent.0, 16.0, "one indent level");
+        assert!(child.1 >= parent.1 + 24.0, "the child's row is below");
     }
 
     /// ROADMAP 204: header cells paint, and each row cell lies on its

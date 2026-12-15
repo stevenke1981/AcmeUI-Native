@@ -740,7 +740,30 @@ fn collect_hit_regions<M: Clone>(
                 }
             });
         }
-        WidgetNode::Label(_) | WidgetNode::Separator(_) | WidgetNode::Tree(_) => {}
+        // ROADMAP 205: each visible node's content takes hits in its row.
+        WidgetNode::Tree(t) => {
+            layer.with_node(layout.id, |layer| {
+                for ((node, _), row_layout) in
+                    t.visible_tree_nodes().into_iter().zip(&layout.children)
+                {
+                    if let Some(content_layout) = row_layout.children.first() {
+                        collect_hit_regions(
+                            &node.content,
+                            content_layout,
+                            context,
+                            snapshot,
+                            viewport,
+                            scroll_offsets,
+                            active_z,
+                            layer,
+                            messages,
+                            next_synthetic,
+                        );
+                    }
+                }
+            });
+        }
+        WidgetNode::Label(_) | WidgetNode::Separator(_) => {}
     }
 }
 
@@ -1263,6 +1286,60 @@ mod tests {
             let up = registry.handle_pointer_button(&mut detector, 0, false, center, 0.2);
             assert_eq!(up.messages, vec![expected]);
         }
+    }
+
+    /// ROADMAP 205: a visible tree node's content takes clicks in its row,
+    /// nested ones included; a collapsed node's children take none.
+    #[test]
+    fn tree_node_contents_register_clickable_regions() {
+        use crate::{TreeNode, tree};
+
+        let root = column::<Msg>()
+            .child(
+                tree::<Msg>("t")
+                    .child(
+                        TreeNode::new("a", button::<Msg>("a", "A").on_click(Msg::First))
+                            .expanded(true)
+                            .child(TreeNode::new(
+                                "b",
+                                button::<Msg>("b", "B").on_click(Msg::Second),
+                            )),
+                    )
+                    .child(TreeNode::new("c", label("C")).child(TreeNode::new(
+                        "d",
+                        button::<Msg>("d", "D").on_click(Msg::Front),
+                    ))),
+            )
+            .build();
+        let layout = root.to_layout_with_context(NodeId::new(1), &test_ctx());
+        let snapshot = LayoutEngine::new()
+            .compute(&layout, (400.0, 300.0))
+            .unwrap();
+        let registry = build_hit_layer(&root, &layout, &snapshot, viewport_rect(400.0, 300.0));
+        let flat = registry.layer.to_flat_entries();
+        let mut ys = Vec::new();
+        for expected in [Msg::First, Msg::Second] {
+            let id = registry
+                .messages
+                .iter()
+                .find_map(|(id, m)| (*m == expected).then_some(*id))
+                .unwrap_or_else(|| panic!("missing clickable region for {expected:?}"));
+            let r = flat.iter().find(|e| e.id == id).unwrap().bounds;
+            ys.push(r.origin.y.get());
+            let center = Point::new(
+                r.origin.x.get() + r.size.width.get() * 0.5,
+                r.origin.y.get() + r.size.height.get() * 0.5,
+            );
+            let mut detector = ClickDetector::new();
+            let _ = registry.handle_pointer_button(&mut detector, 0, true, center, 0.1);
+            let up = registry.handle_pointer_button(&mut detector, 0, false, center, 0.2);
+            assert_eq!(up.messages, vec![expected]);
+        }
+        assert!(ys[1] > ys[0], "the child's row is below its parent's");
+        assert!(
+            !registry.messages.values().any(|m| *m == Msg::Front),
+            "a collapsed node's child takes no clicks"
+        );
     }
 
     #[test]

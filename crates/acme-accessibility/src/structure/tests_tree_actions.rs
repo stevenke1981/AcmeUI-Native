@@ -123,7 +123,7 @@ fn widgets_in_item_content_become_children_of_the_item() {
 }
 
 #[test]
-fn content_root_reads_its_row_rect_and_ids_are_unique() {
+fn content_root_reads_its_own_layout_rect_and_ids_are_unique() {
     laid_out_both_paths(&widget_rows(), |update, layout, snapshot| {
         let mail = children_of(update, root_of(update))[0];
         let items = items_of(update, mail);
@@ -131,8 +131,14 @@ fn content_root_reads_its_row_rect_and_ids_are_unique() {
         for (index, item) in items.iter().enumerate() {
             assert_eq!(bounds_of(item), row_rect(index), "item {index}");
         }
+        // ROADMAP 205: the content is laid out in its row, and reads its own
+        // rectangle there.
         let content = children_of(update, items[1])[0];
-        assert_eq!(bounds_of(content), row_rect(1), "content root");
+        assert_eq!(
+            bounds_of(content),
+            layout_bounds(snapshot, layout_at(layout, &[0, 1, 0])),
+            "content root"
+        );
 
         let mut ids: Vec<_> = update.nodes.iter().map(|(id, _)| *id).collect();
         let before = ids.len();
@@ -145,8 +151,8 @@ fn content_root_reads_its_row_rect_and_ids_are_unique() {
 #[test]
 fn walking_item_content_keeps_the_layout_id_order() {
     // The tail button comes after the tree in layout. Walking the tree's item
-    // content must not consume layout IDs, so the tail still reads its own
-    // layout rectangle, and so does every item.
+    // content takes the content's layout IDs in layout's order (ROADMAP 205),
+    // so the tail still reads its own layout rectangle, and so does every item.
     laid_out_both_paths(&widget_rows(), |update, layout, snapshot| {
         let children = children_of(update, root_of(update));
         let mail = children[0];

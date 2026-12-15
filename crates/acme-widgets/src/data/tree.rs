@@ -157,7 +157,8 @@ impl<M> Tree<M> {
         self
     }
 
-    /// Set viewport height.
+    /// Set viewport height. Only nodes within it, plus `overscan` rows each
+    /// side, are laid out; 0, the default, lays out every visible node.
     pub fn viewport_height(mut self, value: f32) -> Self {
         self.viewport_height = crate::finite(value);
         self
@@ -188,32 +189,37 @@ pub struct VisibleNode<M> {
 }
 
 impl<M> Tree<M> {
-    pub(crate) fn visible_node_depths(&self) -> Vec<usize> {
-        let mut depths = Vec::new();
+    /// The visible nodes, borrowed from the tree, and their depths, in display
+    /// order: the order [`Tree::visible_nodes`] lists them in. Layout gives
+    /// each a row that lays out its content (ROADMAP 205).
+    pub fn visible_tree_nodes(&self) -> Vec<(&TreeNode<M>, usize)> {
+        let mut nodes = Vec::new();
         let mut y: f32 = 0.0;
-        let row_height = 24.0;
         for node in &self.children {
-            self.collect_visible_with(node, 0, &mut y, row_height, &mut |_, depth, _| {
-                depths.push(depth);
+            self.collect_visible_with(node, 0, &mut y, 24.0, &mut |node, depth, _| {
+                nodes.push((node, depth));
             });
         }
-        depths
+        nodes
     }
 
-    fn collect_visible_with(
-        &self,
-        node: &TreeNode<M>,
+    fn collect_visible_with<'t>(
+        &'t self,
+        node: &'t TreeNode<M>,
         depth: usize,
         y: &mut f32,
         row_height: f32,
-        visit: &mut impl FnMut(&TreeNode<M>, usize, bool),
+        visit: &mut impl FnMut(&'t TreeNode<M>, usize, bool),
     ) {
         let is_expanded = self.expanded.contains(&node.key) || node.expanded;
         let end_y = *y + row_height;
         let max_y = self.scroll_offset + self.viewport_height + (self.overscan as f32 * row_height);
         let min_y = (self.scroll_offset - (self.overscan as f32 * row_height)).max(0.0);
 
-        if end_y >= min_y && *y <= max_y {
+        // ROADMAP 205: with no viewport height the tree is not virtualized;
+        // a zero height kept only the overscan, the first four rows.
+        let unbounded = self.viewport_height <= 0.0;
+        if unbounded || (end_y >= min_y && *y <= max_y) {
             visit(node, depth, is_expanded);
         }
 

@@ -992,8 +992,9 @@ fn own_identity<M>(
 enum Plan {
     /// A table or grid: its header leaves and header row, then each row's cells and row container.
     Grid(structure::GridLayout),
-    /// A tree: one layout ID per visible row.
-    Tree(Vec<Option<NodeId>>),
+    /// A tree, and whether layout lowers its rows: each visible row, then the
+    /// row's content, take layout IDs in visible order (ROADMAP 205).
+    Tree(bool),
     /// Anything else: nothing beyond the children.
     Flat,
 }
@@ -1007,7 +1008,9 @@ fn take_plan<M: Clone + 'static>(
         WidgetNode::Table(_) | WidgetNode::DataGrid(_) => {
             Plan::Grid(structure::plan_grid(node, lowered, ids))
         }
-        WidgetNode::Tree(tree) => Plan::Tree(structure::tree_row_layouts(tree, lowered, ids)),
+        // ROADMAP 205: a tree's rows are numbered with their content, row by
+        // row, when its items are walked.
+        WidgetNode::Tree(_) => Plan::Tree(lowered),
         _ => Plan::Flat,
     }
 }
@@ -1076,8 +1079,8 @@ fn structure_child_ids<M: Clone + 'static>(
         .map(|child| child.id)
         .collect();
     match (node, plan) {
-        (WidgetNode::Tree(tree), Plan::Tree(rows)) => {
-            structure::tree_item_ids(tree, layout, &rows, ctx, ids, nodes)
+        (WidgetNode::Tree(tree), Plan::Tree(lowered)) => {
+            structure::tree_item_ids(tree, layout, lowered, ctx, ids, nodes)
         }
         (WidgetNode::Table(_) | WidgetNode::DataGrid(_), Plan::Grid(grid)) => {
             structure::grid_row_ids(node, &grid, layout, children, ctx, ids, nodes)

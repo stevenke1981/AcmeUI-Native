@@ -104,6 +104,14 @@ fn paint_content(
             g.columns.iter().map(|c| &c.header),
             g.rows.iter().map(|r| r.cells.as_slice()),
         ),
+        // ROADMAP 205: each visible tree node's content paints in its row.
+        WidgetNode::Tree(t) => {
+            for (node, row) in t.visible_nodes().iter().zip(&layout.children) {
+                if let Some(content) = row.children.first() {
+                    paint_content(painter, cx, &node.content, content);
+                }
+            }
+        }
         WidgetNode::Canvas(c) => paint_canvas(painter, cx, c, layout),
         WidgetNode::TextInput(ti) => paint_text_input(painter, cx, ti, layout),
         WidgetNode::Tooltip(t) => paint_content(painter, cx, &t.child, layout),

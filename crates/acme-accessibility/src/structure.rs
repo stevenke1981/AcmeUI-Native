@@ -122,32 +122,20 @@ fn layout_rect(ctx: Ctx<'_>, layout: Option<NodeId>) -> Option<Rect> {
 // Trees
 // ============================================================================
 
-/// The layout IDs of a tree's visible rows, one per row in visible order. The
-/// rows are lowered, and so take IDs, only when `lowered` is set.
-pub(super) fn tree_row_layouts<M: Clone>(
-    tree: &Tree<M>,
-    lowered: bool,
-    ids: &mut IdSource<'_, '_>,
-) -> Vec<Option<NodeId>> {
-    tree.visible_nodes()
-        .iter()
-        .map(|_| lowered.then(|| ids.structural()))
-        .collect()
-}
-
 /// Creates one `TreeItem` node per visible row of `tree`, in visible order,
 /// and returns their IDs for the `Tree` node's children. `own` is the tree's
 /// layout ID, whose rectangle is the fallback frame for the rows.
 ///
-/// A row whose content holds more than plain text (a button, a text input, a
-/// nested composite) has that content walked as the item's child. Layout
-/// numbers no node for row content, so the walk takes no layout ID for it
-/// ([`Lowering::Unlowered`]) and the layout-ID order is unchanged. The
-/// content root reads the row's rectangle, since it has none of its own.
+/// Layout lowers each visible row, when `lowered` is set, and then the row's
+/// content, so each row takes a layout ID and its content is walked lowered
+/// right after it (ROADMAP 205). A row whose content holds more than plain text
+/// (a button, a text input, a nested composite) has that content as the item's
+/// child; plain content only names the item, and its walk is discarded. The
+/// content is walked from the tree's own nodes, which a retained binding knows.
 pub(super) fn tree_item_ids<M: Clone + 'static>(
     tree: &Tree<M>,
     own: Option<NodeId>,
-    rows: &[Option<NodeId>],
+    lowered: bool,
     ctx: Ctx<'_>,
     ids: &mut IdSource<'_, '_>,
     nodes: &mut Vec<(AccessNodeId, AccessNode)>,
@@ -155,24 +143,43 @@ pub(super) fn tree_item_ids<M: Clone + 'static>(
     let frame = own.and_then(|id| ctx.snapshot.get(id).copied());
     let visible = tree.visible_nodes();
     let positions = sibling_positions(tree, &visible);
+    let content_lowering = if lowered {
+        Lowering::Lowered
+    } else {
+        Lowering::Unlowered
+    };
     visible
         .iter()
+        .zip(tree.visible_tree_nodes())
         .enumerate()
         .zip(positions)
-        .map(|((index, item), position)| {
-            let layout = rows.get(index).copied().flatten();
+        .map(|((index, (item, (original, _))), position)| {
+            let layout = lowered.then(|| ids.structural());
             let bounds = layout_rect(ctx, layout)
                 .or_else(|| frame.map(|frame| item_bounds(frame, item.depth, index, tree.indent)));
             let mut node = tree_item_node(tree, item, ctx.label_override, position, bounds);
             let id = ids.structural_identity(layout);
-            if !is_plain_content(&item.content) {
+            if is_plain_content(&item.content) {
+                if lowered {
+                    // Take the layout IDs of the content's nodes.
+                    let mut discarded = Vec::new();
+                    walk(
+                        &original.content,
+                        ctx,
+                        ids,
+                        &mut discarded,
+                        Slot::Plain,
+                        Lowering::Lowered,
+                    );
+                }
+            } else {
                 let content = walk(
-                    &item.content,
+                    &original.content,
                     ctx,
                     ids,
                     nodes,
                     Slot::Plain,
-                    Lowering::Unlowered,
+                    content_lowering,
                 );
                 if let Some(bounds) = bounds
                     && let Some((_, root)) =
