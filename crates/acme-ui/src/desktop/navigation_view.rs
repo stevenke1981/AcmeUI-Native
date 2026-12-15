@@ -64,15 +64,49 @@ impl<M: Clone + 'static> From<NavigationViewBuilder<M>> for WidgetNode<M> {
         let sidebar = b.sidebar.unwrap_or_else(|| label::<M>(""));
         let content = b.content.unwrap_or_else(|| label::<M>(""));
 
-        row::<M>()
-            .key(b.id)
-            // Sidebar in a fixed-width wrapper
-            .child(column::<M>().width(b.sidebar_width).child(sidebar).build())
-            // Thin vertical divider
-            .child(column::<M>().width(1.0).build())
-            // Content fills remaining space
-            .child(content)
-            .build()
+        // ROADMAP 185: the divider is a drawn rule in the Border token (an
+        // empty column painted nothing), and the Tab style stacks the
+        // navigation above the content with a horizontal rule (`style` was
+        // never applied).
+        let rule = |width: Length, height: Length| -> WidgetNode<M> {
+            acmeui_widgets::canvas::<M>()
+                .layout(acmeui_layout::LayoutStyle {
+                    width,
+                    height,
+                    ..Default::default()
+                })
+                .decorative()
+                .paint(|painter, rect, theme| {
+                    let ink = crate::style::ColorToken::Border.resolve(theme);
+                    painter.rect(
+                        rect,
+                        acmeui_core::RectStyle::solid(acmeui_widgets::painter_bridge::theme_color(
+                            ink,
+                        )),
+                    );
+                })
+                .into()
+        };
+        match b.style {
+            NavigationViewStyle::Sidebar => row::<M>()
+                .key(b.id)
+                .gap(8.0)
+                // Sidebar in a fixed-width wrapper
+                .child(column::<M>().width(b.sidebar_width).child(sidebar).build())
+                // Thin vertical rule; the row stretches it to the view's
+                // height.
+                .child(rule(Length::Px(1.0), Length::Auto))
+                // Content fills remaining space
+                .child(content)
+                .build(),
+            NavigationViewStyle::Tab => column::<M>()
+                .key(b.id)
+                .gap(8.0)
+                .child(sidebar)
+                .child(rule(Length::Percent(1.0), Length::Px(1.0)))
+                .child(content)
+                .build(),
+        }
     }
 }
 
@@ -121,5 +155,63 @@ mod tests {
         assert!(nv.content.is_some());
         assert_eq!(nv.style, NavigationViewStyle::Tab);
         assert!((nv.sidebar_width - 300.0).abs() < f32::EPSILON);
+    }
+
+    /// ROADMAP 185: the sidebar style draws a full-height divider in the
+    /// Border token; the Tab style stacks the navigation above the content
+    /// with a horizontal divider.
+    #[test]
+    fn each_style_draws_its_divider() {
+        let build = |style| -> WidgetNode<TestMsg> {
+            navigation_view("nv")
+                .sidebar(label::<TestMsg>("Nav"))
+                .content(label::<TestMsg>("Body"))
+                .style(style)
+                .into()
+        };
+        let theme = acmeui_theme::Theme::light();
+        let border = acmeui_widgets::painter_bridge::theme_color(theme.colors.border);
+        // The rule paints one quad in the Border colour over its rect.
+        let paints_border = |node: &WidgetNode<TestMsg>| {
+            let WidgetNode::Canvas(canvas) = node else {
+                panic!("expected the rule canvas");
+            };
+            let mut painter = acmeui_core::Painter::new();
+            canvas.paint_into(
+                &mut painter,
+                acmeui_core::Rect::new(0.0, 0.0, 1.0, 40.0),
+                &theme,
+            );
+            let quads: Vec<_> = painter
+                .finish()
+                .commands()
+                .iter()
+                .filter_map(|c| match c {
+                    acmeui_core::DrawCommand::Quad(q) => Some((q.color, q.rect.size.height.get())),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(quads, [(border, 40.0)]);
+            canvas.decorative
+        };
+
+        let side = build(NavigationViewStyle::Sidebar);
+        let WidgetNode::Row(r) = &side else {
+            panic!("expected Row");
+        };
+        assert!(paints_border(&r.children[1]));
+        let WidgetNode::Canvas(line) = &r.children[1] else {
+            unreachable!()
+        };
+        assert_eq!(line.width, Some(1.0));
+        assert_eq!(line.height, None, "the row stretches it");
+
+        let tab = build(NavigationViewStyle::Tab);
+        let WidgetNode::Column(c) = &tab else {
+            panic!("expected Column");
+        };
+        assert!(matches!(&c.children[0], WidgetNode::Label(l) if l.text == "Nav"));
+        assert!(paints_border(&c.children[1]));
+        assert!(matches!(&c.children[2], WidgetNode::Label(l) if l.text == "Body"));
     }
 }
