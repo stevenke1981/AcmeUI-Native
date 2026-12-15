@@ -110,7 +110,9 @@ impl<M: Clone + 'static> ModalBuilder<M> {
 
     /// Build the modal widget.
     pub fn build(self) -> WidgetNode<M> {
-        let mut body = crate::column::<M>().gap(16.0);
+        // ROADMAP 194: the content is inset from the dialog panel; the
+        // dialog adds no padding, so it sat against the panel's edges.
+        let mut body = crate::column::<M>().gap(16.0).padding(super::DIALOG_INSET);
 
         // Header row: title + optional close control
         // Title row keeps stable key so body/title identity is preserved when close is toggled

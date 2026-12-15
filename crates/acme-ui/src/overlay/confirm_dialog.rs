@@ -114,7 +114,9 @@ impl<M: Clone> ConfirmDialogBuilder<M> {
         // Content column: title, message, buttons. `Dialog` neither paints
         // nor lays out its own title, so the title is a label here, as in
         // `modal`; the dialog still carries it as its accessible name.
-        let mut content = crate::column::<M>().gap(16.0);
+        // ROADMAP 194: the content is inset from the dialog panel; the
+        // dialog adds no padding, so it sat against the panel's edges.
+        let mut content = crate::column::<M>().gap(16.0).padding(super::DIALOG_INSET);
         if !self.title.is_empty() {
             content = content.child(
                 crate::label_builder::<M>(&self.title)
