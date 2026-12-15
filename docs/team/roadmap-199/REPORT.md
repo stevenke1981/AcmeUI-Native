@@ -1,6 +1,6 @@
 # ROADMAP 199 — data_list 的項目名稱改用 muted；Gallery 範例加內距
 
-2026-12-16。基底 `master` @ `8cbc43f`，分支 `sdk/roadmap-199-data-list`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 198 期間看到的 Data 頁 DataList。
+2026-12-16。基底 `master` @ `8cbc43f`，#223 合併後 rebase 到 `0b0aa2c`。分支 `sdk/roadmap-199-data-list`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 198 期間看到的 Data 頁 DataList。
 
 ## 變更
 
@@ -22,5 +22,5 @@ Gallery 的 `density_gallery_keeps_real_extents…` 原本要求所有文字都�
 | 單元測試 | 既有的 data_list 驗收測試增加檢查：名稱是 MutedForeground，值沒有顏色 |
 | Mutation | 橫向、直向各自把名稱改回一般 label，都會讓測試失敗 |
 | 畫面 | 看過 Data 頁 DataList 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,715 個<br>• acmeui-ui full 1,162 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,731 個<br>• acmeui-ui full 1,177 個<br>• Gallery 299 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、foundations 單一 feature 檢查 | PASS |
