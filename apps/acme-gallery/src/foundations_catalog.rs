@@ -31,8 +31,10 @@ pub(super) fn foundations_catalog_entries(
             callout("Tip · 提示", "Press Ctrl+K to search everywhere."),
         ),
         ("notice", notice("Changes are saved automatically.")),
-        ("chip", chip("Design · 設計")),
-        ("kbd", kbd("Ctrl").build()),
+        // ROADMAP 173: inline chrome sits in a row so the column does not
+        // stretch it across the page.
+        ("chip", row().child(chip("Design · 設計")).build()),
+        ("kbd", row().child(kbd("Ctrl").build()).build()),
         ("kbd_combo", kbd_combo(vec!["Ctrl", "Shift", "P"]).into()),
         ("avatar", avatar("Mei Lin").size(40.0).build()),
         ("divider", divider()),

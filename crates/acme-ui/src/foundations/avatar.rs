@@ -1,4 +1,4 @@
-//! Avatar component — extracts initials and renders as a circular background + Label.
+//! Avatar component — the initials centred in a Muted circle (ROADMAP 173).
 
 use crate::WidgetNode;
 
@@ -37,15 +37,19 @@ impl<M: Clone + 'static> AvatarBuilder<M> {
     pub fn build(self) -> WidgetNode<M> {
         let initials = extract_initials(&self.name);
         let sz = self.size;
-        crate::stack()
-            .child(
-                crate::card()
-                    .padding(0.0)
-                    .variant(crate::CardVariant::Plain)
-                    .build(),
-            )
+        // ROADMAP 173: a Muted circle with the initials centred. It was a
+        // stack of a Plain card, which paints nothing, and a label at its
+        // corner.
+        use crate::style::Styled;
+        crate::card::<M>()
+            .variant(crate::CardVariant::Muted)
+            .padding(0.0)
+            .border_radius(sz * 0.5)
+            .w(crate::Length::Px(sz))
+            .h(crate::Length::Px(sz))
+            .items_center()
+            .justify_center()
             .child(crate::label(initials))
-            .size(sz, sz)
             .build()
     }
 }
@@ -93,14 +97,14 @@ mod tests {
     #[test]
     fn avatar_displays_label_text() {
         let node: WidgetNode<TestMsg> = avatar("John Doe").build();
-        // Avatar is a Stack containing a Card and a Label
-        let WidgetNode::Stack(s) = &node else {
-            panic!("expected Stack variant");
+        // ROADMAP 173: a Muted circle holding the initials.
+        let WidgetNode::Card(c) = &node else {
+            panic!("expected Card variant");
         };
-        assert_eq!(s.children.len(), 2);
-        // Second child should be the initials label
-        let WidgetNode::Label(l) = &s.children[1] else {
-            panic!("expected Label as second child");
+        assert_eq!(c.variant, crate::CardVariant::Muted);
+        assert_eq!(c.border_radius, Some(16.0));
+        let WidgetNode::Label(l) = &c.children[0] else {
+            panic!("expected the initials label");
         };
         assert_eq!(l.text, "JD");
     }
@@ -108,11 +112,11 @@ mod tests {
     #[test]
     fn avatar_single_word_initials() {
         let node: WidgetNode<TestMsg> = avatar("Alice").build();
-        let WidgetNode::Stack(s) = &node else {
-            panic!("expected Stack variant");
+        let WidgetNode::Card(c) = &node else {
+            panic!("expected Card variant");
         };
-        let WidgetNode::Label(l) = &s.children[1] else {
-            panic!("expected Label as second child");
+        let WidgetNode::Label(l) = &c.children[0] else {
+            panic!("expected the initials label");
         };
         assert_eq!(l.text, "A");
     }

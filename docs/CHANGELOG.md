@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 173
+
+- **`callout`:** a Muted panel with 12 px padding. Before, it was an unpadded Plain card, so the text touched its edge.
+- **`notice`:** an Outlined box with 8 px padding, for the same reason.
+- **`chip`:** a Muted pill (radius 999, padding 4). It was a bare label.
+- **`kbd`:** the 12 px label sits in a small Outlined key box (radius 4, padding 4). It was a bare label.
+- **`kbd_combo`:** each key is a `kbd` box, joined by "+". Before, it printed "[Ctrl]" brackets in place of key boxes.
+- **`avatar`:** a Muted circle (radius half its size) with the initials centred. Before, it was a Plain card, which paints nothing, with the initials in its corner.
+- **Gallery:** the `chip` and `kbd` demos sit in rows so the column does not stretch them across the page.
+
 ## Unreleased - ROADMAP 172
 
 - **`progress` track:** it is now a drawn track: Border, filled to the value. Before, it was a row of a card and an empty column, which paint nothing, so only the "64%" label showed.
