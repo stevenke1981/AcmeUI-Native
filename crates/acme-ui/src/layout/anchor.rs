@@ -81,11 +81,23 @@ impl<M: Clone + 'static> From<AnchorBuilder<M>> for WidgetNode<M> {
         let link = |key: String, text: String, title: &str, href: &str| -> WidgetNode<M> {
             let current = active(href);
             if let Some(navigate) = b.on_navigate {
-                let mut button = crate::button(key, text).with_navigation_item(title, current);
-                if current {
-                    button = button.variant(crate::ButtonVariant::Primary);
-                }
-                button.on_click(navigate(href))
+                // ROADMAP 197: links read as a table of contents: Ghost unless
+                // current, text at the left so a child's "  · " indents it.
+                // They were centred Secondary buttons.
+                let variant = if current {
+                    crate::ButtonVariant::Primary
+                } else {
+                    crate::ButtonVariant::Ghost
+                };
+                let button = crate::button(key, text)
+                    .with_navigation_item(title, current)
+                    .variant(variant)
+                    .full_width(true);
+                acmeui_widgets::style::Styled::text_align(
+                    button,
+                    acmeui_widgets::style::TextAlign::Left,
+                )
+                .on_click(navigate(href))
             } else if current {
                 use crate::style::{AccessCurrent, ColorToken, Styled};
                 crate::label_builder(text)
@@ -155,6 +167,37 @@ mod tests {
         };
         // parent + 2 children = 3
         assert_eq!(c.children.len(), 3);
+    }
+
+    /// ROADMAP 197: navigable links are left-aligned, full-width Ghost
+    /// buttons, and the current one is Primary.
+    #[test]
+    fn links_are_left_aligned_ghost_buttons() {
+        let node: WidgetNode<Msg> = anchor()
+            .item(AnchorItem::new("#intro", "Intro"))
+            .item(AnchorItem::new("#api", "API").child(AnchorItem::new("#get", "GET")))
+            .active_href("#intro")
+            .on_navigate(nav_msg)
+            .into();
+        let variants: Vec<_> = node
+            .children()
+            .iter()
+            .map(|n| {
+                let WidgetNode::Button(b) = n else {
+                    panic!("expected a link button");
+                };
+                assert_eq!(
+                    b.style.text_align,
+                    Some(acmeui_widgets::style::TextAlign::Left),
+                    "{}",
+                    b.label
+                );
+                assert!(b.full_width, "{}", b.label);
+                b.variant
+            })
+            .collect();
+        use crate::ButtonVariant::{Ghost, Primary};
+        assert_eq!(variants, [Primary, Ghost, Ghost]);
     }
 
     #[test]

@@ -258,6 +258,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] command palette, confirm dialog and modal inset their content 16 px (ROADMAP 194);
   - [x] the modal close control sits at the header's right end (ROADMAP 195);
   - [x] image gallery placeholders fill their thumbnails (ROADMAP 196);
+  - [x] anchor links are full-width, left-aligned Ghost buttons, the current one Primary (ROADMAP 197);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
