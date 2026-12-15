@@ -25,6 +25,8 @@ pub enum NotificationType {
 }
 
 impl NotificationType {
+    /// A text glyph for this type. Since ROADMAP 140 the notification
+    /// draws a named vector icon instead; this stays for callers' own text.
     pub fn icon_char(&self) -> &'static str {
         match self {
             Self::Info => "ℹ",
@@ -103,7 +105,15 @@ impl<M: Clone + 'static> NotificationBuilder<M> {
 
 impl<M: Clone + 'static> From<NotificationBuilder<M>> for WidgetNode<M> {
     fn from(b: NotificationBuilder<M>) -> Self {
-        let icon = crate::label(b.notification_type.icon_char());
+        // ROADMAP 140: a named vector icon in the status colour, not text.
+        use crate::style::ColorToken;
+        let (icon, token, name) = match b.notification_type {
+            NotificationType::Info => (crate::IconName::Info, ColorToken::Info, "Info"),
+            NotificationType::Success => (crate::IconName::Success, ColorToken::Success, "Success"),
+            NotificationType::Warning => (crate::IconName::Warning, ColorToken::Warning, "Warning"),
+            NotificationType::Error => (crate::IconName::Error, ColorToken::Danger, "Error"),
+        };
+        let icon = crate::foundations::icon::status_icon::<M>(icon, token, name, 20.0);
 
         let mut content = crate::column::<M>().gap(4.0).child(crate::label(b.title));
         if let Some(desc) = b.description {
@@ -177,6 +187,31 @@ mod tests {
         };
         // body + action + close = 3
         assert_eq!(c.children.len(), 3);
+    }
+
+    /// ROADMAP 140: the notification draws a named vector icon.
+    #[test]
+    fn notifications_draw_named_status_icons() {
+        use crate::foundations::icon::{draws_icon, status_icon_name};
+        for (kind, icon, name) in [
+            (NotificationType::Info, crate::IconName::Info, "Info"),
+            (
+                NotificationType::Success,
+                crate::IconName::Success,
+                "Success",
+            ),
+            (
+                NotificationType::Warning,
+                crate::IconName::Warning,
+                "Warning",
+            ),
+            (NotificationType::Error, crate::IconName::Error, "Error"),
+        ] {
+            let node: WidgetNode<Msg> = notification("N").notification_type(kind).into();
+            let body = &node.children()[0];
+            assert!(draws_icon(&body.children()[0], icon), "{kind:?}");
+            assert_eq!(status_icon_name(&body.children()[0]), Some(name));
+        }
     }
 
     #[test]

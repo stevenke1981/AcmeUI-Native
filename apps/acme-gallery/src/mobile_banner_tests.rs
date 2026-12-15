@@ -154,7 +154,9 @@ fn all_banner_tones_paint_before_text_with_theme_tokens_and_viewport_clips() {
                         [0.0, -5.0, 400.0, snapshot.get(layout.id).unwrap().height]
                     );
                     assert!(frame.clipped_quads.iter().all(|q| q.clip == clip));
-                    assert_eq!(frame.text.len(), 4);
+                    // ROADMAP 140: the message, "Retry" and the dismiss
+                    // glyph; the tone icon is a vector, not text.
+                    assert_eq!(frame.text.len(), 3);
                     assert!(
                         frame
                             .text
@@ -162,7 +164,7 @@ fn all_banner_tones_paint_before_text_with_theme_tokens_and_viewport_clips() {
                             .all(|t| fab_tests::clip_within(t.clip, clip)
                                 && !t.prepared.glyphs.is_empty())
                     );
-                    assert_eq!(frame.text[1].color, rgba(theme.colors.foreground));
+                    assert_eq!(frame.text[0].color, rgba(theme.colors.foreground));
                     let scene = scene_from_frame(&frame);
                     let surface = scene
                         .commands()

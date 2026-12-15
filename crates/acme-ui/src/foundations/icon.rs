@@ -60,6 +60,43 @@ impl<M: Clone + 'static> IconBuilder<M> {
     }
 }
 
+/// A status icon (ROADMAP 140): a Lucide icon in `token`, named `name` for
+/// assistive technology because the status it shows (success, error, ...)
+/// is not in the text beside it. It replaces "✓", "⚠", "✕" and "ℹ" text,
+/// and keeps its size in a narrow row.
+pub(crate) fn status_icon<M>(
+    name: IconName,
+    token: crate::style::ColorToken,
+    accessible_name: &str,
+    size: f32,
+) -> WidgetNode<M> {
+    let mut node = acmeui_widgets::canvas::<M>()
+        .size(size, size)
+        .paint(move |painter, rect, theme| {
+            acmeui_widgets::paint_icon(
+                painter,
+                name,
+                rect,
+                acmeui_widgets::painter_bridge::theme_color(token.resolve(theme)),
+            );
+        })
+        .accessible_label(accessible_name)
+        .build();
+    if let WidgetNode::Canvas(ref mut canvas) = node {
+        canvas.layout.flex_shrink = 0.0;
+    }
+    node
+}
+
+/// The accessible name of a [`status_icon`], for tests.
+#[cfg(test)]
+pub(crate) fn status_icon_name<M>(node: &WidgetNode<M>) -> Option<&str> {
+    match node {
+        WidgetNode::Canvas(c) if !c.decorative => c.accessible_label.as_deref(),
+        _ => None,
+    }
+}
+
 /// Size of [`selection_mark`]: 16 px, the icon size for 14 px text.
 #[cfg(any(feature = "inputs", feature = "mobile"))]
 pub(crate) const SELECTION_MARK_SIZE: f32 = 16.0;
@@ -116,6 +153,12 @@ pub(crate) fn token_icon<M>(
 /// Test support: whether `node` is a decorative icon that draws `name`.
 #[cfg(test)]
 pub(crate) fn is_icon<M>(node: &WidgetNode<M>, name: IconName) -> bool {
+    matches!(node, WidgetNode::Canvas(c) if c.decorative) && draws_icon(node, name)
+}
+
+/// Whether `node` is a canvas that paints `name`, decorative or named.
+#[cfg(test)]
+pub(crate) fn draws_icon<M>(node: &WidgetNode<M>, name: IconName) -> bool {
     let WidgetNode::Canvas(canvas) = node else {
         return false;
     };
@@ -123,7 +166,11 @@ pub(crate) fn is_icon<M>(node: &WidgetNode<M>, name: IconName) -> bool {
     let mut painter = acmeui_core::Painter::new();
     canvas.paint_into(&mut painter, rect, &acmeui_theme::Theme::light());
     let drawn = painter.finish();
+    // A ring (circle icons) is a transparent quad with a border in the ink.
     let ink = drawn.commands().iter().find_map(|command| match command {
+        acmeui_core::DrawCommand::Quad(q) if q.border_width > 0.0 && q.color.a == 0.0 => {
+            Some(q.border_color)
+        }
         acmeui_core::DrawCommand::Quad(q) => Some(q.color),
         acmeui_core::DrawCommand::Mesh { color, .. } => Some(*color),
         _ => None,
@@ -133,7 +180,7 @@ pub(crate) fn is_icon<M>(node: &WidgetNode<M>, name: IconName) -> bool {
     };
     let mut reference = acmeui_core::Painter::new();
     acmeui_widgets::paint_icon(&mut reference, name, rect, ink);
-    canvas.decorative && drawn.commands() == reference.finish().commands()
+    drawn.commands() == reference.finish().commands()
 }
 
 impl<M: Clone + 'static> From<IconBuilder<M>> for WidgetNode<M> {
@@ -192,6 +239,43 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
+
+    /// ROADMAP 140: status icons sit on surface or background, so their ink
+    /// tokens keep 3:1 (WCAG non-text contrast) there in every theme. The
+    /// banner's soft backgrounds do not, so its icons use the text colour.
+    #[test]
+    fn status_icon_inks_keep_three_to_one_on_cards_in_every_theme() {
+        use crate::style::ColorToken;
+        use acmeui_theme::{ThemeMode, contrast_ratio, packs};
+        for theme_name in packs::available_themes() {
+            for mode in [ThemeMode::Light, ThemeMode::Dark] {
+                let theme = packs::theme_by_name(theme_name, mode).unwrap();
+                for token in [
+                    ColorToken::Success,
+                    ColorToken::Warning,
+                    ColorToken::Danger,
+                    ColorToken::Info,
+                    ColorToken::Primary,
+                    ColorToken::Foreground,
+                ] {
+                    let ink = token.resolve(&theme);
+                    for surface in [theme.colors.surface, theme.colors.background] {
+                        let ratio = contrast_ratio(ink, surface);
+                        assert!(ratio >= 3.0, "{theme_name} {mode:?} {token:?}: {ratio:.2}");
+                    }
+                }
+                for soft in [
+                    theme.colors.success_soft,
+                    theme.colors.warning_soft,
+                    theme.colors.danger_soft,
+                    theme.colors.info_soft,
+                ] {
+                    let ratio = contrast_ratio(theme.colors.foreground, soft);
+                    assert!(ratio >= 3.0, "{theme_name} {mode:?} banner: {ratio:.2}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn icon_has_non_zero_layout_rect() {

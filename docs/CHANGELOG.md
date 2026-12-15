@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased - ROADMAP 140
+
+- `result`, `notification`, `toast` and `mobile_banner` draw a named Lucide status icon instead of a "✓ / ✔ / ✕ / ✗ / ⚠ / ℹ / i / !" text glyph:
+  - success, warning, error and info use the circle-check, triangle, circle-x and circle-i icons;
+  - a primary toast uses a check.
+- Each icon is a canvas named for assistive technology ("Success", "Error", "Warning", "Info"; "Notice" and "Done" for neutral and primary toasts), because the status is not in the text beside it.
+- `result`, `notification` and `toast` draw the icon in the status colour.
+  - A new test checks that the success, warning, danger, info and primary colours keep 3:1 non-text contrast on surface and background in every theme pack.
+  - `mobile_banner` icons use the text colour, because several themes' status colours fall under 3:1 on the soft banner backgrounds.
+- `NotificationType::icon_char` and `MobileBannerTone::icon_char` are unchanged. They are no longer drawn.
+
 ## Unreleased - ROADMAP 139
 
 - **`checkbox`:**

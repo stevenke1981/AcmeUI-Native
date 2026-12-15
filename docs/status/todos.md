@@ -38,7 +38,7 @@
 Source: [report](../team/roadmap-137/REPORT.md).
 
 - [x] checkbox_cards, radio_cards, slider_marks, mobile_segmented and multi_select carry no selection glyph in their text.
-- [ ] Remaining text glyphs: carousel dots (●/○, already decorative with a "1 of 2" value), radio's ● indicator label (decorative) and result/status icons. ~~Passive bottom navigation ▣/▢ and checkbox ✓~~ (done in ROADMAP 139).
+- [ ] Remaining text glyphs: carousel dots (●/○, already decorative with a "1 of 2" value), radio's ● indicator label (decorative). ~~Result/status icons~~ (done in ROADMAP 140). Still text: the "⚠ " error prefix in text_field and form_field, and the "✕" close glyph on dismiss buttons (named "Close" / "Dismiss"). ~~Passive bottom navigation ▣/▢ and checkbox ✓~~ (done in ROADMAP 139).
 - [ ] Manual: look at the Inputs page cards and marks in light and dark.
 
 ## ROADMAP 136 — Rustdoc links resolve (2026-12-15)

@@ -15,13 +15,14 @@ fn toast_defaults_tones_and_independent_actions_are_preserved() {
     assert_eq!(defaults.id.as_str(), "toast");
     assert_eq!(defaults.duration_ms, 3000);
     assert!(defaults.dismissible && defaults.action.is_none() && defaults.on_dismiss.is_none());
-    for (tone, icon) in [
-        (Tone::Neutral, "ℹ"),
-        (Tone::Primary, "✓"),
-        (Tone::Success, "✔"),
-        (Tone::Warning, "⚠"),
-        (Tone::Danger, "✕"),
-        (Tone::Info, "ℹ"),
+    // ROADMAP 140: each tone draws a named vector icon, not a text glyph.
+    for (tone, icon, name) in [
+        (Tone::Neutral, crate::IconName::Info, "Notice"),
+        (Tone::Primary, crate::IconName::Check, "Done"),
+        (Tone::Success, crate::IconName::Success, "Success"),
+        (Tone::Warning, crate::IconName::Warning, "Warning"),
+        (Tone::Danger, crate::IconName::Error, "Error"),
+        (Tone::Info, crate::IconName::Info, "Info"),
     ] {
         for action in [false, true] {
             for dismissible in [false, true] {
@@ -39,10 +40,9 @@ fn toast_defaults_tones_and_independent_actions_are_preserved() {
                 };
                 assert_eq!(card.key.as_ref().unwrap().as_str(), "one");
                 assert!(card.background_color.is_none());
-                let WidgetNode::Label(label) = &card.children[0].children()[0] else {
-                    panic!("icon")
-                };
-                assert_eq!(label.text, icon);
+                let mark = &card.children[0].children()[0];
+                assert!(crate::foundations::icon::draws_icon(mark, icon), "{tone:?}");
+                assert_eq!(crate::foundations::icon::status_icon_name(mark), Some(name));
                 assert_eq!(
                     card.children.len(),
                     if action || dismissible { 2 } else { 1 }
