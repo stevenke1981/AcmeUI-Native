@@ -10,7 +10,9 @@ impl Gallery {
                 .width(480.0)
                 .closable(true)
                 .on_close(GalleryMessage::ModalClose)
-                .child(label("Close with ✕ or click the enabled backdrop."));
+                .child(label(
+                    "Close with the Close button or click the enabled backdrop.",
+                ));
             if self.modal_dismissible {
                 dialog = dialog.on_backdrop_click(GalleryMessage::ModalClose);
             }

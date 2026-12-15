@@ -145,7 +145,12 @@ fn menu_keyboard_default_matches_legacy_widget_trees() {
                 .child(separator()),
         )
         .build();
-    let expected_dropdown = popover("dd", button("dd_trigger", "Open"))
+    // ROADMAP 189: the open trigger has an up chevron and is expanded.
+    let trigger = crate::style::Styled::access_expanded(
+        button("dd_trigger", "Open").trailing_icon(crate::IconName::ChevronUp),
+        true,
+    );
+    let expected_dropdown = popover("dd", trigger)
         .content(
             card().variant(CardVariant::Outlined).padding(4.).child(
                 column()
