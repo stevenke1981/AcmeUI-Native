@@ -90,6 +90,13 @@ impl<M: Clone + 'static> HeroBuilder<M> {
             col = col.child(row.build());
         }
 
+        // ROADMAP 179: a centred hero centres its title, subtitle and
+        // actions; `centered` (the default) was never applied, so they sat
+        // at the left.
+        if self.centered {
+            col = crate::style::Styled::items_center(col);
+        }
+
         crate::card::<M>()
             .variant(crate::CardVariant::Elevated)
             .padding(padding)
@@ -178,5 +185,21 @@ mod tests {
         assert!(h.subtitle.is_none());
         assert!(h.actions.is_empty());
         assert!(h.centered);
+    }
+
+    /// ROADMAP 179: a centred hero centres its content; an uncentred one
+    /// leaves the default placement.
+    #[test]
+    fn a_centred_hero_centres_its_content() {
+        for (centered, align) in [
+            (true, Some(acmeui_layout::AlignItems::Center)),
+            (false, None),
+        ] {
+            let node: WidgetNode<TestMsg> = hero("h", "Title").centered(centered).build();
+            let WidgetNode::Column(col) = &node.children()[0] else {
+                panic!("expected the content column");
+            };
+            assert_eq!(col.style.align_items, align, "centered {centered}");
+        }
     }
 }

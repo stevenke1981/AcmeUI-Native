@@ -94,7 +94,8 @@ fn every_inputs_catalog_entry_is_laid_out_and_painted() {
 #[test]
 fn every_primitives_catalog_entry_is_laid_out_and_painted() {
     let names = names(primitives_catalog::primitives_catalog_entries());
-    assert_eq!(names.len(), 22);
+    // ROADMAP 179 added `link`.
+    assert_eq!(names.len(), 23);
     check_catalog(1, &names);
 }
 
