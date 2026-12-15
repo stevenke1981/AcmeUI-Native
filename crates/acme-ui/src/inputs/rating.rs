@@ -77,23 +77,29 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
     fn from(b: RatingBuilder<M>) -> Self {
         // ROADMAP 126: the row reads "Rating", value "3 of 5"; the stars are
         // drawn only, not read one glyph at a time.
+        // ROADMAP 166: the value is clamped to `max`, the stars follow
+        // `size`, and the row sends `on_change` unless `readonly`; size,
+        // readonly and on_change were never applied. `on_change` is still
+        // one message that cannot say which star: a public API decision.
         use crate::style::Styled;
+        let value = b.value.min(b.max);
+        let star_size = star_size(b.size);
         let mut r = row::<M>()
             .key(b.id)
             .gap(2.0)
             .items_center()
             .access_name("Rating")
-            .access_value(format!("{} of {}", b.value, b.max));
+            .access_value(format!("{} of {}", value, b.max));
 
         // ROADMAP 147: drawn stars, solid Warning when given and a
         // MutedForeground outline otherwise, not "★" / "☆" glyphs.
         for i in 0..b.max {
-            let star = if i < b.value {
-                crate::dot_mark::star_mark::<M>(true, 16.0, crate::style::ColorToken::Warning)
+            let star = if i < value {
+                crate::dot_mark::star_mark::<M>(true, star_size, crate::style::ColorToken::Warning)
             } else {
                 crate::dot_mark::star_mark::<M>(
                     false,
-                    16.0,
+                    star_size,
                     crate::style::ColorToken::MutedForeground,
                 )
             };
@@ -101,11 +107,25 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
         }
 
         if b.show_value {
-            let value_text = format!("{}/{}", b.value, b.max);
+            let value_text = format!("{}/{}", value, b.max);
             r = r.child(label::<M>(value_text));
+        }
+        if let Some(msg) = b.on_change.filter(|_| !b.readonly) {
+            r = r.on_click(msg);
         }
 
         r.build()
+    }
+}
+
+/// The star edge for a control size (ROADMAP 166).
+fn star_size(size: ControlSize) -> f32 {
+    match size {
+        ControlSize::Xs => 12.0,
+        ControlSize::Sm => 14.0,
+        ControlSize::Md => 16.0,
+        ControlSize::Lg => 20.0,
+        ControlSize::Xl => 24.0,
     }
 }
 
@@ -117,7 +137,9 @@ mod tests {
     use super::*;
 
     #[derive(Clone, Debug, PartialEq)]
-    enum TestMsg {}
+    enum TestMsg {
+        Changed,
+    }
 
     #[test]
     fn rating_builder_defaults() {
@@ -201,5 +223,63 @@ mod tests {
                 .iter()
                 .all(|c| crate::dot_mark::star_fill(c).is_some())
         );
+    }
+
+    /// ROADMAP 166: the value is clamped to `max`, the stars follow `size`,
+    /// and the row sends `on_change` unless `readonly`.
+    #[test]
+    fn the_value_is_clamped_stars_follow_size_and_readonly_sends_nothing() {
+        fn widths(node: &WidgetNode<TestMsg>) -> Vec<Option<f32>> {
+            let WidgetNode::Row(row) = node else {
+                panic!("expected Row");
+            };
+            row.children
+                .iter()
+                .filter_map(|c| match c {
+                    WidgetNode::Canvas(star) => Some(star.width),
+                    _ => None,
+                })
+                .collect()
+        }
+        let over: WidgetNode<TestMsg> = rating("r").max(3).value(9).show_value(true).into();
+        let WidgetNode::Row(row) = &over else {
+            panic!("expected Row");
+        };
+        assert_eq!(
+            over.access_state().and_then(|s| s.value.clone()).as_deref(),
+            Some("3 of 3")
+        );
+        let filled = row.children.iter().filter_map(crate::dot_mark::star_fill);
+        assert_eq!(filled.filter(|(f, _)| *f).count(), 3);
+        let WidgetNode::Label(text) = row.children.last().unwrap() else {
+            panic!("expected the value label");
+        };
+        assert_eq!(text.text, "3/3");
+
+        for (size, edge) in [
+            (crate::ControlSize::Xs, 12.0),
+            (crate::ControlSize::Sm, 14.0),
+            (crate::ControlSize::Md, 16.0),
+            (crate::ControlSize::Lg, 20.0),
+            (crate::ControlSize::Xl, 24.0),
+        ] {
+            let node: WidgetNode<TestMsg> = rating("r").max(2).size(size).into();
+            assert_eq!(widths(&node), [Some(edge), Some(edge)], "{size:?}");
+        }
+
+        for (readonly, sends) in [(false, true), (true, false)] {
+            let node: WidgetNode<TestMsg> = rating("r")
+                .readonly(readonly)
+                .on_change(TestMsg::Changed)
+                .into();
+            let WidgetNode::Row(row) = &node else {
+                panic!("expected Row");
+            };
+            assert_eq!(
+                row.activation_message().is_some(),
+                sends,
+                "readonly {readonly}"
+            );
+        }
     }
 }

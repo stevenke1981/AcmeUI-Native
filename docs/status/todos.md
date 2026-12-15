@@ -225,7 +225,9 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `number_input` applies `min`, `max` and `disabled` with icon steppers (ROADMAP 163). `step` and `on_change` wait on the value-message API decision;
   - [x] `password_input` draws the Eye / EyeOff icon, fills its row so its field is painted, and masks one dot per character (ROADMAP 164); the cmap scan now decodes `\u{..}` escapes;
   - [x] `pin_input` cells are 40 x 48 boxes and it applies `disabled` (ROADMAP 165). `on_change` and `on_complete` wait on the value-message API decision;
-  - `rating`: `size`, `readonly` and `on_change` are unused, and a value above `max` is not clamped;
+  - [x] `rating` clamps its value to `max`, sizes its stars from `size`, and sends `on_change` unless `readonly` (ROADMAP 166). Which star was chosen waits on the value-message API decision;
+  - `search_input`: its field shrinks to nothing, and `disabled` and `on_input` are unused; `textarea`: `rows` and `disabled` are unused and its placeholder is not muted;
+  - still flagged by the field scan: `icon_button.selected`, `multi_select.disabled`, `tag_input.max_tags`, `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
   - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
