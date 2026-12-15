@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M37 | `callout`, `notice`, `chip`, `kbd`, `kbd_combo` and `avatar` are cards (ROADMAP 173). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` and read its children; `kbd_combo` keys are `kbd` cards. |
 | M36 | `progress` is a row holding a drawn track canvas (ROADMAP 172). | `acmeui-ui` | Tree walks; behaviour | Read the first child as `WidgetNode::Canvas` (its `width` is `track_width`); the label, if any, is the second child. |
 | M35 | `multi_select` chosen options are Muted card chips; a selected `icon_button` is Primary (ROADMAP 169). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` per chosen option; expect `ButtonVariant::Primary` when `selected`. |
 | M34 | `tag_input` tags are Muted card chips (ROADMAP 168). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` per tag and read its `Row` child. |
@@ -892,3 +893,10 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **Tree:** `progress(..).build()` is a `Row` with no fixed width. Its first child is a `WidgetNode::Canvas`, `track_width` wide and as tall as the size's track, with an accessible label such as "Progress 64%". With `show_label`, the percentage `Label` is the second child. Before, the row held a fill `Column`, an optional spacer `Column` and the label.
 - **Colour:** the fill uses the tone's background token, so `tone` now changes the colour.
+
+### M37. Foundations chrome (behaviour; ROADMAP 173)
+
+- **`chip` and `kbd`:** they return a `WidgetNode::Card` holding the `Label`. Before, they returned the `Label` itself.
+- **`kbd_combo`:** each key is a `kbd` card. Before, each key was a `Label` reading "[key]". The "+" separators are still labels.
+- **`avatar`:** it returns a sized Muted `Card` with the initials `Label` as its only child. Before, it returned a `Stack` of a Plain card and the label.
+- **`callout` and `notice`:** still cards, now Muted (`callout`) or Outlined (`notice`) with padding.
