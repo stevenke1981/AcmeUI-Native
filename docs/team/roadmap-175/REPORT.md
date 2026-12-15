@@ -1,6 +1,6 @@
 # ROADMAP 175 — tag 依 tone 或自訂顏色填色
 
-2026-12-15。基底 `master` @ `1fa1595`，分支 `sdk/roadmap-175-tag`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描（tag 的 `tone`、`color`）。
+2026-12-15。基底 `master` @ `1fa1595`，#199 合併後 rebase 到 `3fb59de`。分支 `sdk/roadmap-175-tag`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 160 的欄位掃描（tag 的 `tone`、`color`）。
 
 ## 變更
 
@@ -23,3 +23,5 @@
 | 單元測試 | 新增 3 個測試：<br>• 4 種 tone 的底色和文字色<br>• 自訂顏色的底色，以及文字的對比<br>• 3 種 size 的 padding<br><br>既有的 2 個測試改成從 card 裡面讀 row |
 | Mutation | 以下 7 種改動都會讓測試失敗：<br>• tone 固定用 Neutral<br>• 底色改用實色<br>• 文字改用實色的文字色<br>• 忽略自訂顏色<br>• padding 固定 4<br>• 圓角改成膠囊<br>• 自訂顏色時文字跟底色同色 |
 | 畫面 | 看過 Foundations 頁 tag 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
+| 測試數量（rebase 後） | • workspace 2,707 個<br>• acmeui-ui full 1,154 個<br>• Gallery 298 個<br>• SDK consumer 31 個 |
+| Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、foundations 單一 feature 檢查 | PASS |

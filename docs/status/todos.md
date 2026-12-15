@@ -236,6 +236,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `progress` draws its track and applies `tone` (ROADMAP 172); `animated` needs per-frame redraw support;
   - [x] Foundations `callout`, `notice`, `chip`, `kbd`, `kbd_combo` and `avatar` draw their chrome (ROADMAP 173);
   - [x] `dock` marks its active tab and applies `closable` / `on_close` (ROADMAP 174); the scan's `title` / `child` entries were false positives;
+  - [x] `tag` fills in its `tone` or `color` (ROADMAP 175); its remove button sends nothing until an owner adds `on_remove`;
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

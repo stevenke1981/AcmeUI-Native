@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 175
+
+- **`tag` fill:** it is a small rounded box (radius 4), padded by size (Sm 2, Md 4, Lg 6). Before, it was a row with no fill, so only the text showed.
+- **`tag` `tone`:** the box uses the tone's soft pair, as badge does; Neutral uses Secondary. `tone` was never applied before.
+- **`tag` `color`:** the box fills with `color`, and the text uses a readable contrasting ink. `color` was never applied before.
+- **`tag` remove button:** it is Subtle XS.
+- **Not changed:** the remove button still sends no message, because `tag` has no `on_remove`.
+
 ## Unreleased - ROADMAP 174
 
 - **`dock` tabs:** each tab is a small card. The active tab is Muted and marked selected; the other tabs have muted text. Before, the tabs were bare labels with no active mark.

@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M39 | `tag` is a card holding its row (ROADMAP 175). | `acmeui-ui` | Tree walks; behaviour | Read the label and remove button from the card's first child. |
 | M38 | `dock` tabs are cards and its content sits in a card (ROADMAP 174). | `acmeui-ui` | Tree walks; behaviour | Read each tab's title from the card's inner row; read the content from the second child's card. |
 | M37 | `callout`, `notice`, `chip`, `kbd`, `kbd_combo` and `avatar` are cards (ROADMAP 173). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Card` and read its children; `kbd_combo` keys are `kbd` cards. |
 | M36 | `progress` is a row holding a drawn track canvas (ROADMAP 172). | `acmeui-ui` | Tree walks; behaviour | Read the first child as `WidgetNode::Canvas` (its `width` is `track_width`); the label, if any, is the second child. |
@@ -906,3 +907,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **Tabs:** each tab in `dock(..)`'s first row is a `WidgetNode::Card`, keyed by the panel id and marked selected when active. The card holds a row with the title `Label` and, for a closable panel, the Close `Button`. Before, each tab was a bare `Label`.
 - **Content:** the second child is an Outlined `Card` holding the active panel's content. Before, the content was the second child itself.
+
+### M39. Filled tag (behaviour; ROADMAP 175)
+
+- **Tree:** `tag(..).build()` is a Plain `WidgetNode::Card` with radius 4. Its only child is the row that holds the label and, if `removable`, the remove button. Before, the row itself was returned.
+- **Colour:** the card's background is the tone's soft token (Secondary for Neutral), or `color` when set. The label's text uses the matching foreground token, or a fixed contrasting ink for `color`.
