@@ -1,7 +1,10 @@
-//! A scannable QR code (Model 2, byte mode, error-correction level M).
+//! A scannable QR code (Model 2).
 //!
-//! The value is encoded as UTF-8 bytes in the smallest version that fits, up
-//! to version 40 (2,331 bytes). The modules are painted with the darker of the
+//! The value is encoded in the smallest version that fits, up to version 40,
+//! at the chosen [`QrErrorCorrection`] level (M by default). The encoding mode
+//! is chosen automatically (ROADMAP 132): digits use numeric mode, upper-case
+//! letters, digits and ` $%*+-./:` alphanumeric mode, and anything else UTF-8
+//! bytes. The modules are painted with the darker of the
 //! theme's `foreground` and `surface_elevated` colours on the lighter one, so
 //! the code stays dark-on-light (the polarity scanners expect) in every theme,
 //! inside the four-module quiet zone the standard requires.
@@ -17,23 +20,39 @@ use acmeui_widgets::{canvas, stack};
 /// Modules of light margin the standard requires around the symbol.
 const QUIET_ZONE: usize = 4;
 
+/// How much of a QR code can be damaged and still scan: about 7 % (L),
+/// 15 % (M), 25 % (Q) or 30 % (H) of its codewords. A higher level holds less
+/// data in the same version.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum QrErrorCorrection {
+    L,
+    #[default]
+    M,
+    Q,
+    H,
+}
+
 /// Builder for a scannable QR code.
 pub struct QRCodeBuilder<M> {
     pub id: WidgetKey,
     pub value: String,
     pub size: f32,
+    /// The error-correction level (ROADMAP 132).
+    pub error_correction: QrErrorCorrection,
     _phantom: std::marker::PhantomData<M>,
 }
 
 /// Creates a QR code that encodes `value`.
 ///
-/// A value longer than 2,331 UTF-8 bytes does not fit in a QR code; the
-/// widget then paints an empty frame and its accessible label says so.
+/// A value too long for version 40 at the chosen level (2,331 UTF-8 bytes at
+/// M) does not fit; the widget then paints an empty frame and its accessible
+/// label says so.
 pub fn qr_code<M: Clone + 'static>(value: impl Into<String>) -> QRCodeBuilder<M> {
     QRCodeBuilder {
         id: WidgetKey::from("qr_code"),
         value: value.into(),
         size: 128.0,
+        error_correction: QrErrorCorrection::M,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -46,6 +65,12 @@ impl<M: Clone + 'static> QRCodeBuilder<M> {
 
     pub fn size(mut self, value: f32) -> Self {
         self.size = value;
+        self
+    }
+
+    /// Set the error-correction level; the default is M.
+    pub fn error_correction(mut self, level: QrErrorCorrection) -> Self {
+        self.error_correction = level;
         self
     }
 }
@@ -73,10 +98,13 @@ fn dark_runs(matrix: &QrMatrix) -> Vec<(usize, usize, usize)> {
 impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
     fn from(b: QRCodeBuilder<M>) -> Self {
         let size = b.size.max(21.0);
-        let matrix = encode(b.value.as_bytes());
+        let matrix = encode(b.value.as_bytes(), b.error_correction);
         let accessible = match matrix {
             Some(_) => format!("QR code: {}", b.value),
-            None => "QR code unavailable: the value is longer than 2,331 bytes".to_string(),
+            None => format!(
+                "QR code unavailable: the value is too long for error correction level {:?}",
+                b.error_correction
+            ),
         };
         let runs = matrix.as_ref().map(dark_runs).unwrap_or_default();
         let modules = matrix.as_ref().map_or(21, |m| m.size);
@@ -152,15 +180,53 @@ mod tests {
             c.accessible_label.clone()
         };
         assert_eq!(label("example").as_deref(), Some("QR code: example"));
+        let unavailable = |level: &str| {
+            format!("QR code unavailable: the value is too long for error correction level {level}")
+        };
+        assert_eq!(label(&"x".repeat(2332)), Some(unavailable("M")));
+        // ROADMAP 132: the limit follows the level: 1,273 bytes fit 40-H, and
+        // 2,332 fit 40-L.
+        let at = |value: &str, level: QrErrorCorrection| {
+            let n: WidgetNode<()> = qr_code(value).error_correction(level).into();
+            let WidgetNode::Canvas(c) = &n.children()[0] else {
+                panic!("expected Canvas")
+            };
+            c.accessible_label.clone().unwrap()
+        };
         assert_eq!(
-            label(&"x".repeat(2332)).as_deref(),
-            Some("QR code unavailable: the value is longer than 2,331 bytes")
+            at(&"x".repeat(1274), QrErrorCorrection::H),
+            unavailable("H")
         );
+        assert!(at(&"x".repeat(1273), QrErrorCorrection::H).starts_with("QR code: "));
+        assert!(at(&"x".repeat(2332), QrErrorCorrection::L).starts_with("QR code: "));
+    }
+
+    /// ROADMAP 132: the painted code scans at every level, and the decoder
+    /// reads back the chosen level.
+    #[test]
+    fn the_painted_code_scans_at_every_level() {
+        let theme = Theme::light();
+        for level in [
+            QrErrorCorrection::L,
+            QrErrorCorrection::M,
+            QrErrorCorrection::Q,
+            QrErrorCorrection::H,
+        ] {
+            let value = "https://acme-ui.native/levels";
+            let (bits, text) = scan_at(value, 240.0, &theme, level);
+            assert_eq!(text, value, "{level:?}");
+            assert_eq!(u32::from(bits), level.format_bits(), "{level:?}");
+        }
     }
 
     /// Paint the widget, rasterise its quads to greyscale and decode them.
     fn scan(value: &str, side: f32, theme: &Theme) -> String {
-        let node: WidgetNode<Msg> = qr_code(value).size(side).into();
+        scan_at(value, side, theme, QrErrorCorrection::M).1
+    }
+
+    /// `(level bits, text)` read back from the painted code at `level`.
+    fn scan_at(value: &str, side: f32, theme: &Theme, level: QrErrorCorrection) -> (u16, String) {
+        let node: WidgetNode<Msg> = qr_code(value).size(side).error_correction(level).into();
         let WidgetNode::Stack(stack) = &node else {
             panic!("expected Stack");
         };
@@ -191,7 +257,8 @@ mod tests {
                 }
             }
         }
-        super::super::qr_encode::test_support::decode(n, n, &pixels).2
+        let (_, bits, text) = super::super::qr_encode::test_support::decode(n, n, &pixels);
+        (bits, text)
     }
 
     #[test]

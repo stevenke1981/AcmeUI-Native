@@ -17,11 +17,16 @@ fn context() -> FrameContext {
 }
 
 fn scan_gallery_qr(gallery: &mut Gallery) -> String {
+    scan_gallery_qr_at(gallery, "foundations_qr_code").1
+}
+
+/// `(level bits, text)` of the painted code keyed `key`.
+fn scan_gallery_qr_at(gallery: &mut Gallery, key: &str) -> (u16, String) {
     gallery.scroll = 0.0;
     gallery.frame(context());
     let desc = gallery.description();
     let (layout, snapshot) = gallery.last_frame_layout.as_ref().expect("frame");
-    let (_, node) = overlay_preview::find_preview_node(&desc, layout, "foundations_qr_code")
+    let (_, node) = overlay_preview::find_preview_node(&desc, layout, key)
         .expect("the Foundations page shows the QR code");
     let rect = *snapshot.get(node.id).expect("laid out");
     gallery.scroll = (rect.y - 200.0).clamp(0.0, gallery.max_scroll);
@@ -47,7 +52,24 @@ fn scan_gallery_qr(gallery: &mut Gallery) -> String {
     let mut image = rqrr::PreparedImage::prepare_from_greyscale(w, h, |x, y| grey[y * w + x]);
     let grids = image.detect_grids();
     assert_eq!(grids.len(), 1, "one code in the cut-out");
-    grids[0].decode().expect("the painted code decodes").1
+    let (meta, text) = grids[0].decode().expect("the painted code decodes");
+    (meta.ecc_level, text)
+}
+
+/// ROADMAP 132: the level-H example scans in light and dark, and the
+/// decoder reads back level H (format bits 2).
+#[test]
+fn the_level_h_qr_code_scans_and_reports_its_level() {
+    let mut gallery = Gallery::new();
+    gallery.selected_category = 1;
+    for dark in [false, true] {
+        gallery.dark = dark;
+        let (level, text) = scan_gallery_qr_at(&mut gallery, "foundations_qr_code_h");
+        assert_eq!(text, QR_CODE_H_VALUE, "dark={dark}");
+        assert_eq!(level, 2, "dark={dark}: level H");
+        let (level, _) = scan_gallery_qr_at(&mut gallery, "foundations_qr_code");
+        assert_eq!(level, 0, "dark={dark}: the default is level M");
+    }
 }
 
 #[test]
