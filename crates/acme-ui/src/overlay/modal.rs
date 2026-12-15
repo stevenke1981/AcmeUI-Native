@@ -121,7 +121,10 @@ impl<M: Clone + 'static> ModalBuilder<M> {
             .child(crate::label_builder(&self.title).font_size(20.0).build());
 
         // Close control: instance-keyed Button when closable + on_close, passive Label otherwise
-        let mut header = crate::row::<M>().child(title_row.build());
+        // ROADMAP 195: the close control sits at the header's far end; it
+        // sat right after the title.
+        use crate::style::Styled;
+        let mut header = crate::row::<M>().justify_between().child(title_row.build());
         if self.closable {
             let close_key = format!("{}_close", self.id.as_str());
             let close = if let Some(message) = self.on_close {
