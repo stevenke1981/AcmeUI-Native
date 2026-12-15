@@ -22,8 +22,8 @@ use acmeui_text::{FontSystem, GlyphAtlas, PreparedText, TextConstraints, TextSty
 use acmeui_theme::packs::{available_themes, theme_by_name};
 use acmeui_theme::{Theme, ThemeColor, ThemeMode};
 use acmeui_ui::charts::{
-    BarEntry, ChartPoint, DonutSlice, PieSlice, ScatterPoint, area_chart, bar_chart, donut_chart,
-    gauge, line_chart, pie_chart, scatter_chart, sparkline,
+    ChartPoint, ChartSeries, DonutSlice, PieSlice, ScatterPoint, area_chart, bar_chart,
+    donut_chart, gauge, line_chart, pie_chart, scatter_chart, sparkline,
 };
 use acmeui_ui::foundations::{
     LiveRegionPoliteness, QrErrorCorrection, live_region, progress_ring, qr_code, visually_hidden,
@@ -1431,12 +1431,12 @@ impl Gallery {
             // Bar Chart
             .child(
                 self.page_section(
-                    "BarChart",
+                    "BarChart · Two series by quarter",
+                    // ROADMAP 134: named series grouped by category.
                     bar_chart::<GalleryMessage>("demo_bar")
-                        .bar(BarEntry::new("Q1", 85.0))
-                        .bar(BarEntry::new("Q2", 62.0))
-                        .bar(BarEntry::new("Q3", 93.0))
-                        .bar(BarEntry::new("Q4", 47.0))
+                        .categories(["Q1", "Q2", "Q3", "Q4"])
+                        .series(ChartSeries::new("North", [85.0, 62.0, 93.0, 47.0]))
+                        .series(ChartSeries::new("South", [58.0, 71.0, 66.0, 80.0]))
                         .max_value(100.0)
                         .build(),
                 ),
@@ -1444,13 +1444,17 @@ impl Gallery {
             // Line Chart
             .child(
                 self.page_section(
-                    "LineChart",
+                    "LineChart · Actual and target",
+                    // ROADMAP 134: the points, then a named series.
                     line_chart::<GalleryMessage>("demo_line")
-                        .point(ChartPoint::new("Jan", 30.0))
-                        .point(ChartPoint::new("Feb", 55.0))
-                        .point(ChartPoint::new("Mar", 42.0))
-                        .point(ChartPoint::new("Apr", 78.0))
-                        .point(ChartPoint::new("May", 90.0))
+                        .points([
+                            ChartPoint::new("Jan", 30.0),
+                            ChartPoint::new("Feb", 55.0),
+                            ChartPoint::new("Mar", 42.0),
+                            ChartPoint::new("Apr", 78.0),
+                            ChartPoint::new("May", 90.0),
+                        ])
+                        .series(ChartSeries::new("Target", [40.0, 50.0, 60.0, 70.0, 80.0]))
                         .build(),
                 ),
             )
@@ -4450,6 +4454,59 @@ mod tests {
         }
     }
 
+    /// ROADMAP 134: the Charts page's bar chart groups two named series by
+    /// quarter, painting each series' bars in its palette colour inside the
+    /// chart, and its accessible label summarises both.
+    #[test]
+    fn charts_gallery_bar_chart_draws_two_series_by_quarter() {
+        let frame = || FrameContext {
+            window: WindowId(1),
+            logical_width: 960.,
+            logical_height: 620.,
+            scale_factor: 1.,
+        };
+        let mut g = Gallery::new();
+        g.selected_category = 6;
+        g.scroll = 0.;
+        g.frame(frame());
+        let description = g.description();
+        let (layout, snapshot) = g.last_frame_layout.as_ref().unwrap();
+        let (node, layout) =
+            overlay_preview::find_preview_node(&description, layout, "demo_bar_chart")
+                .expect("the bar chart");
+        let WidgetNode::Canvas(canvas) = node else {
+            panic!("the bar chart is a canvas")
+        };
+        assert_eq!(
+            canvas.accessible_label.as_deref(),
+            Some("Bar chart, 2 series over 4 categories: North 47 to 93; South 58 to 80")
+        );
+        let bounds = *snapshot.get(layout.id).unwrap();
+        g.scroll = (bounds.y - 125.).clamp(0., g.max_scroll);
+        let scene = g.frame(frame());
+        let top = bounds.y - g.scroll;
+        let colors = g.current_theme().colors;
+        for ink in [colors.primary, colors.success] {
+            let bars = scene
+                .commands()
+                .iter()
+                .filter(|cmd| match cmd {
+                    DrawCommand::Quad(q) => {
+                        q.color == theme_color(ink)
+                            && q.rect.origin.x.get() >= bounds.x
+                            && q.rect.origin.x.get() + q.rect.size.width.get()
+                                <= bounds.x + bounds.width
+                            && q.rect.origin.y.get() >= top
+                            && q.rect.origin.y.get() + q.rect.size.height.get()
+                                <= top + bounds.height
+                    }
+                    _ => false,
+                })
+                .count();
+            assert_eq!(bars, 4, "four bars per series");
+        }
+    }
+
     #[test]
     fn charts_gallery_paints_five_vector_charts_in_scrolled_light_and_dark_frames() {
         let frame = || FrameContext {
@@ -4466,6 +4523,8 @@ mod tests {
             for (key, ink) in [
                 ("demo_area_chart", colors.primary.with_alpha(0.3)),
                 ("demo_line_chart", colors.primary),
+                // ROADMAP 134: the line chart's second series.
+                ("demo_line_chart", colors.success),
                 ("demo_pie_plot", colors.info),
                 ("demo_donut_plot", colors.success),
                 ("demo_scatter_scatter", colors.primary),

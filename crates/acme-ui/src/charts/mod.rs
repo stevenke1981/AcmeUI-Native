@@ -32,6 +32,7 @@ pub mod radar_chart;
 mod radial;
 pub mod radial_bar;
 pub mod scatter_chart;
+mod series;
 pub mod sparkline;
 pub mod timeline_chart;
 pub mod treemap;
@@ -53,6 +54,7 @@ pub use pie_chart::*;
 pub use radar_chart::*;
 pub use radial_bar::*;
 pub use scatter_chart::*;
+pub use series::ChartSeries;
 pub use sparkline::*;
 pub use timeline_chart::*;
 pub use treemap::*;
@@ -60,6 +62,8 @@ pub use waterfall::*;
 
 #[cfg(test)]
 mod builder_tests;
+#[cfg(test)]
+mod series_tests;
 
 #[cfg(test)]
 mod contrast_tests;

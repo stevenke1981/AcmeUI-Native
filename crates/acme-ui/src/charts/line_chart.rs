@@ -1,5 +1,13 @@
 //! LineChart — immediate-mode line chart rendered via [`WidgetNode::Canvas`].
+//!
+//! Data (ROADMAP 134): labelled [`ChartPoint`]s, named [`ChartSeries`] over
+//! [`categories`](LineChartBuilder::categories), or both; the points form the
+//! first series. Each series takes the next palette colour (primary, success,
+//! info, warning, danger). Negative values fall below a zero line, a
+//! non-finite value breaks the line, and
+//! [`value_range`](LineChartBuilder::value_range) fixes the scale.
 
+use super::series::{ChartSeries, Domain, resolve, series_color, summary};
 use crate::WidgetNode;
 use acmeui_core::{Point, RectStyle, WidgetKey};
 use acmeui_widgets::canvas;
@@ -28,6 +36,12 @@ pub struct LineChartBuilder<M> {
     pub height: f32,
     pub data: Vec<ChartPoint>,
     pub show_dots: bool,
+    /// Category labels along the x axis (ROADMAP 134).
+    pub categories: Vec<String>,
+    /// Named series, drawn after the points' series (ROADMAP 134).
+    pub series: Vec<ChartSeries>,
+    /// A fixed `(min, max)` scale; `None` fits the data (ROADMAP 134).
+    pub value_range: Option<(f32, f32)>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -39,6 +53,9 @@ pub fn line_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> LineChartBuil
         height: 200.0,
         data: vec![],
         show_dots: true,
+        categories: vec![],
+        series: vec![],
+        value_range: None,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -62,6 +79,30 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
         self
     }
 
+    /// Add data points in order.
+    pub fn points(mut self, points: impl IntoIterator<Item = ChartPoint>) -> Self {
+        self.data.extend(points);
+        self
+    }
+
+    /// Set the category labels; they default to the points' labels.
+    pub fn categories(mut self, labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.categories = labels.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Add a named series, one value per category.
+    pub fn series(mut self, series: ChartSeries) -> Self {
+        self.series.push(series);
+        self
+    }
+
+    /// Fix the scale to `min..max`; an empty or non-finite range is ignored.
+    pub fn value_range(mut self, min: f32, max: f32) -> Self {
+        self.value_range = Some((min, max));
+        self
+    }
+
     /// Toggle dot rendering.
     pub fn show_dots(mut self, show: bool) -> Self {
         self.show_dots = show;
@@ -71,11 +112,18 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
     /// Build the widget tree as a [`WidgetNode::Canvas`].
     pub fn build(self) -> WidgetNode<M> {
         let id_prefix = self.id.as_str().to_string();
-        let data = self.data;
+        let entries = self.data.into_iter().map(|p| (p.label, p.value)).collect();
+        let (categories, series) = resolve(entries, self.categories, self.series);
+        let count = categories.len();
+        let domain = Domain::fit(
+            series.iter().flat_map(|s| s.values.iter().copied()),
+            None,
+            self.value_range,
+        );
         let show_dots = self.show_dots;
         let width = self.width.max(40.0);
         let height = self.height.max(40.0);
-        let accessible = format!("LineChart — {} points", data.len());
+        let accessible = summary("Line chart", "point", count, &series);
 
         canvas::<M>()
             .key(format!("{id_prefix}_chart"))
@@ -114,38 +162,55 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
                     theme_color(theme.colors.border.with_alpha(0.45)),
                 );
 
-                if data.is_empty() {
+                if domain.min < 0.0 {
+                    let zero = bottom - domain.ratio(0.0) * inner_h;
+                    painter.line(
+                        Point::new(left, zero),
+                        Point::new(left + inner_w, zero),
+                        1.0,
+                        border,
+                    );
+                }
+
+                if count == 0 {
                     return;
                 }
+                let denom = (count - 1).max(1) as f32;
+                let x = |i: usize| {
+                    if count == 1 {
+                        left + inner_w * 0.5
+                    } else {
+                        left + (i as f32 / denom) * inner_w
+                    }
+                };
 
-                let max_v = data.iter().map(|p| p.value).fold(0.0f32, f32::max).max(1.0);
-                let denom = (data.len().saturating_sub(1)).max(1) as f32;
-                let line_color = theme_color(theme.colors.primary);
-                let dot_color = theme_color(theme.colors.primary);
-
-                let points: Vec<Point<acmeui_core::Logical>> = data
-                    .iter()
-                    .enumerate()
-                    .map(|(i, pt)| {
-                        let ratio = (pt.value / max_v).clamp(0.0, 1.0);
-                        let x = if data.len() == 1 {
-                            left + inner_w * 0.5
-                        } else {
-                            left + (i as f32 / denom) * inner_w
-                        };
-                        let y = bottom - ratio * inner_h;
-                        Point::new(x, y)
-                    })
-                    .collect();
-
-                if points.len() >= 2 {
-                    painter.polyline(&points, 2.0, line_color);
-                }
-
-                if show_dots {
-                    for &pt in &points {
-                        painter.circle(pt, 4.0, dot_color);
-                        painter.circle(pt, 2.0, surface);
+                for (index, s) in series.iter().enumerate() {
+                    let color = theme_color(series_color(theme, index));
+                    // Runs of finite values; a missing value breaks the line.
+                    let mut runs: Vec<Vec<Point<acmeui_core::Logical>>> = vec![vec![]];
+                    for (i, &value) in s.values.iter().enumerate() {
+                        if value.is_finite() {
+                            let y = bottom - domain.ratio(value) * inner_h;
+                            runs.last_mut().expect("a run").push(Point::new(x(i), y));
+                        } else if !runs.last().expect("a run").is_empty() {
+                            runs.push(vec![]);
+                        }
+                    }
+                    for run in &runs {
+                        if run.len() >= 2 {
+                            painter.polyline(run, 2.0, color);
+                        } else if let [only] = run.as_slice()
+                            && !show_dots
+                        {
+                            // A lone value still shows without dots.
+                            painter.circle(*only, 2.0, color);
+                        }
+                    }
+                    if show_dots {
+                        for &pt in runs.iter().flatten() {
+                            painter.circle(pt, 4.0, color);
+                            painter.circle(pt, 2.0, surface);
+                        }
                     }
                 }
             })

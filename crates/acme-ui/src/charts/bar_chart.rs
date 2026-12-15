@@ -1,5 +1,15 @@
 //! BarChart — immediate-mode bar chart rendered via [`WidgetNode::Canvas`].
+//!
+//! Data (ROADMAP 134): labelled [`BarEntry`]s, named [`ChartSeries`] over
+//! [`categories`](BarChartBuilder::categories), or both; the entries form the
+//! first series. One series colours each bar in turn (primary, success, info,
+//! warning, danger); several series group their bars by category and colour
+//! them by series. Bars grow from zero, so a negative value hangs below it, and
+//! a non-finite value draws no bar. The scale runs to
+//! [`max_value`](BarChartBuilder::max_value) unless
+//! [`value_range`](BarChartBuilder::value_range) fixes it.
 
+use super::series::{ChartSeries, Domain, resolve, series_color, summary};
 use crate::WidgetNode;
 use acmeui_core::{Point, Rect, RectStyle, WidgetKey};
 use acmeui_widgets::canvas;
@@ -28,6 +38,13 @@ pub struct BarChartBuilder<M> {
     pub height: f32,
     pub bars: Vec<BarEntry>,
     pub max_value: f32,
+    /// Category labels (ROADMAP 134).
+    pub categories: Vec<String>,
+    /// Named series, drawn after the bars' series (ROADMAP 134).
+    pub series: Vec<ChartSeries>,
+    /// A fixed `(min, max)` scale; `None` runs from zero, or the lowest
+    /// negative value, to `max_value` (ROADMAP 134).
+    pub value_range: Option<(f32, f32)>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -39,6 +56,9 @@ pub fn bar_chart<M: Clone + 'static>(id: impl Into<WidgetKey>) -> BarChartBuilde
         height: 200.0,
         bars: vec![],
         max_value: 100.0,
+        categories: vec![],
+        series: vec![],
+        value_range: None,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -62,6 +82,30 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
         self
     }
 
+    /// Add bar entries in order.
+    pub fn bars(mut self, entries: impl IntoIterator<Item = BarEntry>) -> Self {
+        self.bars.extend(entries);
+        self
+    }
+
+    /// Set the category labels; they default to the bars' labels.
+    pub fn categories(mut self, labels: impl IntoIterator<Item = impl Into<String>>) -> Self {
+        self.categories = labels.into_iter().map(Into::into).collect();
+        self
+    }
+
+    /// Add a named series, one value per category.
+    pub fn series(mut self, series: ChartSeries) -> Self {
+        self.series.push(series);
+        self
+    }
+
+    /// Fix the scale to `min..max`; an empty or non-finite range is ignored.
+    pub fn value_range(mut self, min: f32, max: f32) -> Self {
+        self.value_range = Some((min, max));
+        self
+    }
+
     /// Set the maximum value for scaling.
     pub fn max_value(mut self, value: f32) -> Self {
         self.max_value = value;
@@ -70,12 +114,18 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
 
     /// Build the widget tree — returns a [`WidgetNode::Canvas`] drawing proportional bars.
     pub fn build(self) -> WidgetNode<M> {
-        let max_v = self.max_value.max(1.0);
         let id_prefix = self.id.as_str().to_string();
-        let bars = self.bars;
+        let entries = self.bars.into_iter().map(|b| (b.label, b.value)).collect();
+        let (categories, series) = resolve(entries, self.categories, self.series);
+        let count = categories.len();
+        let domain = Domain::fit(
+            series.iter().flat_map(|s| s.values.iter().copied()),
+            Some(self.max_value),
+            self.value_range,
+        );
         let width = self.width.max(40.0);
         let height = self.height.max(40.0);
-        let accessible = format!("BarChart — {} bars", bars.len());
+        let accessible = summary("Bar chart", "bar", count, &series);
 
         canvas::<M>()
             .key(format!("{id_prefix}_chart"))
@@ -98,43 +148,53 @@ impl<M: Clone + 'static> BarChartBuilder<M> {
                 let top = rect.origin.y.get() + pad;
                 let bottom = top + inner_h;
 
-                // Baseline axis
+                // Baseline axis, at zero.
+                let zero = bottom - domain.ratio(0.0) * inner_h;
                 painter.line(
-                    Point::new(left, bottom),
-                    Point::new(left + inner_w, bottom),
+                    Point::new(left, zero),
+                    Point::new(left + inner_w, zero),
                     1.0,
                     border,
                 );
 
-                if bars.is_empty() {
+                if count == 0 || series.is_empty() {
                     return;
                 }
 
-                let palette = [
-                    theme.colors.primary,
-                    theme.colors.success,
-                    theme.colors.info,
-                    theme.colors.warning,
-                    theme.colors.danger,
-                ];
-                let slot_w = inner_w / bars.len() as f32;
+                let groups = series.len();
+                let slot_w = inner_w / count as f32;
                 let gap = (slot_w * 0.25).min(theme.spacing.px2);
-                let bar_w = (slot_w - gap).max(2.0);
+                let group_w = (slot_w - gap).max(2.0);
+                let bar_w = (group_w / groups as f32).max(1.0);
 
-                for (i, entry) in bars.iter().enumerate() {
-                    let ratio = (entry.value / max_v).clamp(0.0, 1.0);
-                    let bar_h = (inner_h * ratio).max(if ratio > 0.0 { 2.0 } else { 0.0 });
-                    if bar_h <= 0.0 {
-                        continue;
+                for i in 0..count {
+                    let group_x = left + i as f32 * slot_w + (slot_w - group_w) * 0.5;
+                    for (j, s) in series.iter().enumerate() {
+                        let Some(&value) = s.values.get(i).filter(|v| v.is_finite()) else {
+                            continue;
+                        };
+                        let end = bottom - domain.ratio(value) * inner_h;
+                        let mut bar_h = (end - zero).abs();
+                        if value != 0.0 {
+                            bar_h = bar_h.max(2.0);
+                        }
+                        if bar_h <= 0.0 {
+                            continue;
+                        }
+                        let by = if value >= 0.0 { zero - bar_h } else { zero };
+                        let bx = if groups == 1 {
+                            left + i as f32 * slot_w + (slot_w - bar_w) * 0.5
+                        } else {
+                            group_x + j as f32 * bar_w
+                        };
+                        let fill =
+                            theme_color(series_color(theme, if groups == 1 { i } else { j }));
+                        painter.rounded_rect(
+                            Rect::new(bx, by, bar_w, bar_h),
+                            theme.radii.sm.min(bar_w * 0.5),
+                            fill,
+                        );
                     }
-                    let bx = left + i as f32 * slot_w + (slot_w - bar_w) * 0.5;
-                    let by = bottom - bar_h;
-                    let fill = theme_color(palette[i % palette.len()]);
-                    painter.rounded_rect(
-                        Rect::new(bx, by, bar_w, bar_h),
-                        theme.radii.sm.min(bar_w * 0.5),
-                        fill,
-                    );
                 }
             })
             .build()

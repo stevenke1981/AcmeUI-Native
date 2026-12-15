@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased - ROADMAP 134
+
+- Line and bar chart data API. `ChartSeries::new(name, values)` is a named series with one value per category. `line_chart` and `bar_chart` gain:
+  - `.series(..)` to add a series;
+  - `.categories(..)` to label the categories; they default to the points' or bars' labels;
+  - `.points(..)` / `.bars(..)` to add data in bulk;
+  - `.value_range(min, max)` to fix the scale.
+- Points or bars form the first series, and each further series takes the next palette colour (primary, success, info, warning, danger). Several bar series are grouped by category; a single series still colours each bar in turn.
+- Negative values now draw below a zero line; they used to be clamped (line) or skipped (bar). A non-finite value is missing: the line breaks there and no bar is drawn.
+- The accessible label summarises the data, for example "Bar chart, 2 series over 4 categories: North 47 to 93; South 58 to 80". It used to say only "BarChart — 4 bars".
+- The Gallery Charts page shows a two-series bar chart and an actual-versus-target line chart.
+
 ## Unreleased - ROADMAP 133
 
 - The 24 placeholder components are **experimental**: the 0.3.0 compatibility promise does not cover them, and any release may change or remove them. They are the 12 `browser` placeholders (`audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame`, `web_preview`) and the 12 `charts` placeholders (`box_plot`, `bubble_chart`, `candlestick_chart`, `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`, `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`). Their module and constructor docs say so, and [SDK guide section 7](guides/SDK_GUIDE.md#experimental-components) lists them. No API changes.
