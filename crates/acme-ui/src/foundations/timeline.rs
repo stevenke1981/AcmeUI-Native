@@ -116,7 +116,12 @@ fn render_item<M: Clone + 'static>(_index: usize, item: &TimelineItem) -> Widget
             card::<M>()
                 .padding(6.0)
                 .variant(kind_to_variant(item.kind))
-                .child(crate::label_builder("●").decorative().build()),
+                // ROADMAP 146: a drawn bullet, not a "●" glyph.
+                .child(crate::dot_mark::dot_mark::<M>(
+                    crate::dot_mark::DotFill::Solid,
+                    8.0,
+                    crate::style::ColorToken::Foreground,
+                )),
         )
         .child(right)
         .build()
@@ -210,5 +215,26 @@ mod tests {
             .reverse(true);
         assert!(tl.reverse);
         assert_eq!(tl.items.len(), 2);
+    }
+
+    /// ROADMAP 146: each item's bullet is a drawn disc, not a "●" glyph.
+    #[test]
+    fn timeline_bullets_are_drawn_discs() {
+        let node: WidgetNode<()> = timeline("t")
+            .item(timeline_item("Created", TimelineItemKind::Success))
+            .item(timeline_item("Shipped", TimelineItemKind::Info))
+            .into();
+        let foreground = acmeui_widgets::painter_bridge::theme_color(
+            acmeui_theme::Theme::light().colors.foreground,
+        );
+        for item in node.children() {
+            let WidgetNode::Card(bullet) = &item.children()[0] else {
+                panic!("expected the bullet card");
+            };
+            assert_eq!(
+                crate::dot_mark::dot_fill(&bullet.children[0]),
+                Some((crate::dot_mark::DotFill::Solid, foreground))
+            );
+        }
     }
 }

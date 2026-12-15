@@ -249,12 +249,9 @@ fn glyph_buttons_carry_names() {
                     .on_prev(())
                     .on_next(()),
             ),
-            &[
-                "Previous slide",
-                "Next slide",
-                "Slide 1, current",
-                "Slide 2",
-            ],
+            // ROADMAP 146: the dots show page numbers now, so they are no
+            // longer glyph buttons; `mobile_carousel` tests their names.
+            &["Previous slide", "Next slide"],
         ),
         (
             names(mobile_drawer("md").open(true).on_close(())),

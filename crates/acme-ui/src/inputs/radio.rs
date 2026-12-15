@@ -1,6 +1,6 @@
 //! Radio button and RadioGroup input components.
 //!
-//! Radio renders as a Row with a circle indicator (○/●) and a label.
+//! Radio renders as a Row with a drawn ring indicator and a label.
 //! RadioGroup wraps multiple Radio items in a Column.
 
 use acmeui_core::WidgetKey;
@@ -63,11 +63,18 @@ impl<M: Clone + 'static> From<RadioBuilder<M>> for WidgetNode<M> {
         // ROADMAP 126: the row is the radio button, named by its label and
         // reporting checked; the dot is drawn only, not read as "● Option".
         use crate::style::{AccessRole, Styled};
-        let indicator = if b.selected { "●" } else { "○" };
-        let mut dot = label_with_size::<M>(indicator, 16.0);
-        if let WidgetNode::Label(ref mut l) = dot {
-            l.decorative = true;
-        }
+        // ROADMAP 146: a drawn ring, with a centre dot when selected, in
+        // place of "●" / "○" glyphs most UI fonts lack.
+        use crate::dot_mark::{DotFill, dot_mark};
+        let dot = if b.selected {
+            dot_mark::<M>(DotFill::RingDot, 16.0, crate::style::ColorToken::Primary)
+        } else {
+            dot_mark::<M>(
+                DotFill::Ring,
+                16.0,
+                crate::style::ColorToken::MutedForeground,
+            )
+        };
         let mut text = label::<M>(b.label.clone());
         if let WidgetNode::Label(ref mut l) = text {
             l.decorative = true;
@@ -75,6 +82,7 @@ impl<M: Clone + 'static> From<RadioBuilder<M>> for WidgetNode<M> {
         let mut radio = row::<M>()
             .key(b.id)
             .gap(8.0)
+            .items_center()
             .access_role(AccessRole::RadioButton)
             .access_name(b.label)
             .access_checked(b.selected)
@@ -174,11 +182,14 @@ mod tests {
             panic!("expected Row");
         };
         assert_eq!(container.children.len(), 2);
-        // First child is the indicator label
-        let WidgetNode::Label(indicator) = &container.children[0] else {
-            panic!("expected Label indicator");
-        };
-        assert_eq!(indicator.text, "●");
+        // ROADMAP 146: a drawn ring around a dot, in the primary ink.
+        let primary = acmeui_widgets::painter_bridge::theme_color(
+            acmeui_theme::Theme::light().colors.primary,
+        );
+        assert_eq!(
+            crate::dot_mark::dot_fill(&container.children[0]),
+            Some((crate::dot_mark::DotFill::RingDot, primary))
+        );
     }
 
     #[test]
@@ -187,10 +198,14 @@ mod tests {
         let WidgetNode::Row(container) = &node else {
             panic!("expected Row");
         };
-        let WidgetNode::Label(indicator) = &container.children[0] else {
-            panic!("expected Label indicator");
-        };
-        assert_eq!(indicator.text, "○");
+        // ROADMAP 146: an empty drawn ring in the muted ink.
+        let muted = acmeui_widgets::painter_bridge::theme_color(
+            acmeui_theme::Theme::light().colors.muted_foreground,
+        );
+        assert_eq!(
+            crate::dot_mark::dot_fill(&container.children[0]),
+            Some((crate::dot_mark::DotFill::Ring, muted))
+        );
     }
 
     #[test]
@@ -234,11 +249,12 @@ mod tests {
             assert_eq!(state.role, Some(AccessRole::RadioButton));
             assert_eq!(state.name.as_deref(), Some("Express"));
             assert_eq!(state.checked, Some(selected));
-            assert!(
-                node.children()
-                    .iter()
-                    .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
-            );
+            // The drawn mark and the label text are both decorative.
+            let [mark, text] = node.children() else {
+                panic!("a mark and a label");
+            };
+            assert!(crate::dot_mark::dot_fill(mark).is_some());
+            assert!(matches!(text, WidgetNode::Label(l) if l.decorative));
         }
     }
 
