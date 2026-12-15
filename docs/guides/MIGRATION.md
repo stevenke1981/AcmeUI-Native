@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M45 | A `notification`'s action and close buttons sit in a `{id}_actions` row (ROADMAP 188). | `acmeui-ui` | Tree walks | Read the buttons from the card's last child, the `{id}_actions` row. |
 | M44 | `navigation_view` draws its divider with a canvas, and its Tab style is a column (ROADMAP 185). | `acmeui-ui` | Tree walks | Match the divider as a decorative canvas, and read a Tab-style view as a column. |
 | M43 | The `image_view` placeholder card holds an Image icon before its label (ROADMAP 184). | `acmeui-ui` | Tree walks | Skip the leading icon canvas when reading the placeholder's label. |
 | M42 | `descriptions` with `column(n > 1)` puts each row of pairs in a row (ROADMAP 181). | `acmeui-ui` | Tree walks | Read the pairs from each row child when `column` is above 1. |
@@ -943,3 +944,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Divider:** a decorative `WidgetNode::Canvas` that paints a 1 px line in the Border token. Before, it was an empty `WidgetNode::Column`.
 - **Tab style:** the view is a `WidgetNode::Column` of the navigation, a horizontal divider and the content. Before, every style built the same row.
 - **Other styles:** still a row of the navigation, a vertical divider and the content, now 8 px apart.
+
+### M45. Notification button row (tree; ROADMAP 188)
+
+- **Buttons:** the action button and the close control are children of a right-aligned `WidgetNode::Row` keyed `{id}_actions`, the card's last child. Before, each was a direct child of the card.
+- **Close control:** a Subtle icon button. The keys and the order of both buttons are unchanged.
+- **No buttons:** the row is left out.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 188
+
+- **`notification` buttons:** the action button and the close control share one right-aligned row (`{id}_actions`), 8 px apart. Before, each was a direct child of the card, stretched to its full width and stacked.
+- **Close control:** a Subtle icon button. Before, it was a default-style full-width ×.
+- **No buttons:** a notification without an action or a close message adds no row.
+- **Not changed:** the button keys and order. The tree change is MIGRATION M45.
+
 ## Unreleased - ROADMAP 187
 
 - **`speed_dial` toggle:** the + / × toggle is a 56 x 56 round button with a 28 px radius, like a float button, in every direction. Before, it was a normal-size primary button, stretched into a full-width bar in the up and down directions.
