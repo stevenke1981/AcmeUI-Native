@@ -72,15 +72,18 @@ impl<M: Clone> ToastBuilder<M> {
 
     /// Build the widget node tree.
     ///
-    /// Renders a `Card` with an icon label, message label, and optional close button.
+    /// Renders a `Card` with a named status icon, the message label, and
+    /// optional action and close buttons.
     pub fn build(self) -> WidgetNode<M> {
-        let icon_char = match self.tone {
-            Tone::Neutral => "ℹ",
-            Tone::Primary => "✓",
-            Tone::Success => "✔",
-            Tone::Warning => "⚠",
-            Tone::Danger => "✕",
-            Tone::Info => "ℹ",
+        // ROADMAP 140: a named vector icon in the tone's colour, not text.
+        use crate::style::ColorToken;
+        let (icon, token, name) = match self.tone {
+            Tone::Neutral => (crate::IconName::Info, ColorToken::Foreground, "Notice"),
+            Tone::Primary => (crate::IconName::Check, ColorToken::Primary, "Done"),
+            Tone::Success => (crate::IconName::Success, ColorToken::Success, "Success"),
+            Tone::Warning => (crate::IconName::Warning, ColorToken::Warning, "Warning"),
+            Tone::Danger => (crate::IconName::Error, ColorToken::Danger, "Error"),
+            Tone::Info => (crate::IconName::Info, ColorToken::Info, "Info"),
         };
 
         let id = self.id.as_str();
@@ -88,12 +91,9 @@ impl<M: Clone> ToastBuilder<M> {
             .key(format!("{id}__content"))
             .w(Length::Percent(1.0))
             .gap(8.0)
-            .child(
-                crate::label_builder(icon_char)
-                    .w(Length::px(20.0))
-                    .flex_shrink(0.0)
-                    .build(),
-            )
+            .child(crate::foundations::icon::status_icon::<M>(
+                icon, token, name, 20.0,
+            ))
             .child(
                 crate::label_builder(self.message)
                     // Screen readers announce the message when it appears:

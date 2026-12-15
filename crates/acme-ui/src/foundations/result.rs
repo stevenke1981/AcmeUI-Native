@@ -3,6 +3,7 @@
 //! Renders a centered Column with a large status icon, a title, an optional
 //! subtitle, and optional extra action content.
 
+use crate::style::ColorToken;
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
@@ -53,25 +54,26 @@ impl<M: Clone + 'static> ResultBuilder<M> {
     }
 }
 
-/// Get the status icon character for a ResultStatus.
-fn status_icon_char(status: ResultStatus) -> &'static str {
+/// The status icon of a ResultStatus (ROADMAP 140): its vector icon, ink
+/// token and accessible name, in place of "✓ / ✕ / i / !" text.
+fn status_icon_spec(status: ResultStatus) -> (IconName, ColorToken, &'static str) {
     match status {
-        ResultStatus::Success => "✓",
-        ResultStatus::Error => "✕",
-        ResultStatus::Info => "i",
-        ResultStatus::Warning => "!",
+        ResultStatus::Success => (IconName::Success, ColorToken::Success, "Success"),
+        ResultStatus::Error => (IconName::Error, ColorToken::Danger, "Error"),
+        ResultStatus::Info => (IconName::Info, ColorToken::Info, "Info"),
+        ResultStatus::Warning => (IconName::Warning, ColorToken::Warning, "Warning"),
     }
 }
 
 impl<M: Clone + 'static> From<ResultBuilder<M>> for WidgetNode<M> {
     fn from(b: ResultBuilder<M>) -> Self {
-        let icon_char = status_icon_char(b.status);
-
-        let icon_label = label::<M>(icon_char);
+        let (icon, token, name) = status_icon_spec(b.status);
         let icon_card = card::<M>()
             .variant(CardVariant::Interactive)
             .padding(16.0)
-            .child(icon_label);
+            .child(crate::foundations::icon::status_icon::<M>(
+                icon, token, name, 32.0,
+            ));
 
         let mut col = column::<M>()
             .gap(8.0)
@@ -134,11 +136,22 @@ mod tests {
     }
 
     #[test]
-    fn result_status_icon_characters() {
-        assert_eq!(status_icon_char(ResultStatus::Success), "✓");
-        assert_eq!(status_icon_char(ResultStatus::Error), "✕");
-        assert_eq!(status_icon_char(ResultStatus::Info), "i");
-        assert_eq!(status_icon_char(ResultStatus::Warning), "!");
+    fn result_status_icons_are_named_vector_icons() {
+        // ROADMAP 140: a named vector icon in the status colour, not text.
+        use crate::foundations::icon::{draws_icon, status_icon_name};
+        for (status, icon, name) in [
+            (ResultStatus::Success, IconName::Success, "Success"),
+            (ResultStatus::Error, IconName::Error, "Error"),
+            (ResultStatus::Info, IconName::Info, "Info"),
+            (ResultStatus::Warning, IconName::Warning, "Warning"),
+        ] {
+            let node: WidgetNode<TestMsg> = result("r", status, "Done").into();
+            let WidgetNode::Card(card) = &node.children()[0] else {
+                panic!("the icon card");
+            };
+            assert!(draws_icon(&card.children[0], icon), "{status:?}");
+            assert_eq!(status_icon_name(&card.children[0]), Some(name));
+        }
     }
 
     #[test]

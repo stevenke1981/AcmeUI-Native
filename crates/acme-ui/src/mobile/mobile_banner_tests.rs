@@ -48,16 +48,22 @@ fn defaults_tones_and_public_optional_fields_preserve_separate_actions() {
                     };
                     assert_eq!(row.style.background, Some(background));
                     assert!(row.message.is_none());
-                    let WidgetNode::Label(icon) = &row.children[0] else {
-                        panic!("icon")
+                    // ROADMAP 140: a named vector icon, not a text glyph.
+                    let (glyph, name) = match tone {
+                        MobileBannerTone::Info => (crate::IconName::Info, "Info"),
+                        MobileBannerTone::Success => (crate::IconName::Success, "Success"),
+                        MobileBannerTone::Warning => (crate::IconName::Warning, "Warning"),
+                        MobileBannerTone::Danger => (crate::IconName::Error, "Error"),
                     };
-                    assert_eq!(icon.text, tone.icon_char());
+                    let icon = &row.children[0];
+                    assert!(crate::foundations::icon::draws_icon(icon, glyph));
+                    assert_eq!(crate::foundations::icon::status_icon_name(icon), Some(name));
                     let WidgetNode::Label(text) = &row.children[1] else {
                         panic!("text")
                     };
                     assert_eq!(text.text, "更新👨‍👩‍👧‍👦é");
                     assert_eq!(text.wrap, crate::LabelWrap::Character);
-                    assert!(icon.color.is_none() && text.color.is_none());
+                    assert!(text.color.is_none());
                     let mut expected = Vec::new();
                     if label.is_some() && action.is_some() {
                         expected.push(("alert__action", Msg::Action));

@@ -82,10 +82,17 @@ impl<M: Clone + 'static> From<MobileBannerBuilder<M>> for WidgetNode<M> {
             MobileBannerTone::Warning => ColorToken::WarningSoft,
             MobileBannerTone::Danger => ColorToken::DangerSoft,
         };
-        let icon = crate::label_builder(b.tone.icon_char())
-            .w(Length::px(20.0))
-            .flex_shrink(0.0)
-            .build();
+        // ROADMAP 140: a named vector icon, not a text glyph. It is drawn in
+        // the text colour: status colours fall under 3:1 on some themes'
+        // soft backgrounds.
+        let (glyph, name) = match b.tone {
+            MobileBannerTone::Info => (crate::IconName::Info, "Info"),
+            MobileBannerTone::Success => (crate::IconName::Success, "Success"),
+            MobileBannerTone::Warning => (crate::IconName::Warning, "Warning"),
+            MobileBannerTone::Danger => (crate::IconName::Error, "Error"),
+        };
+        let icon =
+            crate::foundations::icon::status_icon::<M>(glyph, ColorToken::Foreground, name, 20.0);
         let mut row = crate::row::<M>()
             .key(b.id.clone())
             .w(Length::Percent(1.0))
