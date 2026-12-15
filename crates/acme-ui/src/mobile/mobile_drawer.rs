@@ -69,6 +69,9 @@ impl<M: Clone + 'static> MobileDrawerBuilder<M> {
     }
 }
 
+/// The closed handle's height: a 16 px icon in 4 px padding.
+const HANDLE_SIZE: f32 = 16.0 + 2.0 * 4.0;
+
 impl<M: Clone + 'static> From<MobileDrawerBuilder<M>> for WidgetNode<M> {
     fn from(b: MobileDrawerBuilder<M>) -> Self {
         let id_str = b.id.as_str().to_string();
@@ -77,9 +80,17 @@ impl<M: Clone + 'static> From<MobileDrawerBuilder<M>> for WidgetNode<M> {
                 .key(format!("{id_str}_handle").as_str())
                 .variant(CardVariant::Muted)
                 .padding(4.0)
-                .child(crate::label_builder::<M>("☰").decorative().build())
+                .child(crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Menu).build())
                 .build();
-            return stack::<M>().key(b.id).child(closed_handle).build();
+            // ROADMAP 145: a stack's children are absolutely positioned, so
+            // it reserves the handle's height (a 16 px icon in 4 px padding)
+            // rather than collapsing and letting the handle overlap what
+            // follows.
+            return stack::<M>()
+                .key(b.id)
+                .min_h(acmeui_layout::Length::Px(HANDLE_SIZE))
+                .child(closed_handle)
+                .build();
         }
 
         let mut scrim = canvas::<M>()
@@ -90,8 +101,9 @@ impl<M: Clone + 'static> From<MobileDrawerBuilder<M>> for WidgetNode<M> {
                 height: acmeui_layout::Length::Percent(1.0),
                 ..Default::default()
             })
+            // ROADMAP 145: the translucent scrim token, as `backdrop`.
             .paint(|painter, rect, theme| {
-                let color = theme_color(theme.colors.surface_overlay);
+                let color = theme_color(theme.colors.scrim);
                 painter.fill_rect(rect, color);
             });
         if let Some(ref msg) = b.on_close {
@@ -236,5 +248,88 @@ mod tests {
         );
         let hit = registry.hit_test(pt).expect("scrim hit");
         assert_eq!(registry.message_for(hit.id), Some(&Msg::Close));
+    }
+
+    /// ROADMAP 145: the scrim is the theme's translucent `scrim` token, as
+    /// `backdrop` paints it, rather than the opaque `surface_overlay`.
+    #[test]
+    fn the_scrim_paints_the_current_themes_scrim_token() {
+        use acmeui_theme::{ThemeMode, packs};
+        let node: WidgetNode<Msg> = mobile_drawer::<Msg>("nav").open(true).into();
+        let WidgetNode::Stack(s) = &node else {
+            panic!("expected Stack");
+        };
+        let WidgetNode::Canvas(scrim) = &s.children[0] else {
+            panic!("expected the scrim canvas");
+        };
+        let rect = acmeui_core::Rect::new(0.0, 0.0, 40.0, 30.0);
+        let mut inks = vec![];
+        for (pack, mode) in [
+            ("windows11", ThemeMode::Light),
+            ("windows11", ThemeMode::Dark),
+            ("high-contrast", ThemeMode::Dark),
+        ] {
+            let theme = packs::theme_by_name(pack, mode).expect("pack");
+            let mut painter = acmeui_core::Painter::new();
+            scrim.paint_into(&mut painter, rect, &theme);
+            let fills: Vec<_> = painter
+                .finish()
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    acmeui_core::DrawCommand::Quad(quad) => Some(quad.color),
+                    _ => None,
+                })
+                .collect();
+            let expected = acmeui_widgets::painter_bridge::theme_color(theme.colors.scrim);
+            assert_eq!(fills, vec![expected], "{pack} {mode:?}");
+            assert!(expected.a > 0.0 && expected.a < 1.0, "translucent");
+            inks.push(expected);
+        }
+        assert_ne!(inks[0], inks[1], "light and dark differ");
+    }
+
+    /// ROADMAP 145: the closed stack reserves its handle's height, so the
+    /// handle does not overlap what follows it.
+    #[test]
+    fn the_closed_stack_holds_its_handle() {
+        let root: WidgetNode<Msg> = crate::column::<Msg>()
+            .child(mobile_drawer::<Msg>("nav"))
+            .child(label("Next"))
+            .into();
+        let layout = root.to_layout(acmeui_core::NodeId::new(1));
+        let snapshot = acmeui_layout::LayoutEngine::new()
+            .compute(&layout, (360.0, 240.0))
+            .unwrap();
+        let rect = |l: &acmeui_layout::LayoutNode| *snapshot.get(l.id).expect("laid out");
+        let stack = rect(&layout.children[0]);
+        let handle = rect(&layout.children[0].children[0]);
+        let next = rect(&layout.children[1]);
+        assert!(handle.height > 0.0);
+        assert!(
+            handle.y + handle.height <= stack.y + stack.height + 0.01,
+            "handle {handle:?} overflows stack {stack:?}"
+        );
+        assert!(
+            next.y >= handle.y + handle.height - 0.01,
+            "overlaps {next:?}"
+        );
+    }
+
+    /// ROADMAP 145: the closed indicator draws the Menu icon, not "☰".
+    #[test]
+    fn the_closed_indicator_draws_the_menu_icon() {
+        let node: WidgetNode<Msg> = mobile_drawer::<Msg>("nav").into();
+        let WidgetNode::Stack(s) = &node else {
+            panic!("expected Stack");
+        };
+        let WidgetNode::Card(card) = &s.children[0] else {
+            panic!("expected the indicator card");
+        };
+        assert_eq!(card.children.len(), 1);
+        assert!(crate::foundations::icon::is_icon(
+            &card.children[0],
+            acmeui_widgets::IconName::Menu
+        ));
     }
 }

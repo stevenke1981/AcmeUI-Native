@@ -119,7 +119,7 @@ Source: [report](../team/roadmap-128/REPORT.md); [owner decisions](owner-decisio
 - [x] `scrim` token, with light, dark and high-contrast values; `backdrop` paints it.
 - [x] Status foreground tokens, with the computed contrast colour as the fallback; `status_tray` uses them.
 - [x] ROADMAP 129: the `badge`, `alert`, `banner` and `watermark` default builders follow the current theme.
-- [ ] `mobile_drawer` still dims with the opaque `surface_overlay`, not the scrim.
+- [x] `drawer` and `mobile_drawer` dim with the scrim; their closed indicators draw the Menu icon (ROADMAP 145).
 - [ ] Manual: look at the backdrop and status tray in a real window in light, dark and high contrast. A window covering the Gallery blocked the capture.
 
 ## ROADMAP 127 — Carousel, zoom and action sheet messages; command bar and accordion ids (2026-12-15)

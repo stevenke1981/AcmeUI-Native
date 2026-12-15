@@ -87,7 +87,7 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
             return crate::card::<M>()
                 .key(self.id)
                 .variant(crate::CardVariant::Muted)
-                .child(crate::label_builder::<M>("☰").decorative().build())
+                .child(crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::Menu).build())
                 .padding(4.0)
                 .build();
         }
@@ -142,8 +142,9 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
                     height: acmeui_layout::Length::Percent(1.0),
                     ..Default::default()
                 })
+                // ROADMAP 145: the translucent scrim token, as `backdrop`.
                 .paint(|painter, rect, theme| {
-                    let color = theme_color(theme.colors.surface_overlay);
+                    let color = theme_color(theme.colors.scrim);
                     painter.fill_rect(rect, color);
                 });
             if let Some(msg) = self.on_close {
@@ -283,5 +284,62 @@ mod tests {
         );
         let hit = registry.hit_test(pt).expect("scrim hit");
         assert_eq!(registry.message_for(hit.id), Some(&DrawerMsg::Close));
+    }
+
+    /// ROADMAP 145: the scrim is the theme's translucent `scrim` token, as
+    /// `backdrop` paints it, rather than the opaque `surface_overlay`.
+    #[test]
+    fn the_scrim_paints_the_current_themes_scrim_token() {
+        use acmeui_theme::{ThemeMode, packs};
+        let node: WidgetNode<Msg> = drawer::<Msg>("d")
+            .title("T")
+            .backdrop(true)
+            .open(true)
+            .into();
+        let WidgetNode::Stack(s) = &node else {
+            panic!("expected Stack");
+        };
+        let WidgetNode::Canvas(scrim) = &s.children[0] else {
+            panic!("expected the scrim canvas");
+        };
+        let rect = acmeui_core::Rect::new(0.0, 0.0, 40.0, 30.0);
+        let mut inks = vec![];
+        for (pack, mode) in [
+            ("windows11", ThemeMode::Light),
+            ("windows11", ThemeMode::Dark),
+            ("high-contrast", ThemeMode::Dark),
+        ] {
+            let theme = packs::theme_by_name(pack, mode).expect("pack");
+            let mut painter = acmeui_core::Painter::new();
+            scrim.paint_into(&mut painter, rect, &theme);
+            let fills: Vec<_> = painter
+                .finish()
+                .commands()
+                .iter()
+                .filter_map(|cmd| match cmd {
+                    acmeui_core::DrawCommand::Quad(quad) => Some(quad.color),
+                    _ => None,
+                })
+                .collect();
+            let expected = acmeui_widgets::painter_bridge::theme_color(theme.colors.scrim);
+            assert_eq!(fills, vec![expected], "{pack} {mode:?}");
+            assert!(expected.a > 0.0 && expected.a < 1.0, "translucent");
+            inks.push(expected);
+        }
+        assert_ne!(inks[0], inks[1], "light and dark differ");
+    }
+
+    /// ROADMAP 145: the closed indicator draws the Menu icon, not "☰".
+    #[test]
+    fn the_closed_indicator_draws_the_menu_icon() {
+        let node: WidgetNode<Msg> = drawer::<Msg>("d").into();
+        let WidgetNode::Card(card) = &node else {
+            panic!("expected the indicator card");
+        };
+        assert_eq!(card.children.len(), 1);
+        assert!(crate::foundations::icon::is_icon(
+            &card.children[0],
+            acmeui_widgets::IconName::Menu
+        ));
     }
 }
