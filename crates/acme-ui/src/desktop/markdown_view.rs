@@ -147,11 +147,19 @@ fn parse_line<M: Clone + 'static>(line: &str, nodes: &mut Vec<WidgetNode<M>>) {
 
     // Blockquote
     if trimmed.starts_with("> ") {
+        use crate::style::Styled;
         let text = trimmed.trim_start_matches("> ");
+        // ROADMAP 183: a padded Muted panel with muted text, as callout's; an
+        // unpadded outlined card put the text on its border.
         nodes.push(
             card::<M>()
-                .variant(CardVariant::Outlined)
-                .child(label::<M>(inline_text(text)))
+                .variant(CardVariant::Muted)
+                .padding(8.0)
+                .child(
+                    crate::label_builder::<M>(inline_text(text))
+                        .text_color(crate::style::ColorToken::MutedForeground)
+                        .build(),
+                )
                 .build(),
         );
         return;
@@ -334,5 +342,24 @@ mod tests {
             })
             .collect();
         assert_eq!(gaps, [6.0, 6.0, 6.0]);
+    }
+
+    /// ROADMAP 183: a blockquote is a padded Muted panel with muted text.
+    #[test]
+    fn a_blockquote_is_a_padded_muted_panel() {
+        let node: WidgetNode<TestMsg> = markdown_view("md", "> Quoted").into();
+        let WidgetNode::Card(quote) = &node.children()[0] else {
+            panic!("expected the quote card");
+        };
+        assert_eq!(quote.variant, CardVariant::Muted);
+        assert_eq!(quote.padding, acmeui_layout::Edges::all(8.0));
+        let WidgetNode::Label(l) = &quote.children[0] else {
+            panic!("expected the quote text");
+        };
+        assert_eq!(l.text, "Quoted");
+        assert_eq!(
+            l.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
     }
 }

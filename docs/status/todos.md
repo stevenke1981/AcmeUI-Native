@@ -244,6 +244,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `status_tray` applies `size` (ROADMAP 180);
   - [x] `descriptions` applies `column` (ROADMAP 181);
   - [x] `taskbar` applies `height` and pushes the tray right (ROADMAP 182);
+  - [x] `markdown_view` blockquotes are padded muted panels (ROADMAP 183);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
