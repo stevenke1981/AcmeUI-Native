@@ -1,6 +1,6 @@
 //! Pull-to-refresh indicator with spinner/arrow and label.
 //!
-//! Renders as a [`Column`] with a refresh indicator [`Row`] above the child content.
+//! Renders as a [`Column`](crate::WidgetNode::Column) with a refresh indicator [`Row`](crate::WidgetNode::Row) above the child content.
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;

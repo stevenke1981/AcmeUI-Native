@@ -1,7 +1,7 @@
 //! Curated brand theme packs.
 //!
-//! Each pack implements [`ThemePack`] and provides light + dark variants built
-//! from real brand palettes. Use [`theme_by_name`] for dynamic lookup (e.g. from
+//! Each pack implements [`ThemePack`](crate::packs::ThemePack) and provides light + dark variants built
+//! from real brand palettes. Use [`theme_by_name`](crate::packs::theme_by_name) for dynamic lookup (e.g. from
 //! a settings page or Gallery) or the pack structs directly.
 
 use crate::{ShadowDef, ShadowTokens, Theme, ThemeColor, ThemeMode};

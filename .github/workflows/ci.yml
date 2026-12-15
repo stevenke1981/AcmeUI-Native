@@ -34,6 +34,14 @@ jobs:
       # The whole workspace is Clippy-clean, so every warning now fails CI.
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo clippy --locked -p acmeui-ui --all-targets --all-features -- -D warnings
+      # Every intra-doc link resolves (ROADMAP 136); one OS is enough.
+      - name: Check rustdoc links
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          RUSTDOCFLAGS: -D warnings
+        run: |
+          cargo doc --locked --workspace --no-deps
+          cargo doc --locked -p acmeui-ui --all-features --no-deps
       - run: cargo test --locked --workspace
       # Gallery screenshot goldens (apps/acme-gallery/tests/golden) run in the
       # workspace tests above; on a mismatch keep the rendered frames for review.

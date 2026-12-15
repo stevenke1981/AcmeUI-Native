@@ -1,6 +1,6 @@
 //! Mobile-oriented UI components built on existing AcmeUI-Native primitives.
 //!
-//! Each module provides a builder struct that converts into [`WidgetNode<M>`].
+//! Each module provides a builder struct that converts into [`WidgetNode<M>`](crate::WidgetNode).
 
 pub mod action_sheet;
 pub mod bottom_nav;

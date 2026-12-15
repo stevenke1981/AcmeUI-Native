@@ -3026,7 +3026,7 @@ fn retained_layout_root(
     retained_layout_root_bound(description, retained, context).0
 }
 
-/// [`retained_layout_root`] that also says whether the retained binding was
+/// `retained_layout_root` that also says whether the retained binding was
 /// used; without it, IDs are assigned in tree order.
 fn retained_layout_root_bound(
     description: &WidgetNode<GalleryMessage>,

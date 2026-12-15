@@ -1,5 +1,5 @@
 //! Immediate-mode hit-testing bridge connecting [`WidgetNode`], [`LayoutSnapshot`],
-//! [`acmeui_core::hit_layer::HitTestLayer`], and [`acmeui_core::hit_layer::ClickDetector`].
+//! [`acmeui_core::HitTestLayer`], and [`acmeui_core::ClickDetector`].
 
 use crate::WidgetNode;
 use crate::painter_bridge::{

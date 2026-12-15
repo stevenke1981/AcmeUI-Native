@@ -226,9 +226,9 @@ impl<M: Clone> NavigationMenuBuilder<M> {
 
     /// Build the widget node tree.
     ///
-    /// Produces a horizontal [`Row`] where each menu item is a [`Column`]
-    /// containing a [`Button`]. If the item is selected and has children, a
-    /// [`Card`] with child buttons is appended inside that column. See
+    /// Produces a horizontal [`Row`](crate::WidgetNode::Row) where each menu item is a [`Column`](crate::WidgetNode::Column)
+    /// containing a [`Button`](crate::WidgetNode::Button). If the item is selected and has children, a
+    /// [`Card`](crate::WidgetNode::Card) with child buttons is appended inside that column. See
     /// [`on_select`](Self::on_select) for the keyed, interactive variant.
     pub fn build(self) -> WidgetNode<M> {
         if let Some(select) = self.on_select {

@@ -1,5 +1,5 @@
 //! Immediate-mode painting bridge between [`WidgetNode`], [`LayoutSnapshot`],
-//! [`Theme`], and [`acmeui_core::painter::Painter`].
+//! [`Theme`], and [`acmeui_core::Painter`].
 
 use crate::overlay::{Dialog, Menu, Popover, PopoverPlacement};
 use crate::{Canvas, CardVariant, WidgetNode};
@@ -346,7 +346,7 @@ pub(crate) fn resolved_cell_snapshot(
     Some((resolved, Some(cell_snap)))
 }
 
-/// Convert a semantic [`ThemeColor`] into an [`acmeui_core::geometry::Color`].
+/// Convert a semantic [`ThemeColor`] into an [`acmeui_core::Color`].
 #[inline]
 pub fn theme_color(color: ThemeColor) -> Color {
     Color::rgba(color.red, color.green, color.blue, color.alpha)
@@ -405,10 +405,11 @@ pub fn paint_widget_tree_canvases<M>(
 }
 
 /// Paint a widget tree into `painter` using `layout`, `snapshot`, and semantic [`Theme`] tokens,
-/// emitting primitives for [`Canvas`], [`Card`], [`Button`], [`TextInput`], [`Separator`],
+/// emitting primitives for [`Canvas`], [`Card`](WidgetNode::Card), [`Button`](WidgetNode::Button),
+/// [`TextInput`](WidgetNode::TextInput), [`Separator`](WidgetNode::Separator),
 /// open [`Menu`] panels, and open [`Dialog`] panels (with themed backdrop scrims for modal
 /// dialogs using the root node's snapshot rect as fallback viewport) while clipping
-/// [`ScrollView`] viewports.
+/// [`ScrollView`](WidgetNode::ScrollView) viewports.
 pub fn paint_widget_tree_overlays_or_primitives<M>(
     widget: &WidgetNode<M>,
     layout: &LayoutNode,

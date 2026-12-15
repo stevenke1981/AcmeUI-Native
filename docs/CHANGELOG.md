@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 136
+
+- Every intra-doc link resolves: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo doc -p acmeui-ui --all-features --no-deps` are warning-free. Their 32 unresolved links, in acmeui-core, -theme, -style, -widgets, -ui, the Gallery and the playground, now point at real items. CI checks both on Ubuntu.
+
 ## v0.3.0 — prepared 2026-12-15 (not tagged, not published)
 
 Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every "Unreleased" section below, from ROADMAP 134 down to the `v0.2.3` heading, plus anything added above this heading before the owner tags the release. Upgrade with [MIGRATION.md](guides/MIGRATION.md) (M1 to M26). The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io.
