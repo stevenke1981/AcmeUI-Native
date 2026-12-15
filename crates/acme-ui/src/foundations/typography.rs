@@ -99,13 +99,27 @@ impl<M: Clone + 'static> ParagraphBuilder<M> {
 
 impl<M: Clone + 'static> From<ParagraphBuilder<M>> for WidgetNode<M> {
     fn from(b: ParagraphBuilder<M>) -> Self {
-        let text = if b.ellipsis && b.text.len() > 80 {
-            format!("{}…", &b.text[..77])
+        crate::label(if b.ellipsis {
+            ellipsize(b.text, 80)
         } else {
             b.text
-        };
-        crate::label(text)
+        })
     }
+}
+
+/// Shorten `text` to at most `max` grapheme clusters, ending it with "…".
+///
+/// ROADMAP 123: counts grapheme clusters, not bytes. The byte slice it
+/// replaced panicked inside a multi-byte character, such as any Chinese
+/// paragraph over 80 bytes.
+fn ellipsize(text: String, max: usize) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
+    if text.graphemes(true).nth(max).is_none() {
+        return text;
+    }
+    let mut short: String = text.graphemes(true).take(max - 1).collect();
+    short.push('…');
+    short
 }
 
 /// Text type for inline text styling.
@@ -167,8 +181,22 @@ impl<M: Clone + 'static> TextBuilder<M> {
 
 impl<M: Clone + 'static> From<TextBuilder<M>> for WidgetNode<M> {
     fn from(b: TextBuilder<M>) -> Self {
+        // ROADMAP 123: code is a chip like [`crate::foundations::code`], and
+        // secondary or disabled text takes the muted ink. Delete, underline
+        // and mark keep their markers: labels have no text decorations.
+        match b.text_type {
+            TextType::Code => {
+                return crate::foundations::code(b.text).key(b.id).into();
+            }
+            TextType::Secondary | TextType::Disabled => {
+                use crate::style::Styled;
+                return acme_widgets::label_builder(b.text)
+                    .text_color(acme_widgets::style::ColorToken::MutedForeground)
+                    .build();
+            }
+            _ => {}
+        }
         let display = match b.text_type {
-            TextType::Code => format!("`{}`", b.text),
             TextType::Delete => format!("~~{}~~", b.text),
             TextType::Underline => format!("_{}_", b.text),
             TextType::Mark => format!("=={}==", b.text),
@@ -210,16 +238,63 @@ mod tests {
         let WidgetNode::Label(l) = &node else {
             panic!("expected Label");
         };
-        assert!(l.text.len() <= 80);
+        assert_eq!(l.text.chars().count(), 80);
+        assert!(l.text.ends_with('…'));
     }
 
+    /// ROADMAP 123: a long Chinese paragraph is shortened by characters. The
+    /// byte slice panicked inside a three-byte character.
     #[test]
-    fn text_code_wraps_backticks() {
-        let node: WidgetNode<Msg> = text("foo").code().into();
+    fn paragraph_ellipsis_cuts_between_characters() {
+        let long = "繁體中文段落".repeat(20);
+        let node: WidgetNode<Msg> = paragraph(long).ellipsis(true).into();
         let WidgetNode::Label(l) = &node else {
             panic!("expected Label");
         };
-        assert_eq!(l.text, "`foo`");
+        assert_eq!(l.text.chars().count(), 80);
+        assert!(l.text.starts_with("繁體中文段落繁") && l.text.ends_with('…'));
+        let short: WidgetNode<Msg> = paragraph("短句").ellipsis(true).into();
+        assert!(matches!(&short, WidgetNode::Label(l) if l.text == "短句"));
+    }
+
+    /// ROADMAP 123: a family emoji is one grapheme and is never split.
+    #[test]
+    fn paragraph_ellipsis_keeps_graphemes_whole() {
+        let family = "👨‍👩‍👧";
+        let node: WidgetNode<Msg> = paragraph(family.repeat(90)).ellipsis(true).into();
+        let WidgetNode::Label(l) = &node else {
+            panic!("expected Label");
+        };
+        assert_eq!(l.text, format!("{}…", family.repeat(79)));
+    }
+
+    /// ROADMAP 123: code text is a chip without backticks.
+    #[test]
+    fn text_code_is_a_chip_without_backticks() {
+        let node: WidgetNode<Msg> = text("foo").code().key("t").into();
+        assert!(matches!(node, WidgetNode::Card(_)));
+        assert_eq!(node.key().map(|k| k.as_str()), Some("t"));
+        let WidgetNode::Label(l) = &node.children()[0] else {
+            panic!("expected Label");
+        };
+        assert_eq!(l.text, "foo");
+    }
+
+    /// ROADMAP 123: secondary and disabled text take the muted ink.
+    #[test]
+    fn secondary_and_disabled_text_are_muted() {
+        for kind in [TextType::Secondary, TextType::Disabled] {
+            let node: WidgetNode<Msg> = text("note").text_type(kind).into();
+            let WidgetNode::Label(l) = &node else {
+                panic!("expected Label");
+            };
+            assert_eq!(l.text, "note");
+            assert_eq!(
+                l.style.text_color,
+                Some(acme_widgets::style::ColorToken::MutedForeground),
+                "{kind:?}"
+            );
+        }
     }
 
     #[test]

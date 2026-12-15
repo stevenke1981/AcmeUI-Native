@@ -288,6 +288,7 @@ dependencies = [
  "acme-theme",
  "acme-widgets",
  "rqrr",
+ "unicode-segmentation",
 ]
 
 [[package]]
