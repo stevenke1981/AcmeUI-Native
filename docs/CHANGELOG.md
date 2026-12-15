@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 146
+
+- **Marks:** `radio`, `carousel` page dots and `timeline` bullets now draw their marks on a canvas instead of "●" / "○" text glyphs, which most UI fonts lack and the Gallery showed as missing-glyph boxes.
+  - **Radio:** a selected radio draws a Primary ring around a dot, and an unselected one a MutedForeground ring. Both inks keep at least 3:1 contrast against surfaces and backgrounds in every theme.
+  - **Carousel:** the current page is a solid Primary dot and the others are rings.
+  - **Timeline:** bullets are solid Foreground discs.
+  - **Accessibility:** the marks are decorative, so names and states are unchanged.
+- **`mobile_carousel` page buttons:** each now shows its page number, `1`, `2`, ..., instead of a glyph. The Primary variant and the "Slide N, current" name still mark the current page, and the name contains the visible number.
+- **Radio rows:** they centre the mark and the label vertically.
+
 ## Unreleased - ROADMAP 145
 
 - **Scrims:** `drawer` and `mobile_drawer` scrims now paint the translucent `scrim` token, as `backdrop` does since ROADMAP 128. Before, they used the opaque `surface_overlay`, which hid the page behind an open drawer.

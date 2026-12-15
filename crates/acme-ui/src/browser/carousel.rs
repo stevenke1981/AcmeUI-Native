@@ -178,12 +178,23 @@ impl<M: Clone + 'static> From<CarouselBuilder<M>> for WidgetNode<M> {
             // drawn only.
             use crate::style::Styled;
             let mut dots_row = crate::row::<M>()
-                .gap(4.0)
+                .gap(6.0)
+                .items_center()
                 .access_name("Slides")
                 .access_value(format!("{} of {}", b.active_index + 1, b.slides.len()));
             for (i, _) in b.slides.iter().enumerate() {
-                let glyph = if i == b.active_index { "●" } else { "○" };
-                dots_row = dots_row.child(crate::label_builder::<M>(glyph).decorative().build());
+                // ROADMAP 146: drawn dots, not "●" / "○" glyphs.
+                use crate::dot_mark::{DotFill, dot_mark};
+                let dot = if i == b.active_index {
+                    dot_mark::<M>(DotFill::Solid, 8.0, crate::style::ColorToken::Primary)
+                } else {
+                    dot_mark::<M>(
+                        DotFill::Ring,
+                        8.0,
+                        crate::style::ColorToken::MutedForeground,
+                    )
+                };
+                dots_row = dots_row.child(dot);
             }
             col = col.child(dots_row.build());
         }
@@ -292,10 +303,20 @@ mod tests {
         let state = dots.access_state().expect("state");
         assert_eq!(state.name.as_deref(), Some("Slides"));
         assert_eq!(state.value.as_deref(), Some("2 of 3"));
-        assert!(
-            dots.children()
-                .iter()
-                .all(|c| matches!(c, WidgetNode::Label(l) if l.decorative))
+        // ROADMAP 146: drawn dots, the current page solid, the others rings.
+        use crate::dot_mark::{DotFill, dot_fill};
+        let fills: Vec<_> = dots
+            .children()
+            .iter()
+            .map(|c| dot_fill(c).map(|(fill, _)| fill))
+            .collect();
+        assert_eq!(
+            fills,
+            [
+                Some(DotFill::Ring),
+                Some(DotFill::Solid),
+                Some(DotFill::Ring)
+            ]
         );
     }
 

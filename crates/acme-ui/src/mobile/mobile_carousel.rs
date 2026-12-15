@@ -120,21 +120,20 @@ impl<M: Clone + 'static> From<MobileCarouselBuilder<M>> for WidgetNode<M> {
             let mut dots = row::<M>().gap(4.0);
             for i in 0..len {
                 let is_active = i == active;
-                let dot = button::<M>(
-                    format!("{id_str}_dot_{i}").as_str(),
-                    if is_active { "●" } else { "○" },
-                )
-                // The filled dot is the only cue for the current slide.
-                .with_accessible_name(if is_active {
-                    format!("Slide {}, current", i + 1)
-                } else {
-                    format!("Slide {}", i + 1)
-                })
-                .variant(if is_active {
-                    ButtonVariant::Primary
-                } else {
-                    ButtonVariant::Ghost
-                });
+                // ROADMAP 146: each dot button shows its page number rather
+                // than "●" / "○" glyphs most UI fonts lack; the Primary
+                // variant marks the current slide.
+                let dot = button::<M>(format!("{id_str}_dot_{i}").as_str(), (i + 1).to_string())
+                    .with_accessible_name(if is_active {
+                        format!("Slide {}, current", i + 1)
+                    } else {
+                        format!("Slide {}", i + 1)
+                    })
+                    .variant(if is_active {
+                        ButtonVariant::Primary
+                    } else {
+                        ButtonVariant::Ghost
+                    });
                 let dot_node: WidgetNode<M> = match b.on_select {
                     Some(cb) => dot.on_click(cb(i)),
                     None => dot.into(),
@@ -204,6 +203,28 @@ mod tests {
             panic!("expected dot Button");
         };
         assert_eq!(dot2.activate(), Some(&Msg::Go(2)));
+        // ROADMAP 146: each dot button shows its page number, not a "●" /
+        // "○" glyph; the current one is Primary and named current.
+        let pages: Vec<_> = dots
+            .children
+            .iter()
+            .map(|c| match c {
+                WidgetNode::Button(b) => (b.label.clone(), b.variant, b.accessible_name()),
+                _ => panic!("expected dot Button"),
+            })
+            .collect();
+        assert_eq!(
+            pages,
+            [
+                ("1".into(), ButtonVariant::Ghost, "Slide 1".into()),
+                (
+                    "2".into(),
+                    ButtonVariant::Primary,
+                    "Slide 2, current".into()
+                ),
+                ("3".into(), ButtonVariant::Ghost, "Slide 3".into()),
+            ]
+        );
     }
 
     #[test]
