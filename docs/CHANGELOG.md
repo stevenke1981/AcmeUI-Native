@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 197
+
+- **`anchor` links with `on_navigate`:** full-width, left-aligned buttons; the current link stays Primary and the others are Ghost. Before, they were default Secondary buttons with centred text, so a child link's "  · " prefix did not read as an indent.
+- **Not changed:** links without `on_navigate` (labels), and each button's text, key, navigation semantics and message; the tree is unchanged.
+
 ## Unreleased - ROADMAP 196
 
 - **`image_gallery` placeholders:** the Muted card is 100% wide and high, so it fills its thumbnail, and centres its label on both axes. Before, the thumbnail column had a fixed size but the card was only as tall as its label: a small box at the top of each cell over blank space.
