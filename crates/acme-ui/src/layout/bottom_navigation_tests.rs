@@ -66,13 +66,57 @@ fn missing_callback_preserves_passive_labels_and_empty_actions_stay_empty() {
             .action(BottomNavigationAction::new("Read only"))
             .show_labels(labels)
             .into();
-        assert!(
-            matches!(&node.children()[0], WidgetNode::Label(l) if l.text == if labels { " ▣ Read only" } else { "" })
+        // ROADMAP 139: a passive item is a row named by the label, with a
+        // plain decorative label only when labels are shown.
+        let item = &node.children()[0];
+        assert!(matches!(item, WidgetNode::Row(_)));
+        assert_eq!(
+            item.access_state().and_then(|s| s.name.as_deref()),
+            Some("Read only")
         );
+        let texts: Vec<&str> = item
+            .children()
+            .iter()
+            .filter_map(|c| match c {
+                WidgetNode::Label(l) if l.decorative => Some(l.text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(texts, if labels { vec!["Read only"] } else { vec![] });
         assert!(!widget_to_views(&[node])[0].children[0].focusable);
     }
     let empty: WidgetNode<Message> = bottom_navigation().on_select(Message::Select).into();
     assert!(empty.children().is_empty());
+}
+
+/// ROADMAP 139: passive items draw a vector icon and report the current
+/// page; the selected label is underlined, so the cue is not colour alone.
+#[test]
+fn passive_items_draw_icons_and_report_the_current_page() {
+    let node: WidgetNode<Message> = bottom_navigation()
+        .action(BottomNavigationAction::new("首頁").icon(crate::IconName::Home))
+        .action(BottomNavigationAction::new("搜尋").icon(crate::IconName::Search))
+        .selected_index(1)
+        .show_labels(true)
+        .into();
+    for (index, (item, icon)) in node
+        .children()
+        .iter()
+        .zip([crate::IconName::Home, crate::IconName::Search])
+        .enumerate()
+    {
+        let current = item.access_state().and_then(|s| s.current);
+        assert_eq!(current.is_some(), index == 1, "item {index}");
+        assert!(crate::foundations::icon::is_icon(&item.children()[0], icon));
+        let WidgetNode::Label(label) = &item.children()[1] else {
+            panic!("a label");
+        };
+        assert_eq!(
+            label.decoration == crate::style::TextDecoration::Underline,
+            index == 1
+        );
+        assert!(!label.text.contains(['▣', '▢']));
+    }
 }
 
 #[test]

@@ -61,13 +61,13 @@ impl<M: Clone + 'static> IconBuilder<M> {
 }
 
 /// Size of [`selection_mark`]: 16 px, the icon size for 14 px text.
-#[cfg(feature = "inputs")]
+#[cfg(any(feature = "inputs", feature = "mobile"))]
 pub(crate) const SELECTION_MARK_SIZE: f32 = 16.0;
 
 /// A passive selection mark (ROADMAP 137): a decorative check icon when
 /// `on`, or an empty box of the same size, so the text beside it stays
 /// aligned. It replaces "☑ / ☐", "◉ / ○" and "✓" text prefixes.
-#[cfg(feature = "inputs")]
+#[cfg(any(feature = "inputs", feature = "mobile"))]
 pub(crate) fn selection_mark<M: Clone + 'static>(on: bool) -> WidgetNode<M> {
     if on {
         icon(IconName::Check).size(SELECTION_MARK_SIZE).build()

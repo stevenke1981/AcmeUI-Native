@@ -86,16 +86,6 @@ impl<M: Clone + 'static> From<BottomNavigationBuilder<M>> for WidgetNode<M> {
 
         for (i, action) in b.actions.iter().enumerate() {
             let is_selected = i == b.selected_index;
-            let icon_str = action
-                .icon
-                .map(|ic| ic.char().to_string())
-                .unwrap_or_default();
-            let text = if b.show_labels {
-                let marker = if is_selected { "▣" } else { "▢" };
-                format!("{} {} {}", icon_str, marker, action.label)
-            } else {
-                icon_str
-            };
             let child = if let Some(message) = b.on_select {
                 // ROADMAP 131: a vector icon and the plain label; the current
                 // destination shows in the selected colours and is reported
@@ -113,7 +103,29 @@ impl<M: Clone + 'static> From<BottomNavigationBuilder<M>> for WidgetNode<M> {
                 }
                 button.on_click(message(i))
             } else {
-                crate::label(text)
+                // ROADMAP 139: a passive item is named by its label and
+                // reports the current page, with a vector icon and a plain
+                // label, not "ⓘ ▣ Label" text. The selected one is
+                // underlined, a cue that is not colour alone.
+                use crate::style::{AccessCurrent, Styled};
+                let mut item = crate::row::<M>()
+                    .gap(4.0)
+                    .items_center()
+                    .access_name(action.label.clone());
+                if is_selected {
+                    item = item.access_current(AccessCurrent::Page);
+                }
+                if let Some(icon) = action.icon {
+                    item = item.child(crate::foundations::icon::icon::<M>(icon).size(16.0).build());
+                }
+                if b.show_labels {
+                    let mut text = crate::label_builder::<M>(action.label.clone()).decorative();
+                    if is_selected {
+                        text = text.underline();
+                    }
+                    item = item.child(text.build());
+                }
+                item.build()
             };
             row = row.child(child);
         }

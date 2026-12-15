@@ -926,6 +926,7 @@ fn walk<M: Clone + 'static>(
     let role = match state.and_then(|state| state.role) {
         Some(acmeui_widgets::style::AccessRole::RadioButton) => Role::RadioButton,
         Some(acmeui_widgets::style::AccessRole::RadioGroup) => Role::RadioGroup,
+        Some(acmeui_widgets::style::AccessRole::CheckBox) => Role::CheckBox,
         _ => role_of(node, slot),
     };
     let mut access_node = AccessNode::new(role);
@@ -2654,6 +2655,34 @@ mod tests {
             .collect();
         assert_eq!(names, ["Close", "Main menu", "Save"]);
         assert_eq!(nodes_with_role(&nodes, Role::Canvas).len(), 1);
+    }
+
+    /// ROADMAP 139: a check box role reports a check box with its toggled
+    /// state, named by its access name.
+    #[test]
+    fn access_state_reports_a_check_box() {
+        use acmeui_widgets::style::{AccessRole, Styled};
+        for (checked, toggled) in [(true, Toggled::True), (false, Toggled::False)] {
+            let tree = column::<TestMsg>()
+                .child(
+                    row::<TestMsg>()
+                        .access_role(AccessRole::CheckBox)
+                        .access_name("Notify")
+                        .access_checked(checked)
+                        .child(
+                            acmeui_widgets::label_builder::<TestMsg>("Notify")
+                                .decorative()
+                                .build(),
+                        )
+                        .build(),
+                )
+                .build();
+            let nodes = nodes_of(&tree);
+            let check = only_node_with_role(&nodes, Role::CheckBox);
+            assert_eq!(check.label(), Some("Notify"));
+            assert_eq!(check.toggled(), Some(toggled));
+            assert!(check.children().is_empty(), "the text is decorative");
+        }
     }
 
     /// ROADMAP 126: a node's access state sets its role, name, checked,

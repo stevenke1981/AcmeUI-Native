@@ -57,20 +57,25 @@ fn chip_actions_are_separate_and_surface_uses_semantic_tokens() {
                         &button.label
                     }
                     WidgetNode::Label(label) => {
-                        assert!(!tap);
+                        assert!(!tap && !selected);
+                        &label.text
+                    }
+                    // ROADMAP 139: a passive selected chip is a check icon
+                    // beside the plain text.
+                    WidgetNode::Row(mark) => {
+                        assert!(!tap && selected);
+                        assert!(crate::foundations::icon::is_icon(
+                            &mark.children[0],
+                            crate::IconName::Check
+                        ));
+                        let WidgetNode::Label(label) = &mark.children[1] else {
+                            panic!("tag text")
+                        };
                         &label.text
                     }
                     _ => panic!("tag text"),
                 };
-                // A passive chip keeps its text marker.
-                assert_eq!(
-                    text,
-                    if selected && !tap {
-                        "✓ 標籤"
-                    } else {
-                        "標籤"
-                    }
-                );
+                assert_eq!(text, "標籤");
                 if dismiss {
                     let WidgetNode::Button(button) = &row.children[1] else {
                         panic!("dismiss")
@@ -153,10 +158,16 @@ fn empty_and_unicode_static_tags_are_noninteractive_and_preserve_public_field_ed
         builder.text = text.into();
         builder.selected = true;
         let node: WidgetNode<Msg> = builder.into();
-        let WidgetNode::Label(label) = &node.children()[0] else {
+        // ROADMAP 139: the check is an icon, the text is unchanged.
+        let mark = &node.children()[0];
+        assert!(crate::foundations::icon::is_icon(
+            &mark.children()[0],
+            crate::IconName::Check
+        ));
+        let WidgetNode::Label(label) = &mark.children()[1] else {
             panic!("static label")
         };
-        assert_eq!(label.text, format!("✓ {text}"));
+        assert_eq!(label.text, text);
         assert!(!widget_to_views(&[node])[0].children[0].focusable);
     }
 }
