@@ -25,4 +25,4 @@ The owner settled the open decisions on 2026-12-15. Each is implemented in its o
 | Accessibility state | Nodes gain checked, selected, current and value state fields. `radio`, `carousel`, `rating`, `stepper`, `toggle_group` and `date_range_picker` use them, and their names lose glyph prefixes. | Done in ROADMAP 126 |
 | Roles | `button_group` becomes a radio group, and `taskbar` items become buttons with a pressed state. | Done in ROADMAP 126 |
 | `qr_code` | Only the error-correction level (L/M/Q/H) is exposed; the encoding mode is chosen automatically. | Done in ROADMAP 132 (`QrErrorCorrection`, default M) |
-| Placeholders | The 24 placeholders are marked experimental and are outside the 0.3.0 promise. The line and bar chart data APIs come first afterwards. | Open |
+| Placeholders | The 24 placeholders are marked experimental and are outside the 0.3.0 promise. The line and bar chart data APIs come first afterwards. | Marked experimental in ROADMAP 133; line and bar chart data APIs open |

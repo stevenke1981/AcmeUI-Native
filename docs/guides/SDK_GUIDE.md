@@ -222,6 +222,22 @@ Rules for claiming support:
 - Unreleased changes, including the new `PlatformError` variants, are listed
   under "Unreleased" in [`docs/CHANGELOG.md`](../CHANGELOG.md).
 
+### Experimental components
+
+The 0.3.0 compatibility promise does not cover the 24 placeholder components
+below (owner decision, 2026-12-15). Each one renders only a card with its
+title, takes no data, and says **Experimental** in its documentation. Any
+release may change or remove them. A breaking change to them still goes in the
+CHANGELOG, but it does not need a minor-version bump.
+
+<!-- experimental-components:start -->
+- `browser`: `audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame`, `web_preview`
+- `charts`: `box_plot`, `bubble_chart`, `candlestick_chart`, `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`, `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`
+<!-- experimental-components:end -->
+
+Line and bar chart data APIs come first, before any of these gain real
+rendering.
+
 - Upgrade notes for the next release: [MIGRATION.md](MIGRATION.md). Release
   procedure and version proposal: [RELEASE.md](RELEASE.md). Licenses:
   [LICENSES.md](LICENSES.md).

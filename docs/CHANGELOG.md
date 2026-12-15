@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 133
+
+- The 24 placeholder components are **experimental**: the 0.3.0 compatibility promise does not cover them, and any release may change or remove them. They are the 12 `browser` placeholders (`audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame`, `web_preview`) and the 12 `charts` placeholders (`box_plot`, `bubble_chart`, `candlestick_chart`, `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`, `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`). Their module and constructor docs say so, and [SDK guide section 7](guides/SDK_GUIDE.md#experimental-components) lists them. No API changes.
+
 ## Unreleased - ROADMAP 132
 
 - `qr_code()` gains `.error_correction(QrErrorCorrection)`: level `L`, `M` (the default, as before), `Q` or `H`. The encoding mode is chosen automatically for the whole value: numeric for digits, alphanumeric for upper-case letters, digits and ` $%*+-./:`, otherwise UTF-8 bytes, so a numeric or upper-case value needs a smaller code. The capacity follows the level (2,953 bytes at L, 2,331 at M, 1,663 at Q, 1,273 at H), and a value that does not fit says so with the level in its accessible label.
