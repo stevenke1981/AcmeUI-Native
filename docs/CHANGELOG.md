@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 125
+
+- **Breaking:** the 14 library crates are renamed to `acmeui-*` (owner decision D2): `acmeui-core`, `acmeui-ui`, `acmeui-widgets` and so on, with Rust paths `acmeui_core::` and so on. Depend on the new names and update imports. Directories stay `crates/acme-*`, and the apps keep their names.
+
 ## Unreleased - ROADMAP 124
 
 - Showcase Gallery: assistive-technology focus inside the desktop notification pauses its countdown, as the pointer does. Moving focus out, or a key or press that releases it, resumes it with the time that was left.

@@ -33,6 +33,13 @@
   on IME enable and preedit, and the zero reset on IME disable (PR #87 review).
   Native IME acceptance remains pending.
 
+## ROADMAP 125 — Library crates renamed to acmeui-* (D2) (2026-12-15)
+
+Source: [report](../team/roadmap-125/REPORT.md); [owner decisions](owner-decisions-2026-12-15.md).
+
+- [x] 14 library crates and their Rust paths use the `acmeui-` prefix; CI, scripts, the SDK consumer and living docs follow.
+- [x] A Gallery test checks the workspace library dependency names.
+
 ## ROADMAP 124 — Focus inside the notification pauses it (2026-12-15)
 
 Source: [report](../team/roadmap-124/REPORT.md).
@@ -526,7 +533,7 @@ defect hunt; [brief](../team/roadmap-065/BRIEF.md), [report](../team/roadmap-065
 - [x] ROADMAP 069 confirms that absolute children of a padded scrolling `Stack` receive trailing padding in the scroll extent.
 - [ ] `acme_render_wgpu::golden` doctest fixed (`ROADMAP 066`); remaining: wgpu `Renderer::new` accepts only a winit window behind `Any`.
 - [ ] Still open from the 2026-11-10 checklist: A3 code done in ROADMAP 091 (`(0,0)` fallback) and 092 (platform adapter); screen-reader sign-off is part of E1, B1 done in ROADMAP 087 (retained Taffy tree), B3 done in ROADMAP 086 (bounded shape cache in `FontSystem`), B4 done in ROADMAP 084 (pooled layer buffers with damage regions), B6 done in ROADMAP 085 (allocation budgets gate CI; timings not gated), B5 (GPU, not measurable by the headless runner), D5, E1. C1 done in ROADMAP 090 (ADR 0007; `textarea` stays a display). C4 done in ROADMAP 089 (`CalendarDate` payload). E5 done in ROADMAP 080: chart builder contract tests. E6 done in ROADMAP 079: Gallery screenshot goldens run in CI with a bundled font. Resolved in `ROADMAP 066`: A2 (GPU layer opacity), A5 (`max_lines`). D3 done in ROADMAP 078: `wayland-scanner 0.31.11` brings `quick-xml 0.41`, so CI runs `cargo audit` with no exceptions (issue #3). D4 done in ROADMAP 075: CI runs full `cargo fmt --all -- --check` and workspace/`acme-ui` all-features Clippy with `-D warnings`.
-- [ ] Owner decision: `acme-core` crate name is taken on crates.io (D2).
+- [x] D2: the 14 library crates are named `acmeui-*` (ROADMAP 125; see [owner decisions](owner-decisions-2026-12-15.md)).
 
 ## ROADMAP 064 — Surface finishes, segmented selection, and window lifetime (2026-11-18)
 
