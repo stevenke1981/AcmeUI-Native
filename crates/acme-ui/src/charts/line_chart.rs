@@ -8,8 +8,8 @@
 //! [`value_range`](LineChartBuilder::value_range) fixes the scale.
 
 use super::series::{
-    AXIS_INSET, ChartSeries, Decorations, Domain, decorate, resolve, series_color, series_legend,
-    summary,
+    AXIS_INSET, ChartSeries, Decorations, Domain, XLabels, decorate, resolve, series_color,
+    series_legend, summary,
 };
 use crate::WidgetNode;
 use acmeui_core::{Point, RectStyle, WidgetKey};
@@ -157,8 +157,8 @@ impl<M: Clone + 'static> LineChartBuilder<M> {
         let decorations = Decorations {
             axis_labels,
             legend: show_legend,
-            domain,
-            categories: categories.clone(),
+            domain: Some(domain),
+            x: XLabels::Slots(categories.clone()),
             entries: legend,
         };
 

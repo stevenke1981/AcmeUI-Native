@@ -1478,13 +1478,15 @@ impl Gallery {
             // Area Chart
             .child(
                 self.page_section(
-                    "AreaChart · Mon–Fri orders (0–72)",
+                    "AreaChart · Mon–Fri orders",
+                    // ROADMAP 143: the range and days are axis labels now.
                     area_chart::<GalleryMessage>("demo_area")
                         .point(ChartPoint::new("Mon", 20.0))
                         .point(ChartPoint::new("Tue", 45.0))
                         .point(ChartPoint::new("Wed", 38.0))
                         .point(ChartPoint::new("Thu", 72.0))
                         .point(ChartPoint::new("Fri", 60.0))
+                        .axis_labels(true)
                         .build(),
                 ),
             )
@@ -1500,7 +1502,8 @@ impl Gallery {
             )
             .child(
                 self.page_section(
-                    "ScatterChart · 10–95% load, 24–80 ms latency",
+                    "ScatterChart · Load (%) against latency (ms)",
+                    // ROADMAP 143: the x and y ranges are axis labels now.
                     scatter_chart("demo_scatter")
                         .point(ScatterPoint::new("A", 10., 24.))
                         .point(ScatterPoint::new("B", 25., 34.))
@@ -1509,6 +1512,7 @@ impl Gallery {
                         .point(ScatterPoint::new("E", 63., 41.).size(1.5))
                         .point(ScatterPoint::new("F", 75., 62.).size(2.))
                         .point(ScatterPoint::new("G", 95., 80.).size(2.5))
+                        .axis_labels(true)
                         .build(),
                 ),
             )
