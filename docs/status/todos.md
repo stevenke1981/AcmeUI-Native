@@ -220,7 +220,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
 - [x] `property_grid` rows separate a muted name cell from the value, and `alternating_rows` stripes every second row (ROADMAP 159).
 - [x] `switch` is a drawn pill, reports the check box role and on state, and sends `on_click` unless disabled (ROADMAP 160).
 - [ ] Builder fields that are stored but never read: a ROADMAP 160 regex scan of `crates/acme-ui/src` flags about 100. Each needs checking, as a field read through destructuring is a false positive. Messages come first:
-  - `select` (`on_select`, `selected_index`, `open`, `disabled`);
+  - [x] `select`: `open` and `disabled` are applied and the selected option is marked (ROADMAP 161); `selected_index` was read already. `on_select` is one message for every option, so it cannot tell which one was chosen: a per-option message is a public API decision;
   - `number_input` and `range_slider` (`min`, `max`, `step`, `on_change`);
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

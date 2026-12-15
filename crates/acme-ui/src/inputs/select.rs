@@ -1,7 +1,8 @@
 //! Select (dropdown) component.
 //!
-//! Renders as a Column with a trigger Row showing the selected label or
-//! placeholder with a "▾" chevron, and a dropdown Card of option Labels.
+//! Renders as a Column with an outlined trigger showing the selected label
+//! or placeholder with a chevron and, while open, a Card listing the
+//! options with the selected one checked (ROADMAP 161).
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
@@ -95,27 +96,63 @@ impl<M: Clone + 'static> From<SelectBuilder<M>> for WidgetNode<M> {
             .unwrap_or(&b.placeholder);
 
         // ROADMAP 147: the caret is the ChevronDown icon, not a "▾" glyph.
-        use crate::style::Styled;
-        let trigger = row::<M>()
-            .gap(4.0)
-            .items_center()
-            .child(label::<M>(trigger_text))
+        // ROADMAP 161: the trigger is an outlined field (only cards paint a
+        // border) that reports its text and whether the list is shown; the
+        // caret turns up while open. A disabled select is muted and never
+        // shows its list. The list was always shown before, whatever `open`
+        // said, and the selected option was not marked.
+        use crate::style::{ColorToken, Styled};
+        let open = b.open && !b.disabled;
+        let mut text = crate::label_builder::<M>(trigger_text)
+            .min_w(crate::Length::px(0.0))
+            .flex_1();
+        if b.disabled || b.selected_index.is_none() {
+            text = text.text_color(ColorToken::MutedForeground);
+        }
+        let caret = if open {
+            acmeui_widgets::IconName::ChevronUp
+        } else {
+            acmeui_widgets::IconName::ChevronDown
+        };
+        let trigger = card::<M>()
+            .key(format!("{}_trigger", b.id.as_str()))
+            .variant(CardVariant::Outlined)
+            .padding(8.0)
+            .access_name(trigger_text)
+            .access_expanded(open)
             .child(
-                crate::foundations::icon::icon::<M>(acmeui_widgets::IconName::ChevronDown).build(),
+                row::<M>()
+                    .gap(8.0)
+                    .items_center()
+                    .child(text.build())
+                    .child(crate::foundations::icon::icon::<M>(caret).build()),
             );
 
-        // Build the dropdown with all options
-        let mut dropdown = card::<M>().variant(CardVariant::Outlined);
-        for opt in &b.options {
-            dropdown = dropdown.child(label::<M>(&opt.label));
+        let mut select = column::<M>().key(b.id).gap(2.0).child(trigger);
+        if open {
+            // Each option has a check mark slot; the selected one shows the
+            // check and reports itself selected.
+            let mut list = card::<M>().variant(CardVariant::Outlined).padding(4.0);
+            for (i, opt) in b.options.iter().enumerate() {
+                let selected = b.selected_index == Some(i);
+                let mut text = label::<M>(&opt.label);
+                if let WidgetNode::Label(ref mut l) = text {
+                    l.decorative = true;
+                }
+                list = list.child(
+                    row::<M>()
+                        .gap(8.0)
+                        .items_center()
+                        .padding(4.0)
+                        .access_name(&opt.label)
+                        .access_selected(selected)
+                        .child(crate::foundations::icon::selection_mark::<M>(selected))
+                        .child(text),
+                );
+            }
+            select = select.child(list);
         }
-
-        column::<M>()
-            .key(b.id)
-            .gap(2.0)
-            .child(trigger)
-            .child(dropdown)
-            .build()
+        select.build()
     }
 }
 
@@ -137,13 +174,13 @@ mod tests {
             .placeholder("Choose...")
             .option(SelectOption::new("Apple", "apple"))
             .option(SelectOption::new("Banana", "banana"))
+            .open(true)
             .into();
         let layout = node.to_layout(NodeId::new(1));
         assert_eq!(layout.style.kind, LayoutKind::Column);
-        assert!(!layout.children.is_empty());
-        // Dropdown card child has non-zero sizing
-        let dropdown = &layout.children[1];
-        assert!(!dropdown.children.is_empty());
+        // The trigger, then the open list with its two options.
+        assert_eq!(layout.children.len(), 2);
+        assert!(!layout.children[1].children.is_empty());
     }
 
     #[test]
@@ -157,6 +194,16 @@ mod tests {
         assert!(s.on_select.is_none());
     }
 
+    fn trigger_text(node: &WidgetNode<TestMsg>) -> String {
+        let WidgetNode::Card(trigger) = &node.children()[0] else {
+            panic!("expected the trigger card");
+        };
+        let WidgetNode::Label(l) = &trigger.children[0].children()[0] else {
+            panic!("expected the trigger label");
+        };
+        l.text.clone()
+    }
+
     #[test]
     fn select_selected_shows_label() {
         let node: WidgetNode<TestMsg> = select("sel")
@@ -165,17 +212,71 @@ mod tests {
             .option(SelectOption::new("Item2", "i2"))
             .selected_index(Some(0))
             .into();
-        let WidgetNode::Column(container) = &node else {
-            panic!("expected Column");
+        assert_eq!(trigger_text(&node), "Item1");
+    }
+
+    /// ROADMAP 161: the list is shown only while open and not disabled; the
+    /// trigger reports its text and expanded state, its caret turns up, and
+    /// the selected option shows the check and reports itself selected.
+    #[test]
+    fn the_list_follows_open_and_marks_the_selected_option() {
+        use crate::foundations::icon::is_icon;
+        use acmeui_widgets::IconName;
+        let base = || {
+            select::<TestMsg>("s")
+                .placeholder("Pick")
+                .option(SelectOption::new("Taipei", "tpe"))
+                .option(SelectOption::new("Kaohsiung", "khh"))
+                .selected_index(Some(1))
         };
-        // First child = trigger Row
-        let WidgetNode::Row(trigger) = &container.children[0] else {
-            panic!("expected Row trigger");
+        fn has_icon(n: &WidgetNode<TestMsg>, name: IconName) -> bool {
+            is_icon(n, name) || n.children().iter().any(|c| has_icon(c, name))
+        }
+        for (open, disabled, shown) in [
+            (false, false, false),
+            (true, false, true),
+            (true, true, false),
+        ] {
+            let node: WidgetNode<TestMsg> = base().open(open).disabled(disabled).into();
+            assert_eq!(node.children().len(), if shown { 2 } else { 1 });
+            let trigger = &node.children()[0];
+            let state = trigger.access_state().expect("trigger state");
+            assert_eq!(state.name.as_deref(), Some("Kaohsiung"));
+            assert_eq!(state.expanded, Some(shown));
+            assert_eq!(has_icon(trigger, IconName::ChevronUp), shown);
+            assert_eq!(has_icon(trigger, IconName::ChevronDown), !shown);
+            let WidgetNode::Card(card) = trigger else {
+                panic!("expected the trigger card");
+            };
+            assert_eq!(card.variant, CardVariant::Outlined);
+            let WidgetNode::Label(text) = &card.children[0].children()[0] else {
+                panic!("expected the trigger label");
+            };
+            let muted = Some(crate::style::ColorToken::MutedForeground);
+            assert_eq!(text.style.text_color == muted, disabled);
+            if shown {
+                let options = node.children()[1].children();
+                assert_eq!(options.len(), 2);
+                for (i, option) in options.iter().enumerate() {
+                    let state = option.access_state().expect("option state");
+                    assert_eq!(state.selected, Some(i == 1));
+                    assert_eq!(has_icon(option, IconName::Check), i == 1);
+                }
+            }
+        }
+        // With nothing selected, the placeholder is shown muted.
+        let empty: WidgetNode<TestMsg> = select("s").placeholder("Pick").into();
+        assert_eq!(trigger_text(&empty), "Pick");
+        let WidgetNode::Card(card) = &empty.children()[0] else {
+            panic!("expected the trigger card");
         };
-        let WidgetNode::Label(lbl) = &trigger.children[0] else {
-            panic!("expected Label");
+        let WidgetNode::Label(text) = &card.children[0].children()[0] else {
+            panic!("expected the trigger label");
         };
-        assert_eq!(lbl.text, "Item1");
+        assert_eq!(
+            text.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
     }
 
     /// ROADMAP 147: the trigger's caret is the ChevronDown icon.
