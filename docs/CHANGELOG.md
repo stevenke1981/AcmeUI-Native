@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 129
+
+- **Breaking:** the `badge` `build()`, `alert` and `banner` `build_default()` / `From`, and `watermark()` default builders now emit theme tokens resolved at paint time, so they follow the current theme. Before, they fixed colours from `Theme::light()`. `build_with_theme`, `build(&theme)` and `watermark_with_theme` still fix a theme's colours.
+- **Breaking:** `WatermarkBuilder::color` is a `ColorToken`. acmeui-style `ColorToken` gains `SuccessSoftForeground`, `WarningSoftForeground`, `DangerSoftForeground` and `InfoSoftForeground`, resolved by the new `Theme::readable_ink`.
+- acmeui-widgets `Label::text_color_in(theme)` resolves a label's ink and scales its alpha by `Styled::opacity`, which label text used to ignore. The Gallery hosts use it.
+
 ## Unreleased - ROADMAP 128
 
 - **Breaking:** acmeui-theme `ColorTokens` gains `scrim` (`SCRIM_LIGHT` 40%, `SCRIM_DARK` 60%, `SCRIM_HIGH_CONTRAST` 80% black in the built-in packs) and optional `success_foreground`, `warning_foreground`, `danger_foreground` and `info_foreground`. Theme JSON reads and writes them.
