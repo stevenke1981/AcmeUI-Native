@@ -28,9 +28,9 @@ fn converted_anchor_links_emit_current_hrefs_and_preserve_passive_text() {
         let node = navigation("links", "#api", updated);
         assert!(matches!(node, WidgetNode::Column(_)));
         for (index, (href, text, path)) in [
-            ("#intro", "  簡介", "0"),
-            ("#api", "▸ API", "1"),
-            ("#get", "    · GET", "1:0"),
+            ("#intro", "簡介", "0"),
+            ("#api", "API", "1"),
+            ("#get", "  · GET", "1:0"),
         ]
         .into_iter()
         .enumerate()
@@ -54,7 +54,7 @@ fn converted_anchor_links_emit_current_hrefs_and_preserve_passive_text() {
         .item(AnchorItem::new("#api", "API").child(AnchorItem::new("#get", "GET")))
         .active_href("#api")
         .into();
-    for (child, text) in passive.children().iter().zip(["▸ API", "    · GET"]) {
+    for (child, text) in passive.children().iter().zip(["API", "  · GET"]) {
         assert!(matches!(child, WidgetNode::Label(label) if label.text == text));
     }
     assert!(
@@ -110,5 +110,61 @@ fn anchor_focus_survives_active_href_and_callback_updates_and_instance_reorder()
             assert!(focus.request_focus(ids[0][2]));
         }
         saved = Some(ids);
+    }
+}
+
+/// ROADMAP 152: the active link, top-level or nested, is primary and reports
+/// selected as a button, or is primary and reports current as a label; no
+/// text carries a "▸" marker.
+#[test]
+fn the_active_link_is_primary_and_reports_its_state() {
+    use crate::style::{AccessCurrent, ColorToken};
+    for (active, current) in [("#api", 1), ("#get", 2)] {
+        let node = navigation("links", active, false);
+        for (index, child) in node.children().iter().enumerate() {
+            let WidgetNode::Button(button) = child else {
+                panic!("expected a link Button");
+            };
+            let is_current = index == current;
+            assert_eq!(
+                button.accessibility_selected(),
+                Some(is_current),
+                "{active} {index}"
+            );
+            assert_eq!(
+                button.variant == crate::ButtonVariant::Primary,
+                is_current,
+                "{active} {index}"
+            );
+            assert!(!button.label.contains('▸'));
+        }
+        let WidgetNode::Button(link) = &node.children()[current] else {
+            panic!("expected the current link");
+        };
+        // Named by the plain title, without the child's "  · " indent.
+        assert_eq!(
+            link.navigation_label(),
+            Some(["簡介", "API", "GET"][current])
+        );
+        let passive: WidgetNode<Message> = anchor()
+            .item(AnchorItem::new("#intro", "簡介"))
+            .item(AnchorItem::new("#api", "API").child(AnchorItem::new("#get", "GET")))
+            .active_href(active)
+            .into();
+        for (index, child) in passive.children().iter().enumerate() {
+            let WidgetNode::Label(label) = child else {
+                panic!("expected a passive Label");
+            };
+            let is_current = index == current;
+            assert_eq!(
+                label.style.text_color == Some(ColorToken::Primary),
+                is_current,
+                "{active} {index}"
+            );
+            assert_eq!(
+                label.style.access.as_ref().and_then(|a| a.current),
+                is_current.then_some(AccessCurrent::Location)
+            );
+        }
     }
 }

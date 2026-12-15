@@ -43,7 +43,7 @@ Source: [report](../team/roadmap-137/REPORT.md).
 - [x] date_picker, transfer and pagination arrows; date_range_picker, mobile search_bar and copy_button glyphs (done in ROADMAP 149).
 - [ ] Glyphs still painted that Noto Sans lacks (ROADMAP 149 cmap scan of non-test literals):
   - [x] disclosure glyphs in combobox, navigation_menu and stepper (done in ROADMAP 150, with `IconName::ChevronUp`);
-  - selection markers "▸ " in sidenav, sidebar (items without an icon) and anchor, which also pad unselected labels with spaces;
+  - [x] selection markers "▸ " in sidenav, sidebar and anchor (done in ROADMAP 152); the sidebar legacy label tree without `on_select` keeps its pinned "▸ " text;
   - [x] time_picker "▲" / "▼" (done in ROADMAP 151);
   - window chrome: title_bar and window_controls "─" / "□", resize_handle "║" / "═", drag_region and resizable "⋯" / "⋮";
   - input_otp "□", lightbox "📷", radial chart "■", pull_to_refresh "↻" / "↓".
