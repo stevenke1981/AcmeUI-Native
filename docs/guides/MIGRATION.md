@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M33 | `password_input` masks per character and its toggle is an icon button (ROADMAP 164). | `acmeui-ui` | Tree walks; behaviour | Read `leading_icon` (`Eye` / `EyeOff`) instead of the `"👁"` label; expect one `"•"` per character. |
 | M32 | `slider` and `range_slider` tracks are drawn canvases (ROADMAP 162). | `acmeui-ui` | Tree walks; behaviour | Match `WidgetNode::Canvas` for the track: the slider node itself, or the first child of its column. |
 | M31 | `IconName::Image`; `IconName::ALL` has 35 elements; `input_otp` cells are outlined cards; lightbox and pie / donut legend markers are drawn (ROADMAP 155). | `acmeui-widgets`, `acmeui-ui` | Breaking for `[IconName; 34]` and tree walks; behaviour | Write `IconName::ALL.len()`; match `WidgetNode::Card` cells. |
 | M30 | `StatusIndicator` gains `vector_icon`; `IconName::Refresh`; `IconName::ALL` has 34 elements; `pull_to_refresh` loses its glyph label (ROADMAP 154). | `acmeui-ui`, `acmeui-widgets` | Breaking for `StatusIndicator { .. }` literals and `[IconName; 33]`; behaviour | Add `vector_icon: None`, or build with `StatusIndicator::new`. |
@@ -866,3 +867,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **`range_slider`:** its column starts with a `WidgetNode::Canvas` instead of a `Stack` of two cards.
 - **Width:** each canvas takes the full width and is 20 px tall.
 - **Messages:** `on_change` is the canvas's click message. A disabled `range_slider` sends nothing.
+
+### M33. Password input mask and toggle (behaviour; ROADMAP 164)
+
+- **Mask:** a hidden value shows one `"•"` per character, and an empty one shows nothing, so the placeholder appears. It was always six dots. The field's `password` flag is set whenever the value is hidden.
+- **Toggle:** its label is empty and its `leading_icon` is `IconName::Eye`, or `IconName::EyeOff` while shown. Its name and toggled state are unchanged.
+- **Layout:** the row takes the full width and the field grows to fill it.

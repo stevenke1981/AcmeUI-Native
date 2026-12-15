@@ -223,7 +223,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] `select`: `open` and `disabled` are applied and the selected option is marked (ROADMAP 161); `selected_index` was read already. `on_select` is one message for every option, so it cannot tell which one was chosen: a per-option message is a public API decision;
   - [x] `slider` and `range_slider` draw their tracks, and `range_slider` applies `min`, `max` and `disabled` (ROADMAP 162). `on_change` is one message with no value, and `step` only rounds `slider`: a public API decision;
   - [x] `number_input` applies `min`, `max` and `disabled` with icon steppers (ROADMAP 163). `step` and `on_change` wait on the value-message API decision;
-  - `password_input`: the eye toggle is `\u{1f441}`, a glyph Noto Sans lacks (the cmap scan reads literal characters, not `\u{..}` escapes), and its field paints no visible box;
+  - [x] `password_input` draws the Eye / EyeOff icon, fills its row so its field is painted, and masks one dot per character (ROADMAP 164); the cmap scan now decodes `\u{..}` escapes;
   - `pin_input`: empty cells are very narrow;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 164
+
+- **`password_input` field:** it now fills its row, so its box is painted. Before, an auto-width row shrank it to nothing.
+- **`password_input` mask:** a hidden password shows one "•" per character instead of six dots whatever the value. An empty field therefore shows its placeholder, and the field is always marked as a password while hidden.
+- **`password_input` toggle:** it draws the Eye icon, or EyeOff while the password is shown, instead of "👁", which the Gallery font lacks. It keeps its "Show password" name and toggled state.
+
 ## Unreleased - ROADMAP 163
 
 - **`number_input` range:** it now applies `min`, `max` and `disabled`.

@@ -1,7 +1,8 @@
 //! PasswordInput component.
 //!
-//! Renders as a Row with a TextInput (showing either the actual value or
-//! a "••••••" mask) and a toggle-visibility button ("👁").
+//! Renders as a full-width Row with a TextInput (showing either the value
+//! or one "•" per character) and an Eye / EyeOff toggle button
+//! (ROADMAP 164).
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
@@ -81,26 +82,35 @@ impl<M: Clone + 'static> From<PasswordInputBuilder<M>> for WidgetNode<M> {
         let input_key = format!("{}_input", b.id.as_str());
         let toggle_key = format!("{}_toggle", b.id.as_str());
 
-        // When visible, show the actual value; otherwise show a mask.
+        // ROADMAP 164: hidden, the field shows one "•" per character of
+        // the value, so an empty field shows its placeholder; it showed six
+        // dots whatever the value. The field fills the row (an auto-width
+        // row shrank it to nothing, so no field was painted), and the toggle
+        // is the Eye icon (EyeOff while shown) instead of "\u{1f441}", which
+        // the Gallery font lacks. The toggle keeps its name and reports
+        // whether the password is shown as its toggled state.
+        use crate::style::Styled;
         let display_value = if b.visible {
             b.value.clone()
         } else {
-            "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}".to_string()
+            "\u{2022}".repeat(b.value.chars().count())
         };
 
-        let mut input = text_input::<M>(input_key.as_str())
+        let input = text_input::<M>(input_key.as_str())
             .value(display_value.as_str())
             .placeholder(b.placeholder.as_str())
-            .disabled(b.disabled);
+            .disabled(b.disabled)
+            .password(!b.visible)
+            .w(crate::Length::px(0.0))
+            .min_w(crate::Length::px(0.0))
+            .flex_1();
 
-        // Mark as password for rendering-layer hint when not visible.
-        if !b.visible && b.value.is_empty() {
-            input = input.password(true);
-        }
-
-        // The eye glyph alone reads as "👁" to a screen reader: name the
-        // toggle and expose whether the password is shown as its state.
-        let toggle = button::<M>(toggle_key.as_str(), "\u{1f441}")
+        let toggle = button::<M>(toggle_key.as_str(), "")
+            .leading_icon(if b.visible {
+                IconName::EyeOff
+            } else {
+                IconName::Eye
+            })
             .disabled(b.disabled)
             .with_accessible_name("Show password")
             .with_accessibility_toggled(b.visible);
@@ -111,7 +121,9 @@ impl<M: Clone + 'static> From<PasswordInputBuilder<M>> for WidgetNode<M> {
 
         row::<M>()
             .key(b.id)
+            .w(crate::Length::Percent(1.0))
             .gap(4.0)
+            .items_center()
             .child(input)
             .child(toggle)
             .build()
@@ -172,16 +184,15 @@ mod tests {
         let WidgetNode::TextInput(input) = &container.children[0] else {
             panic!("expected TextInput");
         };
-        // Value should be masked
-        assert_eq!(
-            input.value,
-            "\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}\u{2022}"
-        );
-        // Second child is the toggle button
+        // ROADMAP 164: one "•" per character of "my-password".
+        assert_eq!(input.value, "\u{2022}".repeat(11));
+        assert!(input.password);
+        // Second child is the toggle button: the Eye icon, no glyph label.
         let WidgetNode::Button(btn) = &container.children[1] else {
             panic!("expected Button");
         };
-        assert_eq!(btn.label, "\u{1f441}");
+        assert_eq!(btn.label, "");
+        assert_eq!(btn.leading_icon, Some(IconName::Eye));
     }
 
     #[test]
@@ -194,6 +205,33 @@ mod tests {
             panic!("expected TextInput");
         };
         assert_eq!(input.value, "hello");
+        assert!(!input.password);
+        let WidgetNode::Button(btn) = &container.children[1] else {
+            panic!("expected Button");
+        };
+        assert_eq!(btn.leading_icon, Some(IconName::EyeOff));
+    }
+
+    /// ROADMAP 164: an empty hidden field holds no dots, so its placeholder
+    /// shows, counts characters rather than bytes, and fills the row.
+    #[test]
+    fn the_mask_follows_the_value_and_the_field_fills_the_row() {
+        let empty: WidgetNode<TestMsg> = password_input("pw").placeholder("Password").into();
+        let WidgetNode::Row(row) = &empty else {
+            panic!("expected Row");
+        };
+        let WidgetNode::TextInput(input) = &row.children[0] else {
+            panic!("expected TextInput");
+        };
+        assert_eq!(input.value, "");
+        assert_eq!(input.placeholder.as_deref(), Some("Password"));
+        assert_eq!(row.style.width, Some(crate::Length::Percent(1.0)));
+        assert_eq!(input.style.flex_grow, Some(1.0));
+        let wide: WidgetNode<TestMsg> = password_input("pw").value("密碼ab").into();
+        let WidgetNode::TextInput(input) = &wide.children()[0] else {
+            panic!("expected TextInput");
+        };
+        assert_eq!(input.value, "\u{2022}".repeat(4));
     }
 
     #[test]
