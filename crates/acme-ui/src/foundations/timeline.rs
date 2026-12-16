@@ -1,7 +1,7 @@
 //! Timeline component — vertical timeline of events with markers.
 //!
-//! Each item renders as a Row with a colored marker Card on the left and a
-//! Column of title, description, and timestamp on the right.
+//! Each item renders as a Row with a dot marker in its kind's colour on the
+//! left and a Column of title, description, and timestamp on the right.
 
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
@@ -89,13 +89,17 @@ impl<M: Clone + 'static> TimelineBuilder<M> {
 }
 
 /// Map a TimelineItemKind to the appropriate CardVariant.
-fn kind_to_variant(kind: TimelineItemKind) -> CardVariant {
+/// The marker dot's colour for each kind (ROADMAP 213). Kinds mapped to
+/// card variants before, so Success and Danger both drew a blue focus-like
+/// border and no marker showed its kind.
+fn kind_to_token(kind: TimelineItemKind) -> crate::style::ColorToken {
+    use crate::style::ColorToken;
     match kind {
-        TimelineItemKind::Default => CardVariant::Plain,
-        TimelineItemKind::Success => CardVariant::Interactive,
-        TimelineItemKind::Warning => CardVariant::Outlined,
-        TimelineItemKind::Danger => CardVariant::Interactive,
-        TimelineItemKind::Info => CardVariant::Muted,
+        TimelineItemKind::Default => ColorToken::MutedForeground,
+        TimelineItemKind::Success => ColorToken::Success,
+        TimelineItemKind::Warning => ColorToken::Warning,
+        TimelineItemKind::Danger => ColorToken::Danger,
+        TimelineItemKind::Info => ColorToken::Info,
     }
 }
 
@@ -103,25 +107,35 @@ fn kind_to_variant(kind: TimelineItemKind) -> CardVariant {
 fn render_item<M: Clone + 'static>(_index: usize, item: &TimelineItem) -> WidgetNode<M> {
     let mut right = column::<M>().gap(2.0).child(label::<M>(item.title.clone()));
 
+    // ROADMAP 213: the description and timestamp are muted.
+    let muted = |text: &String| {
+        crate::style::Styled::text_color(
+            label_builder::<M>(text.clone()),
+            crate::style::ColorToken::MutedForeground,
+        )
+        .build()
+    };
     if let Some(desc) = &item.description {
-        right = right.child(label::<M>(desc.clone()));
+        right = right.child(muted(desc));
     }
     if let Some(ts) = &item.timestamp {
-        right = right.child(label::<M>(ts.clone()));
+        right = right.child(muted(ts));
     }
 
     row::<M>()
         .gap(8.0)
         .child(
-            card::<M>()
+            // ROADMAP 213: a plain padded column, so the marker draws only its
+            // dot; the 6 px padding keeps the dot on the title's first line.
+            column::<M>()
                 .padding(6.0)
-                .variant(kind_to_variant(item.kind))
                 // ROADMAP 146: a drawn bullet, not a "●" glyph.
                 .child(crate::dot_mark::dot_mark::<M>(
                     crate::dot_mark::DotFill::Solid,
                     8.0,
-                    crate::style::ColorToken::Foreground,
-                )),
+                    kind_to_token(item.kind),
+                ))
+                .build(),
         )
         .child(right)
         .build()
@@ -220,21 +234,65 @@ mod tests {
     /// ROADMAP 146: each item's bullet is a drawn disc, not a "●" glyph.
     #[test]
     fn timeline_bullets_are_drawn_discs() {
-        let node: WidgetNode<()> = timeline("t")
-            .item(timeline_item("Created", TimelineItemKind::Success))
-            .item(timeline_item("Shipped", TimelineItemKind::Info))
-            .into();
-        let foreground = acmeui_widgets::painter_bridge::theme_color(
-            acmeui_theme::Theme::light().colors.foreground,
-        );
-        for item in node.children() {
-            let WidgetNode::Card(bullet) = &item.children()[0] else {
-                panic!("expected the bullet card");
+        // ROADMAP 213: each disc takes its kind's colour, in a plain column.
+        let colors = acmeui_theme::Theme::light().colors;
+        let kinds = [
+            (TimelineItemKind::Default, colors.muted_foreground),
+            (TimelineItemKind::Success, colors.success),
+            (TimelineItemKind::Warning, colors.warning),
+            (TimelineItemKind::Danger, colors.danger),
+            (TimelineItemKind::Info, colors.info),
+        ];
+        let mut b = timeline("t");
+        for (kind, _) in kinds {
+            b = b.item(timeline_item("Step", kind));
+        }
+        let node: WidgetNode<()> = b.into();
+        for (item, (kind, color)) in node.children().iter().zip(kinds) {
+            let WidgetNode::Column(bullet) = &item.children()[0] else {
+                panic!("expected the bullet column");
             };
+            assert_eq!(bullet.padding, acmeui_layout::Edges::all(6.0), "{kind:?}");
             assert_eq!(
                 crate::dot_mark::dot_fill(&bullet.children[0]),
-                Some((crate::dot_mark::DotFill::Solid, foreground))
+                Some((
+                    crate::dot_mark::DotFill::Solid,
+                    acmeui_widgets::painter_bridge::theme_color(color)
+                )),
+                "{kind:?}"
             );
         }
+    }
+
+    /// ROADMAP 213: the title is plain; the description and timestamp muted.
+    #[test]
+    fn descriptions_and_timestamps_are_muted() {
+        use crate::style::ColorToken;
+        let node: WidgetNode<()> = timeline("t")
+            .item(
+                timeline_item("Shipped", TimelineItemKind::Info)
+                    .description("On its way")
+                    .timestamp("09:00"),
+            )
+            .into();
+        let WidgetNode::Column(text) = &node.children()[0].children()[1] else {
+            panic!("expected the text column");
+        };
+        let ink: Vec<_> = text
+            .children
+            .iter()
+            .map(|n| match n {
+                WidgetNode::Label(l) => l.style.text_color,
+                other => panic!("expected a label, got {other:?}"),
+            })
+            .collect();
+        assert_eq!(
+            ink,
+            [
+                None,
+                Some(ColorToken::MutedForeground),
+                Some(ColorToken::MutedForeground)
+            ]
+        );
     }
 }

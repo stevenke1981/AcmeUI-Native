@@ -274,6 +274,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] radio and checkbox card titles start at the left (ROADMAP 210);
   - [x] mobile list item icons centre on the row and details are muted (ROADMAP 211);
   - [x] result, empty state and key value set their text apart (ROADMAP 212);
+  - [x] timeline markers take their kind's colour, descriptions and timestamps muted (ROADMAP 213);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

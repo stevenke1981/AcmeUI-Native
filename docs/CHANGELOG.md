@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 213
+
+- **`timeline` markers:** a plain column with 6 px padding holds a dot in the kind's colour: Default MutedForeground, Success, Warning, Danger and Info tokens. Before, a Foreground dot sat in a card whose variant came from the kind, so Success and Danger both drew a blue focus-like border and no marker showed its kind.
+- **Descriptions and timestamps:** use the MutedForeground token.
+- **Migration:** each item's first child is a Column, not a Card (MIGRATION M50).
+
 ## Unreleased - ROADMAP 212
 
 - **`result`:** the status icon sits in a 56 px round badge (a Plain card on the status's soft token, radius 28) over a centred column, with an 18 px title and a muted subtitle. Before, the icon was in an Interactive card stretched to full width with a focus-like blue border, and the column was not centred as its doc says.
