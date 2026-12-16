@@ -69,8 +69,11 @@ fn paint_content(
         }
         // ROADMAP 193: an open inline dialog draws its panel, as the SDK
         // painter's does; it painted only its content, so a fixed-size
-        // dialog showed as a gap. Modal dialogs are left to the overlay pass.
-        WidgetNode::Dialog(d) if d.open && !d.modal => {
+        // dialog showed as a gap. ROADMAP 227: a modal one draws it too. It
+        // was left to the overlay pass, which runs only for a dismissible
+        // modal, so the Overlay page's modal had no panel; that pass still
+        // paints its scrim and the panel again on top.
+        WidgetNode::Dialog(d) if d.open => {
             paint_dialog_panel(painter, cx, layout);
             paint_children(painter, cx, widget, layout);
         }

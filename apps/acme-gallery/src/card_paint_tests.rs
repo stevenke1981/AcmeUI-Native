@@ -77,25 +77,39 @@ fn muted_and_plain_cards_and_inline_dialogs_paint_as_the_sdk_does() {
         };
         assert_eq!(q.border_width, 0.0, "dark={dark} Plain border");
 
-        let mut inline = acmeui_widgets::dialog::<GalleryMessage>("d", label("Body"));
-        inline.open = true;
-        inline.modal = false;
-        inline.width = Length::px(200.0);
-        inline.height = Length::px(100.0);
-        let inline = WidgetNode::Dialog(inline);
-        let [q] = &quads(&mut g, &inline)[..] else {
-            panic!("dark={dark}: one inline dialog panel");
-        };
-        assert_eq!(q.color, theme_color(c.surface_overlay), "dark={dark} panel");
-        assert_eq!(
-            (q.border_width, q.border_color),
-            (1.0, theme_color(c.border)),
-            "dark={dark} panel border"
-        );
-        assert_eq!(
-            (q.rect.size.width.get(), q.rect.size.height.get()),
-            (200.0, 100.0),
-            "dark={dark} panel size"
+        // ROADMAP 227: a modal dialog paints its panel as well; only the
+        // overlay pass of a dismissible modal painted it before.
+        for modal in [false, true] {
+            let mut inline = acmeui_widgets::dialog::<GalleryMessage>("d", label("Body"));
+            inline.open = true;
+            inline.modal = modal;
+            inline.width = Length::px(200.0);
+            inline.height = Length::px(100.0);
+            let inline = WidgetNode::Dialog(inline);
+            let [q] = &quads(&mut g, &inline)[..] else {
+                panic!("dark={dark} modal={modal}: one dialog panel");
+            };
+            assert_eq!(q.color, theme_color(c.surface_overlay), "dark={dark} panel");
+            assert_eq!(
+                (q.border_width, q.border_color),
+                (1.0, theme_color(c.border)),
+                "dark={dark} panel border"
+            );
+            assert_eq!(
+                (q.rect.size.width.get(), q.rect.size.height.get()),
+                (200.0, 100.0),
+                "dark={dark} panel size"
+            );
+        }
+
+        // A closed dialog paints nothing, even at a fixed size.
+        let mut closed = acmeui_widgets::dialog::<GalleryMessage>("d", label("Body"));
+        closed.open = false;
+        closed.width = Length::px(200.0);
+        closed.height = Length::px(100.0);
+        assert!(
+            quads(&mut g, &WidgetNode::Dialog(closed)).is_empty(),
+            "dark={dark}: closed"
         );
     }
 }
