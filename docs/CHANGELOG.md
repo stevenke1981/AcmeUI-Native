@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 216
+
+- **`accordion` titles:** start at the left edge (`TextAlign::Left`), as a collapsible's header. Before, the chevron and title were centred in the full-width button. The tree, keys and messages are unchanged.
+
 ## Unreleased - ROADMAP 215
 
 - **`tag` `on_remove(msg)`:** makes the tag removable, and its close control sends `msg`. A tag made with only `removable()` still sends nothing.

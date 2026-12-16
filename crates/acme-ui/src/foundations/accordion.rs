@@ -90,9 +90,14 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
             } else {
                 acmeui_widgets::IconName::ChevronRight
             };
-            let title_btn = crate::button(key, &section.title)
-                .leading_icon(chevron)
-                .access_expanded(section.open);
+            // ROADMAP 216: the title starts at the left edge, as a
+            // collapsible's header; it was centred in the full-width button.
+            let title_btn = acmeui_widgets::style::Styled::text_align(
+                crate::button(key, &section.title)
+                    .leading_icon(chevron)
+                    .access_expanded(section.open),
+                acmeui_widgets::style::TextAlign::Left,
+            );
             col = col.child(match self.on_toggle {
                 Some(toggle) => title_btn.on_click(toggle(index)),
                 None => title_btn.into(),
@@ -156,6 +161,11 @@ mod tests {
         for index in 0..3 {
             let title = find_button(&node, &format!("faq_title_{index}")).expect("title");
             assert_eq!(title.activate(), None);
+            // ROADMAP 216: titles start at the left edge.
+            assert_eq!(
+                title.style.text_align,
+                Some(acmeui_widgets::style::TextAlign::Left)
+            );
         }
     }
     use crate::*;
