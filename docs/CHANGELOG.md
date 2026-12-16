@@ -12,6 +12,12 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 223
+
+- **`breadcrumb` links:** Subtle buttons of the breadcrumb's `size()` (default Small), reported as navigation items; a linked last item is the current one and keeps its plain label. Before, links were Secondary buttons, `size()` was ignored, and a linked last item read "[label]".
+- **`breadcrumb` row:** centres its items, so links and plain labels share a line, and the separator uses MutedForeground. The tree is unchanged.
+- **`form` help text:** uses MutedForeground, at 12 px as before. Before, it used Foreground, although its comment said muted.
+
 ### ROADMAP 222
 
 - **`tree_select` selection:** reads as its path from the root, for example "Documents / Taxes", as cascader's does; a value in no node reads as itself. Before, any selection read "Selected". The placeholder uses MutedForeground. The tree is unchanged; only the label's text and colour change.
