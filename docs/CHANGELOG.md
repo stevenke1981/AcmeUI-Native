@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 210
+
+- **`radio_cards` and `checkbox_cards` with a handler:** the option title button aligns its text left, over its description. Before, the full-width title was centred and did not line up with the left-aligned description.
+- **Not changed:** the tree (only the button's `style.text_align`); options without a handler were already left-aligned labels.
+
 ## Unreleased - ROADMAP 209
 
 - **`statistic`:** the title and description use the MutedForeground token, and the value with its prefix and suffix is 24 px, vertically centred. Its comments already called for a muted title and a large value, but every part was body text.
