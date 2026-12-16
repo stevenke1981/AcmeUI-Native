@@ -43,6 +43,7 @@ impl Gallery {
             .child(
                 row()
                     .gap(12.0)
+                    .items_center()
                     .child(label(COPY_SAMPLE))
                     .child(
                         copy_button::<GalleryMessage>(COPY_SAMPLE)

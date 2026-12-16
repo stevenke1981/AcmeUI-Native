@@ -52,7 +52,7 @@ impl Gallery {
             );
         }
         examples
-            .child(row().gap(8.0)
+            .child(row().gap(8.0).items_center()
                 .child(button("gallery_notification_show", "Show for 5 seconds")
                     .on_click(GalleryMessage::MobileNotificationShow))
                 .child(label(format!("Notification: {}", self.notification.status))))

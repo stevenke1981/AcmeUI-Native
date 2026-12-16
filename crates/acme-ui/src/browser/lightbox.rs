@@ -88,9 +88,13 @@ impl<M: Clone + 'static> From<LightboxBuilder<M>> for WidgetNode<M> {
                 .into()
         };
 
-        // Top bar with close button right-aligned
+        // Top bar with close button right-aligned. ROADMAP 230: the empty
+        // spacer takes the free room, so the button does sit at the right;
+        // it sat at the left, after a zero-width spacer.
+        use crate::style::Styled;
         let top_bar = crate::row::<M>()
-            .child(crate::label::<M>(""))
+            .items_center()
+            .child(crate::label_builder::<M>("").flex_1().build())
             .child(close_btn)
             .build();
 
@@ -169,6 +173,33 @@ mod tests {
             bar.children()[1].key().map(|k| k.as_str()),
             Some("lb_close")
         );
+    }
+
+    /// ROADMAP 230: in a 400 px lightbox the close button ends at the bar's
+    /// right edge.
+    #[test]
+    fn the_close_button_sits_at_the_right() {
+        let node: WidgetNode<TestMsg> = lightbox("lb", "Photo").open(true).into();
+        let ctx = acmeui_layout::WidgetLayoutContext {
+            body_font_size: 16.0,
+            body_line_height: 22.0,
+            label_font_size: 14.0,
+            control_height: 32.0,
+            scale_factor: 1.0,
+        };
+        let root: WidgetNode<TestMsg> = crate::column::<TestMsg>().width(400.0).child(node).build();
+        let layout = root.to_layout_with_context(NodeId::new(1), &ctx);
+        let mut fonts = acmeui_text::FontSystem::new();
+        let snapshot = acmeui_layout::LayoutEngine::new()
+            .compute_with_text(&layout, (400.0, 600.0), &mut fonts, 1.0)
+            .unwrap();
+        let bar = &layout.children[0].children[0];
+        let close = snapshot.get(bar.children[1].id).unwrap();
+        assert!((close.x + close.width - 400.0).abs() < 1.0, "{close:?}");
+        let WidgetNode::Row(row) = &root.children()[0].children()[0] else {
+            panic!("expected the bar row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
     }
 
     #[test]

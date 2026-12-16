@@ -813,6 +813,7 @@ impl Gallery {
                             row()
                                 .key("foundations_live_region_row")
                                 .gap(8.0)
+                                .items_center()
                                 .child(
                                     button("foundations_live_btn", "Announce Status")
                                         .on_click(GalleryMessage::LiveRegionAnnounce),
@@ -988,6 +989,7 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(8.0)
+                                .items_center()
                                 .child(
                                     button(
                                         "inputs_date_toggle",
@@ -1265,6 +1267,7 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(12.0)
+                                .items_center()
                                 .child(self.dropdown_example())
                                 .child(label(format!(
                                     "Dropdown: {} ({})",
@@ -1317,6 +1320,7 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(8.0)
+                                .items_center()
                                 .child(
                                     button(
                                         "overlay_drawer_toggle",
@@ -1817,6 +1821,7 @@ impl Gallery {
                         row()
                             .key("gallery_mobile_drawer_controls")
                             .gap(8.0)
+                            .items_center()
                             .child(
                                 button(
                                     "gallery_mobile_drawer_toggle",
@@ -4928,6 +4933,8 @@ mod chart_legend_tests;
 mod data_table_tests;
 #[cfg(test)]
 mod data_tree_tests;
+#[cfg(test)]
+mod row_alignment_tests;
 #[cfg(test)]
 mod scroll_clip_tests;
 #[cfg(test)]

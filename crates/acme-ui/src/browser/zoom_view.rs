@@ -115,8 +115,11 @@ impl<M: Clone + 'static> From<ZoomViewBuilder<M>> for WidgetNode<M> {
                     .into()
             };
 
+            // ROADMAP 230: the percentage shares the buttons' centre line.
+            use crate::style::Styled;
             let controls = crate::row::<M>()
                 .gap(4.0)
+                .items_center()
                 .child(zoom_out_btn)
                 .child(crate::label::<M>(zoom_pct))
                 .child(zoom_in_btn)
@@ -195,6 +198,8 @@ mod tests {
         };
         // controls has: [zoom-out btn, zoom label, zoom-in btn] = 3 children
         assert_eq!(controls.children.len(), 3);
+        // ROADMAP 230: the percentage shares the buttons' centre line.
+        assert_eq!(controls.style.align_items, Some(crate::AlignItems::Center));
         // Second child in controls is the zoom level label
         let WidgetNode::Label(lbl) = &controls.children[1] else {
             panic!("expected Label for zoom level");

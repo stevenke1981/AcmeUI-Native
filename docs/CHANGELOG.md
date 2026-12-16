@@ -12,6 +12,12 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 230
+
+- **Centred rows:** `input_group`, `mobile_stepper` and `zoom_view` centre their rows, so the prefix and suffix, the stepper value and the zoom percentage line up with the input or buttons. Before, they sat at the top of the row.
+- **`lightbox`:** the top bar's spacer takes the free room, so the close button sits at the right, as the code comment said. Before, it sat at the left after a zero-width spacer. The tree is unchanged.
+- **Gallery:** every row that sets a button beside a label centres them, and a test now checks every page.
+
 ### ROADMAP 229
 
 - **Word wrap:** `LabelWrap::Word` and `TextWrapMode::Word` break between words, and break a word only when it is wider than the line, instead of letting it overflow. Before, an over-long word overflowed the line. Chinese text still breaks between characters, and `Character` is unchanged. The Gallery painters match.
