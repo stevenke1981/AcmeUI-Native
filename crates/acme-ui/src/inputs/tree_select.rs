@@ -136,12 +136,36 @@ fn render_tree_nodes<M: Clone + 'static>(
     result
 }
 
+/// The labels from a root down to the node whose value is `value`
+/// (ROADMAP 222).
+fn label_path<'a>(nodes: &'a [TreeSelectNode], value: &str) -> Option<Vec<&'a str>> {
+    nodes.iter().find_map(|node| {
+        if node.value == value {
+            return Some(vec![node.label.as_str()]);
+        }
+        let mut path = label_path(&node.children, value)?;
+        path.insert(0, node.label.as_str());
+        Some(path)
+    })
+}
+
 impl<M: Clone + 'static> From<TreeSelectBuilder<M>> for WidgetNode<M> {
     fn from(b: TreeSelectBuilder<M>) -> Self {
-        let selected_label = b
-            .selected_value
-            .as_ref()
-            .map_or_else(|| b.placeholder.clone(), |_| "Selected".to_string());
+        // ROADMAP 222: the selection reads as its path, "Documents / Taxes",
+        // as cascader's; a value in no node reads as itself; the placeholder
+        // is muted. It read "Selected" whatever was chosen.
+        let selected_label = || -> WidgetNode<M> {
+            match &b.selected_value {
+                Some(value) => label::<M>(
+                    label_path(&b.options, value).map_or_else(|| value.clone(), |p| p.join(" / ")),
+                ),
+                None => acmeui_widgets::style::Styled::text_color(
+                    label_builder::<M>(&b.placeholder),
+                    acmeui_widgets::style::ColorToken::MutedForeground,
+                )
+                .build(),
+            }
+        };
 
         // Closed: show selected or placeholder in a Card.
         if !b.open {
@@ -149,13 +173,13 @@ impl<M: Clone + 'static> From<TreeSelectBuilder<M>> for WidgetNode<M> {
                 .key(b.id)
                 .variant(CardVariant::Outlined)
                 .padding(8.0)
-                .child(label::<M>(selected_label))
+                .child(selected_label())
                 .build();
         }
 
         // Open: current selection label + dropdown tree
         let mut tree_items = vec![];
-        tree_items.push(label::<M>(selected_label));
+        tree_items.push(selected_label());
 
         let mut dropdown = card::<M>().variant(CardVariant::Outlined);
         let rendered = render_tree_nodes::<M>(&b.options, &b.selected_value, b.id.as_str(), 0);
@@ -212,6 +236,52 @@ mod tests {
             panic!("expected Column variant when open");
         };
         assert_eq!(col.children.len(), 2); // selected label + dropdown
+    }
+
+    fn shown(node: &WidgetNode<TestMsg>) -> &Label {
+        let WidgetNode::Card(c) = node else {
+            panic!("expected Card");
+        };
+        let WidgetNode::Label(l) = &c.children[0] else {
+            panic!("expected the selection label");
+        };
+        l
+    }
+
+    /// ROADMAP 222: the selection reads as its path from the root; a value
+    /// in no node reads as itself; the placeholder is muted.
+    #[test]
+    fn the_selection_reads_as_its_path() {
+        let picker =
+            |value: Option<&str>| -> WidgetNode<TestMsg> {
+                tree_select("ts")
+                    .placeholder("Folder")
+                    .option(tree_select_node("Documents", "docs").child(
+                        tree_select_node("Taxes", "tax").child(tree_select_node("2026", "y26")),
+                    ))
+                    .option(tree_select_node("Photos", "photos"))
+                    .selected_value(value.map(str::to_string))
+                    .into()
+            };
+        for (value, text) in [
+            ("docs", "Documents"),
+            ("tax", "Documents / Taxes"),
+            ("y26", "Documents / Taxes / 2026"),
+            ("photos", "Photos"),
+            ("gone", "gone"),
+        ] {
+            let node = picker(Some(value));
+            let l = shown(&node);
+            assert_eq!(l.text, text);
+            assert_eq!(l.style.text_color, None, "{value}");
+        }
+        let node = picker(None);
+        let l = shown(&node);
+        assert_eq!(l.text, "Folder");
+        assert_eq!(
+            l.style.text_color,
+            Some(acmeui_widgets::style::ColorToken::MutedForeground)
+        );
     }
 
     #[test]

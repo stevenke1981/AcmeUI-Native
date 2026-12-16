@@ -12,6 +12,11 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 222
+
+- **`tree_select` selection:** reads as its path from the root, for example "Documents / Taxes", as cascader's does; a value in no node reads as itself. Before, any selection read "Selected". The placeholder uses MutedForeground. The tree is unchanged; only the label's text and colour change.
+- **`mentions` input:** fills the row beside the "@" (`flex_1`, at least 120 px), and the row centres its items. Before, the unsized input collapsed to zero width, so only the "@" showed.
+
 ### ROADMAP 221
 
 - **`file_upload` hint and `text_field` helper text:** use the MutedForeground token, as other secondary text does. Before, they used Foreground. The helper text is still read and is still the input's description; the tree is unchanged.
