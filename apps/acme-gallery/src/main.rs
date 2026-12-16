@@ -1445,15 +1445,12 @@ impl Gallery {
             .child(
                 self.page_section(
                     "LineChart · Actual and target",
-                    // ROADMAP 134: the points, then a named series.
+                    // ROADMAP 134: two named series. ROADMAP 206: the first is
+                    // named "Actual", as the title says; unnamed points showed
+                    // as "Series 1" in the legend.
                     line_chart::<GalleryMessage>("demo_line")
-                        .points([
-                            ChartPoint::new("Jan", 30.0),
-                            ChartPoint::new("Feb", 55.0),
-                            ChartPoint::new("Mar", 42.0),
-                            ChartPoint::new("Apr", 78.0),
-                            ChartPoint::new("May", 90.0),
-                        ])
+                        .categories(["Jan", "Feb", "Mar", "Apr", "May"])
+                        .series(ChartSeries::new("Actual", [30.0, 55.0, 42.0, 78.0, 90.0]))
                         .series(ChartSeries::new("Target", [40.0, 50.0, 60.0, 70.0, 80.0]))
                         .axis_labels(true)
                         .legend(true)
@@ -4882,6 +4879,8 @@ mod navigation_menu_tests;
 mod button_alignment_tests;
 #[cfg(test)]
 mod card_paint_tests;
+#[cfg(test)]
+mod chart_legend_tests;
 #[cfg(test)]
 mod data_table_tests;
 #[cfg(test)]

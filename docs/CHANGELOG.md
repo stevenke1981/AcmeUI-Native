@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased - ROADMAP 206
+
+- **Gallery LineChart example:** the first line uses `categories` (Jan-May) and a series named "Actual", with the same values; the legend reads "Actual" and "Target". Before, it used unnamed `points`, so the legend read "Series 1", not matching the "Actual and target" title. Gallery only.
+
 ## Unreleased - ROADMAP 205
 
 - **`tree` layout (both paths):** each visible node is a synthetic row, at least 24 px high, its content centred vertically and padded left by depth x `indent`, holding the node content's layout. Before, each visible node was an empty 24 px leaf.
