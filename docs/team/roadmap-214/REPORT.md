@@ -1,6 +1,6 @@
 # ROADMAP 214 — Gallery 的卡片圓角和 Outlined 底色改成和 SDK 一樣
 
-2026-12-16。基底 `master` @ `115d81e`（疊在 ROADMAP 213 上），分支 `sdk/roadmap-214-gallery-card-radius`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 193 留下的兩個不一致。
+2026-12-16。基底 `master` @ `115d81e`（疊在 ROADMAP 213 上），#238 合併後 rebase 到 `aae53d9`。分支 `sdk/roadmap-214-gallery-card-radius`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 193 留下的兩個不一致。
 
 ## 變更
 
@@ -34,5 +34,5 @@
 |---|---|
 | 單元測試 | • 上面 5 個測試改成預期 `surface`<br>• `card_surfaces_use_theme_tokens…` 新增圓角檢查：沒有指定圓角時是 `radii.md` |
 | Mutation | 以下 4 種改動都會讓測試失敗：<br>• `content_painter.rs` 圓角改回 sm<br>• `content_painter.rs` Outlined 改回 background<br>• `main.rs` 圓角改回 sm（一開始沒被抓到，補了圓角檢查後抓到）<br>• `main.rs` Outlined 改回 background |
-| 測試數量 | • workspace 2,751 個<br>• acmeui-ui full 1,189 個<br>• Gallery 304 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,751 個<br>• acmeui-ui full 1,189 個<br>• Gallery 304 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings` | PASS |
