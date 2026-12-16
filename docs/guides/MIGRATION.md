@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M53 | A `progress_ring` label is a ring-sized Column holding the percentage (ROADMAP 219). | `acmeui-ui` | Tree walks | Read the percentage from the Stack's second child's only child. |
 | M52 | A `gauge` is a Column holding its dial canvas, value and label (ROADMAP 218). | `acmeui-ui` | Tree walks, layout | Read the dial from the column's first child; allow for the shorter canvas and the text below it. |
 | M51 | `AccordionBuilder` gains `on_toggle` and `DrawerBuilder` gains `on_open` (ROADMAP 215). | `acmeui-ui` | Struct literals | Add `on_toggle: None` or `on_open: None`, or build with `accordion()` or `drawer(id)`. |
 | M50 | A `timeline` item's marker is a Column, not a Card (ROADMAP 213). | `acmeui-ui` | Tree walks | Match `WidgetNode::Column` for each item's first child; the dot is still its only child. |
@@ -1000,3 +1001,8 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Root:** a `WidgetNode::Column` keyed `{id}_chart`, `size` wide, items centred. Before, the gauge was a single `WidgetNode::Canvas`.
 - **Children:** the dial canvas (key `{id}_gauge`, same accessible name), a label with the percentage at 18 px, then the label text in MutedForeground when `label` is set.
 - **Size:** the dial canvas is `size` wide and only as tall as the arc (63 px at size 120). Before, it was `size` square, so the gauge is now shorter by about a third of `size`, minus the text below it.
+
+### M53. Progress ring label (tree; ROADMAP 219)
+
+- **Label:** with `show_label`, the Stack's second child is a `WidgetNode::Column` keyed `{key}_label`, the ring's size, with items and content centred. Its only child is the percentage label, at a quarter of the ring's size (10 to 24 px). Before, the second child was that label, at the default size.
+- **Track:** the ring's and the gauge's tracks paint the Border token instead of Muted.

@@ -99,14 +99,16 @@ impl<M: Clone + 'static> GaugeBuilder<M> {
                 let center =
                     Point::new(rect.origin.x.get() + w * 0.5, rect.origin.y.get() + h - hub);
 
-                // Background semi-circular track (left PI -> top 1.5*PI -> right 2*PI)
+                // Background semi-circular track (left PI -> top 1.5*PI -> right 2*PI).
+                // ROADMAP 219: Border, as the slider's track; Muted was almost
+                // the page background in the light theme.
                 painter.arc_segments(
                     center,
                     radius,
                     std::f32::consts::PI,
                     std::f32::consts::PI,
                     thickness,
-                    theme_color(theme.colors.muted),
+                    theme_color(theme.colors.border),
                     24,
                 );
 
@@ -221,14 +223,20 @@ mod tests {
         let mut painter = Painter::new();
         c.paint_into(&mut painter, Rect::new(0.0, 0.0, 120.0, 63.0), &theme);
         let scene = painter.finish();
-        assert!(matches!(
-            scene.commands(),
-            [
-                DrawCommand::Mesh { .. },
-                DrawCommand::Mesh { .. },
-                DrawCommand::Mesh { .. },
-                DrawCommand::Quad(_)
-            ]
-        ));
+        let [
+            DrawCommand::Mesh { color: track, .. },
+            DrawCommand::Mesh { color: arc, .. },
+            DrawCommand::Mesh { .. },
+            DrawCommand::Quad(_),
+        ] = scene.commands()
+        else {
+            panic!(
+                "expected track, arc, needle and hub: {:?}",
+                scene.commands()
+            );
+        };
+        // ROADMAP 219: the track is Border, the arc Primary.
+        assert_eq!(*track, theme_color(theme.colors.border));
+        assert_eq!(*arc, theme_color(theme.colors.primary));
     }
 }

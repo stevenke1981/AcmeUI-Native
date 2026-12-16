@@ -12,6 +12,12 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 219
+
+- **`gauge` and `progress_ring` tracks:** use the Border token, as the slider's track does. Before, they used Muted, which in the light theme is almost the page background.
+- **`progress_ring` percentage:** centred in the ring, in a column of the ring's size keyed `{key}_label`, at a quarter of the ring's size (10 to 24 px). Before, the stack placed the label on the ring's top-left.
+- **Migration:** the ring's second child is a Column holding the label (MIGRATION M53).
+
 ### ROADMAP 218
 
 - **`gauge` shows its value:** a column as wide as `size` holds the dial, the percentage at 18 px and, when set, the label in MutedForeground. Before, the value and label were only in the accessible name.

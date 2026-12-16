@@ -4,7 +4,8 @@
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
 use acmeui_widgets::painter_bridge::theme_color;
-use acmeui_widgets::{canvas, label, stack};
+use acmeui_widgets::style::Styled;
+use acmeui_widgets::{canvas, column, label_with_size, stack};
 
 /// Builder for a circular progress ring.
 pub struct ProgressRingBuilder<M> {
@@ -43,6 +44,11 @@ impl<M: Clone + 'static> ProgressRingBuilder<M> {
     }
 }
 
+/// The percentage's font size for a ring `ring_size` across (ROADMAP 219).
+fn label_size(ring_size: f32) -> f32 {
+    (ring_size * 0.25).clamp(10.0, 24.0)
+}
+
 impl<M: Clone + 'static> From<ProgressRingBuilder<M>> for WidgetNode<M> {
     fn from(b: ProgressRingBuilder<M>) -> Self {
         let ratio = (b.value / 100.0).clamp(0.0, 1.0);
@@ -63,7 +69,9 @@ impl<M: Clone + 'static> From<ProgressRingBuilder<M>> for WidgetNode<M> {
                 let thickness = (outer_r * 0.22).clamp(2.0, 8.0);
                 let arc_r = (outer_r - thickness * 0.5).max(1.0);
 
-                painter.ring(center, outer_r, thickness, theme_color(theme.colors.muted));
+                // ROADMAP 219: the track is Border, as the slider's; Muted was
+                // almost the page background in the light theme.
+                painter.ring(center, outer_r, thickness, theme_color(theme.colors.border));
                 if ratio > 0.0 {
                     painter.arc_segments(
                         center,
@@ -80,7 +88,18 @@ impl<M: Clone + 'static> From<ProgressRingBuilder<M>> for WidgetNode<M> {
         let mut root = stack::<M>().key(b.id).size(ring_size, ring_size);
         root = root.child(ring_canvas);
         if b.show_label {
-            root = root.child(label(format!("{pct}%")));
+            // ROADMAP 219: the percentage is centred in the ring, in a
+            // column of the ring's size (a stack places children at its
+            // origin, so the label sat on the ring's top-left), and scales
+            // with the ring so "100%" fits inside it.
+            root = root.child(
+                column::<M>()
+                    .key(format!("{id_str}_label"))
+                    .size(ring_size, ring_size)
+                    .items_center()
+                    .justify_center()
+                    .child(label_with_size(format!("{pct}%"), label_size(ring_size))),
+            );
         }
         root.build()
     }
@@ -109,7 +128,24 @@ mod tests {
         };
         assert_eq!(s.children.len(), 2);
         assert!(matches!(s.children[0], WidgetNode::Canvas(_)));
-        assert!(matches!(s.children[1], WidgetNode::Label(_)));
+        // ROADMAP 219: the percentage is centred in a column of the ring's
+        // size, at a quarter of the ring's size.
+        let WidgetNode::Column(c) = &s.children[1] else {
+            panic!("expected the label column");
+        };
+        assert_eq!(
+            c.key.as_ref().map(WidgetKey::as_str),
+            Some("progress_ring_label")
+        );
+        assert_eq!((c.width, c.height), (Some(48.0), Some(48.0)));
+        assert_eq!(c.style.align_items, Some(crate::AlignItems::Center));
+        assert_eq!(c.style.justify_content, Some(crate::JustifyContent::Center));
+        let [WidgetNode::Label(l)] = c.children.as_slice() else {
+            panic!("expected the percentage label");
+        };
+        assert_eq!((l.text.as_str(), l.font_size), ("75%", Some(12.0)));
+        assert_eq!(label_size(200.0), 24.0);
+        assert_eq!(label_size(20.0), 10.0);
     }
 
     #[test]
@@ -137,13 +173,17 @@ mod tests {
         let WidgetNode::Canvas(c) = &s.children[0] else {
             panic!("expected Canvas child");
         };
-        let theme = Theme::dark();
-        let mut painter = Painter::new();
-        c.paint_into(&mut painter, Rect::new(0.0, 0.0, 48.0, 48.0), &theme);
-        let scene = painter.finish();
-        assert!(matches!(
-            scene.commands(),
-            [DrawCommand::Quad(_), DrawCommand::Mesh { .. }]
-        ));
+        for theme in [Theme::light(), Theme::dark()] {
+            let mut painter = Painter::new();
+            c.paint_into(&mut painter, Rect::new(0.0, 0.0, 48.0, 48.0), &theme);
+            let scene = painter.finish();
+            let [DrawCommand::Quad(track), DrawCommand::Mesh { color, .. }] = scene.commands()
+            else {
+                panic!("expected track and arc: {:?}", scene.commands());
+            };
+            // ROADMAP 219: the track is Border, the arc Primary.
+            assert_eq!(track.border_color, theme_color(theme.colors.border));
+            assert_eq!(*color, theme_color(theme.colors.primary));
+        }
     }
 }
