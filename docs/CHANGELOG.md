@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 200
+
+- **Gallery surface swatches:** Background, Surface and Overlay are Outlined cards filled with the `Background`, `Surface` and `SurfaceOverlay` tokens. Before, they were stood in for by an Outlined, an Elevated (with a shadow) and an Interactive card (with a blue focus ring, looking selected); the third was named "Elevated".
+- **Foundations "Surface Colors":** its two swatches change the same way. Gallery only; the SDK is unchanged.
+
 ## Unreleased - ROADMAP 199
 
 - **`data_list` item labels** ("Name", "Role"): use the MutedForeground token in both orientations; values stay plain. Before, labels and values were the same plain text.
