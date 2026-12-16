@@ -282,6 +282,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] gauge shows its value and label, and its dial canvas fits the arc (ROADMAP 218);
   - [x] gauge and progress ring tracks use Border, and the ring's percentage is centred (ROADMAP 219);
   - [x] color_picker paints its colours and names the chosen swatch (ROADMAP 220);
+  - [x] file_upload hints and text_field helper text are muted (ROADMAP 221);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

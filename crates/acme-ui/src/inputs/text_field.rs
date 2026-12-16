@@ -173,9 +173,14 @@ impl<M: Clone + 'static> From<TextFieldBuilder<M>> for WidgetNode<M> {
                     .build(),
             );
         } else if let Some(helper) = b.helper_text {
-            col = col
-                .child(input.description(helper.clone()))
-                .child(crate::label(helper));
+            // ROADMAP 221: helper text is muted, as other secondary text.
+            col = col.child(input.description(helper.clone())).child(
+                crate::style::Styled::text_color(
+                    crate::label_builder::<M>(helper),
+                    crate::style::ColorToken::MutedForeground,
+                )
+                .build(),
+            );
         } else {
             col = col.child(input);
         }
@@ -280,6 +285,11 @@ mod tests {
         assert!(labels[0].decorative, "the input already carries the name");
         assert_eq!(labels[1].text, "We never share");
         assert!(!labels[1].decorative, "helper text is read");
+        assert_eq!(
+            labels[1].style.text_color,
+            Some(crate::style::ColorToken::MutedForeground),
+            "ROADMAP 221: helper text is muted"
+        );
     }
 
     #[test]
