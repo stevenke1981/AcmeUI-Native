@@ -59,7 +59,10 @@ impl<M: Clone> PaginationBuilder<M> {
     /// Build the widget node tree.
     pub fn build(self) -> WidgetNode<M> {
         let id_prefix = self.id.as_str().to_string();
-        let mut row = crate::row::<M>().gap(4.0);
+        // ROADMAP 203: centred, so the page numbers sit level with the
+        // arrow buttons; they sat at the row's top. The 8 px gap keeps the
+        // numbers apart; at 4 px they ran together.
+        let mut row = crate::style::Styled::items_center(crate::row::<M>().gap(8.0));
 
         // First page button
         if self.show_first_last {
@@ -102,14 +105,18 @@ impl<M: Clone> PaginationBuilder<M> {
             );
         }
 
-        // Page labels
+        // Page labels. ROADMAP 203: the current page is in the primary token
+        // and reports current; it read "[3]".
         for p in 1..=self.total {
-            let label = if p == self.current {
-                format!("[{p}]")
+            let page = crate::label_builder::<M>(p.to_string());
+            row = row.child(if p == self.current {
+                use crate::style::{AccessCurrent, ColorToken, Styled};
+                page.text_color(ColorToken::Primary)
+                    .access_current(AccessCurrent::Page)
+                    .build()
             } else {
-                p.to_string()
-            };
-            row = row.child(crate::label::<M>(label));
+                page.build()
+            });
         }
 
         // Next button
@@ -170,6 +177,39 @@ mod tests {
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {
         ChangePage,
+    }
+
+    /// ROADMAP 203: the current page is a plain number in the primary token
+    /// that reports current, and the row centres its children.
+    #[test]
+    fn the_current_page_is_primary_and_reports_current() {
+        use crate::style::{AccessCurrent, ColorToken};
+        let node: WidgetNode<Msg> = pagination::<Msg>("p").current(2).total(3).build();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected a row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
+        assert_eq!(row.gap, 8.0);
+        let pages: Vec<_> = row
+            .children
+            .iter()
+            .filter_map(|n| match n {
+                WidgetNode::Label(l) => Some((
+                    l.text.as_str(),
+                    l.style.text_color,
+                    l.style.access.as_ref().and_then(|a| a.current),
+                )),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            pages,
+            [
+                ("1", None, None),
+                ("2", Some(ColorToken::Primary), Some(AccessCurrent::Page)),
+                ("3", None, None),
+            ]
+        );
     }
 
     #[test]
