@@ -24,6 +24,8 @@ pub struct DrawerBuilder<M> {
     pub placement: DrawerPlacement,
     pub backdrop: bool,
     pub on_close: Option<M>,
+    /// Sent when the closed indicator is clicked (ROADMAP 215).
+    pub on_open: Option<M>,
 }
 
 /// Create a drawer builder.
@@ -36,6 +38,7 @@ pub fn drawer<M: Clone + 'static>(id: impl Into<WidgetKey>) -> DrawerBuilder<M> 
         placement: DrawerPlacement::Left,
         backdrop: false,
         on_close: None,
+        on_open: None,
     }
 }
 
@@ -79,6 +82,13 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
         self
     }
 
+    /// The closed indicator becomes a button that sends `msg` (ROADMAP 215).
+    /// Without it the indicator is a decorative tile.
+    pub fn on_open(mut self, msg: M) -> Self {
+        self.on_open = Some(msg);
+        self
+    }
+
     /// Build the widget node tree.
     ///
     /// When open: renders a `Stack` containing an optional clickable backdrop scrim
@@ -89,6 +99,23 @@ impl<M: Clone + 'static> DrawerBuilder<M> {
             // Minimal closed indicator. ROADMAP 191: a 32 px tile with the
             // icon centred; it stretched into a full-width bar.
             use crate::style::Styled;
+            if let Some(msg) = self.on_open {
+                // ROADMAP 215: a square Secondary button of the tile's size,
+                // named after the drawer.
+                let name = if self.title.is_empty() {
+                    "Open drawer".to_string()
+                } else {
+                    format!("Open {}", self.title)
+                };
+                return crate::button::<M>(self.id, "")
+                    .leading_icon(acmeui_widgets::IconName::Menu)
+                    .with_accessible_name(name)
+                    .variant(crate::ButtonVariant::Secondary)
+                    .w(crate::Length::Px(INDICATOR_SIZE))
+                    .h(crate::Length::Px(INDICATOR_SIZE))
+                    .p(0.0)
+                    .on_click(msg);
+            }
             return crate::card::<M>()
                 .key(self.id)
                 .variant(crate::CardVariant::Muted)
@@ -175,6 +202,33 @@ impl<M: Clone + 'static> From<DrawerBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ROADMAP 215: with `on_open`, the closed indicator is a 32 px square
+    /// Secondary button named after the drawer that sends the message.
+    #[test]
+    fn on_open_makes_the_closed_indicator_a_button() {
+        for (title, name) in [("Inspector", "Open Inspector"), ("", "Open drawer")] {
+            let node: WidgetNode<String> = drawer::<String>("d")
+                .title(title)
+                .on_open("open".to_string())
+                .build();
+            let WidgetNode::Button(b) = &node else {
+                panic!("expected the indicator button, got {node:?}");
+            };
+            assert_eq!(b.key.as_str(), "d");
+            assert_eq!(b.activate(), Some(&"open".to_string()));
+            assert_eq!(b.accessible_name(), Some(name));
+            assert_eq!(b.variant, crate::ButtonVariant::Secondary);
+            assert_eq!(b.leading_icon, Some(acmeui_widgets::IconName::Menu));
+            assert_eq!(b.style.width, Some(crate::Length::Px(32.0)));
+            assert_eq!(b.style.height, Some(crate::Length::Px(32.0)));
+        }
+        // An open drawer ignores `on_open`; a closed one without it is a tile.
+        let open: WidgetNode<String> = drawer::<String>("d").open(true).on_open("x".into()).build();
+        assert!(!matches!(open, WidgetNode::Button(_)));
+        let tile: WidgetNode<String> = drawer::<String>("d").build();
+        assert!(matches!(tile, WidgetNode::Card(_)));
+    }
     use crate::{WidgetNode, label};
     use acmeui_core::NodeId;
 
