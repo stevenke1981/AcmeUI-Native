@@ -6,11 +6,17 @@ Nothing yet.
 
 ## v0.3.0 — prepared 2026-12-15, gathered 2026-12-16 (not tagged, not published)
 
-Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every section below, from ROADMAP 216 down to the `v0.2.3` heading. Upgrade with [MIGRATION.md](guides/MIGRATION.md) (M1 to M51). The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io. The sections below were headed "Unreleased - …" until ROADMAP 217 gathered them under this heading; their text is unchanged.
+Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every section below, down to the `v0.2.3` heading. Upgrade with [MIGRATION.md](guides/MIGRATION.md), from M1 to its latest entry. The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io. The sections through ROADMAP 216 were headed "Unreleased - …" until ROADMAP 217 gathered them under this heading; their text is unchanged. Later batches merged before the tag are added here.
 
 - **Breaking:** `TextInputState::move_cursor_to_offset` takes a character offset (Unicode scalar values), not a byte offset; a caret inside a grapheme cluster still snaps to its start. [Migration M26](guides/MIGRATION.md#m26-character-cursor-offsets-breaking-behaviour-030)
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
+
+### ROADMAP 218
+
+- **`gauge` shows its value:** a column as wide as `size` holds the dial, the percentage at 18 px and, when set, the label in MutedForeground. Before, the value and label were only in the accessible name.
+- **Dial canvas:** only as tall as the arc (63 px at size 120); the hub sits on its bottom edge. Before, it was square and its lower third was empty.
+- **Migration:** a gauge is a Column keyed `{id}_chart`; the dial canvas keeps the `{id}_gauge` key and accessible name (MIGRATION M52).
 
 ### ROADMAP 217
 
