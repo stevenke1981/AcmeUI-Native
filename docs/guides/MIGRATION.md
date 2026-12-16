@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M54 | A `color_picker`'s cards hold a Row of a colour chip and a name (ROADMAP 220). | `acmeui-ui` | Tree walks, text | Read the name from the Row's second child; expect a swatch name instead of the raw hex, and "No color" instead of "None". |
 | M53 | A `progress_ring` label is a ring-sized Column holding the percentage (ROADMAP 219). | `acmeui-ui` | Tree walks | Read the percentage from the Stack's second child's only child. |
 | M52 | A `gauge` is a Column holding its dial canvas, value and label (ROADMAP 218). | `acmeui-ui` | Tree walks, layout | Read the dial from the column's first child; allow for the shorter canvas and the text below it. |
 | M51 | `AccordionBuilder` gains `on_toggle` and `DrawerBuilder` gains `on_open` (ROADMAP 215). | `acmeui-ui` | Struct literals | Add `on_toggle: None` or `on_open: None`, or build with `accordion()` or `drawer(id)`. |
@@ -1006,3 +1007,10 @@ let tray: WidgetNode<()> = status_tray("tray")
 
 - **Label:** with `show_label`, the Stack's second child is a `WidgetNode::Column` keyed `{key}_label`, the ring's size, with items and content centred. Its only child is the percentage label, at a quarter of the ring's size (10 to 24 px). Before, the second child was that label, at the default size.
 - **Track:** the ring's and the gauge's tracks paint the Border token instead of Muted.
+
+### M54. Color picker chips (tree; ROADMAP 220)
+
+- **Cards:** the closed card, the open preview and each swatch card hold a `WidgetNode::Row` of a 16 px chip `Card` and the name `Label`. Before, each held the `Label` directly.
+- **Chip:** a Plain card filled with the colour, or an empty Outlined card when there is no colour or the hex does not parse.
+- **Text:** a selected hex that matches a swatch, ignoring case, shows the swatch's name, not the hex; no selection shows "No color" in MutedForeground, not "None".
+- **Selection:** a swatch counts as chosen when its hex matches ignoring case.
