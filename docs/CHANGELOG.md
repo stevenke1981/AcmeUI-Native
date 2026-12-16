@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 231
+
+- **Gallery colour swatches:** each swatch is a 12 px chip filled with its colour token, beside a label holding only the name. Before, a swatch was one label with the text `"\x01{token}|{name}"`, which the Gallery painters split into a chip and a name. Layout measured the whole text, so the gap after each swatch grew with its token name, such as after "Muted Fg", and the accessible name was the raw text. The painters' swatch parsing and `resolve_swatch_color` are removed. Gallery only.
+
 ### ROADMAP 230
 
 - **Centred rows:** `input_group`, `mobile_stepper` and `zoom_view` centre their rows, so the prefix and suffix, the stepper value and the zoom percentage line up with the input or buttons. Before, they sat at the top of the row.

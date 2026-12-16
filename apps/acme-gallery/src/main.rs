@@ -1387,8 +1387,8 @@ impl Gallery {
             .child(
                 row()
                     .gap(12.)
-                    .child(self.swatch("primary", "Primary"))
-                    .child(self.swatch("info", "Info")),
+                    .child(self.swatch(acmeui_widgets::style::ColorToken::Primary, "Primary"))
+                    .child(self.swatch(acmeui_widgets::style::ColorToken::Info, "Info")),
             )
             .build()
     }
@@ -1977,20 +1977,45 @@ impl Gallery {
                         .child(
                             row()
                                 .gap(12.0)
-                                .child(self.swatch("success", "Success"))
-                                .child(self.swatch("warning", "Warning"))
-                                .child(self.swatch("danger", "Danger"))
-                                .child(self.swatch("info", "Info"))
+                                .child(
+                                    self.swatch(
+                                        acmeui_widgets::style::ColorToken::Success,
+                                        "Success",
+                                    ),
+                                )
+                                .child(
+                                    self.swatch(
+                                        acmeui_widgets::style::ColorToken::Warning,
+                                        "Warning",
+                                    ),
+                                )
+                                .child(
+                                    self.swatch(
+                                        acmeui_widgets::style::ColorToken::Danger,
+                                        "Danger",
+                                    ),
+                                )
+                                .child(self.swatch(acmeui_widgets::style::ColorToken::Info, "Info"))
                                 .build(),
                         )
                         .child(label_with_size("Utility Colors", 16.0))
                         .child(
                             row()
                                 .gap(12.0)
-                                .child(self.swatch("muted_foreground", "Muted Fg"))
-                                .child(self.swatch("border", "Border"))
-                                .child(self.swatch("ring", "Ring"))
-                                .child(self.swatch("input", "Input"))
+                                .child(self.swatch(
+                                    acmeui_widgets::style::ColorToken::MutedForeground,
+                                    "Muted Fg",
+                                ))
+                                .child(
+                                    self.swatch(
+                                        acmeui_widgets::style::ColorToken::Border,
+                                        "Border",
+                                    ),
+                                )
+                                .child(self.swatch(acmeui_widgets::style::ColorToken::Ring, "Ring"))
+                                .child(
+                                    self.swatch(acmeui_widgets::style::ColorToken::Input, "Input"),
+                                )
                                 .build(),
                         )
                         .build(),
@@ -2126,10 +2151,31 @@ impl Gallery {
 
     // ── Helpers for Design System page ──────────────────────────────────
 
-    /// Create a color swatch label: a small colored square + descriptive text.
-    /// Uses a special encoding prefix (`\x01`) that `render_content` detects.
-    fn swatch(&self, color_name: &str, display: &str) -> WidgetNode<GalleryMessage> {
-        label(format!("\x01{color_name}|{display}"))
+    /// A colour swatch: a 12 px chip filled with `token` beside its name.
+    /// ROADMAP 231: a real chip and label. It was one label whose text,
+    /// "\x01{name}|{display}", the Gallery painters split into a chip and a
+    /// name; layout measured the whole text, so the gap after each swatch
+    /// grew with its token name, and the accessible name was the raw text.
+    fn swatch(
+        &self,
+        token: acmeui_widgets::style::ColorToken,
+        display: &str,
+    ) -> WidgetNode<GalleryMessage> {
+        row()
+            .gap(8.0)
+            .items_center()
+            .child(
+                card()
+                    .variant(CardVariant::Plain)
+                    .bg(token)
+                    .padding(0.0)
+                    .border_radius(3.0)
+                    .w(Length::px(SWATCH_SIZE))
+                    .h(Length::px(SWATCH_SIZE))
+                    .build(),
+            )
+            .child(label(display))
+            .build()
     }
 
     /// Create a small card showing a base surface color.
@@ -3337,7 +3383,7 @@ fn render_content(
                 let y_text = rect.y - scroll_y;
                 let text_color = l.text_color_in(theme);
 
-                let mut display_text = l.text.as_str();
+                let display_text = l.text.as_str();
                 // Wrapped text must use the same content width as layout.
                 // Keep the existing inset for unwrapped labels and swatches.
                 let wrap = match l.wrap {
@@ -3349,30 +3395,6 @@ fn render_content(
                 let alignment = layout.style.text_align.or(l.style.text_align);
                 let truncated = l.style.truncate == Some(true) && !wrapped;
                 let mut text_x = rect.x;
-                // Color swatch label: "\x01{color_name}|{display_text}"
-                if let Some((color_name, display)) = l
-                    .text
-                    .strip_prefix('\x01')
-                    .and_then(|rest| rest.split_once('|'))
-                {
-                    if let Some(swatch_color) = resolve_swatch_color(theme, color_name) {
-                        let swatch_size = fs * 0.85;
-                        let swatch_x = rect.x + 4.0;
-                        let swatch_y = y_text + (fs * 1.5 - swatch_size).max(0.0) / 2.0;
-                        frame.clipped_quads.push(ClippedQuad {
-                            quad: quad_rect(
-                                [swatch_x, swatch_y, swatch_size, swatch_size],
-                                swatch_color,
-                                theme.radii.sm.min(swatch_size / 2.0),
-                                0.0,
-                                swatch_color,
-                            ),
-                            clip,
-                        });
-                        display_text = display;
-                        text_x = swatch_x + swatch_size + 8.0;
-                    }
-                }
                 let style = TextStyle {
                     font_size: fs,
                     line_height: l
@@ -3923,6 +3945,9 @@ mod intrinsic_label_tests {
     }
 }
 
+/// A colour swatch chip's side, in pixels (ROADMAP 231).
+const SWATCH_SIZE: f32 = 12.0;
+
 const FONT_FAMILY_SAMPLE: &str = "版本 QBoss 0.1.0";
 
 fn font_family_example() -> WidgetNode<GalleryMessage> {
@@ -4057,36 +4082,6 @@ fn paint_card_shadow(
             ),
             clip,
         });
-    }
-}
-
-/// Map a color name to its `ThemeColor` value from the current theme.
-/// Used by the Design System page color swatches.
-fn resolve_swatch_color(theme: &Theme, name: &str) -> Option<ThemeColor> {
-    let c = theme.colors;
-    match name {
-        "primary" => Some(c.primary),
-        "secondary" => Some(c.secondary),
-        "accent" => Some(c.accent),
-        "muted" => Some(c.muted),
-        "muted_foreground" => Some(c.muted_foreground),
-        "background" => Some(c.background),
-        "foreground" => Some(c.foreground),
-        "surface" => Some(c.surface),
-        "border" => Some(c.border),
-        "ring" => Some(c.ring),
-        "input" => Some(c.input),
-        "success" => Some(c.success),
-        "warning" => Some(c.warning),
-        "danger" => Some(c.danger),
-        "info" => Some(c.info),
-        "success_soft" => Some(c.success_soft),
-        "warning_soft" => Some(c.warning_soft),
-        "danger_soft" => Some(c.danger_soft),
-        "info_soft" => Some(c.info_soft),
-        "primary_foreground" => Some(c.primary_foreground),
-        "surface_elevated" => Some(c.surface_elevated),
-        _ => None,
     }
 }
 

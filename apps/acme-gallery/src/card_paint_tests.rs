@@ -113,3 +113,38 @@ fn muted_and_plain_cards_and_inline_dialogs_paint_as_the_sdk_does() {
         );
     }
 }
+
+/// ROADMAP 231: a swatch is a 12 px chip filled with its token beside a
+/// label holding only its name, so layout measures what is painted and the
+/// accessible name is the name.
+#[test]
+fn a_swatch_is_a_token_chip_beside_its_name() {
+    use acmeui_widgets::style::ColorToken;
+    let mut g = Gallery::new();
+    for dark in [false, true] {
+        g.dark = dark;
+        let theme = g.current_theme();
+        let swatch = g.swatch(ColorToken::MutedForeground, "Muted Fg");
+        let WidgetNode::Row(row) = &swatch else {
+            panic!("expected a Row");
+        };
+        assert_eq!(row.style.align_items, Some(acmeui_ui::AlignItems::Center));
+        let [WidgetNode::Card(_), WidgetNode::Label(name)] = row.children.as_slice() else {
+            panic!("expected a chip and a name: {:?}", row.children);
+        };
+        assert_eq!(name.text, "Muted Fg");
+        let [chip] = &quads(&mut g, &swatch)[..] else {
+            panic!("dark={dark}: one chip quad");
+        };
+        assert_eq!(
+            chip.color,
+            theme_color(theme.colors.muted_foreground),
+            "dark={dark}"
+        );
+        assert_eq!(
+            (chip.rect.size.width.get(), chip.rect.size.height.get()),
+            (12.0, 12.0),
+            "dark={dark}"
+        );
+    }
+}
