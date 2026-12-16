@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased - ROADMAP 205
+
+- **`tree` layout (both paths):** each visible node is a synthetic row, at least 24 px high, its content centred vertically and padded left by depth x `indent`, holding the node content's layout. Before, each visible node was an empty 24 px leaf.
+- **SDK painter and hit test:** paint each node's content in its row in visible order; buttons in the content are clickable, and children of collapsed nodes are not. Both skipped Tree before.
+- **Unbounded trees:** a `viewport_height` of 0 lays out every visible node instead of only the overscan (at most 4 rows).
+- **New public API:** `Tree::visible_tree_nodes()` returns references to the tree's own nodes with their depth, in `visible_nodes()` order; accessibility needs the original nodes to match retained bindings by address.
+- **Accessibility:** IDs are taken row by row in layout order, the row's then its content's; a content root reads its own layout rect.
+- **Gallery:** paints the tree, and the Data page shows one with muted chevrons. Selection and hover painting, and selecting by clicking a row, need a message API and are left to the owner.
+- **Migration:** MIGRATION M49.
+
 ## Unreleased - ROADMAP 204
 
 - **`table` and `datagrid` layout:** each row cell takes its column's width in both layout paths, so the layout itself is a grid. Before, only header cells had widths; row cells stacked at the row's left edge, and the painter and hit test derived positions from the column widths.

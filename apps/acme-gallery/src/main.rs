@@ -98,6 +98,7 @@ mod snackbar;
 use snackbar::SnackbarDemo;
 mod data_list_examples;
 mod data_table_examples;
+mod data_tree_examples;
 mod paper_examples;
 mod spinner_motion;
 mod surface_finish_examples;
@@ -1381,16 +1382,7 @@ impl Gallery {
             .child(separator())
             .child(self.page_section("DataList — density", self.data_list_examples()))
             .child(self.page_section("Table", self.data_table_example()))
-            .child(
-                self.page_section(
-                    "Tree",
-                    column()
-                        .gap(6.0)
-                        .child(label("Hierarchical tree with expand/collapse."))
-                        .child(label("Nodes have keys, labels, and optional children."))
-                        .build(),
-                ),
-            )
+            .child(self.page_section("Tree", self.data_tree_example()))
             .build()
     }
 
@@ -4892,6 +4884,8 @@ mod button_alignment_tests;
 mod card_paint_tests;
 #[cfg(test)]
 mod data_table_tests;
+#[cfg(test)]
+mod data_tree_tests;
 #[cfg(test)]
 mod scroll_clip_tests;
 #[cfg(test)]

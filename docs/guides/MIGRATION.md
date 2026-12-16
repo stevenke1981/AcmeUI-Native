@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M49 | A `tree`'s visible nodes are rows holding their content's layout, and unbounded trees are not virtualized (ROADMAP 205). | `acmeui-ui` | Layout, behaviour | Read a node's content layout from its row's first child; set `viewport_height` to virtualize. |
 | M48 | A `stepper`'s children alternate step and chevron icon (ROADMAP 202). | `acmeui-ui` | Tree walks | Read step i at child 2i; the odd children are decorative chevrons. |
 | M47 | A `backdrop`'s content sits in a `{id}_content` column (ROADMAP 192). | `acmeui-ui` | Tree walks | Read the content from the stack's `{id}_content` column child. |
 | M46 | A `dropdown_menu` trigger ends with a chevron icon and reports its expanded state (ROADMAP 189). | `acmeui-ui` | Tree walks | Drop "▾" or "▴" from the trigger label; expect the chevron in whole-tree comparisons. |
@@ -970,3 +971,10 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Children:** step, chevron, step, ... ; n steps have 2n - 1 children. Before, a `separator()` sat between steps and an icon preceded the current step.
 - **Current step:** a Primary label that still reports `current: step`; no marker icon.
 - **Later steps:** MutedForeground labels; finished steps are plain.
+
+### M49. Tree rows (layout and behaviour; ROADMAP 205)
+
+- **Layout:** each visible node is a synthetic Row layout, at least 24 px high, padded left by depth x `indent`, whose child is the node content's layout. Before, each was an empty 24 px leaf.
+- **Unbounded trees:** with `viewport_height` 0 (the default) every visible node is laid out. Before, only the overscan rows were.
+- **Accessibility:** a content root reads its own layout rect, not its row's.
+- **New API:** `Tree::visible_tree_nodes()` returns the tree's own nodes and depths in visible order.

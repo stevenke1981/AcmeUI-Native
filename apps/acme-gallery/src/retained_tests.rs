@@ -58,6 +58,23 @@ fn assert_bound(
         assert!(layout_ids(layout)[1..].iter().all(|id| is_synthetic(*id)));
         return 1 + widget.children().iter().map(widget_count).sum::<usize>();
     }
+    // ROADMAP 205: a tree's rows are synthetic layout nodes, one per visible
+    // node. The top-level nodes' contents are bound and laid out in their
+    // rows; nested nodes' contents take synthetic IDs.
+    if let WidgetNode::Tree(tree) = widget {
+        let visible = tree.visible_nodes();
+        assert_eq!(visible.len(), layout.children.len());
+        assert!(layout.children.iter().all(|row| is_synthetic(row.id)));
+        let mut bound = 1;
+        for node in &tree.children {
+            let row = visible
+                .iter()
+                .position(|v| v.depth == 0 && v.key == node.key);
+            let row = &layout.children[row.expect("top-level nodes are visible")];
+            bound += assert_bound(&node.content, &row.children[0], binding);
+        }
+        return bound;
+    }
     assert_eq!(widget.children().len(), layout.children.len());
     1 + widget
         .children()

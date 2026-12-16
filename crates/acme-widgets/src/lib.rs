@@ -288,22 +288,18 @@ impl<M> WidgetNode<M> {
                 },
             ),
             Self::Tree(v) => {
-                let visible = v.visible_nodes();
+                // ROADMAP 205: each visible node is a row, indented by its
+                // depth, that lays out the node's content; the rows were empty
+                // leaves, so nothing in a tree was laid out or drawn.
+                let visible = v.visible_tree_nodes();
                 let mut child_nodes = Vec::with_capacity(visible.len());
-                for node in &visible {
-                    let leaf_id = NodeId::new(*next);
+                for (node, depth) in visible {
+                    let row_id = NodeId::new(*next);
                     *next += 1;
-                    child_nodes.push(LayoutNode::leaf(
-                        leaf_id,
-                        LayoutStyle {
-                            width: Length::Auto,
-                            height: Length::px(24.0),
-                            padding: Edges {
-                                left: node.depth as f32 * v.indent,
-                                ..Edges::default()
-                            },
-                            ..Default::default()
-                        },
+                    child_nodes.push(LayoutNode::container(
+                        row_id,
+                        tree_row_style(depth, v.indent),
+                        vec![node.content.to_layout_alloc(next)],
                     ));
                 }
                 LayoutNode::container(
@@ -665,21 +661,15 @@ impl<M> WidgetNode<M> {
                 },
             ),
             Self::Tree(v) => {
-                let depths = v.visible_node_depths();
-                let mut child_nodes = Vec::with_capacity(depths.len());
-                for depth in depths {
-                    let leaf_id = ids.synthetic_id();
-                    child_nodes.push(LayoutNode::leaf(
-                        leaf_id,
-                        LayoutStyle {
-                            width: Length::Auto,
-                            height: Length::px(24.0),
-                            padding: Edges {
-                                left: depth as f32 * v.indent,
-                                ..Edges::default()
-                            },
-                            ..Default::default()
-                        },
+                // ROADMAP 205: each visible node is a row laying out its content.
+                let visible = v.visible_tree_nodes();
+                let mut child_nodes = Vec::with_capacity(visible.len());
+                for (node, depth) in visible {
+                    let row_id = ids.synthetic_id();
+                    child_nodes.push(LayoutNode::container(
+                        row_id,
+                        tree_row_style(depth, v.indent),
+                        vec![node.content.to_layout_alloc_with_context(ids, context)],
                     ));
                 }
                 LayoutNode::container(
@@ -877,6 +867,21 @@ fn finite(value: f32) -> f32 {
 
 /// Where the node IDs of one layout pass come from.
 ///
+/// A tree row: at least 24 px tall, its content centred and indented by
+/// `indent` per depth level (ROADMAP 205).
+fn tree_row_style(depth: usize, indent: f32) -> LayoutStyle {
+    LayoutStyle {
+        kind: LayoutKind::Row,
+        min_height: Length::px(24.0),
+        align_items: acmeui_layout::AlignItems::Center,
+        padding: Edges {
+            left: depth as f32 * indent,
+            ..Edges::default()
+        },
+        ..Default::default()
+    }
+}
+
 /// [`SequentialIds`] numbers every node in DFS order (the public
 /// `to_layout_with_context` contract). [`BoundIds`] takes retained IDs for
 /// widgets and synthetic IDs for nodes without a widget.
