@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M50 | A `timeline` item's marker is a Column, not a Card (ROADMAP 213). | `acmeui-ui` | Tree walks | Match `WidgetNode::Column` for each item's first child; the dot is still its only child. |
 | M49 | A `tree`'s visible nodes are rows holding their content's layout, and unbounded trees are not virtualized (ROADMAP 205). | `acmeui-ui` | Layout, behaviour | Read a node's content layout from its row's first child; set `viewport_height` to virtualize. |
 | M48 | A `stepper`'s children alternate step and chevron icon (ROADMAP 202). | `acmeui-ui` | Tree walks | Read step i at child 2i; the odd children are decorative chevrons. |
 | M47 | A `backdrop`'s content sits in a `{id}_content` column (ROADMAP 192). | `acmeui-ui` | Tree walks | Read the content from the stack's `{id}_content` column child. |
@@ -978,3 +979,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Unbounded trees:** with `viewport_height` 0 (the default) every visible node is laid out. Before, only the overscan rows were.
 - **Accessibility:** a content root reads its own layout rect, not its row's.
 - **New API:** `Tree::visible_tree_nodes()` returns the tree's own nodes and depths in visible order.
+
+### M50. Timeline markers (tree; ROADMAP 213)
+
+- **Marker:** each item's first child is a `WidgetNode::Column` with 6 px padding. Before, it was a `WidgetNode::Card` whose variant came from the kind.
+- **Dot:** still the marker's only child; its colour now comes from the kind (Default MutedForeground, Success, Warning, Danger, Info). Before, it was always Foreground.
+- **Text:** the description and timestamp labels use MutedForeground.
