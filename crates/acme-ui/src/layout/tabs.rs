@@ -74,19 +74,44 @@ impl<M: Clone> TabsBuilder<M> {
         } else {
             4.0
         };
+        // ROADMAP 225: each tab shows and reports whether it is selected,
+        // in the theme's selected colours; Underlined and Pill tabs are
+        // Subtle buttons and Segmented ones Secondary; `size` sets the
+        // button size and `full_width` shares the row. Every tab was a
+        // Secondary button with no selected state, so only the Underlined
+        // variant's 1 px line told the tabs apart, and `size` and
+        // `full_width` were ignored.
+        use crate::style::Styled;
+        let size = crate::inputs::icon_button::control_size_to_button_size(self.size);
+        let variant = match self.variant {
+            TabVariant::Underlined | TabVariant::Pill => crate::ButtonVariant::Subtle,
+            TabVariant::Segmented => crate::ButtonVariant::Secondary,
+        };
         let mut row = crate::row::<M>().gap(gap);
         for (i, tab_label) in self.tabs.iter().enumerate() {
             let is_selected = i == self.selected;
-            let btn = crate::button(format!("tab_{i}").as_str(), tab_label.clone());
+            let btn = crate::button(format!("tab_{i}").as_str(), tab_label.clone())
+                .variant(variant)
+                .size(size)
+                .selected(is_selected)
+                .full_width(self.full_width);
             let mut tab_col = crate::column::<M>().child(btn).gap(2.0);
+            if self.full_width {
+                tab_col = tab_col.flex_1();
+            }
             if is_selected && self.variant == TabVariant::Underlined {
-                tab_col = tab_col.child(crate::separator::<M>());
+                tab_col = tab_col.child(WidgetNode::Separator(acmeui_widgets::Separator {
+                    thickness: UNDERLINE,
+                }));
             }
             row = row.child(tab_col.build());
         }
         row.build()
     }
 }
+
+/// The selected Underlined tab's line, in pixels (ROADMAP 225).
+const UNDERLINE: f32 = 2.0;
 
 impl<M: Clone + 'static> From<TabsBuilder<M>> for WidgetNode<M> {
     fn from(b: TabsBuilder<M>) -> Self {
@@ -130,6 +155,63 @@ mod tests {
         assert_eq!(layout.children[0].children.len(), 2);
         // Second tab column has button only = 1 child
         assert_eq!(layout.children[1].children.len(), 1);
+    }
+
+    fn tab_buttons(node: &WidgetNode<Msg>) -> Vec<&acmeui_widgets::Button<Msg>> {
+        node.children()
+            .iter()
+            .map(|col| match &col.children()[0] {
+                WidgetNode::Button(b) => b,
+                other => panic!("expected a tab button, got {other:?}"),
+            })
+            .collect()
+    }
+
+    /// ROADMAP 225: only the selected tab is selected, in each variant;
+    /// the variant picks the button style; `size` sets the button size.
+    #[test]
+    fn tabs_show_which_one_is_selected() {
+        for (variant, style) in [
+            (TabVariant::Underlined, crate::ButtonVariant::Subtle),
+            (TabVariant::Pill, crate::ButtonVariant::Subtle),
+            (TabVariant::Segmented, crate::ButtonVariant::Secondary),
+        ] {
+            let node: WidgetNode<Msg> = tabs::<Msg>()
+                .tab("A")
+                .tab("B")
+                .tab("C")
+                .selected(1)
+                .variant(variant)
+                .size(crate::ControlSize::Sm)
+                .into();
+            for (i, b) in tab_buttons(&node).into_iter().enumerate() {
+                assert_eq!(b.is_selected(), i == 1, "{variant:?} {i}");
+                assert_eq!(b.accessibility_selected(), Some(i == 1), "{variant:?} {i}");
+                assert_eq!(b.variant, style, "{variant:?}");
+                assert_eq!(b.size, crate::ButtonSize::Small, "{variant:?}");
+                assert!(!b.full_width);
+            }
+            let underlined = node.children()[1].children().len() == 2;
+            assert_eq!(underlined, variant == TabVariant::Underlined, "{variant:?}");
+        }
+        let node: WidgetNode<Msg> = tabs::<Msg>().tab("A").tab("B").into();
+        let WidgetNode::Separator(line) = &node.children()[0].children()[1] else {
+            panic!("expected the underline");
+        };
+        assert_eq!(line.thickness, 2.0);
+    }
+
+    /// ROADMAP 225: full-width tabs share the row equally.
+    #[test]
+    fn full_width_tabs_share_the_row() {
+        let node: WidgetNode<Msg> = tabs::<Msg>().tab("A").tab("Longer").full_width(true).into();
+        for col in node.children() {
+            let WidgetNode::Column(c) = col else {
+                panic!("expected a tab column");
+            };
+            assert_eq!(c.style.flex_grow, Some(1.0));
+        }
+        assert!(tab_buttons(&node).iter().all(|b| b.full_width));
     }
 
     #[test]
