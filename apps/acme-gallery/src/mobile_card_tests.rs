@@ -153,13 +153,15 @@ fn card_surfaces_use_theme_tokens_and_keep_the_viewport_clip_when_scrolled() {
                 assert_eq!(painted.clip, clip);
                 assert_eq!(
                     painted.quad.color,
-                    rgba(if card.variant == CardVariant::Outlined {
-                        theme.colors.background
-                    } else {
-                        theme.colors.surface
-                    })
+                    // ROADMAP 214: Outlined fills with surface too, as the SDK.
+                    rgba(theme.colors.surface)
                 );
                 assert_eq!(painted.quad.border_color, rgba(theme.colors.border));
+                // ROADMAP 214: the SDK painter's default radius, `radii.md`.
+                assert_eq!(
+                    painted.quad.radius,
+                    card.border_radius.unwrap_or(theme.radii.md)
+                );
                 assert!(
                     !frame.quads.iter().any(|q| q.rect == expected_rect),
                     "an unclipped duplicate would bleed above the viewport"

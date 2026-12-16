@@ -84,11 +84,8 @@ mod tests {
                         assert_eq!(quad.quad.radius, if i == 0 { 12.0 } else { 0.0 });
                         assert_eq!(
                             quad.quad.color,
-                            rgba(if i == 2 {
-                                theme.colors.background
-                            } else {
-                                theme.colors.surface
-                            })
+                            // ROADMAP 214: Outlined fills with surface too.
+                            rgba(theme.colors.surface)
                         );
                         assert_eq!(quad.quad.rect[2], 200.0);
                     }

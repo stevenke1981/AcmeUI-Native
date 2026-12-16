@@ -127,7 +127,7 @@ fn snackbar_is_bottom_fixed_clipped_above_page_and_blocks_click_through() {
                     else {
                         unreachable!()
                     };
-                    assert_eq!(surface.color, color(theme.colors.background));
+                    assert_eq!(surface.color, color(theme.colors.surface));
                     let mut text_count = 0;
                     for command in &scene.commands()[surface_index..] {
                         if let acmeui_core::DrawCommand::Text(text) = command {

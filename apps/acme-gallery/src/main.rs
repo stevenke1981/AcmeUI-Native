@@ -3457,15 +3457,16 @@ fn render_content(
                 } else {
                     match c.variant {
                         CardVariant::Elevated => (colors.surface, colors.border),
-                        CardVariant::Outlined => (colors.background, colors.border),
+                        // ROADMAP 214: as the SDK painter (it was `background`).
+                        CardVariant::Outlined => (colors.surface, colors.border),
                         CardVariant::Interactive => (colors.surface, colors.ring),
                         // ROADMAP 193: as the SDK painter.
                         CardVariant::Muted => (colors.muted, colors.border),
                         _ => (colors.surface, colors.border),
                     }
                 };
-                // Use explicit border_radius when set, otherwise default to sm
-                let radius = c.border_radius.unwrap_or(theme.radii.sm);
+                // ROADMAP 214: the SDK painter's default, `radii.md` (it was `sm`).
+                let radius = c.border_radius.unwrap_or(theme.radii.md);
                 if c.variant == CardVariant::Elevated {
                     paint_card_shadow(
                         frame,

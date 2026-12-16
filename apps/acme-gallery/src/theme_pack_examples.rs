@@ -170,7 +170,7 @@ mod tests {
                             .zip(frame.clipped_quads.chunks_exact(5))
                         {
                             let sample = theme_by_name(pack, mode).unwrap().colors;
-                            assert_eq!(quads[0].quad.color, rgba(theme.colors.background));
+                            assert_eq!(quads[0].quad.color, rgba(theme.colors.surface));
                             for (quad, color) in quads[1..].iter().zip([
                                 sample.primary,
                                 sample.surface,
