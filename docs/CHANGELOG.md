@@ -12,6 +12,13 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 220
+
+- **`color_picker` paints colours:** the closed card, the open preview and every swatch show a 16 px chip filled with the colour (`#RGB` or `#RRGGBB`) beside its name. Before, nothing was painted in a colour: the card showed the raw hex or "None", and swatches were name-only cards.
+- **Names:** a selected hex that matches a swatch (ignoring case) is shown by the swatch's name; any other value as itself; no value as "No color" in MutedForeground. Choosing a swatch also ignores case.
+- **Gallery:** the Inputs catalog shows the picker open with Ocean chosen.
+- **Migration:** each card holds a Row of the chip and the name, not a Label (MIGRATION M54).
+
 ### ROADMAP 219
 
 - **`gauge` and `progress_ring` tracks:** use the Border token, as the slider's track does. Before, they used Muted, which in the light theme is almost the page background.

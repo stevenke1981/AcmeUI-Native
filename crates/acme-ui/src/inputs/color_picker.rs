@@ -89,9 +89,84 @@ impl<M: Clone + 'static> ColorPickerBuilder<M> {
     }
 }
 
+/// Parses `#RGB` or `#RRGGBB` (ROADMAP 220).
+fn parse_hex(hex: &str) -> Option<acmeui_theme::ThemeColor> {
+    let digits = hex.strip_prefix('#')?;
+    if !digits.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let channel = |s: &str| u8::from_str_radix(s, 16).ok();
+    let (r, g, b) = match digits.len() {
+        3 => {
+            let d: Vec<u8> = digits
+                .chars()
+                .map(|c| channel(&c.to_string()).map(|v| v * 17))
+                .collect::<Option<_>>()?;
+            (d[0], d[1], d[2])
+        }
+        6 => (
+            channel(&digits[0..2])?,
+            channel(&digits[2..4])?,
+            channel(&digits[4..6])?,
+        ),
+        _ => return None,
+    };
+    Some(acmeui_theme::ThemeColor::rgb(r, g, b))
+}
+
+/// The chip's side in pixels (ROADMAP 220).
+const CHIP_SIZE: f32 = 16.0;
+
+/// A small rounded square filled with `hex`; an empty outlined square when
+/// there is no colour or `hex` does not parse (ROADMAP 220).
+fn chip<M: Clone + 'static>(hex: Option<&str>) -> WidgetNode<M> {
+    use acmeui_widgets::style::Styled;
+    let square = card::<M>()
+        .padding(0.0)
+        .border_radius(4.0)
+        .w(acmeui_layout::Length::Px(CHIP_SIZE))
+        .h(acmeui_layout::Length::Px(CHIP_SIZE));
+    match hex.and_then(parse_hex) {
+        Some(color) => square
+            .variant(CardVariant::Plain)
+            .background_color(color)
+            .build(),
+        None => square.variant(CardVariant::Outlined).build(),
+    }
+}
+
+/// A chip beside a name (ROADMAP 220).
+fn chip_row<M: Clone + 'static>(hex: Option<&str>, name: WidgetNode<M>) -> WidgetNode<M> {
+    use acmeui_widgets::style::Styled;
+    row::<M>()
+        .gap(6.0)
+        .items_center()
+        .child(chip(hex))
+        .child(name)
+        .build()
+}
+
 impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
     fn from(b: ColorPickerBuilder<M>) -> Self {
-        let display = b.selected.as_ref().unwrap_or(&String::from("None")).clone();
+        // ROADMAP 220: the picker shows the colour, named after its swatch
+        // when one matches; with none it reads "No color" in the muted
+        // token. It showed the raw hex, or "None", and painted no colour.
+        let selected = b.selected.as_deref();
+        let display = || -> WidgetNode<M> {
+            match selected {
+                Some(hex) => label::<M>(
+                    b.swatches
+                        .iter()
+                        .find(|sw| sw.hex.eq_ignore_ascii_case(hex))
+                        .map_or(hex, |sw| sw.name.as_str()),
+                ),
+                None => acmeui_widgets::style::Styled::text_color(
+                    label_builder::<M>("No color"),
+                    acmeui_widgets::style::ColorToken::MutedForeground,
+                )
+                .build(),
+            }
+        };
 
         // Closed: single Card showing the selected color.
         if !b.open {
@@ -99,7 +174,7 @@ impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
                 .key(b.id)
                 .variant(CardVariant::Outlined)
                 .padding(8.0)
-                .child(label::<M>(display))
+                .child(chip_row(selected, display()))
                 .build();
         }
 
@@ -107,7 +182,7 @@ impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
         let preview = card::<M>()
             .variant(CardVariant::Muted)
             .padding(8.0)
-            .child(label::<M>(display));
+            .child(chip_row(selected, display()));
 
         // Build rows of 8 swatches each
         let mut grid_rows: Vec<WidgetNode<M>> = Vec::new();
@@ -115,7 +190,7 @@ impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
         let mut cells = 0usize;
 
         for (i, sw) in b.swatches.iter().enumerate() {
-            let is_selected = b.selected.as_ref().is_some_and(|s| s == &sw.hex);
+            let is_selected = selected.is_some_and(|s| s.eq_ignore_ascii_case(&sw.hex));
             let swatch_card = card::<M>()
                 .key(format!("{}-s{}", b.id.as_str(), i).as_str())
                 .padding(4.0)
@@ -124,7 +199,7 @@ impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
                 } else {
                     CardVariant::Outlined
                 })
-                .child(label::<M>(sw.name.clone()));
+                .child(chip_row(Some(&sw.hex), label::<M>(sw.name.clone())));
 
             current_row = current_row.child(swatch_card);
             cells += 1;
@@ -199,14 +274,132 @@ mod tests {
         let WidgetNode::Column(col) = &node else {
             panic!("expected Column");
         };
-        // First child is preview Card with label "#EF4444"
+        // ROADMAP 220: the preview is a red chip named after its swatch.
         let WidgetNode::Card(c) = &col.children[0] else {
             panic!("expected preview Card");
         };
-        let WidgetNode::Label(l) = &c.children[0] else {
-            panic!("expected Label");
+        let (fill, name) = chip_and_name(&c.children[0]);
+        assert_eq!(fill, Some(acmeui_theme::ThemeColor::rgb(0xEF, 0x44, 0x44)));
+        assert_eq!(name.text, "Red");
+    }
+
+    /// The chip's fill and the name beside it, from a chip row.
+    fn chip_and_name(node: &WidgetNode<TestMsg>) -> (Option<acmeui_theme::ThemeColor>, &Label) {
+        let WidgetNode::Row(r) = node else {
+            panic!("expected a chip row, got {node:?}");
         };
-        assert_eq!(l.text, "#EF4444");
+        let [WidgetNode::Card(chip), WidgetNode::Label(name)] = r.children.as_slice() else {
+            panic!("expected chip and name");
+        };
+        assert_eq!(
+            (chip.style.width, chip.style.height),
+            (
+                Some(acmeui_layout::Length::Px(16.0)),
+                Some(acmeui_layout::Length::Px(16.0))
+            )
+        );
+        let fill = chip.background_color;
+        assert_eq!(
+            chip.variant,
+            if fill.is_some() {
+                CardVariant::Plain
+            } else {
+                CardVariant::Outlined
+            }
+        );
+        (fill, name)
+    }
+
+    /// ROADMAP 220: closed, the picker shows the chosen colour's chip and
+    /// swatch name; an unknown hex is shown as itself; with none, an empty
+    /// chip and "No color" in the muted token.
+    #[test]
+    fn the_closed_picker_shows_the_colour_and_its_name() {
+        let closed = |selected: Option<&str>| -> WidgetNode<TestMsg> {
+            color_picker("cp")
+                .swatch(color_swatch("Ocean", "#2563EB"))
+                .selected(selected.map(str::to_string))
+                .into()
+        };
+        for (selected, fill, text) in [
+            (Some("#2563eb"), Some((0x25, 0x63, 0xEB)), "Ocean"),
+            (Some("#ABC"), Some((0xAA, 0xBB, 0xCC)), "#ABC"),
+            (Some("teal"), None, "teal"),
+        ] {
+            let node = closed(selected);
+            let WidgetNode::Card(c) = &node else {
+                panic!("expected Card");
+            };
+            let (chip_fill, name) = chip_and_name(&c.children[0]);
+            assert_eq!(
+                chip_fill,
+                fill.map(|(r, g, b)| acmeui_theme::ThemeColor::rgb(r, g, b))
+            );
+            assert_eq!(name.text, text);
+        }
+        let node = closed(None);
+        let WidgetNode::Card(c) = &node else {
+            panic!("expected Card");
+        };
+        let (fill, name) = chip_and_name(&c.children[0]);
+        assert_eq!(fill, None);
+        assert_eq!(name.text, "No color");
+        assert_eq!(
+            name.style.text_color,
+            Some(acmeui_widgets::style::ColorToken::MutedForeground)
+        );
+    }
+
+    /// ROADMAP 220: every swatch is its colour's chip beside its name, and
+    /// the chosen one (matched without case) is the Interactive card.
+    #[test]
+    fn swatches_show_their_colour() {
+        let node: WidgetNode<TestMsg> = color_picker("cp")
+            .open(true)
+            .selected(Some("#3b82f6".into()))
+            .into();
+        let WidgetNode::Column(col) = &node else {
+            panic!("expected Column");
+        };
+        let swatches: Vec<_> = col.children[1]
+            .children()
+            .iter()
+            .flat_map(|r| r.children())
+            .collect();
+        assert_eq!(swatches.len(), 16);
+        for (node, sw) in swatches.iter().zip(default_swatches()) {
+            let WidgetNode::Card(card) = node else {
+                panic!("expected swatch card");
+            };
+            let (fill, name) = chip_and_name(&card.children[0]);
+            assert_eq!(fill, parse_hex(&sw.hex));
+            assert!(fill.is_some(), "{}", sw.hex);
+            assert_eq!(name.text, sw.name);
+            let chosen = sw.name == "Blue";
+            assert_eq!(
+                card.variant == CardVariant::Interactive,
+                chosen,
+                "{}",
+                sw.name
+            );
+        }
+    }
+
+    #[test]
+    fn hex_parsing_accepts_three_and_six_digits() {
+        assert_eq!(
+            parse_hex("#fff"),
+            Some(acmeui_theme::ThemeColor::rgb(255, 255, 255))
+        );
+        assert_eq!(
+            parse_hex("#0A1b2C"),
+            Some(acmeui_theme::ThemeColor::rgb(10, 27, 44))
+        );
+        for bad in [
+            "", "#", "fff", "#ffff", "#ggg", "#12345", "#1234567", "#éé", "#1é234",
+        ] {
+            assert_eq!(parse_hex(bad), None, "{bad}");
+        }
     }
 
     #[test]

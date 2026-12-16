@@ -136,9 +136,12 @@ pub(super) fn inputs_catalog_entries() -> Vec<(&'static str, WidgetNode<GalleryM
         ),
         (
             "color_picker",
+            // ROADMAP 220: open, with Ocean chosen, so the swatches show.
             color_picker("catalog_color_view")
                 .swatch(color_swatch("Ocean", "#2563EB"))
                 .swatch(color_swatch("Forest", "#16A34A"))
+                .selected(Some("#2563EB".to_string()))
+                .open(true)
                 .into(),
         ),
         (
