@@ -1,6 +1,6 @@
 # ROADMAP 204 — Table 的儲存格排在欄位上；Data 頁有實際的表格範例
 
-2026-12-16。基底 `master` @ `12d9c5e`，分支 `sdk/roadmap-204-table-grid`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 203 期間看到的 Data 頁：Table 一段只有兩行說明文字，沒有範例。
+2026-12-16。基底 `master` @ `12d9c5e`，#228 合併後 rebase 到 `1f301e1`。分支 `sdk/roadmap-204-table-grid`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 203 期間看到的 Data 頁：Table 一段只有兩行說明文字，沒有範例。
 
 ## 變更
 
@@ -24,5 +24,5 @@ Tree 也有類似的問題：它的 layout 每一列都是空的 24px 方塊，p
 | 單元測試 | • SDK `grid_headers_paint_and_row_cells_sit_on_their_columns`：在 table 和 datagrid 裡，標頭的 canvas 會畫出來，資料格的 canvas 落在第二欄（table x 100、grid x 80，寬 60），layout 的欄寬也正確<br>• Gallery `the_table_example_lays_its_text_on_three_columns`：在淺色和深色下，Role、Status 兩欄各有 4 段文字（標頭加 3 列），每列一段，Name 欄從左緣開始 |
 | Mutation | 以下 4 種改動都會讓測試失敗：<br>• 資料格不給欄寬<br>• SDK 不畫標頭<br>• Gallery 不畫標頭<br>• Gallery 不走 `paint_grid` |
 | 畫面 | 看過 Data 頁 Table 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,737 個<br>• acmeui-ui full 1,179 個<br>• Gallery 302 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,737 個<br>• acmeui-ui full 1,179 個<br>• Gallery 302 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、acmeui-widgets 無預設 feature 檢查 | PASS |

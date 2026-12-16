@@ -265,6 +265,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] the Gallery clips ScrollView children to their viewport (ROADMAP 201);
   - [x] the stepper joins steps with chevrons and colours them by progress (ROADMAP 202);
   - [x] the pagination current page is Primary and reports current, the numbers centred 8 px apart (ROADMAP 203);
+  - [x] table and datagrid row cells sit on their columns, headers paint, and the Gallery shows a table (ROADMAP 204);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
