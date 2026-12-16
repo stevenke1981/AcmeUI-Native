@@ -145,7 +145,12 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                 } else {
                     crate::ButtonVariant::Ghost
                 };
-                let mut button = crate::button(format!("{prefix}:option:{}", option.value), title);
+                // ROADMAP 210: the title starts at the left, over its
+                // description; it was centred.
+                let mut button = acmeui_widgets::style::Styled::text_align(
+                    crate::button(format!("{prefix}:option:{}", option.value), title),
+                    acmeui_widgets::style::TextAlign::Left,
+                );
                 if is_checked {
                     button = button.leading_icon(crate::IconName::Check);
                 }
@@ -342,6 +347,11 @@ mod tests {
             let icon = checked.then_some(crate::IconName::Check);
             assert_eq!(b.leading_icon, icon, "a checked option draws a check");
             assert!(b.full_width);
+            // ROADMAP 210: the title starts at the left, over its description.
+            assert_eq!(
+                b.style.text_align,
+                Some(acmeui_widgets::style::TextAlign::Left)
+            );
             assert_eq!(b.activate(), Some(&Msg::Toggled(value.to_string())));
             assert!(
                 card.children()
