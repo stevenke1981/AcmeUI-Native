@@ -116,8 +116,16 @@ impl<M: Clone + 'static> FormBuilder<M> {
             }
 
             // Help text — small muted label (12 px)
+            // ROADMAP 223: in the muted token, as the comment says; it was
+            // Foreground.
             if let Some(ref help) = field.help_text {
-                field_col = field_col.child(crate::label_with_size::<M>(help.as_str(), 12.0));
+                field_col = field_col.child(
+                    crate::style::Styled::text_color(
+                        crate::label_builder::<M>(help.as_str()).font_size(12.0),
+                        crate::style::ColorToken::MutedForeground,
+                    )
+                    .build(),
+                );
             }
 
             // Error message — Danger-tone form_message with icon
@@ -222,6 +230,18 @@ mod tests {
         };
         // label + content + help text = 3 children
         assert_eq!(field_col.children.len(), 3);
+        let WidgetNode::Label(help) = &field_col.children[2] else {
+            panic!("expected the help label");
+        };
+        // ROADMAP 223: 12 px in the muted token.
+        assert_eq!(
+            (help.text.as_str(), help.font_size),
+            ("Enter your full name", Some(12.0))
+        );
+        assert_eq!(
+            help.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
     }
 
     #[test]

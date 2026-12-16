@@ -77,26 +77,35 @@ impl<M: Clone + 'static> BreadcrumbBuilder<M> {
 
 impl<M: Clone + 'static> From<BreadcrumbBuilder<M>> for crate::WidgetNode<M> {
     fn from(b: BreadcrumbBuilder<M>) -> Self {
-        let mut row = crate::row::<M>().key(b.id).gap(4.0);
+        // ROADMAP 223: the items share a centre line; links are Subtle
+        // buttons of the breadcrumb's size, reported as navigation items,
+        // and a linked last item is the current one, not "[label]"; the
+        // separator is muted. Links were Secondary buttons and the row was
+        // top-aligned.
+        use crate::style::{ColorToken, Styled};
+        let mut row = crate::row::<M>().key(b.id).gap(4.0).items_center();
+        let size = crate::inputs::icon_button::control_size_to_button_size(b.size);
 
         let total = b.items.len();
         for (i, item) in b.items.into_iter().enumerate() {
             // Add the label or clickable link
             if let (Some(key), Some(msg)) = (item.key, item.on_click) {
                 let is_last = i == total - 1;
-                let label = if is_last {
-                    format!("[{}]", item.label)
-                } else {
-                    item.label
-                };
-                row = row.child(crate::button(key, label).on_click(msg));
+                row = row.child(
+                    crate::button(key, &item.label)
+                        .variant(crate::ButtonVariant::Subtle)
+                        .size(size)
+                        .with_navigation_item(&item.label, is_last)
+                        .on_click(msg),
+                );
             } else {
                 row = row.child(crate::label::<M>(item.label));
             }
 
             // Add separator between items (not after last)
             if i < total - 1 {
-                let separator = crate::label_builder(&b.separator);
+                let separator =
+                    crate::label_builder(&b.separator).text_color(ColorToken::MutedForeground);
                 row = row.child(if b.separator == "/" {
                     separator.decorative().build()
                 } else {
@@ -130,6 +139,53 @@ mod tests {
         let layout = node.to_layout(NodeId::new(1));
         // Row: [Home] [/] [Products] [/] [Details] = 5 children
         assert_eq!(layout.children.len(), 5);
+    }
+
+    /// ROADMAP 223: links are Subtle navigation buttons of the breadcrumb's
+    /// size; a linked last item is current and keeps its plain label; the
+    /// separator is muted; the row centres its items.
+    #[test]
+    fn links_are_subtle_navigation_buttons() {
+        let node: WidgetNode<Msg> = breadcrumb::<Msg>("bc")
+            .size(crate::ControlSize::Md)
+            .item(BreadcrumbItem::link("Home", "home", Msg::Navigate))
+            .item(BreadcrumbItem::link("Products", "prods", Msg::Navigate))
+            .into();
+        let WidgetNode::Row(row) = &node else {
+            panic!("expected Row");
+        };
+        assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
+        let [
+            WidgetNode::Button(home),
+            WidgetNode::Label(sep),
+            WidgetNode::Button(last),
+        ] = row.children.as_slice()
+        else {
+            panic!("expected link, separator, link: {:?}", row.children);
+        };
+        for (button, text, current) in [(home, "Home", false), (last, "Products", true)] {
+            assert_eq!(button.label, text, "no brackets");
+            assert_eq!(button.variant, crate::ButtonVariant::Subtle);
+            assert_eq!(button.size, crate::ButtonSize::Medium);
+            assert_eq!(button.navigation_label(), Some(text));
+            assert_eq!(button.accessibility_selected(), Some(current), "{text}");
+            assert_eq!(button.activate(), Some(&Msg::Navigate));
+        }
+        assert_eq!(sep.text, "/");
+        assert!(sep.decorative);
+        assert_eq!(
+            sep.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
+
+        // The default size is small.
+        let node: WidgetNode<Msg> = breadcrumb::<Msg>("bc")
+            .item(BreadcrumbItem::link("Home", "home", Msg::Navigate))
+            .into();
+        let [WidgetNode::Button(home)] = node.children() else {
+            panic!("expected one link");
+        };
+        assert_eq!(home.size, crate::ButtonSize::Small);
     }
 
     #[test]
