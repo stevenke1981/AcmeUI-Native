@@ -140,11 +140,11 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     acmeui_widgets::CardVariant::Outlined
                 };
                 let title = option.title.clone();
-                let variant = if is_checked {
-                    crate::ButtonVariant::Primary
-                } else {
-                    crate::ButtonVariant::Ghost
-                };
+                // ROADMAP 233: a Subtle title, in the theme's selected colours
+                // when checked. It was Primary when checked and otherwise a
+                // Ghost button, whose border boxed the title inside the
+                // card's own outline.
+                let variant = crate::ButtonVariant::Subtle;
                 // ROADMAP 210: the title starts at the left, over its
                 // description; it was centred.
                 let mut button = acmeui_widgets::style::Styled::text_align(
@@ -161,6 +161,7 @@ impl<M: Clone + 'static> From<CheckboxCardsBuilder<M>> for WidgetNode<M> {
                     .gap(4.0)
                     .child(
                         button
+                            .selected(is_checked)
                             .with_accessible_name(option.title.clone())
                             .with_accessibility_toggled(is_checked)
                             .variant(variant)
@@ -370,15 +371,13 @@ mod tests {
     }
 
     #[test]
-    fn checkbox_cards_checked_is_primary_unchecked_ghost() {
+    fn checkbox_cards_checked_titles_are_selected_subtle_buttons() {
         let node: WidgetNode<Msg> = group("c", &["a", "b", "c"], &["a", "c"], None).into();
-        for (value, variant, checked) in [
-            ("a", crate::ButtonVariant::Primary, true),
-            ("b", crate::ButtonVariant::Ghost, false),
-            ("c", crate::ButtonVariant::Primary, true),
-        ] {
+        // ROADMAP 233: every title is Subtle; checked ones are selected.
+        for (value, checked) in [("a", true), ("b", false), ("c", true)] {
             let b = button(&node, &format!("c:option:{value}"));
-            assert_eq!(b.variant, variant, "option {value}");
+            assert_eq!(b.variant, crate::ButtonVariant::Subtle, "option {value}");
+            assert_eq!(b.is_selected(), checked, "option {value}");
             assert_eq!(b.leading_icon.is_some(), checked, "option {value}");
             assert_eq!(b.accessibility_toggled(), Some(checked), "option {value}");
             assert_eq!(
@@ -414,11 +413,8 @@ mod tests {
                 format!("Item {v} · 項目")
             );
         }
-        // Focus does not change the checked variant.
-        assert_eq!(
-            button(&node, "f:option:b").variant,
-            crate::ButtonVariant::Ghost
-        );
+        // Focus does not change the checked state.
+        assert!(!button(&node, "f:option:b").is_selected());
 
         let node: WidgetNode<Msg> = group("f", &["a", "b", "c"], &["c"], Some("c")).into();
         assert_eq!(button(&node, "f:option:c").label, "Item c · 項目");
@@ -426,10 +422,7 @@ mod tests {
             button(&node, "f:option:c").leading_icon,
             Some(crate::IconName::Check)
         );
-        assert_eq!(
-            button(&node, "f:option:c").variant,
-            crate::ButtonVariant::Primary
-        );
+        assert!(button(&node, "f:option:c").is_selected());
         assert_eq!(
             card_variant(&node, "f:card:c"),
             acmeui_widgets::CardVariant::Interactive

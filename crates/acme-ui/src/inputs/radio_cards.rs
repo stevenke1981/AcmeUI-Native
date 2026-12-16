@@ -111,11 +111,11 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                 .padding(12.0)
                 .gap(4.0);
             let mut card = if let Some(select) = b.on_select {
-                let variant = if is_selected {
-                    crate::ButtonVariant::Primary
-                } else {
-                    crate::ButtonVariant::Ghost
-                };
+                // ROADMAP 233: a Subtle title, in the theme's selected colours
+                // when chosen. It was Primary when chosen and otherwise a
+                // Ghost button, whose border boxed the title inside the
+                // card's own outline.
+                let variant = crate::ButtonVariant::Subtle;
                 // ROADMAP 210: the title starts at the left, over its
                 // description; it was centred.
                 let mut button = acmeui_widgets::style::Styled::text_align(
@@ -127,6 +127,7 @@ impl<M: Clone + 'static> From<RadioCardsBuilder<M>> for WidgetNode<M> {
                 }
                 card.key(format!("{prefix}:card:{}", option.value)).child(
                     button
+                        .selected(is_selected)
                         .with_accessible_name(option.title.clone())
                         .with_accessibility_toggled(is_selected)
                         .variant(variant)
@@ -381,10 +382,16 @@ mod tests {
             Some(WidgetNode::Button(b)) => b.variant,
             _ => panic!("missing option button {v}"),
         };
-        assert_eq!(variant("b"), crate::ButtonVariant::Primary);
-        assert_eq!(variant("a"), crate::ButtonVariant::Ghost);
-        assert_eq!(variant("c"), crate::ButtonVariant::Ghost);
-        assert_ne!(variant("a"), variant("b"));
+        // ROADMAP 233: every title is Subtle; only the chosen one is in the
+        // selected colours, and it stays a toggle for accessibility.
+        let selected = |v: &str| match find_by_key(&node, &format!("dup:option:{v}")) {
+            Some(WidgetNode::Button(b)) => (b.is_selected(), b.accessibility_toggled()),
+            _ => panic!("missing option button {v}"),
+        };
+        for v in ["a", "b", "c"] {
+            assert_eq!(variant(v), crate::ButtonVariant::Subtle, "{v}");
+            assert_eq!(selected(v), (v == "b", Some(v == "b")), "{v}");
+        }
         // ROADMAP 210: every title starts at the left, over its description.
         for v in ["a", "b", "c"] {
             let Some(WidgetNode::Button(b)) = find_by_key(&node, &format!("dup:option:{v}")) else {

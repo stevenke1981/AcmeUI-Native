@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 233
+
+- **`radio_cards` and `checkbox_cards`:** option titles are Subtle buttons, and the chosen or checked one uses the theme's selected colours (`selected(true)`), with its check icon and toggled state as before. Before, a chosen title was a filled Primary button and every other title a Ghost button, whose border boxed the title inside the card's outline. Ghost buttons themselves are unchanged. The tree is unchanged.
+
 ### ROADMAP 232
 
 - **Gallery spacing grid:** each spacing token is its name, in a 96 px column, beside a Primary bar of the token's real width. Before, each token was one label ending in `px` "━" characters. The bar's length depended on the glyph width rather than the token's size, the bar painted as missing-glyph boxes in fonts without "━", and the names were padded with spaces. Gallery only.
