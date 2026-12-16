@@ -263,6 +263,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] data list item labels are muted and the Gallery DataList cards padded (ROADMAP 199);
   - [x] Gallery surface swatches fill with their tokens (ROADMAP 200);
   - [x] the Gallery clips ScrollView children to their viewport (ROADMAP 201);
+  - [x] the stepper joins steps with chevrons and colours them by progress (ROADMAP 202);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
