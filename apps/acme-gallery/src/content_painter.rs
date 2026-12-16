@@ -74,6 +74,19 @@ fn paint_content(
             paint_dialog_panel(painter, cx, layout);
             paint_children(painter, cx, widget, layout);
         }
+        // ROADMAP 201: a scroll view clips its children to its viewport, as
+        // the SDK painter's does; they painted past it, over what follows.
+        WidgetNode::ScrollView(_) => {
+            let Some(rect) = cx.snapshot.get(layout.id).copied() else {
+                return paint_children(painter, cx, widget, layout);
+            };
+            // The painter intersects nested clips, so the children's own
+            // clips stay inside the viewport.
+            painter.with_clip(
+                Rect::new(rect.x, rect.y - cx.scroll_y, rect.width, rect.height),
+                |painter| paint_children(painter, cx, widget, layout),
+            );
+        }
         WidgetNode::Canvas(c) => paint_canvas(painter, cx, c, layout),
         WidgetNode::TextInput(ti) => paint_text_input(painter, cx, ti, layout),
         WidgetNode::Tooltip(t) => paint_content(painter, cx, &t.child, layout),

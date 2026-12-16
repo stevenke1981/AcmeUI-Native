@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 201
+
+- **Gallery ScrollView painting:** children are painted inside the viewport's `with_clip`, as the SDK `painter_bridge` does. Before, they were painted past the viewport: the "40 px viewport" example showed all three lines, and the inner Line 1-8 ran over the next section's "Sidebar" heading.
+- **Not changed:** the Gallery's inner ScrollViews still have no scroll offset of their own and start at the top. Gallery only.
+
 ## Unreleased - ROADMAP 200
 
 - **Gallery surface swatches:** Background, Surface and Overlay are Outlined cards filled with the `Background`, `Surface` and `SurfaceOverlay` tokens. Before, they were stood in for by an Outlined, an Elevated (with a shadow) and an Interactive card (with a blue focus ring, looking selected); the third was named "Elevated".
