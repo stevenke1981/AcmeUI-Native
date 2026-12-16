@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 221
+
+- **`file_upload` hint and `text_field` helper text:** use the MutedForeground token, as other secondary text does. Before, they used Foreground. The helper text is still read and is still the input's description; the tree is unchanged.
+
 ### ROADMAP 220
 
 - **`color_picker` paints colours:** the closed card, the open preview and every swatch show a 16 px chip filled with the colour (`#RGB` or `#RRGGBB`) beside its name. Before, nothing was painted in a colour: the card showed the raw hex or "None", and swatches were name-only cards.

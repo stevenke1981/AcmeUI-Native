@@ -43,7 +43,14 @@ impl<M: Clone + 'static> FileUploadBuilder<M> {
         };
         content = content.child(trigger);
         if let Some(hint) = self.hint {
-            content = content.child(crate::label(hint));
+            // ROADMAP 221: the hint is muted, as other secondary text.
+            content = content.child(
+                crate::style::Styled::text_color(
+                    crate::label_builder::<M>(hint),
+                    crate::style::ColorToken::MutedForeground,
+                )
+                .build(),
+            );
         }
         content.build()
     }
@@ -63,5 +70,14 @@ mod tests {
     fn file_upload_builds_trigger_and_hint() {
         let node = file_upload::<()>("Choose file").hint("PNG or JPG").build();
         assert_eq!(node.children().len(), 2);
+        let WidgetNode::Label(hint) = &node.children()[1] else {
+            panic!("expected the hint label");
+        };
+        assert_eq!(hint.text, "PNG or JPG");
+        // ROADMAP 221: the hint is muted.
+        assert_eq!(
+            hint.style.text_color,
+            Some(crate::style::ColorToken::MutedForeground)
+        );
     }
 }
