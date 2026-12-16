@@ -7,6 +7,9 @@ use crate::inputs::select::SelectOption;
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+/// The input's minimum width (ROADMAP 222).
+const INPUT_MIN_WIDTH: f32 = 120.0;
+
 /// Builder for a Mentions component.
 pub struct MentionsBuilder<M> {
     pub id: WidgetKey,
@@ -65,12 +68,21 @@ impl<M: Clone + 'static> From<MentionsBuilder<M>> for WidgetNode<M> {
     fn from(b: MentionsBuilder<M>) -> Self {
         let input_key = format!("{}_input", b.id.as_str());
 
-        // Row: "@" badge + text input
-        let input_row = row::<M>().gap(4.0).child(label::<M>("@")).child(
-            text_input::<M>(input_key.as_str())
-                .value(b.value.as_str())
-                .placeholder(b.placeholder.as_str()),
-        );
+        // Row: "@" badge + text input. ROADMAP 222: the input fills the row,
+        // at least `INPUT_MIN_WIDTH` wide; unsized, it collapsed to zero and
+        // only the "@" showed.
+        use acmeui_widgets::style::Styled;
+        let input_row = row::<M>()
+            .gap(4.0)
+            .items_center()
+            .child(label::<M>("@"))
+            .child(
+                text_input::<M>(input_key.as_str())
+                    .value(b.value.as_str())
+                    .placeholder(b.placeholder.as_str())
+                    .min_w(acmeui_layout::Length::Px(INPUT_MIN_WIDTH))
+                    .flex_1(),
+            );
 
         // Dropdown list when open
         if b.open {
@@ -118,6 +130,40 @@ mod tests {
         // Second child = dropdown with options
         let dropdown = &layout.children[1];
         assert!(!dropdown.children.is_empty());
+    }
+
+    /// ROADMAP 222: the input fills the row beside the "@", at least
+    /// `INPUT_MIN_WIDTH` wide.
+    #[test]
+    fn the_input_fills_the_row() {
+        let context = acmeui_layout::WidgetLayoutContext {
+            body_font_size: 14.0,
+            body_line_height: 21.0,
+            label_font_size: 13.0,
+            control_height: 36.0,
+            scale_factor: 1.0,
+        };
+        let mut fonts = acmeui_text::FontSystem::new();
+        let long = "Mention someone from the whole team in this conversation thread";
+        for (width, placeholder) in [(100.0_f32, "Mention"), (240.0, long), (600.0, "Mention")] {
+            let root: WidgetNode<TestMsg> = column::<TestMsg>()
+                .width(width)
+                .child(mentions::<TestMsg>("m").placeholder(placeholder))
+                .build();
+            let layout = root.to_layout_with_context(NodeId::new(1), &context);
+            let snapshot = acmeui_layout::LayoutEngine::new()
+                .compute_with_text(&layout, (width, 400.0), &mut fonts, 1.0)
+                .unwrap();
+            let row = &layout.children[0].children[0];
+            let at = snapshot.get(row.children[0].id).unwrap();
+            let input = snapshot.get(row.children[1].id).unwrap();
+            assert!(input.width >= 120.0, "{width}: {input:?}");
+            assert!(input.x >= at.x + at.width, "{width}: {at:?} {input:?}");
+            if width > INPUT_MIN_WIDTH + 40.0 {
+                let right = input.x + input.width;
+                assert!((right - width).abs() < 1.0, "{width}: fills to {right}");
+            }
+        }
     }
 
     #[test]
