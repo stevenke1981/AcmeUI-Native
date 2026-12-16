@@ -268,6 +268,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] table and datagrid row cells sit on their columns, headers paint, and the Gallery shows a table (ROADMAP 204);
   - [x] trees lay out, paint and hit-test their rows, and the Gallery shows a tree (ROADMAP 205);
   - [x] the Gallery line chart names its first series "Actual" (ROADMAP 206);
+  - [x] icon buttons are squares of their size (ROADMAP 207);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

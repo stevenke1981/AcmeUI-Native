@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 207
+
+- **`icon_button`:** its width and height equal its size's control height (Sm 30, Md 36, Lg 42), with no padding and the icon centred, as the file's "a compact square button" doc says. Before, it had no fixed width, so a column stretched it to full width with the icon alone in the middle.
+- **Not changed:** the tree.
+
 ## Unreleased - ROADMAP 206
 
 - **Gallery LineChart example:** the first line uses `categories` (Jan-May) and a series named "Actual", with the same values; the legend reads "Actual" and "Target". Before, it used unnamed `points`, so the legend read "Series 1", not matching the "Actual and target" title. Gallery only.
