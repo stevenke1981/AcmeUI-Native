@@ -126,6 +126,9 @@ impl<M: Clone + 'static> From<MobileStepperBuilder<M>> for WidgetNode<M> {
             .key(b.id)
             .gap(16.0)
             .padding(8.0)
+            // ROADMAP 230: the value shares the buttons' centre line; it sat
+            // at the top of the row.
+            .items_center()
             .child(minus_node)
             .child(crate::label(clamped.to_string()))
             .child(plus_node)
@@ -156,6 +159,8 @@ mod tests {
             panic!("expected Row");
         };
         assert_eq!(r.children.len(), 3);
+        // ROADMAP 230: the value shares the buttons' centre line.
+        assert_eq!(r.style.align_items, Some(crate::AlignItems::Center));
     }
 
     #[test]

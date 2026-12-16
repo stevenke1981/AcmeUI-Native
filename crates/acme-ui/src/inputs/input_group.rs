@@ -108,7 +108,10 @@ impl<M: Clone + 'static> From<InputGroupBuilder<M>> for WidgetNode<M> {
             .key(b.id)
             .w(Length::Percent(1.0))
             .gap(4.0)
-            .padding(4.0);
+            .padding(4.0)
+            // ROADMAP 230: the prefix, suffix and add-ons share the input's
+            // centre line; they sat at the top of the row.
+            .items_center();
 
         if let Some(leading) = b.leading {
             row = row.child(leading);
@@ -186,6 +189,8 @@ mod tests {
         };
         // prefix + input + suffix = 3
         assert_eq!(r.children.len(), 3);
+        // ROADMAP 230: the add-ons share the input's centre line.
+        assert_eq!(r.style.align_items, Some(crate::AlignItems::Center));
     }
 
     #[test]

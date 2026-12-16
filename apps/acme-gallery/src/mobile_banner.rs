@@ -19,7 +19,7 @@ impl Gallery {
                     .key("gallery_banner_warning").tone(MobileBannerTone::Warning)))
             .child(mobile_banner("Unable to sync · 無法同步")
                 .key("gallery_banner_danger").tone(MobileBannerTone::Danger))
-            .child(row().gap(8.0)
+            .child(row().gap(8.0).items_center()
                 .child(button("gallery_banner_restore", "Restore banner")
                     .on_click(GalleryMessage::MobileBannerRestore))
                 .child(label(format!("Banner action: {}", self.banner_action))))
