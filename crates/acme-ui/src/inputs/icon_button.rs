@@ -94,7 +94,12 @@ impl<M: Clone + 'static> From<IconButtonBuilder<M>> for WidgetNode<M> {
         // unselected one keeps its variant and no toggle state, since a
         // plain `bool` cannot tell an ordinary button from an unpressed
         // toggle.
+        // ROADMAP 207: the button is a square of its size's height, with no
+        // padding, so the icon sits centred; it took any width its parent
+        // gave, filling a column's row.
+        use acmeui_widgets::style::Styled;
         let btn_size = control_size_to_button_size(b.size);
+        let side = acmeui_layout::Length::Px(btn_size.px());
         let mut btn = button::<M>(b.id, "")
             .leading_icon(b.icon)
             .with_accessible_name(b.icon.accessible_name())
@@ -104,6 +109,9 @@ impl<M: Clone + 'static> From<IconButtonBuilder<M>> for WidgetNode<M> {
                 b.variant
             })
             .size(btn_size)
+            .w(side)
+            .h(side)
+            .p(0.0)
             .disabled(b.disabled);
         if b.selected {
             btn = btn.with_accessibility_toggled(true);
@@ -125,6 +133,36 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
+
+    /// ROADMAP 207: an icon button is a square of its size's height.
+    #[test]
+    fn an_icon_button_is_a_square_of_its_size() {
+        for (size, side) in [
+            (ControlSize::Sm, 30.0),
+            (ControlSize::Md, 36.0),
+            (ControlSize::Lg, 42.0),
+        ] {
+            let node: WidgetNode<TestMsg> = icon_button("i", IconName::Search).size(size).into();
+            let WidgetNode::Button(b) = &node else {
+                panic!("expected a button");
+            };
+            assert_eq!(
+                b.style.width,
+                Some(acmeui_layout::Length::Px(side)),
+                "{size:?}"
+            );
+            assert_eq!(
+                b.style.height,
+                Some(acmeui_layout::Length::Px(side)),
+                "{size:?}"
+            );
+            assert_eq!(
+                b.style.padding,
+                Some(acmeui_layout::Edges::all(0.0)),
+                "{size:?}"
+            );
+        }
+    }
 
     #[test]
     fn icon_button_builder_defaults() {
