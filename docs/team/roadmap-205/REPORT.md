@@ -1,6 +1,6 @@
 # ROADMAP 205 — Tree 會排版、繪製並接收點擊；Data 頁有實際的 tree 範例
 
-2026-12-16。基底 `master` @ `12d9c5e`，分支 `sdk/roadmap-205-tree-render`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 204 期間發現 Data 頁的 Tree 一段只有說明文字；把 tree 放上去後什麼都看不到。
+2026-12-16。基底 `master` @ `12d9c5e`，#229 合併後 rebase 到 `619f406`。分支 `sdk/roadmap-205-tree-render`。執行模式：Claude Opus 5.5 單一寫入者。來源：ROADMAP 204 期間發現 Data 頁的 Tree 一段只有說明文字；把 tree 放上去後什麼都看不到。
 
 ## 問題
 
@@ -44,5 +44,5 @@ Gallery 的 retained 測試改成：
 | 單元測試 | • SDK `tree_rows_paint_their_content_indented_by_depth`：子節點的內容往右縮一層（16px），畫在父節點下面；7 個可見節點有 7 列<br>• SDK `tree_node_contents_register_clickable_regions`：父節點和子節點的按鈕都能點，收合節點的子節點不能點<br>• Gallery `the_tree_example_paints_an_indented_row_per_visible_node`：在淺色和深色下，5 列的縮排依序是 0、20、20、0、0<br>• Accessibility：既有的 tree 測試全部通過；內容根節點的測試改成讀自己的矩形 |
 | Mutation | 以下 9 種改動都會讓測試失敗：<br>• 沒設高度時仍然虛擬化<br>• 不縮排（SDK 和 Gallery 各一次）<br>• SDK 不畫內容<br>• SDK 不收點擊<br>• Gallery 不畫內容<br>• accessibility 不取純文字內容的 ID<br>• accessibility 內容不走 layout 路徑<br>• accessibility 走複製品而不是原本的節點 |
 | 畫面 | 看過 Data 頁 Tree 的淺色和深色畫面（暫時改的 golden 測試檔已還原）；golden 截圖不受影響 |
-| 測試數量 | • workspace 2,740 個<br>• acmeui-ui full 1,179 個<br>• Gallery 303 個<br>• SDK consumer 31 個 |
+| 測試數量（rebase 後） | • workspace 2,740 個<br>• acmeui-ui full 1,179 個<br>• Gallery 303 個<br>• SDK consumer 31 個 |
 | Clippy `-D warnings`、`cargo fmt --check`、rustdoc `-D warnings`、acmeui-widgets 無預設 feature 檢查 | PASS |
