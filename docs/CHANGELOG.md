@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 212
+
+- **`result`:** the status icon sits in a 56 px round badge (a Plain card on the status's soft token, radius 28) over a centred column, with an 18 px title and a muted subtitle. Before, the icon was in an Interactive card stretched to full width with a focus-like blue border, and the column was not centred as its doc says.
+- **`empty_state`:** centred, as its doc says, with a MutedForeground description.
+- **`key_value`:** the key uses the MutedForeground token.
+- **Not changed:** the trees. `descriptions` keys stay as they are; their Muted tile already sets them apart.
+
 ## Unreleased - ROADMAP 211
 
 - **`mobile_list_item`:** the row centres its children vertically, so the trailing icon sits on the row's middle, and the detail uses the MutedForeground token. Before, the icon sat at the top beside the title, and the detail was the title's colour.

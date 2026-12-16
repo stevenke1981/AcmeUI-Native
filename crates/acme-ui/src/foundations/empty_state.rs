@@ -35,13 +35,20 @@ impl<M: Clone + 'static> EmptyStateBuilder<M> {
 
     /// Build the empty state widget.
     pub fn build(self) -> WidgetNode<M> {
-        let mut col = crate::column().gap(8.0);
+        // ROADMAP 212: centred, as the module doc says, with a muted
+        // description; it sat at the left and read as one paragraph.
+        use crate::style::{ColorToken, Styled};
+        let mut col = crate::column().gap(8.0).items_center();
         if let Some(icon_name) = self.icon {
             col = col.child(super::icon(icon_name).size(48.0));
         }
         col = col.child(crate::label(&self.title));
         if let Some(ref desc) = self.description {
-            col = col.child(crate::label(desc));
+            col = col.child(
+                crate::label_builder(desc.clone())
+                    .text_color(ColorToken::MutedForeground)
+                    .build(),
+            );
         }
         col.build()
     }
@@ -73,6 +80,26 @@ mod tests {
 
     #[derive(Clone, Debug, PartialEq)]
     enum TestMsg {}
+
+    /// ROADMAP 212: a centred column with a plain title and a muted
+    /// description.
+    #[test]
+    fn the_state_is_centred_with_a_muted_description() {
+        use crate::style::ColorToken;
+        let node: WidgetNode<TestMsg> = empty_state("No items")
+            .description("Try adding some.")
+            .build();
+        let WidgetNode::Column(col) = &node else {
+            panic!("expected Column");
+        };
+        assert_eq!(col.style.align_items, Some(crate::AlignItems::Center));
+        let ink = |n: &WidgetNode<TestMsg>| match n {
+            WidgetNode::Label(l) => l.style.text_color,
+            other => panic!("expected a label, got {other:?}"),
+        };
+        assert_eq!(ink(&col.children[0]), None);
+        assert_eq!(ink(&col.children[1]), Some(ColorToken::MutedForeground));
+    }
 
     #[test]
     fn empty_state_has_non_zero_layout_rect() {
