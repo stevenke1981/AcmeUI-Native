@@ -239,6 +239,10 @@ enum GalleryMessage {
     AccordionToggle(usize),
     /// ROADMAP 215: a tag's close control, by tag index.
     TagRemove(usize),
+    /// ROADMAP 234: a tab, by index.
+    TabSelect(usize),
+    /// ROADMAP 234: a colour swatch, by its index in the demo's swatches.
+    ColorSelect(u8),
     TagsRestore,
     CopySample,
     CollapsibleDisable,
@@ -424,6 +428,8 @@ struct Gallery {
     collapsible_toggles: usize,
     accordion_open: [bool; 2],
     tags_removed: [bool; 3],
+    tab_selected: usize,
+    picked_color: Option<u8>,
     clipboard: Box<dyn ClipboardWriter + Send>,
     copy_state: acmeui_ui::foundations::CopyState,
     copy_error: Option<String>,
@@ -551,6 +557,8 @@ impl Gallery {
             collapsible_toggles: 0,
             accordion_open: [true, false],
             tags_removed: [false; 3],
+            tab_selected: 0,
+            picked_color: None,
             clipboard: Box::new(SystemClipboard::default()),
             copy_state: acmeui_ui::foundations::CopyState::Idle,
             copy_error: None,
@@ -775,7 +783,7 @@ impl Gallery {
                 theme_token_text_examples(),
             ))
             .child(self.page_section(
-                "Accordion and Tag — typed messages",
+                "Tabs, swatches, accordion and tags — typed messages",
                 self.interaction_message_examples(),
             ))
             .child(
@@ -2369,6 +2377,22 @@ impl Gallery {
                     _ => return false,
                 }
                 self.reset_hover_press();
+                true
+            }
+            GalleryMessage::TabSelect(index) => {
+                if index >= interaction_messages::TAB_NAMES.len() || index == self.tab_selected {
+                    return false;
+                }
+                self.tab_selected = index;
+                true
+            }
+            GalleryMessage::ColorSelect(index) => {
+                if usize::from(index) >= interaction_messages::PICKER_SWATCHES.len()
+                    || self.picked_color == Some(index)
+                {
+                    return false;
+                }
+                self.picked_color = Some(index);
                 true
             }
             GalleryMessage::TagsRestore => {

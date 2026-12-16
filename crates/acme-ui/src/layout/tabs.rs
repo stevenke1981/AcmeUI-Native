@@ -21,6 +21,9 @@ pub struct TabsBuilder<M> {
     pub size: crate::ControlSize,
     pub variant: TabVariant,
     pub full_width: bool,
+    /// The message a tab sends when clicked, from its index (ROADMAP 234).
+    /// Unset, the tabs send nothing.
+    pub on_select: Option<fn(usize) -> M>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -32,6 +35,7 @@ pub fn tabs<M: Clone + 'static>() -> TabsBuilder<M> {
         size: crate::ControlSize::Md,
         variant: TabVariant::default(),
         full_width: false,
+        on_select: None,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -68,6 +72,12 @@ impl<M: Clone> TabsBuilder<M> {
     }
 
     /// Build the widget node tree.
+    /// Send `select(index)` when the tab at `index` is clicked (ROADMAP 234).
+    pub fn on_select(mut self, select: fn(usize) -> M) -> Self {
+        self.on_select = Some(select);
+        self
+    }
+
     pub fn build(self) -> WidgetNode<M> {
         let gap = if self.variant == TabVariant::Segmented {
             0.0
@@ -95,6 +105,10 @@ impl<M: Clone> TabsBuilder<M> {
                 .size(size)
                 .selected(is_selected)
                 .full_width(self.full_width);
+            let btn: WidgetNode<M> = match self.on_select {
+                Some(select) => btn.on_click(select(i)),
+                None => btn.into(),
+            };
             let mut tab_col = crate::column::<M>().child(btn).gap(2.0);
             if self.full_width {
                 tab_col = tab_col.flex_1();
@@ -212,6 +226,37 @@ mod tests {
             assert_eq!(c.style.flex_grow, Some(1.0));
         }
         assert!(tab_buttons(&node).iter().all(|b| b.full_width));
+    }
+
+    /// ROADMAP 234: with `on_select`, each tab sends its own index; without
+    /// it, no tab sends anything.
+    #[test]
+    fn each_tab_sends_its_index() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Pick {
+            Tab(usize),
+        }
+        let node: WidgetNode<Pick> = tabs::<Pick>()
+            .tab("A")
+            .tab("B")
+            .tab("C")
+            .selected(1)
+            .on_select(Pick::Tab)
+            .into();
+        for (i, col) in node.children().iter().enumerate() {
+            let WidgetNode::Button(b) = &col.children()[0] else {
+                panic!("expected a tab button");
+            };
+            assert_eq!(b.activate(), Some(&Pick::Tab(i)), "{i}");
+        }
+        let node: WidgetNode<Pick> = tabs::<Pick>().tab("A").tab("B").into();
+        for col in node.children() {
+            let WidgetNode::Button(b) = &col.children()[0] else {
+                panic!("expected a tab button");
+            };
+            assert_eq!(b.activate(), None);
+        }
+        assert!(tabs::<Pick>().on_select.is_none());
     }
 
     #[test]

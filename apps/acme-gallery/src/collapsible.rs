@@ -3,6 +3,10 @@ use super::*;
 use acmeui_ui::foundations::collapsible;
 
 pub(super) fn row_action(widget: &WidgetNode<GalleryMessage>) -> Option<GalleryMessage> {
+    // ROADMAP 234: a colour swatch's clickable column.
+    if let Some(message) = interaction_messages::swatch_action(widget) {
+        return Some(message);
+    }
     action_examples::row_action(widget).or_else(|| {
         if let WidgetNode::Row(row) = widget {
             row.message

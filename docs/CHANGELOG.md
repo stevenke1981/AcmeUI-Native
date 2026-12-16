@@ -12,6 +12,13 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 234
+
+- **`tabs` `on_select`:** a new `on_select(fn(usize) -> M)`; each tab button sends `select(index)`. Before, tabs sent nothing. Unset, they behave as before.
+- **`color_picker` `on_select`:** a new `on_select(fn(&str) -> M)`; each swatch card is wrapped in a clickable column keyed `{id}-s{index}-select` that sends `select(hex)`. Before, clicking a swatch did nothing: `on_change` was stored but never attached, and it still is not. Unset, the tree is unchanged.
+- **Gallery:** the Foundations interaction section adds tabs and a four-colour picker that select on click, and the Gallery's hit regions accept the swatch columns.
+- **Migration:** MIGRATION M56.
+
 ### ROADMAP 233
 
 - **`radio_cards` and `checkbox_cards`:** option titles are Subtle buttons, and the chosen or checked one uses the theme's selected colours (`selected(true)`), with its check icon and toggled state as before. Before, a chosen title was a filled Primary button and every other title a Ghost button, whose border boxed the title inside the card's outline. Ghost buttons themselves are unchanged. The tree is unchanged.
