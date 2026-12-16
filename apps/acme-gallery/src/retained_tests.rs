@@ -52,6 +52,12 @@ fn assert_bound(
 ) -> usize {
     assert_eq!(binding.id_for(widget), Some(layout.id));
     assert!(!is_synthetic(layout.id));
+    // ROADMAP 204: a table's or data grid's header, rows and cells are
+    // synthetic layout nodes; its cells are bound as views, not layout.
+    if matches!(widget, WidgetNode::Table(_) | WidgetNode::DataGrid(_)) {
+        assert!(layout_ids(layout)[1..].iter().all(|id| is_synthetic(*id)));
+        return 1 + widget.children().iter().map(widget_count).sum::<usize>();
+    }
     assert_eq!(widget.children().len(), layout.children.len());
     1 + widget
         .children()
@@ -59,6 +65,10 @@ fn assert_bound(
         .zip(&layout.children)
         .map(|(widget, layout)| assert_bound(widget, layout, binding))
         .sum::<usize>()
+}
+
+fn widget_count(widget: &WidgetNode<GalleryMessage>) -> usize {
+    1 + widget.children().iter().map(widget_count).sum::<usize>()
 }
 
 fn assert_same_shape(bound: &LayoutNode, sequential: &LayoutNode) {

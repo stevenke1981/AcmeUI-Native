@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 204
+
+- **`table` and `datagrid` layout:** each row cell takes its column's width in both layout paths, so the layout itself is a grid. Before, only header cells had widths; row cells stacked at the row's left edge, and the painter and hit test derived positions from the column widths.
+- **SDK painter:** paints the header cells too, so a canvas or button in a header shows.
+- **Gallery:** a new `paint_grid` paints the headers and each row's cells on their own layouts (the flat cell list was mapped onto the header-and-row layout, stacking "Ada / Engineer / Lin"). The Data page's Table section shows a 3 x 3 Name, Role, Status table with muted headers.
+- **Not changed:** the tree; only the row cells' layout `width` changes from Auto to the column width.
+
 ## Unreleased - ROADMAP 203
 
 - **`pagination` current page:** its text is "3" in the Primary colour, and it reports `current: page`. Before, it read "[3]".

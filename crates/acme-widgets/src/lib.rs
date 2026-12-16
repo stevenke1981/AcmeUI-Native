@@ -343,15 +343,21 @@ impl<M> WidgetNode<M> {
                     ));
                 }
                 for row in &v.rows {
+                    // ROADMAP 204: each cell takes its column's width.
                     let row_children: Vec<LayoutNode> = row
                         .cells
                         .iter()
-                        .map(|_| {
+                        .enumerate()
+                        .map(|(i, _)| {
                             let nid = NodeId::new(*next);
                             *next += 1;
                             LayoutNode::leaf(
                                 nid,
                                 LayoutStyle {
+                                    width: v
+                                        .columns
+                                        .get(i)
+                                        .map_or(Length::Auto, |c| Length::px(c.width)),
                                     min_height: Length::px(24.0),
                                     ..Default::default()
                                 },
@@ -394,15 +400,21 @@ impl<M> WidgetNode<M> {
                     header_children,
                 ));
                 for row in &v.rows {
+                    // ROADMAP 204: each cell takes its column's width.
                     let row_children: Vec<LayoutNode> = row
                         .cells
                         .iter()
-                        .map(|_| {
+                        .enumerate()
+                        .map(|(i, _)| {
                             let nid = NodeId::new(*next);
                             *next += 1;
                             LayoutNode::leaf(
                                 nid,
                                 LayoutStyle {
+                                    width: v
+                                        .columns
+                                        .get(i)
+                                        .map_or(Length::Auto, |c| Length::px(c.width)),
                                     min_height: Length::px(24.0),
                                     ..Default::default()
                                 },
@@ -705,14 +717,22 @@ impl<M> WidgetNode<M> {
                     ));
                 }
                 for row in &v.rows {
+                    // ROADMAP 204: each cell takes its column's width, as the
+                    // header cells do; with no width every cell of a row sat
+                    // at the row's left edge.
                     let row_children: Vec<LayoutNode> = row
                         .cells
                         .iter()
-                        .map(|_| {
+                        .enumerate()
+                        .map(|(i, _)| {
                             let nid = ids.synthetic_id();
                             LayoutNode::leaf(
                                 nid,
                                 LayoutStyle {
+                                    width: v
+                                        .columns
+                                        .get(i)
+                                        .map_or(Length::Auto, |c| Length::px(c.width)),
                                     min_height: Length::px(24.0),
                                     ..Default::default()
                                 },
@@ -752,14 +772,22 @@ impl<M> WidgetNode<M> {
                     header_children,
                 ));
                 for row in &v.rows {
+                    // ROADMAP 204: each cell takes its column's width, as the
+                    // header cells do; with no width every cell of a row sat
+                    // at the row's left edge.
                     let row_children: Vec<LayoutNode> = row
                         .cells
                         .iter()
-                        .map(|_| {
+                        .enumerate()
+                        .map(|(i, _)| {
                             let nid = ids.synthetic_id();
                             LayoutNode::leaf(
                                 nid,
                                 LayoutStyle {
+                                    width: v
+                                        .columns
+                                        .get(i)
+                                        .map_or(Length::Auto, |c| Length::px(c.width)),
                                     min_height: Length::px(24.0),
                                     ..Default::default()
                                 },
