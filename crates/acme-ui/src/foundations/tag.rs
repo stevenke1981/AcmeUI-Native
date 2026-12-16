@@ -10,6 +10,8 @@ pub struct TagBuilder<M> {
     pub size: crate::ControlSize,
     pub tone: crate::Tone,
     pub color: Option<acmeui_theme::ThemeColor>,
+    /// Sent when the close control is clicked (ROADMAP 215).
+    pub on_remove: Option<M>,
     _phantom: std::marker::PhantomData<M>,
 }
 
@@ -21,6 +23,7 @@ pub fn tag<M>(label: impl Into<String>) -> TagBuilder<M> {
         size: crate::ControlSize::Md,
         tone: crate::Tone::Neutral,
         color: None,
+        on_remove: None,
         _phantom: std::marker::PhantomData,
     }
 }
@@ -29,6 +32,14 @@ impl<M: Clone + 'static> TagBuilder<M> {
     /// Make the tag removable (shows a close button).
     pub fn removable(mut self) -> Self {
         self.removable = true;
+        self
+    }
+
+    /// Makes the tag removable and sends `msg` when its close control is
+    /// clicked (ROADMAP 215). Without it the close control sends nothing.
+    pub fn on_remove(mut self, msg: M) -> Self {
+        self.removable = true;
+        self.on_remove = Some(msg);
         self
     }
 
@@ -107,13 +118,15 @@ impl<M: Clone + 'static> TagBuilder<M> {
         };
         let mut r = crate::row().gap(gap).items_center().child(text.build());
         if self.removable {
-            r = r.child(
-                crate::button("tag-close", "")
-                    .variant(crate::ButtonVariant::Subtle)
-                    .size(crate::ButtonSize::XS)
-                    .leading_icon(acmeui_widgets::IconName::Close)
-                    .with_accessible_name(format!("Remove {}", self.label)),
-            );
+            let close = crate::button("tag-close", "")
+                .variant(crate::ButtonVariant::Subtle)
+                .size(crate::ButtonSize::XS)
+                .leading_icon(acmeui_widgets::IconName::Close)
+                .with_accessible_name(format!("Remove {}", self.label));
+            r = r.child(match self.on_remove.clone() {
+                Some(msg) => close.on_click(msg),
+                None => close.into(),
+            });
         }
         let card = crate::card::<M>()
             .variant(crate::CardVariant::Plain)
@@ -136,6 +149,35 @@ impl<M: Clone + 'static> From<TagBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn find_button<'a, N>(
+        node: &'a WidgetNode<N>,
+        key: &str,
+    ) -> Option<&'a acmeui_widgets::Button<N>> {
+        if let WidgetNode::Button(b) = node
+            && b.key.as_str() == key
+        {
+            return Some(b);
+        }
+        node.children().iter().find_map(|c| find_button(c, key))
+    }
+
+    /// ROADMAP 215: `on_remove` makes the tag removable and its close control
+    /// sends the message; `removable()` alone sends nothing.
+    #[test]
+    fn on_remove_makes_the_close_control_send_its_message() {
+        let node: WidgetNode<String> = tag("Beta").on_remove("removed".to_string()).build();
+        let close = find_button(&node, "tag-close").expect("close control");
+        assert_eq!(close.activate(), Some(&"removed".to_string()));
+        assert_eq!(close.accessible_name(), Some("Remove Beta"));
+
+        let plain: WidgetNode<String> = tag("Beta").removable().build();
+        let close = find_button(&plain, "tag-close").expect("close control");
+        assert_eq!(close.activate(), None);
+
+        let fixed: WidgetNode<String> = tag("Beta").build();
+        assert!(find_button(&fixed, "tag-close").is_none());
+    }
     use crate::*;
     use acmeui_core::NodeId;
     use acmeui_layout::{LayoutEngine, WidgetLayoutContext};

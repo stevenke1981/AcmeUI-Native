@@ -64,6 +64,7 @@ mod bottom_navigation;
 mod calendar_range;
 mod collapsible;
 mod copy_button_demo;
+mod interaction_messages;
 use copy_button_demo::{ClipboardWriter, SystemClipboard};
 mod content_painter;
 mod context_menu;
@@ -234,6 +235,11 @@ enum GalleryMessage {
     ContextMenuDismiss,
     AnchorNavigate(usize),
     CollapsibleToggle,
+    /// ROADMAP 215: an accordion title, by section index.
+    AccordionToggle(usize),
+    /// ROADMAP 215: a tag's close control, by tag index.
+    TagRemove(usize),
+    TagsRestore,
     CopySample,
     CollapsibleDisable,
     CalendarRangeToggle,
@@ -416,6 +422,8 @@ struct Gallery {
     collapsible_open: bool,
     collapsible_disabled: bool,
     collapsible_toggles: usize,
+    accordion_open: [bool; 2],
+    tags_removed: [bool; 3],
     clipboard: Box<dyn ClipboardWriter + Send>,
     copy_state: acmeui_ui::foundations::CopyState,
     copy_error: Option<String>,
@@ -541,6 +549,8 @@ impl Gallery {
             collapsible_open: false,
             collapsible_disabled: false,
             collapsible_toggles: 0,
+            accordion_open: [true, false],
+            tags_removed: [false; 3],
             clipboard: Box::new(SystemClipboard::default()),
             copy_state: acmeui_ui::foundations::CopyState::Idle,
             copy_error: None,
@@ -763,6 +773,10 @@ impl Gallery {
             .child(self.page_section(
                 "Theme-token text — link and diff",
                 theme_token_text_examples(),
+            ))
+            .child(self.page_section(
+                "Accordion and Tag — typed messages",
+                self.interaction_message_examples(),
             ))
             .child(
                 self.page_section(
@@ -1327,6 +1341,8 @@ impl Gallery {
                                 .backdrop(true)
                                 .open(self.drawer_open)
                                 .on_close(GalleryMessage::DrawerClose)
+                                // ROADMAP 215: the closed indicator opens it.
+                                .on_open(GalleryMessage::DrawerToggle)
                                 .content(label("Drawer canvas backdrop & controls.")),
                         )
                         .build(),
@@ -2262,6 +2278,28 @@ impl Gallery {
                 }
                 self.collapsible_open = !self.collapsible_open;
                 self.collapsible_toggles = self.collapsible_toggles.saturating_add(1);
+                true
+            }
+            GalleryMessage::AccordionToggle(index) => {
+                let Some(open) = self.accordion_open.get_mut(index) else {
+                    return false;
+                };
+                *open = !*open;
+                true
+            }
+            GalleryMessage::TagRemove(index) => {
+                match self.tags_removed.get_mut(index) {
+                    Some(removed) if !*removed => *removed = true,
+                    _ => return false,
+                }
+                self.reset_hover_press();
+                true
+            }
+            GalleryMessage::TagsRestore => {
+                if self.tags_removed == [false; 3] {
+                    return false;
+                }
+                self.tags_removed = [false; 3];
                 true
             }
             GalleryMessage::CollapsibleDisable => {
@@ -4928,6 +4966,9 @@ mod anchor_tests;
 
 #[cfg(test)]
 mod collapsible_tests;
+
+#[cfg(test)]
+mod interaction_messages_tests;
 
 #[cfg(test)]
 mod copy_button_tests;

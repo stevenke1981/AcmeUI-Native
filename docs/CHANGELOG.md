@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased - ROADMAP 215
+
+- **`tag` `on_remove(msg)`:** makes the tag removable, and its close control sends `msg`. A tag made with only `removable()` still sends nothing.
+- **`accordion` `on_toggle(fn(usize) -> M)`:** each section's title sends `toggle(index)`; the host flips that section's `open`.
+- **`drawer` `on_open(msg)`:** the closed indicator becomes a 32 px square Secondary button with the Menu icon that sends `msg`. Its accessible name is "Open {title}", or "Open drawer" without a title. An open drawer ignores it.
+- **Gallery:** the Foundations page gains an "Accordion and Tag — typed messages" section with host-owned state, and the Overlay drawer's indicator opens it.
+- **Migration:** `AccordionBuilder` and `DrawerBuilder` gain public fields (MIGRATION M51).
+
 ## Unreleased - ROADMAP 214
 
 - **Gallery card painting:** the default card radius is `radii.md` and an Outlined card fills with `surface`, as the SDK `painter_bridge` does. Before, the Gallery used `radii.sm` and `background`. Both Gallery painters change; the SDK is unchanged.

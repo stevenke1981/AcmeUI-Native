@@ -31,6 +31,9 @@ pub struct AccordionBuilder<M> {
     pub sections: Vec<AccordionSection<M>>,
     /// The accordion id (ROADMAP 127); see [`AccordionBuilder::id`].
     pub id: Option<acmeui_core::WidgetKey>,
+    /// Builds the message a section's title sends, from the section's index
+    /// (ROADMAP 215); see [`AccordionBuilder::on_toggle`].
+    pub on_toggle: Option<fn(usize) -> M>,
 }
 
 /// Create an accordion builder.
@@ -38,6 +41,7 @@ pub fn accordion<M>() -> AccordionBuilder<M> {
     AccordionBuilder {
         sections: vec![],
         id: None,
+        on_toggle: None,
     }
 }
 
@@ -53,6 +57,14 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
     /// on one page keep apart. Without it, titles keep `accordion-title-{index}`.
     pub fn id(mut self, id: impl Into<acmeui_core::WidgetKey>) -> Self {
         self.id = Some(id.into());
+        self
+    }
+
+    /// Each section's title sends `toggle(index)` when clicked (ROADMAP 215).
+    /// The host flips that section's `open`; without it the titles send
+    /// nothing.
+    pub fn on_toggle(mut self, toggle: fn(usize) -> M) -> Self {
+        self.on_toggle = Some(toggle);
         self
     }
 
@@ -81,7 +93,10 @@ impl<M: Clone + 'static> AccordionBuilder<M> {
             let title_btn = crate::button(key, &section.title)
                 .leading_icon(chevron)
                 .access_expanded(section.open);
-            col = col.child(title_btn);
+            col = col.child(match self.on_toggle {
+                Some(toggle) => title_btn.on_click(toggle(index)),
+                None => title_btn.into(),
+            });
             if section.open {
                 col = col.child(
                     crate::column::<M>()
@@ -104,6 +119,45 @@ impl<M: Clone + 'static> From<AccordionBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn find_button<'a, N>(
+        node: &'a WidgetNode<N>,
+        key: &str,
+    ) -> Option<&'a acmeui_widgets::Button<N>> {
+        if let WidgetNode::Button(b) = node
+            && b.key.as_str() == key
+        {
+            return Some(b);
+        }
+        node.children().iter().find_map(|c| find_button(c, key))
+    }
+
+    /// ROADMAP 215: each title sends `on_toggle(index)`; without it the
+    /// titles send nothing.
+    #[test]
+    fn on_toggle_titles_send_their_section_index() {
+        let build = |toggle: Option<fn(usize) -> String>| -> WidgetNode<String> {
+            let mut b = accordion::<String>()
+                .id("faq")
+                .section(AccordionSection::new("A", label("a")).open())
+                .section(AccordionSection::new("B", label("b")))
+                .section(AccordionSection::new("C", label("c")));
+            if let Some(toggle) = toggle {
+                b = b.on_toggle(toggle);
+            }
+            b.build()
+        };
+        let node = build(Some(|index| format!("toggle {index}")));
+        for index in 0..3 {
+            let title = find_button(&node, &format!("faq_title_{index}")).expect("title");
+            assert_eq!(title.activate(), Some(&format!("toggle {index}")));
+        }
+        let node = build(None);
+        for index in 0..3 {
+            let title = find_button(&node, &format!("faq_title_{index}")).expect("title");
+            assert_eq!(title.activate(), None);
+        }
+    }
     use crate::*;
     use acmeui_core::NodeId;
     use acmeui_layout::{LayoutEngine, WidgetLayoutContext};

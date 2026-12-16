@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M51 | `AccordionBuilder` gains `on_toggle` and `DrawerBuilder` gains `on_open` (ROADMAP 215). | `acmeui-ui` | Struct literals | Add `on_toggle: None` or `on_open: None`, or build with `accordion()` or `drawer(id)`. |
 | M50 | A `timeline` item's marker is a Column, not a Card (ROADMAP 213). | `acmeui-ui` | Tree walks | Match `WidgetNode::Column` for each item's first child; the dot is still its only child. |
 | M49 | A `tree`'s visible nodes are rows holding their content's layout, and unbounded trees are not virtualized (ROADMAP 205). | `acmeui-ui` | Layout, behaviour | Read a node's content layout from its row's first child; set `viewport_height` to virtualize. |
 | M48 | A `stepper`'s children alternate step and chevron icon (ROADMAP 202). | `acmeui-ui` | Tree walks | Read step i at child 2i; the odd children are decorative chevrons. |
@@ -985,3 +986,10 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Marker:** each item's first child is a `WidgetNode::Column` with 6 px padding. Before, it was a `WidgetNode::Card` whose variant came from the kind.
 - **Dot:** still the marker's only child; its colour now comes from the kind (Default MutedForeground, Success, Warning, Danger, Info). Before, it was always Foreground.
 - **Text:** the description and timestamp labels use MutedForeground.
+
+### M51. Accordion and drawer messages (struct fields; ROADMAP 215)
+
+- **`AccordionBuilder`:** new public field `on_toggle: Option<fn(usize) -> M>`. A struct literal must set it; `accordion()` sets it to `None`.
+- **`DrawerBuilder`:** new public field `on_open: Option<M>`. A struct literal must set it; `drawer(id)` sets it to `None`.
+- **`TagBuilder`:** gains `on_remove: Option<M>`, but it already had a private field, so it could not be built with a literal outside the crate.
+- **Behaviour:** without the new methods, the tree and messages are unchanged.
