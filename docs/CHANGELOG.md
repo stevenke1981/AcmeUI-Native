@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 224
+
+- **`app_bar`:** its items are centred on the 64 px bar, and the title is 18 px and takes the free room, so the actions sit at the end. Before, the title sat at the top at body size and the actions followed it. The tree is unchanged.
+
 ### ROADMAP 223
 
 - **`breadcrumb` links:** Subtle buttons of the breadcrumb's `size()` (default Small), reported as navigation items; a linked last item is the current one and keeps its plain label. Before, links were Secondary buttons, `size()` was ignored, and a linked last item read "[label]".
