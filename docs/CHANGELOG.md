@@ -12,6 +12,11 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 228
+
+- **`mobile_banner`:** the icon and text are centred on the row, so they line up with the 44 px action and dismiss buttons. Before, they sat at the top of the row the buttons made taller. The tree is unchanged.
+- **Gallery:** the custom sheet handle demo row is centred.
+
 ### ROADMAP 227
 
 - **Gallery modal panel:** the Gallery's content painter draws the panel of an open modal dialog. Before, it left modal panels to the overlay pass, which runs only for a dismissible modal, so the Overlay page's modal showed its title, close button and text with no panel. The SDK painter was not affected.

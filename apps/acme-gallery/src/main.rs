@@ -1619,11 +1619,15 @@ impl Gallery {
                     .child(label("Drag indicator · 拖曳提示")),
             )
             .child(
-                row().gap(12.0).child(label("Custom 48 × 4")).child(
-                    mobile_sheet_handle()
-                        .key("gallery_handle_custom")
-                        .width(48.0),
-                ),
+                row()
+                    .gap(12.0)
+                    .items_center()
+                    .child(label("Custom 48 × 4"))
+                    .child(
+                        mobile_sheet_handle()
+                            .key("gallery_handle_custom")
+                            .width(48.0),
+                    ),
             )
             .build()
     }

@@ -100,6 +100,9 @@ impl<M: Clone + 'static> From<MobileBannerBuilder<M>> for WidgetNode<M> {
             .rounded(8.0)
             .gap(8.0)
             .padding(12.0)
+            // ROADMAP 228: the icon and text share the actions' centre line;
+            // they sat at the top of the row the 44 px actions made.
+            .items_center()
             .child(icon)
             .child(
                 crate::label_builder(b.text)
