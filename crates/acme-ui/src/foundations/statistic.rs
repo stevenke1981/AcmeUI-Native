@@ -57,29 +57,47 @@ impl<M: Clone + 'static> StatisticBuilder<M> {
 
 impl<M: Clone + 'static> From<StatisticBuilder<M>> for WidgetNode<M> {
     fn from(b: StatisticBuilder<M>) -> Self {
-        // Title (caption, muted)
-        let title_label = label::<M>(b.title.clone());
+        // ROADMAP 209: the title and description are muted, and the value,
+        // with its prefix and suffix, is large text. These comments said so,
+        // but every part was plain body text, so the figure did not stand out.
+        use crate::style::{ColorToken, Styled};
+        let muted = |text: &String| {
+            crate::label_builder::<M>(text.clone())
+                .text_color(ColorToken::MutedForeground)
+                .build()
+        };
+        let large = |text: &String| {
+            crate::label_builder::<M>(text.clone())
+                .font_size(VALUE_SIZE)
+                .build()
+        };
+
+        // Title (muted)
+        let title_label = muted(&b.title);
 
         // Value row: prefix + value + suffix in large text
-        let mut value_row = row::<M>().gap(4.0);
+        let mut value_row = row::<M>().gap(4.0).items_center();
 
         if let Some(p) = &b.prefix {
-            value_row = value_row.child(label::<M>(p.clone()));
+            value_row = value_row.child(large(p));
         }
-        value_row = value_row.child(label::<M>(b.value.clone()));
+        value_row = value_row.child(large(&b.value));
         if let Some(s) = &b.suffix {
-            value_row = value_row.child(label::<M>(s.clone()));
+            value_row = value_row.child(large(s));
         }
 
         let mut col = column::<M>().gap(4.0).child(title_label).child(value_row);
 
         if let Some(desc) = &b.description {
-            col = col.child(label::<M>(desc.clone()));
+            col = col.child(muted(desc));
         }
 
         col.key(b.id).build()
     }
 }
+
+/// The value's text size (ROADMAP 209).
+const VALUE_SIZE: f32 = 24.0;
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -87,6 +105,40 @@ impl<M: Clone + 'static> From<StatisticBuilder<M>> for WidgetNode<M> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// ROADMAP 209: the title and description are muted; the value, prefix
+    /// and suffix are 24 px.
+    #[test]
+    fn the_value_is_large_and_the_title_and_description_muted() {
+        use crate::style::ColorToken;
+        let node: WidgetNode<TestMsg> = statistic("s", "Growth", "12.5")
+            .prefix("+")
+            .suffix("%")
+            .description("This quarter")
+            .into();
+        let WidgetNode::Column(col) = &node else {
+            panic!("expected Column");
+        };
+        let ink = |n: &WidgetNode<TestMsg>| match n {
+            WidgetNode::Label(l) => (l.style.text_color, l.font_size),
+            other => panic!("expected a label, got {other:?}"),
+        };
+        assert_eq!(
+            ink(&col.children[0]),
+            (Some(ColorToken::MutedForeground), None)
+        );
+        assert_eq!(
+            ink(&col.children[2]),
+            (Some(ColorToken::MutedForeground), None)
+        );
+        let WidgetNode::Row(values) = &col.children[1] else {
+            panic!("expected the value row");
+        };
+        assert_eq!(values.style.align_items, Some(crate::AlignItems::Center));
+        for part in &values.children {
+            assert_eq!(ink(part), (None, Some(24.0)));
+        }
+    }
     use acmeui_core::NodeId;
     use acmeui_layout::LayoutKind;
 

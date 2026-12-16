@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased - ROADMAP 209
+
+- **`statistic`:** the title and description use the MutedForeground token, and the value with its prefix and suffix is 24 px, vertically centred. Its comments already called for a muted title and a large value, but every part was body text.
+- **`metric_card`:** the card is padded 12 px, its label muted and its value 20 px; the text touched the card's edge.
+- **`quote`:** the author is muted, set apart from the quoted text.
+- **Not changed:** the tree.
+
 ## Unreleased - ROADMAP 208
 
 - **`fullscreen` header:** the spacer grows (`flex_1`) and the header centres its children vertically, so the close control (×) sits at the right end. Before, the spacer was an empty 0-wide row and the × sat at the top-left, the same problem as the ROADMAP 182 taskbar.
