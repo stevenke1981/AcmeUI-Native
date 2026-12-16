@@ -277,6 +277,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] timeline markers take their kind's colour, descriptions and timestamps muted (ROADMAP 213);
   - [x] Gallery cards use the SDK's default radius and Outlined fill (ROADMAP 214);
   - [x] tag `on_remove`, accordion `on_toggle` and drawer `on_open` send typed messages (ROADMAP 215, owner decision 2026-12-16);
+  - [x] accordion titles start at the left edge (ROADMAP 216);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
