@@ -71,7 +71,7 @@ fn defaults_public_optional_fields_and_unicode_keep_distinct_actions() {
                             panic!("label")
                         };
                         assert_eq!(l.text, expected);
-                        assert_eq!(l.wrap, crate::LabelWrap::Character);
+                        assert_eq!(l.wrap, crate::LabelWrap::Word);
                         assert!(l.color.is_none());
                     }
                     let mut expected = Vec::new();

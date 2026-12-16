@@ -12,7 +12,8 @@ pub enum LabelWrap {
     /// No wrapping — text may overflow.
     #[default]
     None,
-    /// Break at word boundaries.
+    /// Break at word boundaries; a word wider than the line breaks between
+    /// characters, so it does not overflow (ROADMAP 229).
     Word,
     /// Break at character boundaries.
     Character,

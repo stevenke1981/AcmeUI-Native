@@ -3337,7 +3337,7 @@ fn render_content(
                 // Keep the existing inset for unwrapped labels and swatches.
                 let wrap = match l.wrap {
                     acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
-                    acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::Word,
+                    acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::WordOrGlyph,
                     acmeui_widgets::LabelWrap::Character => acmeui_text::TextWrap::Glyph,
                 };
                 let wrapped = l.wrap != acmeui_widgets::LabelWrap::None;

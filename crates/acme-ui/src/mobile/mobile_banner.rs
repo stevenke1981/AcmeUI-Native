@@ -106,7 +106,7 @@ impl<M: Clone + 'static> From<MobileBannerBuilder<M>> for WidgetNode<M> {
             .child(icon)
             .child(
                 crate::label_builder(b.text)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .min_w(Length::px(0.0))
                     .flex_1()
                     .flex_shrink(1.0)

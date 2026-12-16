@@ -57,7 +57,7 @@ fn defaults_and_public_states_control_activation_and_semantic_colours() {
                         panic!("Label")
                     };
                     assert_eq!(l.text, "刪除👨‍👩‍👧‍👦é");
-                    assert_eq!(l.wrap, crate::LabelWrap::Character);
+                    assert_eq!(l.wrap, crate::LabelWrap::Word);
                     assert!(l.color.is_none());
                     assert_eq!(
                         l.style.text_color,

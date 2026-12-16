@@ -90,14 +90,14 @@ impl<M: Clone + 'static> From<PropertyGridBuilder<M>> for WidgetNode<M> {
                 .child(
                     crate::label_builder::<M>(item.label.clone())
                         .text_color(ColorToken::MutedForeground)
-                        .wrap(crate::LabelWrap::Character)
+                        .wrap(crate::LabelWrap::Word)
                         .w(crate::Length::Percent(0.4))
                         .flex_shrink(0.0)
                         .build(),
                 )
                 .child(
                     crate::label_builder::<M>(item.value.clone())
-                        .wrap(crate::LabelWrap::Character)
+                        .wrap(crate::LabelWrap::Word)
                         .min_w(crate::Length::px(0.0))
                         .flex_1()
                         .build(),

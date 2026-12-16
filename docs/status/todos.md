@@ -290,6 +290,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] settings_page rows end with their controls under a muted 13 px group title (ROADMAP 226);
   - [x] Gallery paints the Overlay page modal's panel (ROADMAP 227);
   - [x] mobile_banner icon and text line up with its actions (ROADMAP 228);
+  - [x] Word wrap splits only over-long words, and mobile, toast and property grid text no longer breaks inside words (ROADMAP 229);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

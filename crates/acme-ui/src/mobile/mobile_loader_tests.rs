@@ -62,7 +62,7 @@ fn long_messages_wrap_inside_the_loader_at_narrow_and_wide_widths() {
             let WidgetNode::Label(message) = &node.children()[1] else {
                 panic!("message label");
             };
-            assert_eq!(message.wrap, LabelWrap::Character);
+            assert_eq!(message.wrap, LabelWrap::Word);
             let layout = node.to_layout_with_context(
                 NodeId::new(1),
                 &WidgetLayoutContext {
