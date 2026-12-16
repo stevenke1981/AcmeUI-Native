@@ -43,15 +43,18 @@ fn defaults_public_fields_optional_detail_icon_and_tap_are_preserved() {
                 };
                 assert_eq!(row.message, tap);
                 assert_eq!(row.style.background, Some(ColorToken::Surface));
+                // ROADMAP 211: the row centres its children vertically.
+                assert_eq!(row.style.align_items, Some(crate::AlignItems::Center));
                 let WidgetNode::Column(text) = &row.children[0] else {
                     panic!("text column")
                 };
                 assert_eq!(text.key.as_ref().unwrap().as_str(), "setting__text");
                 assert_eq!(text.children.len(), 1 + usize::from(detail.is_some()));
-                for (child, expected) in text
+                for (index, (child, expected)) in text
                     .children
                     .iter()
                     .zip(std::iter::once("設定").chain(detail))
+                    .enumerate()
                 {
                     let WidgetNode::Label(l) = child else {
                         panic!("text")
@@ -59,6 +62,9 @@ fn defaults_public_fields_optional_detail_icon_and_tap_are_preserved() {
                     assert_eq!(l.text, expected);
                     assert_eq!(l.wrap, crate::LabelWrap::Character);
                     assert!(l.color.is_none());
+                    // ROADMAP 211: the title is plain and the detail muted.
+                    let ink = (index == 1).then_some(ColorToken::MutedForeground);
+                    assert_eq!(l.style.text_color, ink);
                 }
                 assert_eq!(row.children.len(), 1 + usize::from(icon.is_some()));
                 if let Some(icon) = icon {
@@ -101,6 +107,12 @@ fn full_width_wrapped_text_and_fixed_trailing_icon_fit_real_narrow_layouts() {
                     let r = snapshot.get(layout.children[1].id).unwrap();
                     assert_eq!(r.width, 20.0);
                     assert!(r.x >= text.x + text.width + 11.0);
+                    // ROADMAP 211: centred on the row's height.
+                    let middle = |y: f32, h: f32| y + h / 2.0;
+                    assert!(
+                        (middle(r.y, r.height) - middle(root.y, root.height)).abs() < 1.0,
+                        "{r:?} in {root:?}"
+                    );
                     assert!(r.x + r.width <= root.x + root.width - 13.0);
                 }
                 if width == 180.0 {

@@ -272,6 +272,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] the fullscreen close control sits at the header's right end (ROADMAP 208);
   - [x] statistic, metric card and quote set their figures apart (ROADMAP 209);
   - [x] radio and checkbox card titles start at the left (ROADMAP 210);
+  - [x] mobile list item icons centre on the row and details are muted (ROADMAP 211);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

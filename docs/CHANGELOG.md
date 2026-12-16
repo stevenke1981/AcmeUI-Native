@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 211
+
+- **`mobile_list_item`:** the row centres its children vertically, so the trailing icon sits on the row's middle, and the detail uses the MutedForeground token. Before, the icon sat at the top beside the title, and the detail was the title's colour.
+- **Gallery:** `swipe_actions` content reuses the list item, so `mobile_start_light.png` is re-blessed for the muted detail line only.
+- **Not changed:** the tree.
+
 ## Unreleased - ROADMAP 210
 
 - **`radio_cards` and `checkbox_cards` with a handler:** the option title button aligns its text left, over its description. Before, the full-width title was centred and did not line up with the left-aligned description.
