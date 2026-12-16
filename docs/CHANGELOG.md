@@ -1,10 +1,26 @@
 # Changelog
 
-## Unreleased - ROADMAP 216
+## Unreleased
+
+Nothing yet.
+
+## v0.3.0 — prepared 2026-12-15, gathered 2026-12-16 (not tagged, not published)
+
+Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every section below, from ROADMAP 216 down to the `v0.2.3` heading. Upgrade with [MIGRATION.md](guides/MIGRATION.md) (M1 to M51). The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io. The sections below were headed "Unreleased - …" until ROADMAP 217 gathered them under this heading; their text is unchanged.
+
+- **Breaking:** `TextInputState::move_cursor_to_offset` takes a character offset (Unicode scalar values), not a byte offset; a caret inside a grapheme cluster still snaps to its start. [Migration M26](guides/MIGRATION.md#m26-character-cursor-offsets-breaking-behaviour-030)
+- `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
+- MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
+
+### ROADMAP 217
+
+- **CHANGELOG:** the sections from ROADMAP 216 down to the `v0.2.3` heading are gathered under the v0.3.0 heading as `### ROADMAP N` sections, and an empty `## Unreleased` heading sits above it (RELEASE.md section 7, step 7). Their text is unchanged.
+
+### ROADMAP 216
 
 - **`accordion` titles:** start at the left edge (`TextAlign::Left`), as a collapsible's header. Before, the chevron and title were centred in the full-width button. The tree, keys and messages are unchanged.
 
-## Unreleased - ROADMAP 215
+### ROADMAP 215
 
 - **`tag` `on_remove(msg)`:** makes the tag removable, and its close control sends `msg`. A tag made with only `removable()` still sends nothing.
 - **`accordion` `on_toggle(fn(usize) -> M)`:** each section's title sends `toggle(index)`; the host flips that section's `open`.
@@ -12,58 +28,58 @@
 - **Gallery:** the Foundations page gains an "Accordion and Tag — typed messages" section with host-owned state, and the Overlay drawer's indicator opens it.
 - **Migration:** `AccordionBuilder` and `DrawerBuilder` gain public fields (MIGRATION M51).
 
-## Unreleased - ROADMAP 214
+### ROADMAP 214
 
 - **Gallery card painting:** the default card radius is `radii.md` and an Outlined card fills with `surface`, as the SDK `painter_bridge` does. Before, the Gallery used `radii.sm` and `background`. Both Gallery painters change; the SDK is unchanged.
 - **Goldens:** `design_system_dark.png` (the theme pack rows) and `foundations_light.png` (two Surface Finishes tiles) are re-blessed.
 - **Gallery tests:** five tests that encoded the old fill now expect `surface`, and one checks the default radius.
 
-## Unreleased - ROADMAP 213
+### ROADMAP 213
 
 - **`timeline` markers:** a plain column with 6 px padding holds a dot in the kind's colour: Default MutedForeground, Success, Warning, Danger and Info tokens. Before, a Foreground dot sat in a card whose variant came from the kind, so Success and Danger both drew a blue focus-like border and no marker showed its kind.
 - **Descriptions and timestamps:** use the MutedForeground token.
 - **Migration:** each item's first child is a Column, not a Card (MIGRATION M50).
 
-## Unreleased - ROADMAP 212
+### ROADMAP 212
 
 - **`result`:** the status icon sits in a 56 px round badge (a Plain card on the status's soft token, radius 28) over a centred column, with an 18 px title and a muted subtitle. Before, the icon was in an Interactive card stretched to full width with a focus-like blue border, and the column was not centred as its doc says.
 - **`empty_state`:** centred, as its doc says, with a MutedForeground description.
 - **`key_value`:** the key uses the MutedForeground token.
 - **Not changed:** the trees. `descriptions` keys stay as they are; their Muted tile already sets them apart.
 
-## Unreleased - ROADMAP 211
+### ROADMAP 211
 
 - **`mobile_list_item`:** the row centres its children vertically, so the trailing icon sits on the row's middle, and the detail uses the MutedForeground token. Before, the icon sat at the top beside the title, and the detail was the title's colour.
 - **Gallery:** `swipe_actions` content reuses the list item, so `mobile_start_light.png` is re-blessed for the muted detail line only.
 - **Not changed:** the tree.
 
-## Unreleased - ROADMAP 210
+### ROADMAP 210
 
 - **`radio_cards` and `checkbox_cards` with a handler:** the option title button aligns its text left, over its description. Before, the full-width title was centred and did not line up with the left-aligned description.
 - **Not changed:** the tree (only the button's `style.text_align`); options without a handler were already left-aligned labels.
 
-## Unreleased - ROADMAP 209
+### ROADMAP 209
 
 - **`statistic`:** the title and description use the MutedForeground token, and the value with its prefix and suffix is 24 px, vertically centred. Its comments already called for a muted title and a large value, but every part was body text.
 - **`metric_card`:** the card is padded 12 px, its label muted and its value 20 px; the text touched the card's edge.
 - **`quote`:** the author is muted, set apart from the quoted text.
 - **Not changed:** the tree.
 
-## Unreleased - ROADMAP 208
+### ROADMAP 208
 
 - **`fullscreen` header:** the spacer grows (`flex_1`) and the header centres its children vertically, so the close control (×) sits at the right end. Before, the spacer was an empty 0-wide row and the × sat at the top-left, the same problem as the ROADMAP 182 taskbar.
 - **Not changed:** the tree.
 
-## Unreleased - ROADMAP 207
+### ROADMAP 207
 
 - **`icon_button`:** its width and height equal its size's control height (Sm 30, Md 36, Lg 42), with no padding and the icon centred, as the file's "a compact square button" doc says. Before, it had no fixed width, so a column stretched it to full width with the icon alone in the middle.
 - **Not changed:** the tree.
 
-## Unreleased - ROADMAP 206
+### ROADMAP 206
 
 - **Gallery LineChart example:** the first line uses `categories` (Jan-May) and a series named "Actual", with the same values; the legend reads "Actual" and "Target". Before, it used unnamed `points`, so the legend read "Series 1", not matching the "Actual and target" title. Gallery only.
 
-## Unreleased - ROADMAP 205
+### ROADMAP 205
 
 - **`tree` layout (both paths):** each visible node is a synthetic row, at least 24 px high, its content centred vertically and padded left by depth x `indent`, holding the node content's layout. Before, each visible node was an empty 24 px leaf.
 - **SDK painter and hit test:** paint each node's content in its row in visible order; buttons in the content are clickable, and children of collapsed nodes are not. Both skipped Tree before.
@@ -73,120 +89,120 @@
 - **Gallery:** paints the tree, and the Data page shows one with muted chevrons. Selection and hover painting, and selecting by clicking a row, need a message API and are left to the owner.
 - **Migration:** MIGRATION M49.
 
-## Unreleased - ROADMAP 204
+### ROADMAP 204
 
 - **`table` and `datagrid` layout:** each row cell takes its column's width in both layout paths, so the layout itself is a grid. Before, only header cells had widths; row cells stacked at the row's left edge, and the painter and hit test derived positions from the column widths.
 - **SDK painter:** paints the header cells too, so a canvas or button in a header shows.
 - **Gallery:** a new `paint_grid` paints the headers and each row's cells on their own layouts (the flat cell list was mapped onto the header-and-row layout, stacking "Ada / Engineer / Lin"). The Data page's Table section shows a 3 x 3 Name, Role, Status table with muted headers.
 - **Not changed:** the tree; only the row cells' layout `width` changes from Auto to the column width.
 
-## Unreleased - ROADMAP 203
+### ROADMAP 203
 
 - **`pagination` current page:** its text is "3" in the Primary colour, and it reports `current: page`. Before, it read "[3]".
 - **Layout:** the row centres its children vertically and spaces them 8 px apart (they sat at the row's top edge, 4 px apart).
 - **Behaviour change:** code matching the "[3]" text should read `access.current` instead. The tree is unchanged. Page numbers are still not clickable; a per-page message is a public API decision left to the owner.
 
-## Unreleased - ROADMAP 202
+### ROADMAP 202
 
 - **`stepper`:** steps are joined by a 14 px muted ChevronRight; the current step is Primary text and still reports `current`; later steps are MutedForeground; finished steps stay plain. Before, a `separator()` (0 wide in a row, so invisible) sat between steps, and a ChevronRight marked the current step, so the frame read "Cart › Pay Done".
 - **Migration:** the children alternate step, chevron, step, so n steps have 2n - 1 children (MIGRATION M48).
 
-## Unreleased - ROADMAP 201
+### ROADMAP 201
 
 - **Gallery ScrollView painting:** children are painted inside the viewport's `with_clip`, as the SDK `painter_bridge` does. Before, they were painted past the viewport: the "40 px viewport" example showed all three lines, and the inner Line 1-8 ran over the next section's "Sidebar" heading.
 - **Not changed:** the Gallery's inner ScrollViews still have no scroll offset of their own and start at the top. Gallery only.
 
-## Unreleased - ROADMAP 200
+### ROADMAP 200
 
 - **Gallery surface swatches:** Background, Surface and Overlay are Outlined cards filled with the `Background`, `Surface` and `SurfaceOverlay` tokens. Before, they were stood in for by an Outlined, an Elevated (with a shadow) and an Interactive card (with a blue focus ring, looking selected); the third was named "Elevated".
 - **Foundations "Surface Colors":** its two swatches change the same way. Gallery only; the SDK is unchanged.
 
-## Unreleased - ROADMAP 199
+### ROADMAP 199
 
 - **`data_list` item labels** ("Name", "Role"): use the MutedForeground token in both orientations; values stay plain. Before, labels and values were the same plain text.
 - **Gallery DataList examples:** the Outlined card has 12 px padding and a 4 px gap; the title and content touched the border.
 - **Not changed:** the tree. The `descriptions` keys are still plain text, left for a later change.
 
-## Unreleased - ROADMAP 198
+### ROADMAP 198
 
 - **`radio_cards` and `checkbox_cards` descriptions:** use the MutedForeground token, as secondary text, like the list and image view descriptions. Before, they were the same colour as the title.
 - **Not changed:** the tree. Both use a new `pub(crate)` helper, `foundations::icon::option_description`, beside `marked_label`; it is not public API.
 
-## Unreleased - ROADMAP 197
+### ROADMAP 197
 
 - **`anchor` links with `on_navigate`:** full-width, left-aligned buttons; the current link stays Primary and the others are Ghost. Before, they were default Secondary buttons with centred text, so a child link's "  · " prefix did not read as an indent.
 - **Not changed:** links without `on_navigate` (labels), and each button's text, key, navigation semantics and message; the tree is unchanged.
 
-## Unreleased - ROADMAP 196
+### ROADMAP 196
 
 - **`image_gallery` placeholders:** the Muted card is 100% wide and high, so it fills its thumbnail, and centres its label on both axes. Before, the thumbnail column had a fixed size but the card was only as tall as its label: a small box at the top of each cell over blank space.
 - **Not changed:** the tree.
 
-## Unreleased - ROADMAP 195
+### ROADMAP 195
 
 - **`modal` header:** the header row uses `justify_between`, so the close control sits at its right end. Before, it sat right after the title text.
 - **Not changed:** the tree (the header is still [title row, close]).
 
-## Unreleased - ROADMAP 194
+### ROADMAP 194
 
 - **`command_palette`, `confirm_dialog` and `modal`:** the content column has 16 px padding on every side. Before, neither the column nor the `dialog` (whose SDK layout sets only width and height) added any, so the title, search field and commands touched the panel's edge.
 - **Not changed:** the tree. The inset is the overlay module's `pub(crate)` constant `DIALOG_INSET`, not public API.
 
-## Unreleased - ROADMAP 193
+### ROADMAP 193
 
 - **Gallery card painting:** a Muted card fills with the `muted` token, and Plain and Muted cards draw no border, as the SDK `painter_bridge` does. Before, Muted filled with `surface` like Plain, and both drew a 1 px border.
 - **Gallery inline dialogs:** an open dialog with `modal: false` draws the SDK's `surface_overlay` panel with a large radius and a 1 px border. Before, only its content was drawn, so a fixed-size dialog looked like a blank area.
 - **Both Gallery painters** (`content_painter.rs` and the test `render_content` in `main.rs`) take the border width from `card_default_border_width`. `foundations_light.png` is re-blessed: only the two Plain tiles in "Surface Finishes" lose their border.
 - **Not aligned yet:** the default card radius (SDK `radii.md`, Gallery `radii.sm`) and the Outlined background (SDK `surface`, Gallery `background`); both would change many golden pixels.
 
-## Unreleased - ROADMAP 192
+### ROADMAP 192
 
 - **`backdrop` content:** it sits in a filling column (`{id}_content`) that centres it on both axes over the scrim. Before, it was a direct child of the stack, drawn at the top-left over the content beneath (in the Gallery, "Loading" overlapped "Page behind").
 - **Gallery:** removed a catalog comment saying `backdrop` draws no scrim and the theme has no scrim token; neither is true since ROADMAP 128.
 - **Migration:** the extra column is MIGRATION M47.
 
-## Unreleased - ROADMAP 191
+### ROADMAP 191
 
 - **`drawer` closed indicator:** the Menu icon sits centred in a 32 x 32 Muted tile with a 6 px radius. Before, it was a Muted card with 4 px padding, stretched by its column into a full-width bar.
 - **Not changed:** the tree (one keyed card holding a Menu icon). The indicator has no message and cannot open the drawer; an `on_open` message is a public API decision left to the owner.
 
-## Unreleased - ROADMAP 190
+### ROADMAP 190
 
 - **`about_dialog` app icon:** the first letter of the name sits centred in a 48 x 48 Muted tile with a 12 px radius and a 20 px font, like an avatar. Before, it was an Interactive card stretched to the dialog's width, with a focus-like blue border, so it looked like a text field holding "A".
 - **Version:** uses the MutedForeground token.
 - **Not changed:** the number and order of children (icon, name, version, description, credits, Close).
 
-## Unreleased - ROADMAP 189
+### ROADMAP 189
 
 - **`dropdown_menu` trigger:** it ends with a vector chevron, down when closed and up when open, like the combobox, and reports its expanded state. Before, callers wrote "▾" or "▴" into the label, which showed as a missing-glyph box in fonts without those characters.
 - **Gallery:** the dropdown label is "Actions", and the modal hint reads "Close with the Close button or click the enabled backdrop." (it used "✕").
 - **Not changed:** the arrow characters in the Chinese keyboard hints; the golden font has no Chinese, and system fonts draw them at run time. The trigger tree change is MIGRATION M46.
 
-## Unreleased - ROADMAP 188
+### ROADMAP 188
 
 - **`notification` buttons:** the action button and the close control share one right-aligned row (`{id}_actions`), 8 px apart. Before, each was a direct child of the card, stretched to its full width and stacked.
 - **Close control:** a Subtle icon button. Before, it was a default-style full-width ×.
 - **No buttons:** a notification without an action or a close message adds no row.
 - **Not changed:** the button keys and order. The tree change is MIGRATION M45.
 
-## Unreleased - ROADMAP 187
+### ROADMAP 187
 
 - **`speed_dial` toggle:** the + / × toggle is a 56 x 56 round button with a 28 px radius, like a float button, in every direction. Before, it was a normal-size primary button, stretched into a full-width bar in the up and down directions.
 - **Not changed:** the action buttons, and the toggle's `speed_dial_fab` key.
 
-## Unreleased - ROADMAP 186
+### ROADMAP 186
 
 - **`float_button` square shape:** `FloatButtonShape::Square` rounds its corners at 8 px, like Ant Design's square FloatButton. Before, its radius was 0, so it read as a stray block. The circle shape is unchanged.
 - **Golden:** `mobile_start_light.png` is re-blessed; only the square FAB's two top corners changed.
 
-## Unreleased - ROADMAP 185
+### ROADMAP 185
 
 - **`navigation_view` divider:** a decorative canvas draws a 1 px Border-token line between the navigation and the content, as tall as the view. Before, the divider was an empty column, which the painter does not fill, so nothing showed.
 - **`navigation_view` `style`:** the Tab style stacks the navigation above a horizontal Border line and the content. Before, `style` was never applied.
 - **Spacing:** the parts are 8 px apart.
 - **Migration:** the divider is a canvas, and the Tab style is a column (MIGRATION M44).
 
-## Unreleased - ROADMAP 184
+### ROADMAP 184
 
 - **`image_view` placeholder:** the card fills the `width` x `height` viewport with 8 px padding and centres its content. Before, the unpadded Outlined card hugged its text and left the rest of the viewport blank.
 - **Icon:** a muted 20 px Image icon sits above the label.
@@ -194,44 +210,44 @@
 - **Not changed:** `fit` is still not applied; nothing draws the image yet.
 - **Migration:** the card holds the icon before the label (MIGRATION M43).
 
-## Unreleased - ROADMAP 183
+### ROADMAP 183
 
 - **`markdown_view` blockquotes:** a `> ...` quote is a Muted card with 8 px padding and MutedForeground text, like a callout. Before, it was an Outlined card with no padding, so the text touched its border.
 - **Tree:** unchanged; a card holding a label.
 
-## Unreleased - ROADMAP 182
+### ROADMAP 182
 
 - **`taskbar` `height`:** the taskbar is at least `height` tall with its content centred. Before, `height` was never applied.
 - **`taskbar` tray:** the spacer before the tray grows, so the tray sits at the right end. Before, the spacer had no width and the tray followed the window buttons.
 - **`taskbar` buttons:** the window buttons are centred in the row.
 - **Not changed:** the default height 40 is below the content's height, so the default taskbar looks the same.
 
-## Unreleased - ROADMAP 181
+### ROADMAP 181
 
 - **`descriptions` `column`:** `column(n)` lays every n label-value pairs out in one row, 16 px apart; the last row may be short. Before, `column` was never applied and each pair had its own row.
 - **Default:** `column(1)`, the default, keeps the old tree. `column(0)` counts as 1.
 - **Gallery:** the descriptions sample uses `.column(2)`.
 - **Migration:** with `column(n > 1)` the pairs sit in an extra row layer (MIGRATION M42).
 
-## Unreleased - ROADMAP 180
+### ROADMAP 180
 
 - **`status_tray` `size`:** the size sets each indicator's text size and padding: Xs caption − 2 with padding 2, Sm caption − 1 with 2, Md caption with 3, Lg caption + 2 with 4, Xl caption + 4 with 5. The vector icon follows the text size. Before, `size` was never applied.
 - **Not changed:** the default Md matches the old look, so the Gallery is unchanged.
 
-## Unreleased - ROADMAP 179
+### ROADMAP 179
 
 - **`hero` `centered`:** a centred hero centres its content. Before, `centered` defaulted to true and the docs said a centred column, but the content was left-aligned. `.centered(false)` keeps it left-aligned.
 - **`link` `underline`:** a static link with `underline(true)` draws an underline. Before, `underline` was never applied. A clickable link is a Ghost button, which has no underline style, so it is unchanged.
 - **Gallery:** the primitives catalog adds a plain and an underlined static link.
 - **Behaviour change:** a hero without `.centered(false)` is now centred, which is its default.
 
-## Unreleased - ROADMAP 178
+### ROADMAP 178
 
 - **`accordion` titles:** each title leads with a chevron, as collapsible's: down when open, right when closed. Before, a title gave no sign whether its section was open.
 - **`accordion` content:** the open content sits in an 8 px inset. Before, it sat flush under the title.
 - **Not changed:** the title text is still centred, because button centres its label. A section still has no toggle message.
 
-## Unreleased - ROADMAP 177
+### ROADMAP 177
 
 - **`list_item` `on_click`:** an enabled item sends `on_click`. Before, `on_click` was never applied.
 - **`list_item` `disabled`:** a disabled item sends nothing and draws its text in the disabled token. Before, `disabled` was never applied.
@@ -240,12 +256,12 @@
 - **`list` `size`:** the size sets each item's padding: Sm 2, Md 4, Lg 6, Xl 8. Before, `size` was never applied.
 - **Gallery:** the list adds a disabled item.
 
-## Unreleased - ROADMAP 176
+### ROADMAP 176
 
 - **`about_dialog` and `bottom_sheet`:** when closed, each is an empty keyed column that takes no space. Both default to closed, yet drew their whole content whether open or not, because `open` was never applied. drawer, mobile_drawer and lightbox already show only a closed state.
 - **Behaviour change:** callers that never call `.open(true)` now see nothing. The Gallery's demos already call it. See MIGRATION M40.
 
-## Unreleased - ROADMAP 175
+### ROADMAP 175
 
 - **`tag` fill:** it is a small rounded box (radius 4), padded by size (Sm 2, Md 4, Lg 6). Before, it was a row with no fill, so only the text showed.
 - **`tag` `tone`:** the box uses the tone's soft pair, as badge does; Neutral uses Secondary. `tone` was never applied before.
@@ -253,13 +269,13 @@
 - **`tag` remove button:** it is Subtle XS.
 - **Not changed:** the remove button still sends no message, because `tag` has no `on_remove`.
 
-## Unreleased - ROADMAP 174
+### ROADMAP 174
 
 - **`dock` tabs:** each tab is a small card. The active tab is Muted and marked selected; the other tabs have muted text. Before, the tabs were bare labels with no active mark.
 - **`dock` closable panels:** a closable panel's tab adds a Subtle XS Close button. Its accessible name is "Close <panel title>", and it sends `on_close`. Before, `closable` and `on_close` were never applied.
 - **`dock` content:** the active panel's content sits in an Outlined box with 8 px padding.
 
-## Unreleased - ROADMAP 173
+### ROADMAP 173
 
 - **`callout`:** a Muted panel with 12 px padding. Before, it was an unpadded Plain card, so the text touched its edge.
 - **`notice`:** an Outlined box with 8 px padding, for the same reason.
@@ -269,14 +285,14 @@
 - **`avatar`:** a Muted circle (radius half its size) with the initials centred. Before, it was a Plain card, which paints nothing, with the initials in its corner.
 - **Gallery:** the `chip` and `kbd` demos sit in rows so the column does not stretch them across the page.
 
-## Unreleased - ROADMAP 172
+### ROADMAP 172
 
 - **`progress` track:** it is now a drawn track: Border, filled to the value. Before, it was a row of a card and an empty column, which paint nothing, so only the "64%" label showed.
 - **`progress` `tone`:** the fill uses the tone's colour, through the same `tone_tokens` as badge. `tone` was never applied before.
 - **`progress` label:** the label follows the track, and the track has an accessible label "Progress 64%".
 - **Not changed:** `animated` still needs per-frame redraw support.
 
-## Unreleased - ROADMAP 171
+### ROADMAP 171
 
 `size` is now applied by four inputs that stored it but never used it. Md, the default, is unchanged.
 
@@ -285,20 +301,20 @@
 - **`form_message`:** the text and icon run from 11 / 12 px (Xs) to 16 / 18 px (Xl).
 - **Not changed:** `checkbox_cards.columns` (default 2, never applied) waits on an owner decision, because applying it changes every existing layout. `text_field.variant` needs renderer support.
 
-## Unreleased - ROADMAP 170
+### ROADMAP 170
 
 - **Gallery toolbar:** the labels are plain text: "Dark" / "Light", "{pack} · AA" (or "· AA fail") and "Info". Before, "☀", "🌙", "🎨", "✓" and "⚠", which the Gallery font lacks, drew as boxes on every page.
 - **Gallery toolbar source:** the layout and the painter build the labels from one `toolbar_labels()`; each kept its own copy before.
 - **Golden frames:** the five frames are re-blessed. They differ only in the toolbar text row.
 
-## Unreleased - ROADMAP 169
+### ROADMAP 169
 
 - **`icon_button` selected:** `selected`, never applied, draws the button Primary and reports it pressed. An unselected icon button keeps its variant and reports no toggle state: a plain `bool` cannot tell an ordinary button from an unpressed toggle.
 - **`multi_select` chips:** chosen options are Muted chips, as in `tag_input`; they were unpainted rows.
 - **`multi_select` placeholder:** the placeholder is muted.
 - **`multi_select` disabled:** `disabled`, never applied, mutes the chips and keeps the list closed.
 
-## Unreleased - ROADMAP 168
+### ROADMAP 168
 
 - **`tag_input` chips:** each tag is a Muted chip holding its text and a subtle XS remove button. The remove button keeps its name and message. Before, each tag was an unpainted row, so its text and remove button sat apart.
 - **`tag_input` placeholder:** the placeholder shown with no tags is muted.
@@ -306,32 +322,32 @@
 - **`toggle_button`:** it reports its pressed state to assistive technology, not only by colour.
 - **Gallery:** `toggle_button` sits in a row, so the column no longer stretches it across the page.
 
-## Unreleased - ROADMAP 167
+### ROADMAP 167
 
 - **`search_input` field:** it fills its row, as in `input_group`. Before, an auto-width row shrank it to nothing and only the icon showed.
 - **`search_input` fields:** it now applies `disabled`, and carries `on_input` as the field's change marker.
 - **`textarea` size:** it fills its width and is at least `rows` lines tall (20 px a line, plus padding, at least one line).
 - **`textarea` text:** the placeholder, and all text when disabled, uses MutedForeground. `rows` and `disabled` were never applied.
 
-## Unreleased - ROADMAP 166
+### ROADMAP 166
 
 - **`rating` value:** a value above `max` is clamped. It read "9 of 3" and showed "9/3".
 - **`rating` size:** the stars follow `size`: 12, 14, 16, 20 or 24 px from Xs to Xl. They were always 16 px.
 - **`rating` messages:** the row sends `on_change` unless `readonly`; neither field was applied before. `on_change` still cannot say which star was chosen: a public API decision.
 
-## Unreleased - ROADMAP 165
+### ROADMAP 165
 
 - **`pin_input` cells:** each cell is a 40 x 48 box with its digit centred, as in `input_otp`. Empty cells hold nothing; before, they shrank to their padding around an empty label.
 - **`pin_input` disabled:** it now applies `disabled`, outlining every cell and muting its digits.
 - **`pin_input` messages:** `on_change` and `on_complete` still wait on the value-message API decision.
 
-## Unreleased - ROADMAP 164
+### ROADMAP 164
 
 - **`password_input` field:** it now fills its row, so its box is painted. Before, an auto-width row shrank it to nothing.
 - **`password_input` mask:** a hidden password shows one "•" per character instead of six dots whatever the value. An empty field therefore shows its placeholder, and the field is always marked as a password while hidden.
 - **`password_input` toggle:** it draws the Eye icon, or EyeOff while the password is shown, instead of "👁", which the Gallery font lacks. It keeps its "Show password" name and toggled state.
 
-## Unreleased - ROADMAP 163
+### ROADMAP 163
 
 - **`number_input` range:** it now applies `min`, `max` and `disabled`.
   - `min` and `max` are ordered; non-finite values fall back to 0 to 100.
@@ -341,7 +357,7 @@
   - Each one is disabled at its bound, and both are disabled when the input is disabled.
 - **`number_input` messages:** `on_change` and `step` are still unused. A stepper message that carries the new value needs a public API decision.
 
-## Unreleased - ROADMAP 162
+### ROADMAP 162
 
 - **`slider` and `range_slider` drawing:** both are now a drawn, full-width track, 20 px tall.
   - The track uses Border, the fill uses Primary, and each thumb is a Surface circle with a Primary ring.
@@ -355,7 +371,7 @@
 - **`range_slider` accessible label and clicks:** its label is "Range — low to high (min to max)", and the track sends `on_change` unless disabled.
 - **`on_change`:** it is still one message, so it cannot carry the new value: a public API decision.
 
-## Unreleased - ROADMAP 161
+### ROADMAP 161
 
 - **`select` list:** the option list is shown only with `.open(true)` on an enabled select. Before, it was always shown, whatever `open` said.
 - **`select` trigger:**
@@ -365,7 +381,7 @@
 - **`select` options:** each option row reports its name and selected state. The selected option shows a check mark, and the others keep an empty slot of the same width.
 - **Unchanged:** `on_select` is still one message for every option, so it cannot tell which option was chosen. A per-option message is a public API decision.
 
-## Unreleased - ROADMAP 160
+### ROADMAP 160
 
 - **`switch` drawing:** the switch is now a drawn 36 × 20 pill.
   - On: a Primary track with a PrimaryForeground thumb on the right.
@@ -374,7 +390,7 @@
 - **`switch` accessibility:** like `checkbox` since ROADMAP 139, the row reports the check box role, its label as its name and its on state, and the visible label is decorative. There is no switch role yet.
 - **`switch` clicks:** the row sends `on_click` unless the switch is disabled. Before, the message was stored but never sent.
 
-## Unreleased - ROADMAP 159
+### ROADMAP 159
 
 - **`property_grid` rows:** each row has two cells 12 px apart.
   - The name takes 40 % of the width, in MutedForeground, and wraps.
@@ -382,7 +398,7 @@
   - Before, the two labels touched, as in "Width1280".
 - **`.alternating_rows(true)`:** the default. Every second row is now a muted card; the flag was stored but never applied. With `false`, every row is a padded column.
 
-## Unreleased - ROADMAP 158
+### ROADMAP 158
 
 - **`markdown_view` inline markup:** headings, list items, blockquotes and paragraphs now show their inline markdown without the markers, so the markers are no longer painted or read aloud.
   - `**strong**`, `__strong__`, `*em*` and `_em_` keep their text.
@@ -393,7 +409,7 @@
   - Labels have one weight and style, so emphasis is not drawn, and links are not clickable.
 - **`markdown_view` lists:** `* ` and `+ ` start list items too, and each bullet is 6 px from its text.
 
-## Unreleased - ROADMAP 157
+### ROADMAP 157
 
 - **`scatter_chart` with `.axis_labels(true)`:** the x axis now has ticks of 1, 2 or 5 times a power of ten, the same rule the y axis uses since ROADMAP 144.
   - Each tick is labelled under its own vertical gridline. The ends sit at the plot edges and the other labels are centred.
@@ -401,11 +417,11 @@
   - Before, the x axis showed only its min and max.
   - `.show_grid(false)` also turns the vertical gridlines off.
 
-## Unreleased - ROADMAP 156
+### ROADMAP 156
 
 - **Gallery tour spotlight:** while a step is shown, the Gallery dims the tour's target row around the current target with the `scrim` token, then outlines the target in the ring colour as before. The dimmed area is the union of the three targets, padded past the ring. The rest of the page and the tour's own step controls are not dimmed.
 
-## Unreleased - ROADMAP 155
+### ROADMAP 155
 
 - **`IconName::Image`:** a new icon, Lucide `image`. `IconName::ALL` now lists 35 icons.
 - **Closed `lightbox`:** it draws the Image icon in MutedForeground instead of a "📷" label.
@@ -414,7 +430,7 @@
   - An empty cell is the box alone. Before, it was an unbordered stack with a "□" label, which was both a missing glyph and read aloud.
 - **`pie_chart` and `donut_chart` legends:** the markers are drawn 10 px swatches in each slice colour instead of "■" labels, and each legend row centres its swatch. This re-blesses the `charts_meshes_light` golden.
 
-## Unreleased - ROADMAP 154
+### ROADMAP 154
 
 - **`IconName::Refresh`:** a new icon, Lucide `refresh-cw`. `IconName::ALL` now lists 34 icons.
 - **`StatusIndicator::vector_icon(IconName)`, with the new `vector_icon` field:**
@@ -424,7 +440,7 @@
   - See MIGRATION M30.
 - **`pull_to_refresh`:** the indicator is the Refresh icon while refreshing and the ArrowDown icon otherwise, both in MutedForeground. It replaces "↻" / "↓" labels.
 
-## Unreleased - ROADMAP 153
+### ROADMAP 153
 
 Window chrome and resize grips draw vectors instead of glyphs that the golden font lacks:
 
@@ -433,7 +449,7 @@ Window chrome and resize grips draw vectors instead of glyphs that the golden fo
 - **`resize_handle` and `resizable` handles:** they draw a three-dot grip in the MutedForeground token, sized to the 4–6 px track, instead of "║" / "═" / "⋮" / "⋯" labels that overflowed it. The `resizable` grip is centred in its track.
 - **`drag_region`:** it draws the MoreHorizontal icon in the MutedForeground token instead of a "⋯" label.
 
-## Unreleased - ROADMAP 152
+### ROADMAP 152
 
 The current item in navigation lists no longer carries a "▸ " text marker; selection is shown by colour and reported as state. See MIGRATION M28.
 
@@ -448,12 +464,12 @@ The current item in navigation lists no longer carries a "▸ " text marker; sel
   - A nested link can be the active one too, and its indent is "  · " instead of "    · ".
 - **Unchanged:** the legacy trees without `on_select`, which are the `sidebar` labels (still with the pinned "▸ " text) and the `sidenav` cards.
 
-## Unreleased - ROADMAP 151
+### ROADMAP 151
 
 - **`time_picker` steppers:** they are icon-only ChevronUp / ChevronDown buttons instead of "▲" / "▼". Their names ("Increase hour", "Decrease minute" and so on) are unchanged.
 - **Open `time_picker` row:** it centres its children, so the ":" sits level with the values instead of at the top.
 
-## Unreleased - ROADMAP 150
+### ROADMAP 150
 
 These widgets now draw icons instead of disclosure glyphs that the Gallery's golden font (Noto Sans) lacks:
 
@@ -465,7 +481,7 @@ These widgets now draw icons instead of disclosure glyphs that the Gallery's gol
   - The row centres its children, so the arrow sits level with the labels.
   - `StepperBuilder::build()` now requires `M: 'static`, as `From<StepperBuilder<M>>` already did. See MIGRATION M27.
 
-## Unreleased - ROADMAP 149
+### ROADMAP 149
 
 These widgets now draw icons instead of glyphs the Gallery's golden font (Noto Sans) lacks:
 
@@ -474,13 +490,13 @@ These widgets now draw icons instead of glyphs the Gallery's golden font (Noto S
 - **`mobile::search_bar`:** it draws the Search icon in the MutedForeground token instead of "🔍".
 - **`copy_button`:** in its copied state it draws the Check icon. The default copied label is now "Copied" instead of "Copied ✓".
 
-## Unreleased - ROADMAP 148
+### ROADMAP 148
 
 - **Todo audit:** `docs/status/todos.md` had 17 open items that earlier ROADMAPs had already finished. Each is now ticked, with the ROADMAP that finished it.
 - **Stale doc:** the `checkbox_cards` option doc still said checked options show "☑" and unchecked ones "☐"; since ROADMAP 137 they show a check icon or an empty box of the same size.
 - **No code or API changes.**
 
-## Unreleased - ROADMAP 147
+### ROADMAP 147
 
 These glyphs no longer render as missing-glyph boxes:
 
@@ -497,7 +513,7 @@ These glyphs no longer render as missing-glyph boxes:
   - **Accessibility:** the row is now named by its label and status, for example "Syncing, Online", and the label is decorative. Before, the emoji was read aloud, as in "green circle".
 - **Kept for plain-text contexts:** `IndicatorStatus::glyph()`.
 
-## Unreleased - ROADMAP 146
+### ROADMAP 146
 
 - **Marks:** `radio`, `carousel` page dots and `timeline` bullets now draw their marks on a canvas instead of "●" / "○" text glyphs, which most UI fonts lack and the Gallery showed as missing-glyph boxes.
   - **Radio:** a selected radio draws a Primary ring around a dot, and an unselected one a MutedForeground ring. Both inks keep at least 3:1 contrast against surfaces and backgrounds in every theme.
@@ -507,13 +523,13 @@ These glyphs no longer render as missing-glyph boxes:
 - **`mobile_carousel` page buttons:** each now shows its page number, `1`, `2`, ..., instead of a glyph. The Primary variant and the "Slide N, current" name still mark the current page, and the name contains the visible number.
 - **Radio rows:** they centre the mark and the label vertically.
 
-## Unreleased - ROADMAP 145
+### ROADMAP 145
 
 - **Scrims:** `drawer` and `mobile_drawer` scrims now paint the translucent `scrim` token, as `backdrop` does since ROADMAP 128. Before, they used the opaque `surface_overlay`, which hid the page behind an open drawer.
 - **Closed indicators:** both draw the vector Menu icon instead of a "☰" label, which most fonts showed as a missing-glyph box.
 - **Closed `mobile_drawer` height:** it now reserves its handle's height. A stack's children are absolutely positioned, so the closed stack had collapsed and its handle overlapped the content after it.
 
-## Unreleased - ROADMAP 144
+### ROADMAP 144
 
 - **Value-axis ticks:** with `.axis_labels(true)`, `bar_chart`, `line_chart`, `area_chart` and `scatter_chart` now label value ticks of 1, 2 or 5 times a power of ten, and each label sits on its own gridline.
   - **Range:** the value range widens to the nearest ticks. A `value_range` you set on bars or lines is kept as given, with only its ends labelled. Scatter x ranges snap to ticks too.
@@ -523,7 +539,7 @@ These glyphs no longer render as missing-glyph boxes:
 - **Flat range:** its one gridline is mid-height rather than NaN.
 - **Unchanged:** charts without axis labels.
 
-## Unreleased - ROADMAP 143
+### ROADMAP 143
 
 - `area_chart` and `scatter_chart` gain `.axis_labels(bool)`, off by default, which is also a public field.
   - **Area:** the value range beside the plot and each point's label under it. With labels on, the points sit at the centres of equal slots, as line points do since ROADMAP 138.
@@ -532,7 +548,7 @@ These glyphs no longer render as missing-glyph boxes:
 - Both charts then build a column keyed by the chart id around their canvas, which keeps its `{id}_chart` or `{id}_scatter` key and summary. The captions are decorative.
 - The Gallery Charts page turns both on and drops the ranges it had written into the section titles.
 
-## Unreleased - ROADMAP 142
+### ROADMAP 142
 
 - Close, dismiss and remove buttons draw the Lucide Close icon on an empty label instead of a "✕" text label. They keep their names ("Close", "Dismiss", "Remove …"). This covers:
   - lightbox, title_bar and window_controls;
@@ -543,13 +559,13 @@ These glyphs no longer render as missing-glyph boxes:
 - The passive modal and fullscreen close, and multi_select's tag close, are decorative Close icons instead of "✕" labels.
 - In the Gallery, the dismiss button showed a missing-glyph box, because the bundled font has no "✕". It now shows the icon.
 
-## Unreleased - ROADMAP 141
+### ROADMAP 141
 
 - **`text_field` error:** a decorative warning icon in the danger colour beside the plain message, instead of a "⚠ " prefix. The message is still read as the input's validation description.
 - **`form_field` error:** a warning icon named "Error" beside the plain, readable message. It is now a row instead of a "⚠ Required" label.
 - **`form_message().with_icon(true)`:** draws the tone's named vector icon ("Notice", "Info", "Success", "Warning", "Error") instead of an "ℹ / ✓ / ⚠ / ✕" label.
 
-## Unreleased - ROADMAP 140
+### ROADMAP 140
 
 - `result`, `notification`, `toast` and `mobile_banner` draw a named Lucide status icon instead of a "✓ / ✔ / ✕ / ✗ / ⚠ / ℹ / i / !" text glyph:
   - success, warning, error and info use the circle-check, triangle, circle-x and circle-i icons;
@@ -560,7 +576,7 @@ These glyphs no longer render as missing-glyph boxes:
   - `mobile_banner` icons use the text colour, because several themes' status colours fall under 3:1 on the soft banner backgrounds.
 - `NotificationType::icon_char` and `MobileBannerTone::icon_char` are unchanged. They are no longer drawn.
 
-## Unreleased - ROADMAP 139
+### ROADMAP 139
 
 - **`checkbox`:**
   - The row is now a check box for assistive technology: `AccessRole::CheckBox`, named by its label and reporting checked. Its label text is decorative.
@@ -570,7 +586,7 @@ These glyphs no longer render as missing-glyph boxes:
 - **Passive `mobile_chip`** (no `on_tap`): a selected chip draws a check icon beside the plain text instead of a "✓ " prefix. It is now a row, not a label.
 - **Passive `bottom_navigation`** (no `on_select`): each item is a row named by its label, with a vector icon and a decorative label, instead of "ⓘ ▣ Label" text. The selected item reports the current page and its label is underlined, a cue that is not colour alone.
 
-## Unreleased - ROADMAP 138
+### ROADMAP 138
 
 - `bar_chart` and `line_chart` gain `.axis_labels(bool)` and `.legend(bool)`, both off by default. Each is also a public field of the same name.
 - With either one on, the chart builds a column keyed by the chart id around its canvas. The canvas keeps its `{id}_chart` key and accessible summary. The column holds:
@@ -581,26 +597,18 @@ These glyphs no longer render as missing-glyph boxes:
 - With axis labels on, line points sit at the centres of equal category slots and the plot uses a fixed 12 px side inset, so each label sits under its bar group or point.
 - Charts without them are unchanged: still a single canvas, painted as before.
 
-## Unreleased - ROADMAP 137
+### ROADMAP 137
 
 - Selection glyphs leave the painted text:
   - `checkbox_cards`, `radio_cards` and `slider_marks` buttons show the plain title and draw a Lucide check icon when chosen. `checkbox_cards` drops the "▸" focus prefix; the focused card is still the interactive variant.
   - `mobile_segmented` segments are plain and report pressed, as `segmented_control` does; the selected one no longer reads "▣ … (selected)".
   - The passive (no-callback) `checkbox_cards` and `radio_cards`, and the open `multi_select` dropdown, show a decorative check icon, or an equal blank, beside the plain label instead of "☑ / ☐", "◉ / ○" or "✓ ".
 
-## Unreleased - ROADMAP 136
+### ROADMAP 136
 
 - Every intra-doc link resolves: `RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps` and `cargo doc -p acmeui-ui --all-features --no-deps` are warning-free. Their 36 unresolved links, in acmeui-core, -theme, -style, -widgets, -ui, the Gallery and the playground, now point at real items. CI checks both on Ubuntu.
 
-## v0.3.0 — prepared 2026-12-15 (not tagged, not published)
-
-Owner decision D5. The workspace and its 14 internal dependency versions are `0.3.0`. The release consists of every "Unreleased" section below, from ROADMAP 134 down to the `v0.2.3` heading, plus anything added above this heading before the owner tags the release. Upgrade with [MIGRATION.md](guides/MIGRATION.md) (M1 to M26). The tag commands are in [RELEASE.md](guides/RELEASE.md) section 7. No tag has been created and nothing is published to crates.io.
-
-- **Breaking:** `TextInputState::move_cursor_to_offset` takes a character offset (Unicode scalar values), not a byte offset; a caret inside a grapheme cluster still snaps to its start. [Migration M26](guides/MIGRATION.md#m26-character-cursor-offsets-breaking-behaviour-030)
-- `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
-- MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
-
-## Unreleased - ROADMAP 134
+### ROADMAP 134
 
 - Line and bar chart data API. `ChartSeries::new(name, values)` is a named series with one value per category. `line_chart` and `bar_chart` gain:
   - `.series(..)` to add a series;
@@ -612,47 +620,47 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - The accessible label summarises the data, for example "Bar chart, 2 series over 4 categories: North 47 to 93; South 58 to 80". It used to say only "BarChart — 4 bars".
 - The Gallery Charts page shows a two-series bar chart and an actual-versus-target line chart.
 
-## Unreleased - ROADMAP 133
+### ROADMAP 133
 
 - The 24 placeholder components are **experimental**: the 0.3.0 compatibility promise does not cover them, and any release may change or remove them. They are the 12 `browser` placeholders (`audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame`, `web_preview`) and the 12 `charts` placeholders (`box_plot`, `bubble_chart`, `candlestick_chart`, `funnel_chart`, `heatmap`, `histogram`, `parallel_coordinates`, `radar_chart`, `radial_bar`, `timeline_chart`, `treemap`, `waterfall`). Their module and constructor docs say so, and [SDK guide section 7](guides/SDK_GUIDE.md#experimental-components) lists them. No API changes.
 
-## Unreleased - ROADMAP 132
+### ROADMAP 132
 
 - `qr_code()` gains `.error_correction(QrErrorCorrection)`: level `L`, `M` (the default, as before), `Q` or `H`. The encoding mode is chosen automatically for the whole value: numeric for digits, alphanumeric for upper-case letters, digits and ` $%*+-./:`, otherwise UTF-8 bytes, so a numeric or upper-case value needs a smaller code. The capacity follows the level (2,953 bytes at L, 2,331 at M, 1,663 at Q, 1,273 at H), and a value that does not fit says so with the level in its accessible label.
 - The Gallery Foundations page adds a level-H code in alphanumeric mode beside the existing one.
 
-## Unreleased - ROADMAP 131
+### ROADMAP 131
 
 - **Breaking:** icons are Lucide 1.91.0 vector drawings (ISC; notice in `crates/acme-widgets/assets/lucide/LICENSE`). `IconName` moves to acmeui-widgets (still `acmeui_ui::IconName`), gains Filter, Save, Edit, Share, Home and Delete, and is non-exhaustive. `IconSet` (default `Lucide`) and `paint_icon` draw an icon; `scripts/gen_lucide_icons.py` regenerates the geometry from the vendored SVGs.
 - **Breaking:** `Button::leading_icon` / `trailing_icon` take an `IconName`; the layout reserves their room and `Button::content_layout` places them with the label. `command_bar().action` takes an `IconName`. `Canvas` gains `decorative`, which keeps it out of the accessibility tree. [Migration M20](guides/MIGRATION.md#m20-vector-button-icons-breaking-roadmap-131)
 - `icon()` is a decorative canvas in the theme foreground (or its fixed colour, which it previously ignored). icon_button, bottom navigation, float button, speed dial, sidebar, mobile action, list item, chip and search draw vector icons, so no accessible name carries a glyph; an icon-only button is named after its icon. The bottom navigation reports its current item instead of ▣/▢ markers, and a selected chip reports itself pressed.
 - command_bar: the search input fills the room beside the actions (at least 120 px); unsized, it collapsed to zero width and its placeholder painted over the first action.
 
-## Unreleased - ROADMAP 130
+### ROADMAP 130
 
 - **Breaking:** acmeui-widgets `Label` gains `decoration` (acmeui-style `TextDecoration`: `None`, `Underline` or `Strikethrough`), set with `LabelBuilder::underline()` / `strikethrough()`. Hosts draw it in the text colour along acmeui-text's `TextLayout::line_extents()`, with `TextDecoration::line_rect`.
 - `text()` with `TextType::Delete` or `Underline` draws a line instead of painting `~~` or `_` markers. `TextType::Mark` is a keyed `WarningSoft` chip like inline code instead of `==` markers.
 
-## Unreleased - ROADMAP 129
+### ROADMAP 129
 
 - **Breaking:** the `badge` `build()`, `alert` and `banner` `build_default()` / `From`, and `watermark()` default builders now emit theme tokens resolved at paint time, so they follow the current theme. Before, they fixed colours from `Theme::light()`. `build_with_theme`, `build(&theme)` and `watermark_with_theme` still fix a theme's colours.
 - **Breaking:** `WatermarkBuilder::color` is a `ColorToken`. acmeui-style `ColorToken` gains `SuccessSoftForeground`, `WarningSoftForeground`, `DangerSoftForeground` and `InfoSoftForeground`, resolved by the new `Theme::readable_ink`.
 - acmeui-widgets `Label::text_color_in(theme)` resolves a label's ink and scales its alpha by `Styled::opacity`, which label text used to ignore. The Gallery hosts use it.
 
-## Unreleased - ROADMAP 128
+### ROADMAP 128
 
 - **Breaking:** acmeui-theme `ColorTokens` gains `scrim` (`SCRIM_LIGHT` 40%, `SCRIM_DARK` 60%, `SCRIM_HIGH_CONTRAST` 80% black in the built-in packs) and optional `success_foreground`, `warning_foreground`, `danger_foreground` and `info_foreground`. Theme JSON reads and writes them.
 - **Breaking:** acmeui-style `ColorToken` gains `Scrim` and the four status foreground tokens. A status foreground token is the theme's own colour, or else `Theme::contrasting_foreground` (new) of the fill.
 - `backdrop` paints the theme's scrim over its whole area; it was transparent. `status_tray` chips use theme tokens, so they follow the current theme. `resolve_tone` prefers a theme's own status foreground.
 
-## Unreleased - ROADMAP 127
+### ROADMAP 127
 
 - **Breaking:** `carousel` sends `on_prev` and `on_next` in place of one `on_change`, and `zoom_view` sends `on_zoom_in` and `on_zoom_out` in place of `on_zoom_change`.
 - `action_sheet` gains `on_cancel`; Cancel sent nothing before.
 - `command_bar().id(..)` keys the bar, `{id}_search` and `{id}_action_{n}`; without it the keys are unchanged.
 - `accordion().id(..)` keys the column and `{id}_title_{n}`, and each title reports expanded through the new `AccessState::expanded` (`Styled::access_expanded`).
 
-## Unreleased - ROADMAP 126
+### ROADMAP 126
 
 - **Breaking:** acmeui-style `Style` gains `access: Option<Box<AccessState>>` (role hint, name, checked, selected, current, value) with `Styled` setters, and `WidgetNode::access_state()` reads it. The accessibility bridge reports it.
 - acmeui-ui components report state instead of glyph-prefixed names:
@@ -662,125 +670,125 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   - `toggle_group` items are pressed toggle buttons that send `on_select`.
   - `button_group` is a radio group, and `taskbar` windows are pressed toggle buttons.
 
-## Unreleased - ROADMAP 125
+### ROADMAP 125
 
 - **Breaking:** the 14 library crates are renamed to `acmeui-*` (owner decision D2): `acmeui-core`, `acmeui-ui`, `acmeui-widgets` and so on, with Rust paths `acmeui_core::` and so on. Depend on the new names and update imports. Directories stay `crates/acme-*`, and the apps keep their names.
 
-## Unreleased - ROADMAP 124
+### ROADMAP 124
 
 - Showcase Gallery: assistive-technology focus inside the desktop notification pauses its countdown, as the pointer does. Moving focus out, or a key or press that releases it, resumes it with the time that was left.
 - acme-ui: `notification` action and close button keys carry the notification id instead of `notif_action` and `notif_close`.
 
-## Unreleased - ROADMAP 123
+### ROADMAP 123
 
 - acme-ui: `paragraph(..).ellipsis(true)` counts grapheme clusters. Its byte slice panicked on any Chinese paragraph over 80 bytes. acme-ui now depends on the workspace's `unicode-segmentation`.
 - acme-ui: inline `code` and `text(..).code()` are a small keyed chip without literal backticks, and `code` honours its variant. `text()` secondary and disabled text take the muted ink.
 
-## Unreleased - ROADMAP 122
+### ROADMAP 122
 
 - Showcase Gallery: the Layout desktop catalog shows an interactive `command_bar`, whose actions report the last one to Gallery state, and the native catalog adds `native_template`. 8 real gaps remain.
 - Found, not changed: button `leading_icon` and `trailing_icon` are stored but never painted, and `command_bar` uses fixed keys. Both are API decisions.
 
-## Unreleased - ROADMAP 121
+### ROADMAP 121
 
 - Showcase Gallery: a Design System "Catalog — native platform adaptation and templates" section shows `native_button_for` for six platform profiles side by side, `native_button`, `default_template` and `native_template_for`. A test checks each button's height against its profile. 10 real gaps remain.
 
-## Unreleased - ROADMAP 120
+### ROADMAP 120
 
 - acme-ui: twelve browser components that only render a card with a label carry `Placeholder:` module docs, checked by `source_guards`. They are `audio_player`, `code_viewer`, `document_viewer`, `embed`, `map_view`, `media_grid`, `pdf_viewer`, `rich_text`, `url_preview`, `video_player`, `web_frame` and `web_preview`.
 - acme-ui: an open `lightbox` lays out as a keyed column instead of a zero-height stack, so later content no longer draws over it. `carousel`, `lightbox` and `zoom_view` button keys carry their id instead of fixed strings.
 - Showcase Gallery: an Overlay "Catalog — media and browser components (static previews)" section shows `carousel`, `lightbox` and `zoom_view`. 14 real gaps remain, with 24 placeholders listed apart.
 
-## Unreleased - ROADMAP 119
+### ROADMAP 119
 
 - acme-ui: each `button_group` item button reports whether it is selected, so assistive technology can read and change the selection. Before, the selected item was only drawn in a different card.
 - Showcase Gallery: an Inputs "Catalog — selection and transfer inputs" section shows 7 components, with an interactive `button_group`. Every input constructor is now shown; 30 real gaps remain.
 
-## Unreleased - ROADMAP 118
+### ROADMAP 118
 
 - acme-ui: `taskbar` button keys carry the taskbar id (`<id>_start`, `<id>_item_<i>`). Before, fixed keys gave two taskbars one retained identity. The active window item is exposed as selected, where before only its colour showed it.
 - Showcase Gallery: a Layout "Catalog — desktop components (static previews)" section shows 10 desktop components; 42 real gaps remain.
 
-## Unreleased - ROADMAP 117
+### ROADMAP 117
 
 - acme-accessibility: a Dialog is named by its title for assistive technology. Before, every dialog was unnamed.
 - acme-ui: `confirm_dialog` and `command_palette` show their title as the first content label, as `modal` does. Before, the title was set on `Dialog` alone, which paints no title, so it was invisible.
 - Showcase Gallery: both dialogs join the Overlay catalog as open, modeless inline previews; 53 real gaps remain.
 
-## Unreleased - ROADMAP 116
+### ROADMAP 116
 
 - acme-ui: an open `hover_card` lays the card out under its trigger. Before, both sat in a zero-height stack: the card covered the trigger, and later content drew over both.
 - Showcase Gallery: catalog entries for `hover_card`, `bottom_nav`, `bottom_sheet`, `pull_to_refresh`, `search_bar`, `section` and `resizable`; 55 real gaps remain.
 
-## Unreleased - ROADMAP 115
+### ROADMAP 115
 
 - acme-ui: `accordion` keys each section title `accordion-title-<index>`. Before, every title shared one key, and so one retained identity.
 - acme-ui: `skeleton_shape` lays out at its width and height, with a radius for its shape. Before, it dropped the size and painted nothing.
 - Showcase Gallery: a Foundations "Catalog — primitives, typography and lists" section shows 22 components, and the `textarea` entry is captioned as a read-only placeholder.
 - Showcase Gallery: the inventory lists the 12 placeholder charts apart, and a test requires every `Placeholder:` constructor to be listed or captioned. 63 real constructors remain.
 
-## Unreleased - ROADMAP 114
+### ROADMAP 114
 
 - acme-ui: the `password_input` eye toggle is named "Show password", exposes whether the password is shown as its toggled state, follows `disabled`, and sends `on_toggle_visibility`. Before, it was named only "👁" and was never wired.
 - Showcase Gallery: an Inputs "Catalog — input components (static previews)" section shows 22 input components. The inventory no longer counts `.name(` method calls; it now lists 98 constructors.
 
-## Unreleased - ROADMAP 113
+### ROADMAP 113
 
 - acme-ui: `image_list` lays its items out `cols` to a row as muted placeholder tiles showing the alt text. Before, each item was a label in a zero-size stack that painted nothing, and `cols` was ignored.
 - Showcase Gallery: a Layout "Catalog — layout components" section shows 15 layout components; the Gallery inventory drops to 117 constructors.
 
-## Unreleased - ROADMAP 112
+### ROADMAP 112
 
 - acme-ui: `divider` and `labeled_divider` draw full-width rules in the `Border` token; `divider` used to paint nothing. The `skeleton` card fills its sized column instead of laying out with zero height.
 - Showcase Gallery: a Foundations "Catalog — display components" section shows 23 display components. A Gallery test keeps an inventory of the 134 acme-ui constructors still without Gallery evidence.
 
-## Unreleased - ROADMAP 111
+### ROADMAP 111
 
 - Showcase Gallery: a tour step change scrolls its target into view once, by the smallest amount that shows it 16 px inside the viewport. The user's own scrolling afterwards is left alone.
 
-## Unreleased - ROADMAP 110
+### ROADMAP 110
 
 - Showcase Gallery: the pointer over the desktop notification pauses its countdown. Moving away or leaving the window resumes it with the time that was left, and the status line says "Countdown paused" while paused.
 
-## Unreleased - ROADMAP 109
+### ROADMAP 109
 
 - acme-ui: `qr_code` paints a scannable QR code (Model 2, byte mode, level M, versions 1 to 40, up to 2,331 UTF-8 bytes) instead of a decorative pattern. Modules are whole pixels inside the four-module quiet zone, dark on light in every theme. The accessible label is `QR code: {value}`. The builder API is unchanged.
 - Dev only: `rqrr` 0.10 decodes the painted codes in tests (acme-ui and the Gallery).
 
-## Unreleased - ROADMAP 108
+### ROADMAP 108
 
 - Showcase Gallery: each tour step now targets a keyed card. The Gallery outlines the current step's target in the ring colour, and the outline follows Previous, Next, Finish and Restart.
 
-## Unreleased - ROADMAP 107
+### ROADMAP 107
 
 - acme-widgets: the `painter_bridge` card fill now resolves the card's `Styled::bg` token against the active theme first, then the fixed `background_color`, then the variant surface. Before, a `card(..).bg(token)` compiled but was ignored. The Gallery painters do the same.
 - acme-ui: `focus_ring` fills with the `Ring` token, and `page_header` descriptions use `MutedForeground`. Neither reads `Theme::light()` colours any more.
 
-## Unreleased - ROADMAP 106
+### ROADMAP 106
 
 - acme-ui: text in the static `link`, `diff_viewer`, `search_bar` and `drag_region` now takes its colour from the active theme, so dark mode and other theme packs recolour it. These components used to read colours from `Theme::light()`. They now set theme tokens through the existing `Styled::text_color`, as `hero` and `section` already do.
 - Showcase Gallery: the Foundations page shows link and diff text whose colour follows the theme.
 
-## Unreleased - ROADMAP 105
+### ROADMAP 105
 
 - Showcase Gallery: a desktop notification shown again with "Show notification" now dismisses itself after the component's `duration_secs`, which defaults to 5 seconds.
   - The Gallery owns the deadline, as it does for the mobile notification and the snackbar. Close cancels it.
   - The status line also counts expirations.
 
-## Unreleased - ROADMAP 104
+### ROADMAP 104
 
 - acme-ui: choice buttons that paint their state as a glyph are now named by their plain text and expose the choice as a toggle. This covers `radio_cards`, `checkbox_cards` and `slider_marks` (for example "◉ Pro", "☑ Email", "▣ 50").
 - acme-ui: the `combobox` toggle is named "Show options" or "Hide options".
 - acme-ui: twelve passive glyphs that decorate nearby text are now decorative labels: the select arrow, search icons, markdown bullet, drawer handles, the passive modal and fullscreen "✕", the drag grip, the date-range arrow, the multi-select chip "✕" and the lightbox placeholder.
 - Showcase Gallery: a new test checks that no clickable node on any page is named only by glyphs.
 
-## Unreleased - ROADMAP 103
+### ROADMAP 103
 
 - Showcase Gallery: assistive technology `SetValue` (UIA ValuePattern) now edits the exported text fields. Before this, the fields advertised `SetValue` but the Gallery refused every request.
   - Each `EditHost` records the layout node of the input it paints, which is the exported node.
   - A `SetValue` replaces the whole text through the edit engine, as one undoable edit. It cancels any composition first, and an empty value clears the field.
 
-## Unreleased - ROADMAP 102
+### ROADMAP 102
 
 - Showcase Gallery:
   - The Inputs page has an editable `text_field` and an `input_group` with an Open button.
@@ -788,52 +796,52 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   - Tab walks the page's hosts in order, and Shift+Tab goes backwards.
   - A press or a lost window focus blurs the other hosts. F6–F8 and an active card or segment host keep their keys.
 
-## Unreleased - ROADMAP 101
+### ROADMAP 101
 
 - acme-accessibility: every exported node with bounds advertises `ScrollIntoView`, so on Windows it exposes UIA ScrollItemPattern. Screen readers can bring text below a scrolled viewport into view. Text still does not advertise `Focus`.
 - Showcase Gallery: `ScrollIntoView` and the assistive-technology focus ring also work for nodes without a hit region. They fall back to the open popover panel rectangles and to each page node's layout rectangle, recorded every frame while assistive technology is active.
 
-## Unreleased - ROADMAP 100
+### ROADMAP 100
 
 - `Button::with_accessible_name` / `Button::accessible_name`: a name for assistive technology that does not change what is painted. The accessibility bridge prefers it over the navigation label and the painted label.
 - `IconName::accessible_name`: a short English name for controls that paint only an icon.
 - acme-ui: 27 components whose buttons paint only a glyph now name them. Examples: the close, dismiss and remove buttons (with the tag text), previous and next, first and last page, the steppers, zoom, the window controls, the transfer arrows, `icon_button`, `float_button`, the speed-dial toggle, carousel dots and icon-only bottom navigation. Screen readers no longer read "✕" or "◀".
 
-## Unreleased - ROADMAP 099
+### ROADMAP 099
 
 - Showcase Gallery: popover panels (the context-menu submenu and the dropdown list) are reachable by assistive technology. Their exported controls carry the painted rectangles, and an AT click activates them. Before this change, the controls had no bounds and their hit regions used the detached panel layout IDs, so an AT click found nothing.
 
-## Unreleased - ROADMAP 098
+### ROADMAP 098
 
 - `toast` messages are live regions. Danger and Warning tones are assertive; the other tones are polite.
 - The showcase Gallery exports its visible snackbar as a second subtree under the root. Every snackbar ID has `1 << 60` set, so it can never repeat a page ID. Undo and Dismiss activate through assistive technology, and focus leaves with the snackbar.
 
-## Unreleased - ROADMAP 097
+### ROADMAP 097
 
 - `action_sheet` wires `on_select`: an enabled action sends `on_select(index)`, where `index` counts every added action. Disabled actions render as disabled buttons and send nothing. Destructive actions use the `Danger` button variant; they used `Primary` before. Before this change no action sent a message.
 - `image_gallery` honours `columns`: thumbnails wrap into rows of `columns`. They used to share a single row.
 - The showcase Gallery's Mobile page shows both components.
 
-## Unreleased - ROADMAP 096
+### ROADMAP 096
 
 - The showcase Gallery outlines the control that assistive technology focused, in the theme's ring colour with the medium radius plus the 2 px gap. Page controls move with the scroll and are clipped to the viewport. A pointer press or key press releases that focus and its ring.
 
-## Unreleased - ROADMAP 095
+### ROADMAP 095
 
 - Linux (and the BSDs) build AccessKit's AT-SPI adapter (`accesskit_winit` features `accesskit_unix` and `async-io`), so Gallery trees reach Orca over D-Bus instead of a no-op adapter. The zbus stack is a dependency only on those targets.
 - The workspace uses `resolver = "3"`, so locking prefers dependency versions that support `rust-version` 1.88. `uuid` is locked to 1.26.1; 1.29 needs Rust 1.89.
 
-## Unreleased - ROADMAP 094
+### ROADMAP 094
 
 - The showcase Gallery (`apps/acme-gallery`, package `acme-ui-gallery`) opts in to platform accessibility. It builds its tree only once assistive technology asks for one. Click and Activate run the same activation as a pointer click. Focus lands only on exported nodes and is forgotten when the node leaves the tree. ScrollIntoView scrolls page controls into the viewport, and the page body is exported under the Gallery's scroll offset.
 - `acme-platform`: an application that returns no tree for the first assistive-technology request gets a redraw, so its next frame sends the tree.
 
-## Unreleased - ROADMAP 093
+### ROADMAP 093
 
 - Exported `Label` nodes carry their text as the AccessKit value as well as the label. AccessKit platform adapters name a Label from its value, so UI Automation showed every text element with an empty name.
 - The original Gallery's Anatomy diagram draws its box lines as decorative labels and gives screen readers one hidden sentence instead.
 
-## Unreleased - ROADMAP 092
+### ROADMAP 092
 
 - Runtime windows can expose their accessibility tree to the platform: Windows UI Automation and macOS NSAccessibility through `accesskit_winit` 0.29; other targets get a no-op adapter ([ADR 0008](adr/0008-platform-accessibility-adapter.md)).
 - New `Application` methods, all with defaults:
@@ -843,12 +851,12 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - The runtime scales the tree's root from logical to physical pixels. Apps that do not opt in keep the old window creation path.
 - The original Gallery opts in. Click and Activate move keyboard focus to the target and use Enter activation.
 
-## Unreleased - ROADMAP 091
+### ROADMAP 091
 
 - `AccessibilityAdapter` no longer presses at `(0, 0)` when a Click, Activate, Expand or Collapse target has no bounds. That press could hit whatever control sits in the top-left corner. Such a request now yields only the focus change.
 - New `route_action_checked` and `handle_request_checked` return `RoutedAction { events, missing_bounds }`, so a host can log the target or activate it another way.
 
-## Unreleased - ROADMAP 090
+### ROADMAP 090
 
 - `text_field` and `input_group` embed the foundation `TextInput` keyed `{key}__input`, as `mobile_search` does, instead of a Label that only looked like an input ([ADR 0007](adr/0007-text-entry-components.md)).
   - New builder methods: `value` and `readonly` on both, plus `disabled` and `on_input` on `input_group`. `text_field`'s `disabled` and `on_change` now reach the input.
@@ -859,61 +867,61 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `textarea` is documented as a read-only multi-line display (`Placeholder:`): `acme-textinput` edits a single line, and `on_input` is never sent.
 - The builders gain public fields (`value`, `readonly`, `disabled`, `on_input`), which breaks code that builds them with a struct literal. No code in this repository does that.
 
-## Unreleased - ROADMAP 089
+### ROADMAP 089
 
 - `DatePicker` reports the full picked date: new `CalendarDate { year, month, day }` (displays as `YYYY-MM-DD`) and `on_select_date(fn(CalendarDate) -> M)`. Each day cell's click and keyboard activation send that cell's date. It takes precedence over `on_select_day`, which carries only the day and is kept.
 - `DatePickerBuilder` gains the public field `on_select_date`; code that builds it with a struct literal must add the field (no such code in this repository).
 
-## Unreleased - ROADMAP 088
+### ROADMAP 088
 
 - A label whose font size is zero, negative or NaN lays out as a hidden slot: no size, no gap, no wrap position. `VisuallyHidden` and `LiveRegion` (both font size 0) no longer take a 16 px line and a gap. They are still exported to the accessibility tree with their text and live level.
 
-## Unreleased - ROADMAP 087
+### ROADMAP 087
 
 - `LayoutEngine` keeps its Taffy tree between calls and matches nodes by `NodeId`. Unchanged subtrees keep Taffy's layout cache; nodes that left the tree are removed. Snapshots are identical to a new engine's. A repeated frame of 500 nodes drops from 4,149 to 1 allocation and from about 2.5 ms to 0.17 ms. Reuse one engine per view to benefit.
 - Text leaves are still re-measured on every `compute_with_text` call, because the `FontSystem`, its default family or the scale can change between calls; their shaping is cached since ROADMAP 086.
 - `LayoutEngine` is now a struct with a private field instead of a unit struct: code that wrote `LayoutEngine` as a value must use `LayoutEngine::new()` or `LayoutEngine::default()` (no such use in this repository).
 - A first layout (new engine) is about 5–9 % slower on the benchmark's balanced trees, from maintaining the `NodeId` map.
 
-## Unreleased - ROADMAP 086
+### ROADMAP 086
 
 - `acme-text` keeps a bounded cache of shaped layouts in `FontSystem`. Repeated `shape` and `measure` calls with the same text, style, width, wrap mode and scale reuse the layout instead of shaping again. New `FontSystem::shape_cache_hits()`. A steady frame of 50 labels drops from 100,680 to 680 allocations.
 
-## Unreleased - ROADMAP 085
+### ROADMAP 085
 
 - `acme-benchmark --check-budgets` fails when a case allocates more than its budget (baseline + 10 %, zero stays zero). CI runs it in the CPU evidence workflow and through `cargo test` on every platform. Timings are not gated.
 
-## Unreleased - ROADMAP 084
+### ROADMAP 084
 
 - The CPU renderer reuses layer buffers across frames and composites only the region a layer drew. Output is unchanged; a steady frame with layers no longer allocates.
 
-## Unreleased - ROADMAP 083
+### ROADMAP 083
 
 - `acme_text::FontSystem::shape_calls` counts shaping runs, including those inside `measure`, `shape_with_ellipsis` and layout text measurement.
 - `acme-benchmark` JSON schema v2 records allocation events and bytes per call, with new cases for layout frame situations, text measurement and CPU layers.
 
-## Unreleased - ROADMAP 079
+### ROADMAP 079
 
 - `acme_text::FontSystem::with_fonts` builds a font system from given font files only, without host fonts. `FontSystem::shape` returns an empty layout instead of panicking when no font face exists.
 - Gallery screenshot goldens: five fixed Gallery frames rendered by the CPU renderer with a bundled Noto Sans are compared with PNG fixtures in CI.
 
-## Unreleased - ROADMAP 074
+### ROADMAP 074
 
 - wgpu keeps a grow-only mesh mask instead of reallocating it when mesh extents change. Translucent strokes longer than one mesh now composite once. No API changes.
 
-## Unreleased - ROADMAP 073
+### ROADMAP 073
 
 - Scene and Painter support anti-aliased solid triangle meshes, convex fills and joined strokes. Custom renderers must handle meshes. See [migration M18](guides/MIGRATION.md#m18-solid-triangle-meshes-roadmap-073).
 
-## Unreleased - ROADMAP 070
+### ROADMAP 070
 
 - `acme_widgets::Label` gains a `decorative` flag. Add `decorative: false` to existing struct literals, or use `label_builder("■").decorative().build()` to omit a painted label from accessibility. [Migration M17](guides/MIGRATION.md#m17-decorative-labels-breaking-for-struct-literals-roadmap-070)
 
-## Unreleased - ROADMAP 069
+### ROADMAP 069
 
 - IME preedit event and text-input cursors now use `acme_core::PreeditCursor` with extended grapheme indices. Hidden cursors suppress the composition caret. See [migration M16](guides/MIGRATION.md#m16-ime-preedit-cursor-breaking-roadmap-069).
 
-## Unreleased - Audit follow-ups (ROADMAP 065, 2026-11-27)
+### Audit follow-ups (ROADMAP 065, 2026-11-27)
 
 - `ModalBuilder::open(bool)` (default `false`, like `ConfirmDialog`). A Modal
   could not open through the widget paint and hit bridges before; it now opens,
@@ -935,7 +943,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   pattern is decorative and cannot be scanned.
 - Every library crate ships `LICENSE-MIT` and `LICENSE-APACHE`.
 
-## Unreleased - ScrollView sizing in constrained columns
+### ScrollView sizing in constrained columns
 
 - A `ScrollView` with an explicit pixel height keeps its preferred height by
   default, including inside another scroll view. The parent handles the
@@ -943,7 +951,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   viewport can shrink to fit. Explicit `flex_shrink` and `min_h` styles take
   precedence.
 
-## Unreleased - Surface finishes and segmented selection (2026-11-18)
+### Surface finishes and segmented selection (2026-11-18)
 
 - Added opt-in `SurfaceFinish` swatches and painting for metallic, glass, and
   solid surfaces. The Gallery demonstrates theme colors and high-contrast fallback.
@@ -951,7 +959,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   navigation for `SegmentedControl`. The Gallery demonstrates scoped keyboard
   input and reports the selected period.
 
-## Unreleased - Runtime window opening with owner windows (2026-11-17)
+### Runtime window opening with owner windows (2026-11-17)
 
 - `WindowRequest::Open { token, config, owner }` opens a new top-level window
   at runtime from any window's request batch. Start-up windows and runtime
@@ -975,7 +983,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   defaults; code that matches `WindowRequest` exhaustively must handle the two
   new variants.
 
-## Unreleased - Immediate-mode Painter, HitTestLayer, Theme JSON & widget completion (ROADMAP 052, 2026-11-15)
+### Immediate-mode Painter, HitTestLayer, Theme JSON & widget completion (ROADMAP 052, 2026-11-15)
 
 - Added immediate-mode `acme_core::Painter`, `acme_widgets::Canvas`, and
   `painter_bridge`, plus `HitTestLayer` / `ClickDetector` and `hit_bridge`,
@@ -989,7 +997,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   `Drawer`, `DatePicker`, `Combobox`, `SliderMarks`, `BottomNav`, `PullToRefresh`,
   and P4 mobile builders (`MobileTabBar`, `MobileDrawer`, `MobileCarousel`).
 
-## Unreleased - Close-request veto hook (2026-11-13)
+### Close-request veto hook (2026-11-13)
 
 - `Application::close_requested(&mut self, WindowId) -> bool` (default `true`) is
   consulted after `PlatformEvent::WindowCloseRequested` is delivered. Returning
@@ -997,21 +1005,21 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   application can confirm unsaved changes and close later with
   `WindowRequest::Close`. Existing applications are unaffected.
 
-## Unreleased - Gallery theme-pack previews (ROADMAP 039, 2026-11-11)
+### Gallery theme-pack previews (ROADMAP 039, 2026-11-11)
 
 - Design System now shows accent, surface, text and background swatches for
   every registered theme pack. The existing toolbar light/dark toggle updates
   all previews. Colors come directly from each pack; application theme cycling
   and the SDK API are unchanged.
 
-## Unreleased - DataList density (ROADMAP 038, 2026-11-11)
+### DataList density (ROADMAP 038, 2026-11-11)
 
 - `data_list().density(DataListDensity::Compact | Default | Relaxed)` controls
   item and label/value spacing in both orientations. Default preserves the
   original geometry; typography, content and keys are unchanged. Gallery's
   Data page compares all six variants. See ADR 0004 for exact spacing values.
 
-## Unreleased - Minimal UI feature dependencies (ROADMAP 037, 2026-11-11)
+### Minimal UI feature dependencies (ROADMAP 037, 2026-11-11)
 
 - `acme-ui` now declares `inputs → foundations` and `layout → inputs`.
   Selecting either `inputs` or `layout` with `default-features = false` now
@@ -1019,14 +1027,14 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   and full feature sets are unchanged. CI tests both minimal selections using
   existing suites and external consumer regressions.
 
-## Unreleased - Paper square corners (ROADMAP 036, 2026-11-11)
+### Paper square corners (ROADMAP 036, 2026-11-11)
 
 - `PaperBuilder::square(bool)` forces zero corner radius independently of the
   existing elevation. Default false retains the previous radius, padding,
   children and outlined/elevated variant. External `PaperBuilder` struct
   literals must add `square: false` (or use `paper()` and setters); see ADR 0003.
 
-## Unreleased - Full sizing percentage correction (ROADMAP 035, 2026-11-11)
+### Full sizing percentage correction (ROADMAP 035, 2026-11-11)
 
 - `Styled::{w_full,h_full}`, Tailwind `{w,h}::{full,screen}` and
   `Button.full_width` now use `Length::Percent(1.0)` (100% of the containing
@@ -1036,7 +1044,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   those workarounds. `screen()` remains a parent-relative alias for `full()`;
   no viewport-relative length unit is introduced.
 
-## Unreleased - Multi-page glyph atlas (ROADMAP 011, 2026-11-07)
+### Multi-page glyph atlas (ROADMAP 011, 2026-11-07)
 
 - `acme-core`: `ATLAS_PAGE_EDGE` (2048) and `ATLAS_MAX_PAGES` (8);
   `GlyphDraw::atlas_page`; `GlyphFormat` derives `Hash`. **Breaking** for
@@ -1059,7 +1067,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   (`acme-textinput/tests/multipage_e2e.rs`) and benchmark case
   `text/atlas_pressure_multipage`.
 
-## Unreleased - Accessibility walk mirrors layout IDs (ROADMAP 010, 2026-11-07)
+### Accessibility walk mirrors layout IDs (ROADMAP 010, 2026-11-07)
 
 - `acme-accessibility`: the sequential and bound walks consume IDs in exactly
   layout's order (tree rows, table header leaves and header row, cell leaves,
@@ -1071,7 +1079,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   rows group by their own cells; `column_count` covers the widest row; grids
   whose rows changed after `build()` keep the flat fallback.
 
-## Unreleased - Structural accessibility and exact-area CPU coverage (ROADMAP 009, 2026-11-07)
+### Structural accessibility and exact-area CPU coverage (ROADMAP 009, 2026-11-07)
 
 - `acme-accessibility`: `Tree` exposes one virtual `TreeItem` per visible item
   (level, expanded, selected, position/size among visible siblings, bounds from
@@ -1088,7 +1096,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   coverage is outer minus inner area. `rounded_bordered.ppm` golden re-blessed
   (188 px, max channel diff 12). Clip edges remain pixel-centre snapped.
 
-## Unreleased - Interaction and accessibility follow-ups (ROADMAP 008, 2026-11-07)
+### Interaction and accessibility follow-ups (ROADMAP 008, 2026-11-07)
 
 - `acme-accessibility`: a `TextInput` with `validation_message` is now
   `Invalid::True` and exposes the message as its AccessKit description
@@ -1106,7 +1114,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - CI `CPU renderer evidence`: release `acme-benchmark --quick` smoke run,
   `benchmark.json` stored in the artifact. No thresholds.
 
-## Unreleased - Packaging, licenses, migration (ROADMAP 007, 2026-11-07)
+### Packaging, licenses, migration (ROADMAP 007, 2026-11-07)
 
 - Added `LICENSE-MIT` and `LICENSE-APACHE` (the workspace already declared
   `MIT OR Apache-2.0`) and `docs/guides/LICENSES.md`. `deny.toml` gains a
@@ -1123,7 +1131,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   changed from `Option<[u32; 4]>` to `Option<[f32; 4]>`, and `Application` gained
   default methods `background_tick` / `background_poll_interval` (see MIGRATION.md).
 
-## Unreleased - Audit reconciliation (PR #13, 2026-11-07)
+### Audit reconciliation (PR #13, 2026-11-07)
 
 - Added a font-independent allocator regression for frame-boundary overflow
   eviction, and multi-frame retained accessibility identity/focus/bounds
@@ -1134,7 +1142,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - No atlas behavior change: `evict_stale` and `clear` remain immediate explicit
   operations, as defined by ROADMAP 006.
 
-## Unreleased - Benchmarks and atlas lifecycle (ROADMAP 006, 2026-11-07)
+### Benchmarks and atlas lifecycle (ROADMAP 006, 2026-11-07)
 
 - **Behaviour change (`acme-text` `GlyphAtlas`):** automatic eviction no longer
   clears the atlas in the middle of a frame once any glyph was used in it; that
@@ -1154,7 +1162,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   hot-set accounting, deferred-eviction regression. Known limitation (ignored
   test): a glyph is dropped while every entry was used within 60 frames.
 
-## Unreleased - Retained IDs in remaining apps (2026-11-07)
+### Retained IDs in remaining apps (2026-11-07)
 
 - V2 Showcase and Playground frame layouts now consume retained identities,
   with complete sequential fallback when reconciliation or binding fails.
@@ -1164,7 +1172,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - Added real-builder/frame, stable-ID, layout/hit parity and fallback regressions.
   Native visual, physical-DPI, IME and screen-reader acceptance remains separate.
 
-## Unreleased - Focus, semantics, DPI/IME automation (ROADMAP 004-005, 2026-11-07)
+### Focus, semantics, DPI/IME automation (ROADMAP 004-005, 2026-11-07)
 
 - Gallery keyboard focus is keyed by stable identity (retained node + message).
   Fixes an Enter/Space index-out-of-bounds panic after switching to a page with
@@ -1185,7 +1193,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   mapping; mixed 注音/ASCII caret geometry. **Manual 注音 IME and Windows DPI
   sessions remain NOT validated.**
 
-## Unreleased - Retained IDs in the app path (ROADMAP 003, 2026-11-07)
+### Retained IDs in the app path (ROADMAP 003, 2026-11-07)
 
 - `acme-widgets`: `retained_binding` (`bind_retained`, `RetainedBinding`,
   `SyntheticIds`, `SYNTHETIC_ID_BASE`) and `WidgetNode::to_layout_with_binding`.
@@ -1204,7 +1212,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
   computed rects to the sequential path, stable IDs across frames and category
   switches, accessibility bounds equal layout rects).
 
-## Unreleased - SDK production hardening (batch-002, 2026-11-07)
+### SDK production hardening (batch-002, 2026-11-07)
 
 - Merge the CPU software renderer with GPU fallback (PR #6) and focus-navigation
   hardening (PR #5).
@@ -1228,7 +1236,7 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - Not verified: native windows, injected GPU device loss, 注音 IME, DPI
   125/150/200%, screen readers. See `docs/team/sdk-hardening/REPORT.md`.
 
-## Unreleased - Core invalidation and text editing
+### Core invalidation and text editing
 
 - Invalidate a parent's structure, layout, paint and semantics after child insertion,
   removal or reorder, preserving keyed node IDs.

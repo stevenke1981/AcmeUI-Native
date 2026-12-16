@@ -162,7 +162,7 @@ A status changes only when a dated sign-off exists in `docs/guides/MANUAL_VALIDA
 
 ## 7. Release steps
 
-Steps 1 to 7 were done in ROADMAP 135 (2026-12-15). Steps 10 and 11 are for the owner only.
+Steps 1 to 6 were done in ROADMAP 135 (2026-12-15) and step 7 in ROADMAP 217 (2026-12-16). Steps 10 and 11 are for the owner only.
 
 1. **(owner)** Decide the version (proposed `0.3.0`, section 3) and the version-history option (section 2). Done: `0.3.0`, Option A.
 2. **(owner)** Confirm that P1 (manifests and `check_package.py`) and P2 (licence files and `deny.toml`) are merged.
@@ -170,7 +170,7 @@ Steps 1 to 7 were done in ROADMAP 135 (2026-12-15). Steps 10 and 11 are for the 
 4. Set the 14 internal dependency versions in `Cargo.toml` lines 41-54 to the same version.
 5. Refresh the lock file: `cargo check --workspace --all-targets` (without `--locked`). Review `git diff -- Cargo.lock`. Only workspace-member version lines should change.
 6. **(owner)** Decide whether `DESIGN_SYSTEM_VERSION` (`crates/acme-ui/src/lib.rs` line 44) and the version text in section 1 change too.
-7. In `docs/CHANGELOG.md` **(Lead)**, rename "Unreleased" to `vX.Y.Z — YYYY-MM-DD`. Add a link to `MIGRATION.md`. Add an empty "Unreleased" heading above it.
+7. In `docs/CHANGELOG.md` **(Lead)**, rename "Unreleased" to `vX.Y.Z — YYYY-MM-DD`. Add a link to `MIGRATION.md`. Add an empty "Unreleased" heading above it. Done for 0.3.0 in ROADMAP 217: the sections from ROADMAP 216 down to `v0.2.3` are `### ROADMAP N` sections under the v0.3.0 heading. A batch merged before the tag goes under that heading too; anything under "Unreleased" when the tag is cut is not described as part of 0.3.0.
 8. Run gates G1 to G20 (section 5). Record the exit code and the output path of each gate.
 9. Merge the release change to `master` through a pull request. Keep the lock file in the same commit.
 10. **(owner)** Create an annotated tag on the merge commit, and push it only after the owner says so. Prepared commands for 0.3.0 (not run):
@@ -204,3 +204,4 @@ Steps 1 to 7 were done in ROADMAP 135 (2026-12-15). Steps 10 and 11 are for the 
 |---------|------|---------|-------|
 | draft 1 | 2026-11-07 | First draft from ROADMAP 007 P3. Version facts, drift analysis, derived publish order, gates mapped to CI. | `docs/guides/RELEASE.md` |
 | 0.3.0 | 2026-12-15 | Owner decision D5 recorded; version facts updated to `0.3.0`; G20 rerun for the `acmeui-*` names; tag commands prepared, not run (ROADMAP 135). | `docs/guides/RELEASE.md` |
+| 0.3.0 | 2026-12-16 | Step 7 done: the CHANGELOG sections through ROADMAP 216 are gathered under the v0.3.0 heading (ROADMAP 217). | `docs/guides/RELEASE.md`, `docs/CHANGELOG.md` |

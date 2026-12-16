@@ -65,6 +65,7 @@ Source: [report](../team/roadmap-135/REPORT.md); [owner decisions](owner-decisio
 - [x] Workspace and internal dependency versions `0.3.0`; `DESIGN_SYSTEM_VERSION` stays `0.2.0`.
 - [x] `move_cursor_to_offset` counts characters; MIGRATION M21 to M26 with compiled snippets.
 - [x] CHANGELOG v0.3.0 heading and the note that v0.2.x was never released; RELEASE.md tag commands prepared.
+- [x] CHANGELOG sections through ROADMAP 216 gathered under the v0.3.0 heading, with an empty Unreleased heading above (ROADMAP 217, RELEASE.md step 7).
 - [ ] **(owner)** Tag `v0.3.0` and push it (RELEASE.md section 7, step 10). Publishing to crates.io is out of scope by decision.
 - [ ] **(owner)** Manual validation before announcing: GPU device loss, 注音 IME, DPI 125/150/200 %, screen readers.
 
