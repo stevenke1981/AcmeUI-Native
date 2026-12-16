@@ -2,7 +2,25 @@
 
 use crate::WidgetNode;
 use acmeui_core::{Point, WidgetKey};
-use acmeui_widgets::canvas;
+use acmeui_widgets::style::Styled;
+use acmeui_widgets::{canvas, column, label_with_size};
+
+/// The dial's radius, track thickness and hub radius for a canvas `width`
+/// wide (ROADMAP 218).
+fn dial_geometry(width: f32) -> (f32, f32, f32) {
+    let radius = (width * 0.42).max(6.0);
+    let thickness = (radius * 0.22).clamp(3.0, 10.0);
+    (radius, thickness, (thickness * 0.55).max(3.0))
+}
+
+/// The dial canvas's height: the arc, its half thickness above, the hub
+/// below and a 2 px margin (ROADMAP 218).
+fn dial_height(width: f32) -> f32 {
+    let (radius, thickness, hub) = dial_geometry(width);
+    (radius + thickness * 0.5 + hub + 2.0).ceil()
+}
+/// The value's font size (ROADMAP 218).
+const VALUE_SIZE: f32 = 18.0;
 use acmeui_widgets::painter_bridge::theme_color;
 
 /// Builder for a gauge widget.
@@ -64,19 +82,22 @@ impl<M: Clone + 'static> GaugeBuilder<M> {
             format!("{}: {pct}%", self.label)
         };
 
-        canvas::<M>()
+        // ROADMAP 218: the dial is a half disc, so its canvas is only as
+        // tall as the arc (`dial_height`), and the value and label are drawn
+        // below it. The canvas was square, leaving a third of it empty, and
+        // the value and label were only in the accessible name.
+        let dial = canvas::<M>()
             .key(format!("{id_prefix}_gauge"))
-            .size(size, size)
+            .size(size, dial_height(size))
             .accessible_label(accessible)
             .paint(move |painter, rect, theme| {
                 let w = rect.size.width.get();
                 let h = rect.size.height.get();
-                let radius = (w.min(h) * 0.42).max(6.0);
-                let thickness = (radius * 0.22).clamp(3.0, 10.0);
-                let center = Point::new(
-                    rect.origin.x.get() + w * 0.5,
-                    rect.origin.y.get() + h * 0.65,
-                );
+                let (radius, thickness, hub) = dial_geometry(w);
+                // The hub sits on the bottom edge; `dial_height` leaves room
+                // for the arc above it.
+                let center =
+                    Point::new(rect.origin.x.get() + w * 0.5, rect.origin.y.get() + h - hub);
 
                 // Background semi-circular track (left PI -> top 1.5*PI -> right 2*PI)
                 painter.arc_segments(
@@ -110,13 +131,25 @@ impl<M: Clone + 'static> GaugeBuilder<M> {
                     center.y.get() + needle_len * angle.sin(),
                 );
                 painter.line(center, tip, 2.0, theme_color(theme.colors.foreground));
-                painter.circle(
-                    center,
-                    (thickness * 0.55).max(3.0),
-                    theme_color(theme.colors.primary),
-                );
+                painter.circle(center, hub, theme_color(theme.colors.primary));
             })
-            .build()
+            .build();
+        let mut chart = column::<M>()
+            .key(format!("{id_prefix}_chart"))
+            // As wide as the dial, so a stretching parent does not move it.
+            .w(crate::Length::Px(size))
+            .gap(2.0)
+            .items_center()
+            .child(dial)
+            .child(label_with_size(format!("{pct}%"), VALUE_SIZE));
+        if !self.label.is_empty() {
+            chart = chart.child(
+                acmeui_widgets::label_builder::<M>(&self.label)
+                    .text_color(acmeui_widgets::style::ColorToken::MutedForeground)
+                    .build(),
+            );
+        }
+        chart.build()
     }
 }
 
@@ -135,6 +168,40 @@ mod tests {
     #[derive(Clone, Debug, PartialEq)]
     enum Msg {}
 
+    /// ROADMAP 218: the dial fills its short canvas: the arc and hub stay
+    /// inside it, and the arc's top is within 3 px of the top edge.
+    #[test]
+    fn the_dial_fits_its_canvas() {
+        for size in [64.0_f32, 120.0, 200.0] {
+            let node: WidgetNode<Msg> = gauge("g").size(size).value(50.0).into();
+            let WidgetNode::Canvas(c) = &node.children()[0] else {
+                panic!("expected the dial Canvas");
+            };
+            let h = c.height.unwrap();
+            let mut painter = Painter::new();
+            c.paint_into(&mut painter, Rect::new(0.0, 0.0, size, h), &Theme::light());
+            let scene = painter.finish();
+            let ys: Vec<f32> = scene
+                .commands()
+                .iter()
+                .flat_map(|cmd| match cmd {
+                    DrawCommand::Mesh { triangles, .. } => {
+                        triangles.iter().flatten().map(|p| p.y.get()).collect()
+                    }
+                    _ => vec![],
+                })
+                .collect();
+            let (top, bottom) = ys
+                .iter()
+                .fold((f32::MAX, f32::MIN), |(lo, hi), y| (lo.min(*y), hi.max(*y)));
+            assert!(
+                top >= -0.01 && bottom <= h + 0.01,
+                "{size}: {top}..{bottom} in 0..{h}"
+            );
+            assert!(top <= 3.0, "{size}: the arc starts {top} px down");
+        }
+    }
+
     #[test]
     fn gauge_emits_canvas_and_draws_arc_and_needle() {
         let node: WidgetNode<Msg> = gauge("load")
@@ -144,15 +211,15 @@ mod tests {
             .label("CPU")
             .into();
 
-        let WidgetNode::Canvas(c) = &node else {
-            panic!("expected Canvas");
+        let WidgetNode::Canvas(c) = &node.children()[0] else {
+            panic!("expected the dial Canvas");
         };
         assert_eq!(c.id.as_ref().map(WidgetKey::as_str), Some("load_gauge"));
         assert_eq!(c.accessible_label.as_deref(), Some("CPU: 72%"));
 
         let theme = Theme::dark();
         let mut painter = Painter::new();
-        c.paint_into(&mut painter, Rect::new(0.0, 0.0, 120.0, 120.0), &theme);
+        c.paint_into(&mut painter, Rect::new(0.0, 0.0, 120.0, 63.0), &theme);
         let scene = painter.finish();
         assert!(matches!(
             scene.commands(),

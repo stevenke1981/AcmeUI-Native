@@ -34,10 +34,16 @@ fn same(a: ThemeColor, b: ThemeColor) -> bool {
         && (a.blue - b.blue).abs() < 1e-4
 }
 
+fn first_canvas(node: &WidgetNode<Msg>) -> Option<&acmeui_widgets::Canvas<Msg>> {
+    match node {
+        WidgetNode::Canvas(c) => Some(c),
+        _ => node.children().iter().find_map(first_canvas),
+    }
+}
+
 fn mark_colors(node: WidgetNode<Msg>, size: (f32, f32), theme: &Theme) -> Vec<ThemeColor> {
-    let WidgetNode::Canvas(c) = &node else {
-        panic!("expected Canvas");
-    };
+    // ROADMAP 218: a gauge's dial is the first canvas in its column.
+    let c = first_canvas(&node).expect("expected a Canvas");
     let mut painter = Painter::new();
     c.paint_into(&mut painter, Rect::new(0.0, 0.0, size.0, size.1), theme);
     painter

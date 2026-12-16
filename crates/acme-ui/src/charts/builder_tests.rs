@@ -62,6 +62,41 @@ fn gauge_node(id: &str) -> Node {
     gauge(id).value(40.).label("CPU").build()
 }
 
+/// ROADMAP 218: the gauge is a column as wide as its size: a dial canvas
+/// only as tall as the arc, the value at 18 px, then the label in the muted token. With
+/// no label the column ends at the value.
+#[test]
+fn the_gauge_is_a_dial_over_its_value() {
+    let node = gauge_node("c");
+    let WidgetNode::Column(col) = &node else {
+        panic!("expected a Column");
+    };
+    assert_eq!(keys(&node), ["c_chart", "c_gauge"]);
+    assert_eq!(col.style.align_items, Some(crate::AlignItems::Center));
+    assert_eq!(col.style.width, Some(crate::Length::Px(120.)));
+    let [
+        WidgetNode::Canvas(dial),
+        WidgetNode::Label(value),
+        WidgetNode::Label(caption),
+    ] = node.children()
+    else {
+        panic!("expected dial, value and label: {:?}", node.children());
+    };
+    assert_eq!((dial.width, dial.height), (Some(120.), Some(63.)));
+    assert_eq!(dial.accessible_label.as_deref(), Some("CPU: 40%"));
+    assert!(dial.on_click.is_none());
+    assert_eq!((value.text.as_str(), value.font_size), ("40%", Some(18.)));
+    assert_eq!(caption.text, "CPU");
+    assert_eq!(
+        caption.style.text_color,
+        Some(acmeui_widgets::style::ColorToken::MutedForeground)
+    );
+
+    let bare: Node = gauge("e").build();
+    assert_eq!(keys(&bare), ["e_chart", "e_gauge"]);
+    assert_eq!(bare.children().len(), 2);
+}
+
 fn scatter(id: &str) -> Node {
     scatter_chart(id)
         .point(ScatterPoint::new("a", 1., 2.))
@@ -148,11 +183,11 @@ fn painted_chart_builders_keep_documented_defaults() {
 
 #[test]
 fn canvas_charts_are_keyed_fixed_size_leaves() {
-    let cases: [(Node, &str, f32, f32); 6] = [
+    // ROADMAP 218: the gauge is a column; see `the_gauge_is_a_dial_over_its_value`.
+    let cases: [(Node, &str, f32, f32); 5] = [
         (bar("c"), "c_chart", 320., 200.),
         (line("c"), "c_chart", 320., 200.),
         (area("c"), "c_chart", 320., 200.),
-        (gauge_node("c"), "c_gauge", 120., 120.),
         (scatter("c"), "c_scatter", 300., 200.),
         (spark("c"), "c_sparkline", 120., 24.),
     ];
@@ -204,10 +239,10 @@ fn canvas_charts_follow_size_setters() {
     assert_eq!((c.width, c.height), (Some(320.), Some(64.)));
 
     let node: Node = gauge("s").size(80.).build();
-    let WidgetNode::Canvas(c) = &node else {
+    let WidgetNode::Canvas(c) = &node.children()[0] else {
         panic!("gauge")
     };
-    assert_eq!((c.width, c.height), (Some(80.), Some(80.)));
+    assert_eq!((c.width, c.height), (Some(80.), Some(44.)));
 
     let node: Node = sparkline("s").width(60.).height(12.).build();
     let WidgetNode::Canvas(c) = &node else {
@@ -295,7 +330,6 @@ fn empty_charts_still_build_their_keyed_structure() {
         bar_chart::<()>("e").build(),
         line_chart("e").build(),
         area_chart("e").build(),
-        gauge("e").build(),
         scatter_chart("e").build(),
         sparkline("e").build(),
     ] {
