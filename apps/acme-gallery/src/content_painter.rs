@@ -227,7 +227,7 @@ fn paint_label(
         let y_text = rect.y - scroll_y;
         let text_color = l.text_color_in(theme);
 
-        let mut display_text = l.text.as_str();
+        let display_text = l.text.as_str();
         let wrap = match l.wrap {
             acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
             acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::WordOrGlyph,
@@ -237,25 +237,6 @@ fn paint_label(
         let alignment = layout.style.text_align.or(l.style.text_align);
         let truncated = l.style.truncate == Some(true) && !wrapped;
         let mut text_x = rect.x;
-        // Color swatch label: "\x01{color_name}|{display_text}"
-        if let Some((color_name, display)) = l
-            .text
-            .strip_prefix('\x01')
-            .and_then(|rest| rest.split_once('|'))
-        {
-            if let Some(swatch_color) = resolve_swatch_color(theme, color_name) {
-                let swatch_size = fs * 0.85;
-                let swatch_x = rect.x + 4.0;
-                let swatch_y = y_text + (fs * 1.5 - swatch_size).max(0.0) / 2.0;
-                painter.rect(
-                    Rect::new(swatch_x, swatch_y, swatch_size, swatch_size),
-                    RectStyle::solid(theme_color(swatch_color))
-                        .radius(theme.radii.sm.min(swatch_size / 2.0)),
-                );
-                display_text = display;
-                text_x = swatch_x + swatch_size + 8.0;
-            }
-        }
         let style = TextStyle {
             font_size: fs,
             line_height: l

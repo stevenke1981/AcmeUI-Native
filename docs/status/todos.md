@@ -292,6 +292,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] mobile_banner icon and text line up with its actions (ROADMAP 228);
   - [x] Word wrap splits only over-long words, and mobile, toast and property grid text no longer breaks inside words (ROADMAP 229);
   - [x] button and label rows centred across the SDK and Gallery, lightbox close button at the right (ROADMAP 230);
+  - [x] Gallery colour swatches are token chips beside their names (ROADMAP 231);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
