@@ -12,6 +12,11 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 226
+
+- **`settings_page` rows:** each row centres its items, and its label takes the free room, so the control sits at the end. Before, the control followed its label.
+- **`settings_page` group titles:** a 13 px muted heading. Before, it looked like a row label. The tree is unchanged.
+
 ### ROADMAP 225
 
 - **`tabs` selection:** each tab button shows and reports whether it is selected, in the theme's selected colours. Before, every tab was the same Secondary button with no selected state, and only the Underlined variant's 1 px Border line marked the selected tab.

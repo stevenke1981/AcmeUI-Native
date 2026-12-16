@@ -287,6 +287,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] breadcrumb links are Subtle navigation buttons on one line, form help text muted (ROADMAP 223);
   - [x] app_bar centres its items with an 18 px title and actions at the end (ROADMAP 224);
   - [x] tabs mark and report the selected tab, and honour size and full width (ROADMAP 225);
+  - [x] settings_page rows end with their controls under a muted 13 px group title (ROADMAP 226);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
