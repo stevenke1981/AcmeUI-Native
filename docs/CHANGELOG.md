@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 203
+
+- **`pagination` current page:** its text is "3" in the Primary colour, and it reports `current: page`. Before, it read "[3]".
+- **Layout:** the row centres its children vertically and spaces them 8 px apart (they sat at the row's top edge, 4 px apart).
+- **Behaviour change:** code matching the "[3]" text should read `access.current` instead. The tree is unchanged. Page numbers are still not clickable; a per-page message is a public API decision left to the owner.
+
 ## Unreleased - ROADMAP 202
 
 - **`stepper`:** steps are joined by a 14 px muted ChevronRight; the current step is Primary text and still reports `current`; later steps are MutedForeground; finished steps stay plain. Before, a `separator()` (0 wide in a row, so invisible) sat between steps, and a ChevronRight marked the current step, so the frame read "Cart › Pay Done".
