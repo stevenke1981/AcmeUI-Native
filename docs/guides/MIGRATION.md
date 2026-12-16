@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M55 | `Word` wrap breaks over-long words, and ten labels use it instead of `Character` (ROADMAP 229). | `acmeui-layout`, `acmeui-widgets`, `acmeui-ui` | Behaviour | Expect `LabelWrap::Word` on those labels, and a word wider than the line to wrap instead of overflowing. |
 | M54 | A `color_picker`'s cards hold a Row of a colour chip and a name (ROADMAP 220). | `acmeui-ui` | Tree walks, text | Read the name from the Row's second child; expect a swatch name instead of the raw hex, and "No color" instead of "None". |
 | M53 | A `progress_ring` label is a ring-sized Column holding the percentage (ROADMAP 219). | `acmeui-ui` | Tree walks | Read the percentage from the Stack's second child's only child. |
 | M52 | A `gauge` is a Column holding its dial canvas, value and label (ROADMAP 218). | `acmeui-ui` | Tree walks, layout | Read the dial from the column's first child; allow for the shorter canvas and the text below it. |
@@ -1014,3 +1015,9 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Chip:** a Plain card filled with the colour, or an empty Outlined card when there is no colour or the hex does not parse.
 - **Text:** a selected hex that matches a swatch, ignoring case, shows the swatch's name, not the hex; no selection shows "No color" in MutedForeground, not "None".
 - **Selection:** a swatch counts as chosen when its hex matches ignoring case.
+
+### M55. Word wrap and component labels (behaviour; ROADMAP 229)
+
+- **`LabelWrap::Word` and `TextWrapMode::Word`:** they break between words, and break a word between characters only when it is wider than the line. Before, such a word overflowed. A painter that maps `LabelWrap::Word` to `acmeui_text::TextWrap` itself should use `TextWrap::WordOrGlyph` to match layout.
+- **Components:** the text labels of `mobile_loader`, `mobile_banner`, `mobile_action` and `toast`, the two of `mobile_list_item` and `mobile_notification`, and the two of `property_grid` use `LabelWrap::Word`, not `LabelWrap::Character`.
+- **Unchanged:** `Character` still breaks between any characters, and the tree is unchanged.

@@ -64,13 +64,13 @@ impl<M: Clone + 'static> From<MobileNotificationBuilder<M>> for WidgetNode<M> {
             .gap(4.0)
             .child(
                 crate::label_builder(b.title)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .build(),
             );
         if let Some(body) = b.body {
             content = content.child(
                 crate::label_builder(body)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .build(),
             );
         }

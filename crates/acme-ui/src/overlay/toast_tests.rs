@@ -6,7 +6,7 @@ fn toast_message_wraps_instead_of_overlapping_its_actions() {
     let WidgetNode::Label(message) = &node.children()[0].children()[1] else {
         panic!("message Label")
     };
-    assert_eq!(message.wrap, crate::LabelWrap::Character);
+    assert_eq!(message.wrap, crate::LabelWrap::Word);
 }
 
 #[test]

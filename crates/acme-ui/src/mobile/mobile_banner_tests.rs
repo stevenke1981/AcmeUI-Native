@@ -62,7 +62,7 @@ fn defaults_tones_and_public_optional_fields_preserve_separate_actions() {
                         panic!("text")
                     };
                     assert_eq!(text.text, "更新👨‍👩‍👧‍👦é");
-                    assert_eq!(text.wrap, crate::LabelWrap::Character);
+                    assert_eq!(text.wrap, crate::LabelWrap::Word);
                     assert!(text.color.is_none());
                     let mut expected = Vec::new();
                     if label.is_some() && action.is_some() {

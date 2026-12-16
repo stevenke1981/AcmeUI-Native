@@ -57,7 +57,7 @@ impl<M: Clone + 'static> From<MobileLoaderBuilder<M>> for WidgetNode<M> {
         if let Some(msg) = b.message {
             col = col.child(
                 crate::label_builder(msg)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .build(),
             );
         }

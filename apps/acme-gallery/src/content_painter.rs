@@ -230,7 +230,7 @@ fn paint_label(
         let mut display_text = l.text.as_str();
         let wrap = match l.wrap {
             acmeui_widgets::LabelWrap::None => acmeui_text::TextWrap::None,
-            acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::Word,
+            acmeui_widgets::LabelWrap::Word => acmeui_text::TextWrap::WordOrGlyph,
             acmeui_widgets::LabelWrap::Character => acmeui_text::TextWrap::Glyph,
         };
         let wrapped = l.wrap != acmeui_widgets::LabelWrap::None;

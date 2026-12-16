@@ -102,7 +102,7 @@ impl<M: Clone> ToastBuilder<M> {
                         Tone::Danger | Tone::Warning => acmeui_widgets::LivePoliteness::Assertive,
                         _ => acmeui_widgets::LivePoliteness::Polite,
                     })
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .min_w(Length::px(0.0))
                     .flex_1()
                     .flex_shrink(1.0)

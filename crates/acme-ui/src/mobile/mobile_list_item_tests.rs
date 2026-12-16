@@ -60,7 +60,7 @@ fn defaults_public_fields_optional_detail_icon_and_tap_are_preserved() {
                         panic!("text")
                     };
                     assert_eq!(l.text, expected);
-                    assert_eq!(l.wrap, crate::LabelWrap::Character);
+                    assert_eq!(l.wrap, crate::LabelWrap::Word);
                     assert!(l.color.is_none());
                     // ROADMAP 211: the title is plain and the detail muted.
                     let ink = (index == 1).then_some(ColorToken::MutedForeground);

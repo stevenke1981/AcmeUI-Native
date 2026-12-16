@@ -271,3 +271,83 @@ fn gallery_label_paint_respects_existing_wrap_modes_and_line_height() {
         }
     }
 }
+
+/// ROADMAP 229: both Gallery painters wrap a Word label's over-long word
+/// inside its 120 px column, as layout measures it, instead of painting it
+/// on one line past the column.
+#[test]
+fn gallery_painters_split_a_word_too_long_for_its_line() {
+    let mut gallery = Gallery::new();
+    let theme = gallery.current_theme();
+    let text = acmeui_widgets::label_builder("LongUnbrokenMessageLongUnbrokenMessage")
+        .wrap(LabelWrap::Word)
+        .build();
+    let widget = column().width(120.0).child(text).build();
+    let layout = widget.to_layout_with_context(NodeId::new(1), &context(&theme));
+    let snapshot = LayoutEngine::new()
+        .compute_with_text(&layout, (120.0, 1000.0), &mut gallery.fonts, 1.0)
+        .unwrap();
+    let check = |path: &str, spans: Vec<(f32, f32, f32)>| {
+        let left = spans.iter().map(|s| s.0).fold(f32::MAX, f32::min);
+        let right = spans.iter().map(|s| s.1).fold(f32::MIN, f32::max);
+        assert!(right - left <= 121.0, "{path}: {left}..{right}");
+        let mut lines: Vec<i32> = spans.iter().map(|s| s.2.round() as i32).collect();
+        lines.dedup();
+        assert!(lines.len() >= 2, "{path}: {lines:?}");
+    };
+
+    let mut frame = Frame::default();
+    render_content(
+        &mut frame,
+        &widget,
+        &layout,
+        &snapshot,
+        &theme,
+        1.0,
+        0.0,
+        [0.0, 0.0, 120.0, 1000.0],
+        &mut 0,
+        None,
+        None,
+        &mut gallery.fonts,
+        &mut gallery.atlas,
+    );
+    let run = &frame.text[0];
+    check(
+        "frame",
+        run.prepared
+            .glyphs
+            .iter()
+            .map(|g| (g.x as f32, (g.x + g.width as i32) as f32, g.y as f32))
+            .collect(),
+    );
+
+    let mut painter = Painter::new();
+    render_content_painter(
+        &mut painter,
+        &widget,
+        &layout,
+        &snapshot,
+        &theme,
+        1.0,
+        0.0,
+        [0.0, 0.0, 120.0, 1000.0],
+        &mut 0,
+        None,
+        None,
+        &mut gallery.fonts,
+        &mut gallery.atlas,
+    );
+    let spans = painter
+        .finish()
+        .commands()
+        .iter()
+        .filter_map(|c| match c {
+            acmeui_core::DrawCommand::Text(t) => Some(t.glyphs.clone()),
+            _ => None,
+        })
+        .flatten()
+        .map(|g| (g.x, g.x + g.width, g.y))
+        .collect();
+    check("painter", spans);
+}

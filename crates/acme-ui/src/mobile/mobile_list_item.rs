@@ -58,14 +58,14 @@ impl<M: Clone + 'static> From<MobileListItemBuilder<M>> for WidgetNode<M> {
             .gap(2.0)
             .child(
                 crate::label_builder(b.title)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .build(),
             );
         // ROADMAP 211: the detail is muted, set apart from the title.
         if let Some(d) = b.detail {
             text_col = text_col.child(
                 crate::label_builder(d)
-                    .wrap(crate::LabelWrap::Character)
+                    .wrap(crate::LabelWrap::Word)
                     .text_color(crate::style::ColorToken::MutedForeground)
                     .build(),
             );

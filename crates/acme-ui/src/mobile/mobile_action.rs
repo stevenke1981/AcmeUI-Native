@@ -96,7 +96,7 @@ impl<M: Clone + 'static> From<MobileActionBuilder<M>> for WidgetNode<M> {
                 .flex_shrink(1.0)
                 .child(
                     crate::label_builder(b.label)
-                        .wrap(crate::LabelWrap::Character)
+                        .wrap(crate::LabelWrap::Word)
                         .text_color(foreground)
                         .build(),
                 )

@@ -15,8 +15,12 @@ use taffy::style::Overflow as TaffyOverflow;
 /// Controls how text wraps when measured during layout.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TextWrapMode {
+    /// No wrapping.
     None,
+    /// Break between words; a word wider than the line breaks between
+    /// characters, so it does not overflow (ROADMAP 229).
     Word,
+    /// Break between any characters, inside words too.
     Character,
 }
 
@@ -56,7 +60,9 @@ type NodeContext = Option<TextMeasureSpec>;
 fn map_wrap(mode: TextWrapMode) -> TextWrap {
     match mode {
         TextWrapMode::None => TextWrap::None,
-        TextWrapMode::Word => TextWrap::Word,
+        // ROADMAP 229: a word too wide for the line breaks rather than
+        // overflowing it.
+        TextWrapMode::Word => TextWrap::WordOrGlyph,
         TextWrapMode::Character => TextWrap::Glyph,
     }
 }
@@ -1435,6 +1441,49 @@ mod tests {
             1.0,
         );
         assert_eq!(two.height, line_height * 2.0);
+    }
+
+    /// ROADMAP 229: Word mode starts every line at a word, and splits only a
+    /// word wider than the line; Character mode splits words.
+    #[test]
+    fn word_wrap_breaks_between_words_and_splits_only_long_words() {
+        let text = "Loading the next page. Please wait while the request finishes.";
+        let line_starts = |wrap, width| {
+            let shaped = shape_for_test(text, 14.0, 20.0, wrap, Some(width));
+            assert!(
+                shaped.line_count >= 3,
+                "{wrap:?} {width}: {}",
+                shaped.line_count
+            );
+            let mut starts = vec![];
+            for (i, g) in shaped.glyphs.iter().enumerate() {
+                // A visual line starts where the glyphs move down a line.
+                if i > 0 && g.y > shaped.glyphs[i - 1].y + 1.0 {
+                    starts.push(g.byte_range.start);
+                }
+            }
+            assert_eq!(starts.len() + 1, shaped.line_count, "{wrap:?} {width}");
+            starts
+        };
+        let at_word = |start: usize| text[..start].ends_with(' ');
+        let widths = [100.0, 120.0, 140.0, 155.0, 170.0];
+        for width in widths {
+            let starts = line_starts(TextWrapMode::Word, width);
+            assert!(starts.iter().all(|&s| at_word(s)), "{width}: {starts:?}");
+        }
+        assert!(
+            widths.iter().any(|&w| {
+                !line_starts(TextWrapMode::Character, w)
+                    .into_iter()
+                    .all(at_word)
+            }),
+            "Character mode splits a word at some width"
+        );
+
+        let long = "LongUnbrokenMessageLongUnbrokenMessage";
+        let shaped = shape_for_test(long, 14.0, 20.0, TextWrapMode::Word, Some(100.0));
+        assert!(shaped.line_count >= 2, "{}", shaped.line_count);
+        assert!(shaped.width <= 100.0, "{}", shaped.width);
     }
 
     #[test]
