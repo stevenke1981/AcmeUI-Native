@@ -1,175 +1,126 @@
 # AcmeUI Native
 
-**Rust-native declarative desktop UI runtime — powered by wgpu.**
+**A declarative desktop UI runtime written in Rust, rendered with wgpu, with a CPU fallback.**
 
-> **🌐 Languages:** [English](README.md) · [繁體中文](README-zhtw.md)
+> **Languages:** **English** · [繁體中文](README-zhtw.md) · [日本語](README-ja.md)
 
-![Concept illustration of AcmeUI Native's declarative UI and GPU rendering pipeline](docs/assets/acmeui-native-hero.webp)
+![Concept illustration of AcmeUI Native's declarative UI and rendering pipeline](docs/assets/acmeui-native-hero.webp)
 
-*Concept illustration — not a Gallery screenshot.*
+*Concept illustration, not a screenshot.*
+
+AcmeUI Native is a standalone Rust runtime for desktop UI. You describe the UI
+as a tree of typed widgets; the runtime lays it out with Taffy, shapes text with
+cosmic-text, and draws it with wgpu (DirectX 12, Vulkan or Metal) or with a
+software renderer. It does not depend on GPUI.
+
+**Status: 0.3.0 pre-release.** The API can still change between minor versions.
+No tag has been created and no crate is published to crates.io; depend on it
+through a path or a git revision. Some features are covered only by automated
+tests; see [Project status](#project-status).
 
 ---
 
-## What is AcmeUI Native?
+## Features
 
-AcmeUI Native is a **Rust-native desktop UI framework** that renders via **wgpu** (DirectX 12 / Vulkan / Metal). It is the independent runtime successor path for AcmeUIKit — **without GPUI dependency**.
+- **Declarative widget trees.** Builders such as `column`, `row`, `card`,
+  `label` and `button` produce a `WidgetNode<M>` tree. A retained tree keeps
+  widget identity across frames by key.
+- **Message-driven events.** Widgets send values of your own message type; the
+  application owns all state.
+- **Flexbox layout** through Taffy.
+- **Two renderers.** wgpu is the default. `acmeui-render-cpu` with `softbuffer`
+  takes over when the GPU cannot start or recover, or when you ask for it.
+- **CJK and emoji text** through cosmic-text and a glyph atlas.
+- **Text editing** with character-based cursors, selection, clipboard,
+  undo/redo and IME preedit/commit.
+- **Semantic design tokens** with light, dark and high-contrast themes. Widgets
+  never hold literal colours.
+- **Accessibility** through AccessKit, with the Windows UI Automation, macOS
+  NSAccessibility and Linux AT-SPI adapters built in.
+- **Animation** with tweens, easing, delay, yoyo and loop.
+- **A component library**, `acmeui-ui`, with 204 component modules in eight
+  feature families, inspired by shadcn/ui, Material UI and Ant Design.
 
-It combines:
+## Quick start
 
-- **Declarative widget trees** — build UIs with a builder DSL (column, row, button, label…)
-- **Flexbox layout** — via Taffy
-- **GPU-accelerated rendering** — batched quads, rounded rects, borders, clips, textures
-- **CJK + emoji text** — cosmic-text shaping with glyph atlas
-- **Traditional Chinese IME** — preedit/commit, caret geometry and candidate-window placement are implemented and covered by automated tests; **manual 注音 validation is still pending**
-- **Semantic design tokens** — light/dark/high-contrast themes
-- **AccessKit accessibility** — retained-ID tree bridge; manual screen-reader acceptance pending
-- **Animation engine** — tween/ease/bounce/yoyo/loop
-- **204 component source modules** — via `acmeui-ui` (shadcn/ui + Material UI + Ant Design inspired)
+### Requirements
 
-### Default Template (acmeui-ui 0.3.0)
+- Rust **1.88** or later (edition 2024). `rust-toolchain.toml` pins 1.88.0.
+- Windows 10/11, macOS or Linux.
+- A wgpu backend (DirectX 12, Vulkan or Metal) for GPU rendering. Without one,
+  the CPU renderer is used.
 
-New applications can start from the built-in semantic template and prelude:
+### Run the Galleries
 
-```rust
-use acmeui_ui::prelude::*;
+```powershell
+# Runtime, input, accessibility and data demos (the default workspace member)
+cargo run -p acme-gallery
 
-let view = default_template("Dashboard")
-    .subtitle("A calm, consistent starting point")
-    .child(card::<AppMessage>().build())
-    .build();
+# The acmeui-ui component showcase
+cargo run -p acme-ui-gallery
 ```
-
-For an Apple-inspired shell with quieter spacing and a more restrained
-hierarchy, use `apple_template("Dashboard")` from the same prelude.
-
-Platform presets are also available: `windows11_template("Dashboard")` and
-`ubuntu25_template("Dashboard")`. Use `native_template("Dashboard")`,
-`native_theme(...)`, and `native_button(...)` when the same component tree should
-automatically adopt Windows, macOS, Linux, Android, iOS, or Web defaults.
-
-The template provides a stable root key, semantic light theme defaults, and a
-token-driven surface for composing foundations, inputs, layout, and overlay
-components. See [`DEFAULT_TEMPLATE.md`](docs/architecture/DEFAULT_TEMPLATE.md).
-
-### Architecture
-
-```text
-App → WidgetNode DSL → Retained Tree → Taffy Layout → Scene → wgpu → OS Surface
-```
-
-| Layer | Crate | Role |
-|-------|-------|------|
-| UI Components | `acmeui-ui` | 204 component source modules (Slider, Switch, DatePicker, Toast, Dock, Masonry, FileUpload, VideoPlayer, Heatmap, MobileCard …) |
-| Widget Primitives | `acmeui-widgets` | WidgetNode enum, builder DSL, overlay manager, visual states |
-| Text Editing | `acmeui-textinput` | Cursor, selection, clipboard, IME preedit/commit, undo/redo |
-| Layout | `acmeui-layout` | Taffy-based flexbox layout engine |
-| Text | `acmeui-text` | cosmic-text shaping, glyph atlas, CJK + emoji fallback |
-| Theme | `acmeui-theme` | Semantic color tokens V1 + V2, light/dark/high-contrast |
-| Animation | `acmeui-animation` | Tween engine, easing, yoyo, delay, loop |
-| Rendering | `acmeui-render-wgpu` | GPU surface lifecycle, batched rect/path rendering, clip stack |
-| Platform | `acmeui-platform` | winit event loop, Application trait, WindowId, IME, GPU recovery hook |
-| Accessibility | `acmeui-accessibility` | AccessKit bridge, focus management, action routing |
-| Core | `acmeui-core` | Tree, geometry, events, scene model — platform-independent |
-| DevTools | `acmeui-devtools` | Widget inspector, layout debugger, frame metrics, surface status |
-
-### Gallery Apps
 
 | App | Package | Purpose |
 |-----|---------|---------|
-| `apps/gallery` | `acme-gallery` | Primary demo — 8-category navigation, live data/nav demos (Tree, Table, DataGrid, VirtualList), screenshot mode |
-| `apps/acme-gallery` | `acme-ui-gallery` | V2 showcase for the `acmeui-ui` component library |
-| `apps/playground` | `playground` | Minimal dev sandbox for quick experiments |
-| `apps/benchmark` | `benchmark` | Headless layout/reconciliation/frame-build benchmarks |
+| `apps/gallery` | `acme-gallery` | Eight-category demo: rendering, text and IME, themes, Tree / Table / DataGrid / VirtualList, accessibility, screenshot mode |
+| `apps/acme-gallery` | `acme-ui-gallery` | Showcase of the `acmeui-ui` components |
+| `apps/playground` | `playground` | Small sandbox for experiments |
+| `apps/benchmark` | `benchmark` | Headless layout, reconciliation and frame-build benchmarks |
+| `examples/sdk-consumer` | `acme-sdk-consumer` | A standalone app that uses only the public API, as an external project would |
 
-### Gallery Preview
+![AcmeUI Native Gallery showing Traditional Chinese, emoji, theme controls and DPI content](docs/gallery-smoke.png)
 
-![AcmeUI Native Gallery rendering Traditional Chinese, emoji, theme controls, and DPI content](docs/gallery-smoke.png)
+*Captured from `acme-gallery`.*
 
-*Captured from the real `acme-gallery` application; visual sign-off for every
-theme and interaction remains tracked separately.*
+### Choose the renderer
 
----
-
-## CPU Software Renderer
-
-AcmeUI now includes a headless software rasterizer (`acmeui-render-cpu`) and a
-native-window presenter using `softbuffer`. The existing `wgpu` renderer remains
-the default; if GPU initialization or recovery fails, the platform runtime
-attempts to switch to CPU rendering.
-
-Force software rendering on Windows:
+`ACME_RENDER_BACKEND` accepts `auto` (the default), `gpu` or `cpu`.
 
 ```powershell
+# Windows PowerShell
 $env:ACME_RENDER_BACKEND = "cpu"
 cargo run -p acme-gallery
 Remove-Item Env:ACME_RENDER_BACKEND
 ```
 
-Or on macOS/Linux:
-
 ```bash
+# macOS / Linux
 ACME_RENDER_BACKEND=cpu cargo run -p acme-gallery
 ```
 
-Run CPU-only rendering tests with `cargo test -p acmeui-render-cpu`.
-CPU rasterization supports ordered quads, rounded borders, images, clipping,
-pre-rasterized glyphs and opacity layers. It has different performance and
-anti-aliasing characteristics from wgpu. Real-device visual validation remains
-required; see [CPU Renderer plan](docs/plans/P1-cpu-renderer.md).
+The CPU renderer draws quads, rounded borders, images, clips, glyphs and
+opacity layers. Its anti-aliasing and speed differ from wgpu. See the
+[CPU renderer plan](docs/plans/P1-cpu-renderer.md).
 
 ---
 
-## Quick Start
+## Using the SDK
 
-### Prerequisites
+The full guide is [SDK_GUIDE.md](docs/guides/SDK_GUIDE.md). A compiling
+application is in [`examples/sdk-consumer`](examples/sdk-consumer).
 
-- **Rust** 1.88+ (MSRV, edition 2024; pinned by `rust-toolchain.toml`)
-- **Desktop targets:** Windows 10/11, macOS, and Linux
-- A backend supported by wgpu: **DirectX 12**, **Metal**, **Vulkan**, or **WebGPU**
+### 1. Add the dependency
 
-### Run the Gallery
-
-```powershell
-cargo run -p acme-gallery
-```
-
-The Gallery demonstrates: rectangles, rounded borders, clipped scrolling, cosmic-text rendering (English, Traditional Chinese, emoji), light/dark theme toggle, IME input (not yet manually validated), and interactive Tree/Table/DataGrid/VirtualList demos.
-
-### Run the V2 Showcase
-
-```powershell
-cargo run -p acme-ui-gallery
-```
-
-### Validate
-
-```powershell
-cargo fmt --all -- --check
-cargo check --workspace --all-targets
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-```
-
-## Using the Component Library
-
-`acmeui-ui` is a typed, declarative component layer. A component is built in
-three stages: choose a builder, configure it with chainable methods, then add
-the resulting `WidgetNode<M>` to a parent container. The application owns the
-message enum and state; components emit messages through `on_click` or other
-event methods.
-
-### 1. Add the crate and select features
+With a sibling checkout:
 
 ```toml
 [dependencies]
-acmeui-ui = { path = "crates/acme-ui", features = ["foundations", "inputs", "layout", "overlay"] }
+acmeui-platform = { path = "../AcmeUI-Native/crates/acme-platform" }
+acmeui-ui = { path = "../AcmeUI-Native/crates/acme-ui" }
 ```
 
-The four feature families above are enabled by default. Add `desktop`,
-`charts`, `mobile`, or `browser` only when needed. This keeps compile time and
-binary size predictable.
+Or pin a git revision:
 
-### 2. Compose a screen
+```toml
+[dependencies]
+acmeui-ui = { git = "https://github.com/stevenke1981/AcmeUI-Native", rev = "<commit-sha>" }
+```
+
+`acmeui-ui` enables `foundations`, `inputs`, `layout` and `overlay` by default.
+Add `desktop`, `charts`, `mobile` or `browser` when you need them, or `full` for
+all eight.
+
+### 2. Build a screen
 
 ```rust
 use acmeui_ui::prelude::*;
@@ -195,14 +146,15 @@ fn settings_view() -> WidgetNode<AppMessage> {
 }
 ```
 
-`column`, `row`, and `stack` are layout primitives. `card`, `label`, `button`,
-and `scroll_view` are common foundation primitives. Every child is a node, so
-the same composition model works for dialogs, forms, navigation, and pages.
+Every component follows the same steps: create a builder, configure it with
+chained methods, attach messages with `on_click`, `on_select` or another event
+method, and call `.build()` to get a `WidgetNode<M>`. Give dynamic lists and
+interactive controls explicit keys.
 
-### 3. Handle messages in the application
+### 3. Handle messages
 
-The builder does not mutate application state. Route emitted messages in your
-application event/update layer:
+Builders never change application state. Match the messages in your update
+step, then build a new tree from the new state:
 
 ```rust
 match message {
@@ -211,25 +163,23 @@ match message {
 }
 ```
 
-This keeps rendering deterministic: derive a new widget tree from state, let
-the retained tree reconcile identity by keys, and render the resulting scene.
-Use explicit keys for dynamic lists and interactive controls.
-
-### 4. Choose a starter template
+### 4. Start from a template
 
 ```rust
 let view = default_template::<AppMessage>("Dashboard");
+let native = native_template::<AppMessage>("Dashboard"); // follows the current platform
 let apple = apple_template::<AppMessage>("Dashboard");
 let windows = windows11_template::<AppMessage>("Dashboard");
 let ubuntu = ubuntu25_template::<AppMessage>("Dashboard");
 ```
 
-All templates expose `.subtitle(...)`, `.child(...)`, and `.build()`. They
-provide spacing and hierarchy only; colors remain semantic theme tokens. The
-stable root keys are `acmeui-default-template`, `acmeui-apple-template`,
-`acmeui-windows11-template`, and `acmeui-ubuntu25-template`.
+Every template has `.subtitle(...)`, `.child(...)` and `.build()`. Templates set
+spacing and hierarchy only; colours come from the theme. `native_theme(...)` and
+`native_button(...)` adapt to Windows, macOS, Linux, Android, iOS or the web.
+See [DEFAULT_TEMPLATE.md](docs/architecture/DEFAULT_TEMPLATE.md) and
+[NATIVE_ADAPTATION.md](docs/architecture/NATIVE_ADAPTATION.md).
 
-### 5. Use themes and tokens
+### 5. Use themes
 
 ```rust
 let theme = default_theme();
@@ -237,231 +187,138 @@ let dark = Theme::dark();
 assert!(theme.validate().is_ok());
 ```
 
-Pass the active theme to the renderer/component resolution layer. Do not put
-literal color values inside application widgets; use `ThemeColor` and the
-semantic fields on `Theme` so light, dark, and high-contrast modes remain
-consistent.
-
-### 6. Find components and examples
-
-- Foundations: labels, cards, badges, alerts, progress, calendar, lists.
-- Inputs: buttons, text input, slider, select, date/time picker, checkbox,
-  autocomplete, transfer, rating.
-- Layout: forms, sections, toolbars, tabs, split panels, settings pages.
-- Overlay: modal, drawer, dropdown menu, tooltip, toast, command palette.
-- Optional families: desktop chrome, charts, mobile surfaces, browser media.
-
-Run `cargo run --locked -p acme-ui-gallery` for the component showcase.
-In **Foundations → Surface Finishes**, compare the metallic gradient and glass
-reflection. Choose the High Contrast theme to see the solid finish. In
-**Inputs → Segmented Control**, use the pointer or press F8, then use the arrow
-keys to change the report period. Tab and Escape leave the group.
-
-- Use [`SurfaceFinish`](crates/acme-ui/src/foundations/surface_finish.rs) with a
-  Canvas swatch or `Painter`. Keep text on an opaque theme surface and select
-  `Solid` for high contrast or reduced transparency.
-- Use [`segmented_control`](crates/acme-ui/src/inputs/segmented_control.rs)
-  with `selected` and `on_select` to keep selection in application state.
-  Give reordered options a stable key with `keyed_item`. Delegate scoped
-  arrow keys to `navigate`.
-
-Run `cargo run --locked -p acme-gallery` for runtime, input, accessibility, and
-data demonstrations. To build the Windows executables, run
-`cargo build --locked --release --workspace`. Copy binaries from
-`target/release` into the local `dist/` directory to retain them across
-`cargo clean`.
+Refer to colours through `ThemeColor` and the semantic fields of `Theme`, so
+light, dark and high-contrast modes stay consistent.
 
 ---
 
-## Project Status
+## Architecture
+
+```text
+App → WidgetNode tree → retained tree → Taffy layout → Scene → wgpu or CPU renderer → window
+```
+
+Crate packages are named `acmeui-*`; their folders keep the `acme-*` names.
+
+| Package | Folder | Role |
+|---------|--------|------|
+| `acmeui-ui` | `crates/acme-ui` | Component library, templates, native presets, prelude |
+| `acmeui-widgets` | `crates/acme-widgets` | `WidgetNode`, builder DSL, overlays, visual states, data widgets |
+| `acmeui-textinput` | `crates/acme-textinput` | Cursor, selection, clipboard, IME, undo/redo |
+| `acmeui-layout` | `crates/acme-layout` | Taffy flexbox layout and text measurement |
+| `acmeui-text` | `crates/acme-text` | cosmic-text shaping, glyph atlas, CJK and emoji fallback |
+| `acmeui-theme` | `crates/acme-theme` | Semantic colour tokens, light / dark / high contrast |
+| `acmeui-style` | `crates/acme-style` | Styling layer |
+| `acmeui-animation` | `crates/acme-animation` | Tweens, easing, delay, yoyo, loop |
+| `acmeui-render-wgpu` | `crates/acme-render-wgpu` | GPU surface, batched drawing, clip stack, device-loss recovery |
+| `acmeui-render-cpu` | `crates/acme-render-cpu` | Software rasterizer and `softbuffer` presenter |
+| `acmeui-platform` | `crates/acme-platform` | winit event loop, `Application` trait, windows, IME, accessibility adapter, renderer choice |
+| `acmeui-accessibility` | `crates/acme-accessibility` | AccessKit tree, focus, action routing |
+| `acmeui-core` | `crates/acme-core` | Tree, geometry, events, `Scene`, `Painter`, hit testing |
+| `acmeui-devtools` | `crates/acme-devtools` | Widget inspector, layout inspector, frame metrics |
+
+More detail: [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) ·
+[RENDERING_PIPELINE.md](docs/architecture/RENDERING_PIPELINE.md) ·
+[API_DESIGN.md](docs/architecture/API_DESIGN.md) ·
+[DESIGN_SYSTEM.md](docs/architecture/DESIGN_SYSTEM.md) ·
+[ADRs](docs/adr/)
+
+### Component library
+
+| Family | Modules | Feature | Default |
+|--------|---------|---------|---------|
+| `foundations` | 54 | `foundations` | ✅ |
+| `inputs` | 38 | `inputs` | ✅ |
+| `layout` | 24 | `layout` | ✅ |
+| `overlay` | 15 | `overlay` | ✅ |
+| `desktop` | 13 | `desktop` | — |
+| `charts` | 20 | `charts` | — |
+| `mobile` | 24 | `mobile` | — |
+| `browser` | 16 | `browser` | — |
+| **Total** | **204** | | |
+
+The count is the public `pub mod` declarations in each family's `mod.rs`. It
+includes experimental modules, so it is not a count of finished, accessible or
+visually checked widgets.
+
+---
+
+## Project status
 
 | Area | Status |
 |------|--------|
-| Core framework | ✅ **Stable** — tree, layout, render, text, theme, animation, widgets |
-| Accessibility (AccessKit tree) | 🧪 **Experimental** — tree and actions are built and tested headlessly; no platform adapter is connected and screen-reader validation is pending |
-| Text input | 🧪 **Automated tests only** — cursor, selection, undo/redo, caret geometry and preedit/commit are covered by automated tests; IME behaviour is not manually validated (see the 注音 row below) |
-| Data components | 🧪 **Experimental** — Tree, Table, DataGrid, VirtualList with live Gallery demos |
-| UI component library | 🧪 **Experimental** — 204 source modules (acmeui-ui); implementation depth varies |
-| GPU device-loss recovery | 🧪 **Wired** — pure-test state machine + `on_gpu_recovered` hook; **manual validation pending** |
-| Traditional Chinese 注音 IME | 🧪 **Architecture done** — **manual validation pending** |
-| Screenshot golden tests | 🧪 **Partial** — CPU-renderer text-free pixel goldens run in CI; Gallery and text screenshots are not in CI |
-| CI benchmarks | 📋 **Not yet** — no performance thresholds |
+| Core: tree, layout, rendering, text, theme, animation, widgets | ✅ Implemented and tested in CI |
+| CPU renderer and automatic fallback | ✅ Implemented; text-free pixel goldens run in CI |
+| Data widgets: Tree, Table, DataGrid, VirtualList | 🧪 Experimental, with Gallery demos |
+| `acmeui-ui` components | 🧪 Experimental; depth varies by component |
+| Accessibility | 🧪 Platform adapters are connected and the Galleries opt in; screen-reader acceptance (Narrator, NVDA, VoiceOver, Orca) is pending |
+| Text input and IME | 🧪 Automated tests only |
+| Traditional Chinese Zhuyin (注音) IME | ⚠️ **Not manually validated** |
+| GPU device-loss recovery | 🧪 State machine and recovery hook tested; real device loss not manually validated |
+| Screenshot goldens | 🧪 Five Gallery goldens run in CI on the CPU renderer with a bundled Latin font; GPU and system-font text are not covered |
+| Performance thresholds | 📋 Not set; CI checks allocation budgets only |
 
-> **Full status:** [`STATUS.md`](docs/status/STATUS.md) · **Manual checklists:** [`MANUAL_VALIDATION.md`](docs/guides/MANUAL_VALIDATION.md)
+CI runs format, build, clippy and tests on Windows, macOS and Ubuntu, plus the
+SDK consumer, cross-target builds, packaging and a dependency audit.
+
+Full inventory: [STATUS.md](docs/status/STATUS.md) · Manual checklists:
+[MANUAL_VALIDATION.md](docs/guides/MANUAL_VALIDATION.md) · Changes:
+[CHANGELOG.md](docs/CHANGELOG.md) · Upgrading:
+[MIGRATION.md](docs/guides/MIGRATION.md)
 
 ---
 
-## Repository Structure
+## Development
 
+```powershell
+cargo fmt --all -- --check
+cargo check --workspace --all-targets
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+
+# CPU-only verification profile, used as evidence for changes
+python scripts/verify_sdk.py --profile cpu
+
+# The external consumer has its own workspace
+cd examples/sdk-consumer
+cargo test
 ```
+
+A change to a public struct can break `examples/sdk-consumer`; record it in
+[MIGRATION.md](docs/guides/MIGRATION.md). Release steps are in
+[RELEASE.md](docs/guides/RELEASE.md).
+
+### Repository layout
+
+```text
 AcmeUI-Native/
-├── crates/
-│   ├── acme-core/          # Tree, geometry, events, scene
-│   ├── acme-platform/      # winit loop, Application trait, IME
-│   ├── acme-render-wgpu/   # GPU surface + batched renderer
-│   ├── acme-layout/        # Taffy layout wrapper
-│   ├── acme-text/          # cosmic-text shaping + glyph atlas
-│   ├── acme-textinput/     # Text editing state machine
-│   ├── acme-theme/         # Design tokens (light/dark/high-contrast)
-│   ├── acme-animation/     # Tween engine
-│   ├── acme-style/         # Styling abstraction layer
-│   ├── acme-widgets/       # WidgetNode enum + builder DSL
-│   ├── acme-ui/            # 204 component source modules
-│   ├── acme-accessibility/ # AccessKit bridge
-│   └── acme-devtools/      # Inspector, metrics, debugger
-├── apps/
-│   ├── gallery/            # Primary demo app
-│   ├── acme-gallery/       # V2 component showcase
-│   ├── playground/         # Dev sandbox
-│   └── benchmark/          # Headless benchmarks
-├── docs/                   # Architecture, manual validation, ADRs
-├── scripts/                # CI / dev scripts
-├── spec.md                 # Project specification
-├── plan.md                 # Development plan
-├── todos.md                # Task tracking
-├── docs/architecture/      # Architecture docs
-└── AGENTS.md               # Agent workflow rules
+├── crates/              # The 14 library crates (acmeui-*)
+├── apps/                # gallery, acme-gallery, playground, benchmark
+├── examples/            # sdk-consumer: a standalone external app
+├── docs/
+│   ├── architecture/    # Architecture, rendering, API and design system
+│   ├── adr/             # Architecture decision records
+│   ├── guides/          # SDK, text and IME, migration, release, manual validation
+│   ├── specs/           # spec.md and plan.md
+│   └── status/          # STATUS.md and todos.md
+├── scripts/             # Verification and packaging scripts
+└── AGENTS.md            # Rules for coding agents
 ```
 
----
+### Rules
 
-## Design Principles
+- No GPUI.
+- No literal theme colours inside widgets.
+- Text cursors use character offsets, never byte offsets.
+- No platform-specific types in the public API.
+- Traditional Chinese IME support is not claimed without manual validation.
+- `cargo clean` is not a routine fix.
 
-- **Semantic-first**: All colors, spacing, typography via design tokens — no hardcoded values
-- **Foreground/background pairs**: Every surface token has a matching text token
-- **Desktop-optimized**: Denser than web defaults, more breathing room than classic Win32
-- **WCAG AA**: Minimum contrast on all text/background pairs; visible focus rings
-- **Functional pipeline**: Event handling layered as `hit → activate → dispatch → match` (no monolithic `&mut self`)
-- **GPU-friendly**: Batch everything; minimize state changes; persistent buffers with epoch-based invalidation
-
-> **Full design system:** [`DESIGN_SYSTEM.md`](docs/architecture/DESIGN_SYSTEM.md)
-
----
-
----
-
-## Functional & Layered Architecture — Conversion Extent
-
-The `apps/gallery` (primary demo) has been fully converted from a 2593-line monolith to a layered, functional architecture:
-
-### Event Pipeline (Layer 1 → 4)
-
-| Layer | File | Role | Functions | Methods on `Gallery` |
-|-------|------|------|-----------|---------------------|
-| **Layer 4** | `main.rs` (event match) | Pure match-to-dispatch | 0 | `event()` (3 lines per arm) |
-| **Layer 3** | `events/dispatch.rs` | Per-event-type handlers | **10 pub fn** | 0 |
-| **Layer 2** | `events/activate.rs` + `events/ime.rs` | State transition | **2 pub fn** | 0 |
-| **Layer 1** | `events/hit.rs` | Pure query | **1 pub fn** | 0 |
-
-**All 13 event handlers are free functions** — zero `impl Gallery` methods, zero `&mut self`.
-
-### Render Pipeline (Layer 1 → 4)
-
-| Layer | Module | Role | Functions |
-|-------|--------|------|-----------|
-| **Layer 4** | `render/frame.rs` | Pipeline orchestration | **8 pub fn** (build_theme, render_sidebar, …) |
-| **Layer 3** | `render/content.rs` + `render/hit_test.rs` | Widget rendering | **6 pub fn** |
-| **Layer 2** | `render/style.rs` + `render/text.rs` | Style & text helpers | **3 pub fn** |
-| **Layer 1** | `render/geometry.rs` + `render/layout.rs` | Primitives | **6 pub fn** |
-
-**All 23 render functions are free functions** — zero `impl Gallery` methods, zero `&mut self`.
-
-### Page Builders
-
-| File | Category | Functions added to `Gallery` |
-|------|----------|------------------------------|
-| `pages/component.rs` | Foundations + page dispatcher | 4 |
-| `pages/inputs.rs` | Inputs | 2 |
-| `pages/navigation.rs` | Navigation | 5 |
-| `pages/overlay.rs` | Overlay | 1 |
-| `pages/data.rs` | **Data** (Tree, Table, DataGrid, VirtualList) | 6 |
-| `pages/patterns.rs` | Patterns | 5 |
-| `pages/accessibility.rs` | Accessibility | 1 |
-| `pages/stress.rs` | Stress tests | 1 |
-
-### main.rs Reduction
-
-| Metric | Before | After |
-|--------|--------|-------|
-| Total lines | 2,593 | **538** (-79%) |
-| `impl Gallery` methods | ~25 | 2 (new, window_config) + 3 (Application trait) |
-| Free functions | 0 | **40+** across events/, render/, pages/, helpers/ |
-| Event handlers | Inline in `event()` | **13 free functions** in `events/dispatch.rs` |
-| Render steps | Inline in `frame()` | **23 free functions** in `render/` (8 files) |
-| Gallery page builders | Inline | **9 files** in `pages/` |
-
-### Data Components (acmeui-widgets)
-
-| Component | Lines | Builder API | State Management | Tests |
-|-----------|-------|-------------|-----------------|-------|
-| `data/tree.rs` | 563 | ✅ TreeNode, Tree | ✅ Expand/collapse, selection, typeahead | 12 |
-| `data/table.rs` | 824 | ✅ TableColumn, TableRow | ✅ Sort, select, resize, keyboard nav | 24 |
-| `data/datagrid.rs` | 663 | ✅ DataGridColumn, DataGridRow | ✅ Frozen cells, merge, bidirectional virtual | 14 |
-| `data/virtual_list.rs` | 562 | ✅ Item height, overscan | ✅ Visible range, anchor, height cache | 15 |
-| **Total** | **2,612** | — | — | **65 tests** |
-
-### UI Component Library (acmeui-ui)
-
-| Module | Source modules | Feature Gate | Default |
-|--------|----------------|--------------|---------|
-| `foundations/` | 54 | `foundations` | ✅ |
-| `inputs/` | 38 | `inputs` | ✅ |
-| `layout/` | 24 | `layout` | ✅ |
-| `overlay/` | 15 | `overlay` | ✅ |
-| `desktop/` | 13 | `desktop` | — |
-| `charts/` | 20 | `charts` | — |
-| `mobile/` | 24 | `mobile` | — |
-| `browser/` | 16 | `browser` | — |
-| **Total** | **204** | 8 feature families | 4 default |
-
-Counted as public component-module declarations in the eight category `mod.rs`
-files, excluding test/support modules; not distinct interactive widgets. This includes experimental implementations and placeholders; the count
-does not establish accessibility, Gallery coverage, visual validation, or
-production readiness. See [STATUS](docs/status/STATUS.md) for scope and pending checks.
-
-Builder-based components use the **builder pattern**: `Component::new() → .option(value) → .on_event(message) → .build() → WidgetNode<M>`.
-
----
-
-## Key Design Decisions
-
-| Decision | Rationale |
-|----------|-----------|
-| **No GPUI** | Independent runtime path, no Zed dependency |
-| **wgpu** | Cross-platform GPU abstraction (D3D12/Vulkan/Metal) |
-| **Taffy** | Battle-tested flexbox layout in pure Rust |
-| **cosmic-text** | Mature shaping + glyph caching with CJK support |
-| **Message-driven** | Widgets communicate via `Message<M>` enums — no callbacks |
-| **Layered events** | `hit → activate → dispatch → match` enables field-level borrow checking |
-| **Persistent buffers** | Re-upload only when `gpu_epoch` increments |
-| **No `cargo clean`** | Never used as routine fix |
-
----
-
-## For AI Agents
-
-**This project uses a Controlled Workflow.** See [`AGENTS.md`](AGENTS.md) for:
-
-- Scope gates and boundary contracts
-- Task classification (T0–T3)
-- Verification-first workflow
-- Subagent handoff rules
-- Persistent memory via `.opencode/memory/`
-
-Key files for agent context:
-
-| File | Purpose |
-|------|---------|
-| [`spec.md`](docs/specs/spec.md) | Project specification and gates |
-| [`plan.md`](docs/specs/plan.md) | Phase plan (P0–P10) |
-| [`todos.md`](docs/status/todos.md) | Task tracking with completion status |
-| [`ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) | Crate hierarchy and data flow |
-| [`STATUS.md`](docs/status/STATUS.md) | Component maturity (stable/experimental/architecture-only) |
-| [`AGENTS.md`](AGENTS.md) | Agent workflow rules |
-| [`docs/adr/`](docs/adr/) | Architecture Decision Records |
+Coding agents should read [AGENTS.md](AGENTS.md) and
+[docs/agent-team/WORKFLOW.md](docs/agent-team/WORKFLOW.md) first.
 
 ---
 
 ## License
 
-MIT OR Apache-2.0
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
