@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 232
+
+- **Gallery spacing grid:** each spacing token is its name, in a 96 px column, beside a Primary bar of the token's real width. Before, each token was one label ending in `px` "━" characters. The bar's length depended on the glyph width rather than the token's size, the bar painted as missing-glyph boxes in fonts without "━", and the names were padded with spaces. Gallery only.
+
 ### ROADMAP 231
 
 - **Gallery colour swatches:** each swatch is a 12 px chip filled with its colour token, beside a label holding only the name. Before, a swatch was one label with the text `"\x01{token}|{name}"`, which the Gallery painters split into a chip and a name. Layout measured the whole text, so the gap after each swatch grew with its token name, such as after "Muted Fg", and the accessible name was the raw text. The painters' swatch parsing and `resolve_swatch_color` are removed. Gallery only.

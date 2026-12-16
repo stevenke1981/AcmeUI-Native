@@ -2195,10 +2195,31 @@ impl Gallery {
             .build()
     }
 
-    /// Create a visual spacing demo: row with separators showing gap width.
+    /// A spacing token: its name and size beside a Primary bar `px` wide.
+    /// ROADMAP 232: the bar is the real width. It was a run of `px` "━"
+    /// characters in the label, which did not show the size and painted as
+    /// missing-glyph boxes in fonts without the character.
     fn spacing_demo(&self, label_text: &str, px: u32) -> WidgetNode<GalleryMessage> {
-        let text = format!("{} {:>2}px — {:━>2$}", label_text, px, px as usize);
-        row().gap(8.0).child(label(text)).build()
+        use acmeui_widgets::style::Styled;
+        row()
+            .gap(12.0)
+            .items_center()
+            .child(
+                acmeui_widgets::label_builder(format!("{} {px}px", label_text.trim()))
+                    .w(Length::px(SPACING_NAME_WIDTH))
+                    .build(),
+            )
+            .child(
+                card()
+                    .variant(CardVariant::Plain)
+                    .bg(acmeui_widgets::style::ColorToken::Primary)
+                    .padding(0.0)
+                    .border_radius(2.0)
+                    .w(Length::px(px as f32))
+                    .h(Length::px(8.0))
+                    .build(),
+            )
+            .build()
     }
 
     fn reset_hover_press(&mut self) {
@@ -3944,6 +3965,9 @@ mod intrinsic_label_tests {
         }
     }
 }
+
+/// The width of a spacing token's name, so the bars line up (ROADMAP 232).
+const SPACING_NAME_WIDTH: f32 = 96.0;
 
 /// A colour swatch chip's side, in pixels (ROADMAP 231).
 const SWATCH_SIZE: f32 = 12.0;

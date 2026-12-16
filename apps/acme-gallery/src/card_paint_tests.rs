@@ -114,6 +114,39 @@ fn muted_and_plain_cards_and_inline_dialogs_paint_as_the_sdk_does() {
     }
 }
 
+/// ROADMAP 232: a spacing token is its name beside a Primary bar of its
+/// real width, starting where every token's bar starts.
+#[test]
+fn a_spacing_token_is_a_bar_of_its_width() {
+    let mut g = Gallery::new();
+    let theme = g.current_theme();
+    let mut starts = Vec::new();
+    for px in [2, 16, 40] {
+        let token = g.spacing_demo("px   ", px);
+        let WidgetNode::Row(row) = &token else {
+            panic!("expected a Row");
+        };
+        assert_eq!(row.style.align_items, Some(acmeui_ui::AlignItems::Center));
+        let [WidgetNode::Label(name), WidgetNode::Card(_)] = row.children.as_slice() else {
+            panic!("expected a name and a bar: {:?}", row.children);
+        };
+        assert_eq!(name.text, format!("px {px}px"));
+        let [bar] = &quads(&mut g, &token)[..] else {
+            panic!("{px}: one bar quad");
+        };
+        assert_eq!(bar.color, theme_color(theme.colors.primary));
+        assert_eq!(
+            (bar.rect.size.width.get(), bar.rect.size.height.get()),
+            (px as f32, 8.0)
+        );
+        starts.push(bar.rect.origin.x.get());
+    }
+    assert!(
+        starts.iter().all(|&x| x == starts[0] && x >= 96.0),
+        "{starts:?}"
+    );
+}
+
 /// ROADMAP 231: a swatch is a 12 px chip filled with its token beside a
 /// label holding only its name, so layout measures what is painted and the
 /// accessible name is the name.
