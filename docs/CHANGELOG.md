@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 208
+
+- **`fullscreen` header:** the spacer grows (`flex_1`) and the header centres its children vertically, so the close control (×) sits at the right end. Before, the spacer was an empty 0-wide row and the × sat at the top-left, the same problem as the ROADMAP 182 taskbar.
+- **Not changed:** the tree.
+
 ## Unreleased - ROADMAP 207
 
 - **`icon_button`:** its width and height equal its size's control height (Sm 30, Md 36, Lg 42), with no padding and the icon centred, as the file's "a compact square button" doc says. Before, it had no fixed width, so a column stretched it to full width with the icon alone in the middle.
