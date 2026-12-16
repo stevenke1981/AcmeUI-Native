@@ -20,6 +20,9 @@ pub struct ColorPickerBuilder<M> {
     pub swatches: Vec<ColorSwatch>,
     pub open: bool,
     pub on_change: Option<M>,
+    /// The message a swatch sends when clicked, from its hex (ROADMAP 234).
+    /// Unset, the swatches are not clickable.
+    pub on_select: Option<fn(&str) -> M>,
 }
 
 /// Create a new ColorPicker builder with default swatches.
@@ -30,6 +33,7 @@ pub fn color_picker<M: Clone + 'static>(id: impl Into<WidgetKey>) -> ColorPicker
         swatches: default_swatches(),
         open: false,
         on_change: None,
+        on_select: None,
     }
 }
 
@@ -85,6 +89,14 @@ impl<M: Clone + 'static> ColorPickerBuilder<M> {
     /// Set the message dispatched when the selection changes.
     pub fn on_change(mut self, msg: M) -> Self {
         self.on_change = Some(msg);
+        self
+    }
+
+    /// Send `select(hex)` when a swatch is clicked, with that swatch's hex
+    /// (ROADMAP 234). Each swatch card is then wrapped in a clickable column
+    /// keyed `{id}-s{index}-select`, named by the swatch's name.
+    pub fn on_select(mut self, select: fn(&str) -> M) -> Self {
+        self.on_select = Some(select);
         self
     }
 }
@@ -199,7 +211,16 @@ impl<M: Clone + 'static> From<ColorPickerBuilder<M>> for WidgetNode<M> {
                 } else {
                     CardVariant::Outlined
                 })
-                .child(chip_row(Some(&sw.hex), label::<M>(sw.name.clone())));
+                .child(chip_row(Some(&sw.hex), label::<M>(sw.name.clone())))
+                .build();
+            let swatch_card = match b.on_select {
+                Some(select) => column::<M>()
+                    .key(format!("{}-s{}-select", b.id.as_str(), i).as_str())
+                    .on_click(select(&sw.hex))
+                    .child(swatch_card)
+                    .build(),
+                None => swatch_card,
+            };
 
             current_row = current_row.child(swatch_card);
             cells += 1;
@@ -383,6 +404,59 @@ mod tests {
                 sw.name
             );
         }
+    }
+
+    /// ROADMAP 234: with `on_select`, each swatch is a clickable column
+    /// around its card that sends the swatch's hex; without it, the grid
+    /// holds the cards themselves.
+    #[test]
+    fn each_swatch_sends_its_hex() {
+        #[derive(Clone, Debug, PartialEq)]
+        enum Pick {
+            Hex(String),
+        }
+        fn pick(hex: &str) -> Pick {
+            Pick::Hex(hex.to_owned())
+        }
+        let mut b = color_picker::<Pick>("cp").open(true).on_select(pick);
+        b.swatches = vec![
+            color_swatch("Ocean", "#2563EB"),
+            color_swatch("Leaf", "#16A34A"),
+        ];
+        let node: WidgetNode<Pick> = b.into();
+        let grid = &node.children()[1];
+        let row = &grid.children()[0];
+        for (i, (cell, hex)) in row
+            .children()
+            .iter()
+            .zip(["#2563EB", "#16A34A"])
+            .enumerate()
+        {
+            let WidgetNode::Column(column) = cell else {
+                panic!("{i}: expected a clickable column, got {cell:?}");
+            };
+            assert_eq!(
+                column.key.as_ref().map(|k| k.as_str().to_owned()),
+                Some(format!("cp-s{i}-select"))
+            );
+            assert_eq!(column.activation_message(), Some(&Pick::Hex(hex.into())));
+            let [WidgetNode::Card(card)] = column.children.as_slice() else {
+                panic!("{i}: expected the swatch card");
+            };
+            assert_eq!(
+                card.key.as_ref().map(|k| k.as_str().to_owned()),
+                Some(format!("cp-s{i}"))
+            );
+        }
+
+        let mut b = color_picker::<Pick>("cp").open(true);
+        b.swatches = vec![color_swatch("Ocean", "#2563EB")];
+        let node: WidgetNode<Pick> = b.into();
+        assert!(matches!(
+            node.children()[1].children()[0].children()[0],
+            WidgetNode::Card(_)
+        ));
+        assert!(color_picker::<Pick>("cp").on_select.is_none());
     }
 
     #[test]

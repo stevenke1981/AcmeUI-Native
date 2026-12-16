@@ -96,3 +96,50 @@ fn the_closed_drawer_indicator_opens_the_drawer() {
     // Open, the indicator gives way to the panel.
     assert_eq!(regions(&g, GalleryMessage::DrawerToggle).len(), 1);
 }
+
+/// ROADMAP 234: a pointer click on a tab selects it, and the selected tab
+/// shows the theme's selected colours.
+#[test]
+fn tab_clicks_select_their_tab() {
+    let mut g = Gallery::new();
+    g.selected_category = 1;
+    frame(&mut g);
+    assert_eq!(g.tab_selected, 0);
+    for index in 0..3 {
+        assert_eq!(
+            regions(&g, GalleryMessage::TabSelect(index)).len(),
+            1,
+            "{index}"
+        );
+    }
+    click_nth(&mut g, GalleryMessage::TabSelect(2), 0);
+    assert_eq!(g.tab_selected, 2);
+    click_nth(&mut g, GalleryMessage::TabSelect(1), 0);
+    assert_eq!(g.tab_selected, 1);
+    // The selected tab again, or one past the tabs, changes nothing.
+    assert!(!g.dispatch_message(GalleryMessage::TabSelect(1)));
+    assert!(!g.dispatch_message(GalleryMessage::TabSelect(3)));
+}
+
+/// ROADMAP 234: a pointer click on a swatch chooses its colour; the picker
+/// then names it.
+#[test]
+fn swatch_clicks_choose_their_colour() {
+    let mut g = Gallery::new();
+    g.selected_category = 1;
+    frame(&mut g);
+    assert_eq!(g.picked_color, None);
+    for index in 0..4 {
+        assert_eq!(
+            regions(&g, GalleryMessage::ColorSelect(index)).len(),
+            1,
+            "{index}"
+        );
+    }
+    click_nth(&mut g, GalleryMessage::ColorSelect(2), 0);
+    assert_eq!(g.picked_color, Some(2));
+    click_nth(&mut g, GalleryMessage::ColorSelect(0), 0);
+    assert_eq!(g.picked_color, Some(0));
+    assert!(!g.dispatch_message(GalleryMessage::ColorSelect(0)));
+    assert!(!g.dispatch_message(GalleryMessage::ColorSelect(4)));
+}
