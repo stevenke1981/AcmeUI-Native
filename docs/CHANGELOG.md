@@ -12,6 +12,10 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 227
+
+- **Gallery modal panel:** the Gallery's content painter draws the panel of an open modal dialog. Before, it left modal panels to the overlay pass, which runs only for a dismissible modal, so the Overlay page's modal showed its title, close button and text with no panel. The SDK painter was not affected.
+
 ### ROADMAP 226
 
 - **`settings_page` rows:** each row centres its items, and its label takes the free room, so the control sits at the end. Before, the control followed its label.
