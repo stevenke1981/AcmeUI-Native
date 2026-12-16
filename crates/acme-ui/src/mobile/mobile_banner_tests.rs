@@ -139,6 +139,32 @@ fn full_width_long_unicode_text_wraps_without_overlapping_actions() {
     }
 }
 
+/// ROADMAP 228: with 44 px actions, the icon and a one-line text are centred
+/// on the actions' middle and are not stretched to their height.
+#[test]
+fn the_icon_and_text_share_the_actions_centre_line() {
+    let mut fonts = acmeui_text::FontSystem::new();
+    let node: WidgetNode<Msg> = mobile_banner("Update available")
+        .action("Retry", Msg::Action)
+        .on_dismiss(Msg::Dismiss)
+        .into();
+    let layout = node.to_layout_with_context(NodeId::new(1), &context());
+    let snapshot = LayoutEngine::new()
+        .compute_with_text(&layout, (640.0, 2000.0), &mut fonts, 1.0)
+        .unwrap();
+    let rect = |i: usize| *snapshot.get(layout.children[i].id).unwrap();
+    let action = rect(2);
+    assert!(action.height >= 44.0, "{action:?}");
+    let middle = action.y + action.height / 2.0;
+    for i in 0..4 {
+        let r = rect(i);
+        assert!((r.y + r.height / 2.0 - middle).abs() < 1.0, "{i}: {r:?}");
+    }
+    for i in 0..2 {
+        assert!(rect(i).height < 40.0, "{i} is not stretched: {:?}", rect(i));
+    }
+}
+
 #[test]
 fn retained_text_and_dismiss_survive_action_insertion_and_instance_reordering() {
     let mut tree = RetainedTree::new();
