@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased - ROADMAP 214
+
+- **Gallery card painting:** the default card radius is `radii.md` and an Outlined card fills with `surface`, as the SDK `painter_bridge` does. Before, the Gallery used `radii.sm` and `background`. Both Gallery painters change; the SDK is unchanged.
+- **Goldens:** `design_system_dark.png` (the theme pack rows) and `foundations_light.png` (two Surface Finishes tiles) are re-blessed.
+- **Gallery tests:** five tests that encoded the old fill now expect `surface`, and one checks the default radius.
+
 ## Unreleased - ROADMAP 213
 
 - **`timeline` markers:** a plain column with 6 px padding holds a dot in the kind's colour: Default MutedForeground, Success, Warning, Danger and Info tokens. Before, a Foreground dot sat in a card whose variant came from the kind, so Success and Danger both drew a blue focus-like border and no marker showed its kind.

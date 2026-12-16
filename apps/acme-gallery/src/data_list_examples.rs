@@ -98,8 +98,10 @@ mod tests {
                     );
                     assert_eq!(index, 0);
                     assert_eq!(frame.clipped_quads.len(), 6);
-                    assert!(frame.clipped_quads.iter().all(|quad| quad.clip == clip
-                        && quad.quad.color == rgba(theme.colors.background)));
+                    assert!(
+                        frame.clipped_quads.iter().all(|quad| quad.clip == clip
+                            && quad.quad.color == rgba(theme.colors.surface))
+                    );
                     assert_eq!(frame.text.len(), 32);
                     assert!(frame.text.iter().all(|text| text.clip == Some(clip)));
                     // ROADMAP 199: two muted item labels in each of the six
