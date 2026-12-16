@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased - ROADMAP 202
+
+- **`stepper`:** steps are joined by a 14 px muted ChevronRight; the current step is Primary text and still reports `current`; later steps are MutedForeground; finished steps stay plain. Before, a `separator()` (0 wide in a row, so invisible) sat between steps, and a ChevronRight marked the current step, so the frame read "Cart › Pay Done".
+- **Migration:** the children alternate step, chevron, step, so n steps have 2n - 1 children (MIGRATION M48).
+
 ## Unreleased - ROADMAP 201
 
 - **Gallery ScrollView painting:** children are painted inside the viewport's `with_clip`, as the SDK `painter_bridge` does. Before, they were painted past the viewport: the "40 px viewport" example showed all three lines, and the inner Line 1-8 ran over the next section's "Sidebar" heading.
