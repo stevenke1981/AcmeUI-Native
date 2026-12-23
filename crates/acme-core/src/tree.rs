@@ -138,11 +138,32 @@ pub enum TreeError {
     UnknownParent(NodeId),
 }
 
+/// Hasher for maps keyed by [`NodeId`]. The tree allocates those IDs itself, so
+/// there is no hostile input to defend against, and one multiplication replaces
+/// SipHash on a path that runs several times per node per frame.
+#[derive(Default)]
+struct IdHasher(u64);
+impl std::hash::Hasher for IdHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.write_u64(u64::from(byte));
+        }
+    }
+    fn write_u64(&mut self, value: u64) {
+        let mixed = (self.0 ^ value).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = mixed ^ (mixed >> 32);
+    }
+}
+type IdState = std::hash::BuildHasherDefault<IdHasher>;
+
 #[derive(Default)]
 pub struct RetainedTree {
     next: u64,
     roots: Vec<NodeId>,
-    nodes: HashMap<NodeId, Node>,
+    nodes: HashMap<NodeId, Node, IdState>,
 }
 impl RetainedTree {
     pub fn new() -> Self {
@@ -161,11 +182,17 @@ impl RetainedTree {
         self.nodes.contains_key(&id)
     }
     pub fn reconcile_roots(&mut self, views: &[ViewNode]) -> Result<ReconcileReport, TreeError> {
-        validate_keys(views)?;
-        let old = self.roots.clone();
-        let (ids, r) = self.reconcile_children(None, &old, views)?;
-        self.roots = ids;
-        Ok(r)
+        // The whole forest is validated before anything is touched.
+        self.validate_keys(&self.roots, views)?;
+        let mut report = ReconcileReport::default();
+        // An unchanged frame reuses every node: size that list once.
+        report.reused.reserve_exact(self.nodes.len());
+        let old = std::mem::take(&mut self.roots);
+        self.roots = match self.reconcile_children(None, &old, views, &mut report) {
+            Some(ids) => ids,
+            None => old,
+        };
+        Ok(report)
     }
     pub fn mark_dirty(&mut self, id: NodeId, flags: DirtyFlags) -> bool {
         if !self.nodes.contains_key(&id) {
@@ -193,99 +220,167 @@ impl RetainedTree {
             false
         }
     }
+    /// Whether the retained siblings `old` hold exactly the keys of `views`, in
+    /// order.
+    fn same_keys(&self, old: &[NodeId], views: &[ViewNode]) -> bool {
+        old.len() == views.len()
+            && old
+                .iter()
+                .zip(views)
+                .all(|(id, view)| self.nodes.get(id).is_some_and(|n| n.key == view.key))
+    }
+
+    /// Reject duplicate sibling keys anywhere in `views`, reporting the first
+    /// one in preorder. `old` holds the retained siblings at the same position
+    /// and only saves work: retained siblings are unique, so a list with the
+    /// same keys in the same order cannot contain a duplicate.
+    fn validate_keys(&self, old: &[NodeId], views: &[ViewNode]) -> Result<(), TreeError> {
+        let unchanged = self.same_keys(old, views);
+        let mut seen = (!unchanged && views.len() > 1).then(|| HashSet::with_capacity(views.len()));
+        for (index, view) in views.iter().enumerate() {
+            if let Some(seen) = &mut seen
+                && !seen.insert(&view.key)
+            {
+                return Err(TreeError::DuplicateSiblingKey(view.key.clone()));
+            }
+            if view.children.is_empty() {
+                continue;
+            }
+            let children = old
+                .get(index)
+                .and_then(|id| self.nodes.get(id))
+                .filter(|node| unchanged || node.key == view.key)
+                .map_or(&[][..], |node| &node.children);
+            self.validate_keys(children, &view.children)?;
+        }
+        Ok(())
+    }
+
+    /// Reconcile one sibling list of already validated views. Returns the new
+    /// IDs, or `None` when they are exactly `old`.
     fn reconcile_children(
         &mut self,
         parent: Option<NodeId>,
         old: &[NodeId],
         views: &[ViewNode],
-    ) -> Result<(Vec<NodeId>, ReconcileReport), TreeError> {
-        let mut seen = HashSet::new();
-        for v in views {
-            if !seen.insert(v.key.clone()) {
-                return Err(TreeError::DuplicateSiblingKey(v.key.clone()));
+        report: &mut ReconcileReport,
+    ) -> Option<Vec<NodeId>> {
+        // Steady state: the same keys in the same order pair up without maps.
+        if self.same_keys(old, views) {
+            for (&id, view) in old.iter().zip(views) {
+                report.reused.push(id);
+                self.update_node(id, parent, view, report);
             }
+            return None;
         }
-        let old_by_key: HashMap<_, _> = old
-            .iter()
-            .filter_map(|id| self.nodes.get(id).map(|n| (n.key.clone(), *id)))
-            .collect();
-        let mut result = ReconcileReport::default();
-        let mut ids = Vec::new();
-        for view in views {
-            let id = if let Some(id) = old_by_key.get(&view.key).copied() {
-                result.reused.push(id);
+        // Match every view before mutating, so the map can borrow the keys.
+        let matched: Vec<Option<NodeId>> = if old.is_empty() {
+            Vec::new()
+        } else {
+            let old_by_key: HashMap<&WidgetKey, NodeId> = old
+                .iter()
+                .filter_map(|id| self.nodes.get(id).map(|n| (&n.key, *id)))
+                .collect();
+            views
+                .iter()
+                .map(|view| old_by_key.get(&view.key).copied())
+                .collect()
+        };
+        let mut ids = Vec::with_capacity(views.len());
+        for (index, view) in views.iter().enumerate() {
+            let id = if let Some(id) = matched.get(index).copied().flatten() {
+                report.reused.push(id);
                 id
             } else {
-                let id = NodeId(self.next);
-                self.next += 1;
-                self.nodes.insert(
-                    id,
-                    Node {
-                        id,
-                        key: view.key.clone(),
-                        kind: view.kind.clone(),
-                        parent,
-                        children: vec![],
-                        dirty: DirtyFlags::STYLE
-                            | DirtyFlags::LAYOUT
-                            | DirtyFlags::PAINT
-                            | DirtyFlags::SEMANTICS
-                            | DirtyFlags::CHILDREN,
-                        focusable: view.focusable,
-                        disabled: view.disabled,
-                    },
-                );
-                result.mounted.push(id);
+                let id = self.mount(parent, view);
+                report.mounted.push(id);
                 id
             };
-            let old_children = self.nodes[&id].children.clone();
-            let (children, sub) =
-                self.reconcile_children(Some(id), &old_children, &view.children)?;
-            merge(&mut result, sub);
-            let node = self
-                .nodes
-                .get_mut(&id)
-                .expect("node just inserted or found in old_by_key");
-            let mut changed = DirtyFlags::NONE;
-            if node.kind != view.kind
-                || node.focusable != view.focusable
-                || node.disabled != view.disabled
-            {
-                changed.insert(
-                    DirtyFlags::STYLE
-                        | DirtyFlags::LAYOUT
-                        | DirtyFlags::PAINT
-                        | DirtyFlags::SEMANTICS,
-                )
-            }
-            if old_children != children {
-                changed.insert(
-                    DirtyFlags::CHILDREN
-                        | DirtyFlags::LAYOUT
-                        | DirtyFlags::PAINT
-                        | DirtyFlags::SEMANTICS,
-                );
-            }
-            node.dirty.insert(changed);
-            node.kind = view.kind.clone();
-            node.parent = parent;
-            node.children = children;
-            node.focusable = view.focusable;
-            node.disabled = view.disabled;
-            if changed.contains(DirtyFlags::LAYOUT) {
-                // Ancestors may size themselves from this subtree. Keep paint,
-                // style and direct-child invalidation local to the changed node.
-                self.mark_dirty(id, DirtyFlags::LAYOUT);
-            }
+            self.update_node(id, parent, view, report);
             ids.push(id);
         }
-        let ids_set: HashSet<NodeId> = ids.iter().copied().collect();
-        for id in old {
-            if !ids_set.contains(id) {
-                self.remove_subtree(*id, &mut result.removed)
+        if !old.is_empty() {
+            let kept: HashSet<NodeId, IdState> = ids.iter().copied().collect();
+            for id in old {
+                if !kept.contains(id) {
+                    self.remove_subtree(*id, &mut report.removed)
+                }
             }
         }
-        Ok((ids, result))
+        Some(ids)
+    }
+
+    fn mount(&mut self, parent: Option<NodeId>, view: &ViewNode) -> NodeId {
+        let id = NodeId(self.next);
+        self.next += 1;
+        self.nodes.insert(
+            id,
+            Node {
+                id,
+                key: view.key.clone(),
+                kind: view.kind.clone(),
+                parent,
+                children: vec![],
+                dirty: DirtyFlags::STYLE
+                    | DirtyFlags::LAYOUT
+                    | DirtyFlags::PAINT
+                    | DirtyFlags::SEMANTICS
+                    | DirtyFlags::CHILDREN,
+                focusable: view.focusable,
+                disabled: view.disabled,
+            },
+        );
+        id
+    }
+
+    /// Reconcile the subtree of the retained node `id`, then apply `view` to it.
+    fn update_node(
+        &mut self,
+        id: NodeId,
+        parent: Option<NodeId>,
+        view: &ViewNode,
+        report: &mut ReconcileReport,
+    ) {
+        const EXPECT: &str = "node just mounted or matched by key";
+        let mut node = self.nodes.get_mut(&id).expect(EXPECT);
+        let mut changed = DirtyFlags::NONE;
+        if !node.children.is_empty() || !view.children.is_empty() {
+            // Taken out so the recursion can borrow the tree; nothing below
+            // reads an ancestor's child list.
+            let old = std::mem::take(&mut node.children);
+            let new = self.reconcile_children(Some(id), &old, &view.children, report);
+            node = self.nodes.get_mut(&id).expect(EXPECT);
+            node.children = match new {
+                Some(children) if children != old => {
+                    changed.insert(
+                        DirtyFlags::CHILDREN
+                            | DirtyFlags::LAYOUT
+                            | DirtyFlags::PAINT
+                            | DirtyFlags::SEMANTICS,
+                    );
+                    children
+                }
+                _ => old,
+            };
+        }
+        let kind_changed = node.kind != view.kind;
+        if kind_changed || node.focusable != view.focusable || node.disabled != view.disabled {
+            changed.insert(
+                DirtyFlags::STYLE | DirtyFlags::LAYOUT | DirtyFlags::PAINT | DirtyFlags::SEMANTICS,
+            )
+        }
+        if kind_changed {
+            node.kind.clone_from(&view.kind);
+        }
+        node.dirty.insert(changed);
+        node.parent = parent;
+        node.focusable = view.focusable;
+        node.disabled = view.disabled;
+        if changed.contains(DirtyFlags::LAYOUT) {
+            // Ancestors may size themselves from this subtree. Keep paint,
+            // style and direct-child invalidation local to the changed node.
+            self.mark_dirty(id, DirtyFlags::LAYOUT);
+        }
     }
     fn remove_subtree(&mut self, id: NodeId, removed: &mut Vec<NodeId>) {
         if let Some(n) = self.nodes.remove(&id) {
@@ -295,22 +390,6 @@ impl RetainedTree {
             removed.push(id)
         }
     }
-}
-
-fn validate_keys(views: &[ViewNode]) -> Result<(), TreeError> {
-    let mut seen = HashSet::new();
-    for view in views {
-        if !seen.insert(view.key.clone()) {
-            return Err(TreeError::DuplicateSiblingKey(view.key.clone()));
-        }
-        validate_keys(&view.children)?;
-    }
-    Ok(())
-}
-fn merge(a: &mut ReconcileReport, b: ReconcileReport) {
-    a.mounted.extend(b.mounted);
-    a.reused.extend(b.reused);
-    a.removed.extend(b.removed)
 }
 
 #[cfg(test)]
@@ -460,3 +539,7 @@ mod tests {
         assert!(t.get(p).unwrap().dirty.contains(DirtyFlags::LAYOUT));
     }
 }
+
+#[cfg(test)]
+#[path = "tree_oracle_tests.rs"]
+mod oracle_tests;
