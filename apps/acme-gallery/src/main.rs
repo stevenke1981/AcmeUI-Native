@@ -5027,6 +5027,8 @@ mod interaction_messages_tests;
 #[cfg(test)]
 mod copy_button_tests;
 #[cfg(test)]
+mod culling_tests;
+#[cfg(test)]
 mod frame_profile_tests;
 #[cfg(test)]
 mod screenshot_golden_tests;

@@ -64,24 +64,29 @@ fn scroll_view_children_are_clipped_to_the_viewport() {
             .compute_with_text(&layout, (600.0, 800.0), &mut g.fonts, 1.0)
             .unwrap();
         let viewport = *snapshot.get(layout.children[0].id).unwrap();
-        let mut painter = Painter::new();
-        let mut index = 0;
-        render_content_painter(
-            &mut painter,
-            &widget,
-            &layout,
-            &snapshot,
-            &theme,
-            1.0,
-            0.0,
-            [0.0, 0.0, 600.0, 800.0],
-            &mut index,
-            None,
-            None,
-            &mut g.fonts,
-            &mut g.atlas,
-        );
-        let runs = text_visibility(&painter.finish());
+        let mut paint = || {
+            let mut painter = Painter::new();
+            let mut index = 0;
+            render_content_painter(
+                &mut painter,
+                &widget,
+                &layout,
+                &snapshot,
+                &theme,
+                1.0,
+                0.0,
+                [0.0, 0.0, 600.0, 800.0],
+                &mut index,
+                None,
+                None,
+                &mut g.fonts,
+                &mut g.atlas,
+            );
+            text_visibility(&painter.finish())
+        };
+        // ROADMAP 235: lines wholly outside the viewport are no longer painted;
+        // paint them here to read back the clip they would be drawn under.
+        let runs = crate::content_painter::without_culling(&mut paint);
         assert_eq!(runs.len(), 7, "dark={dark}: six lines and the label after");
         let bottom = viewport.y + viewport.height;
         for (y, inside) in &runs[..6] {
@@ -96,5 +101,16 @@ fn scroll_view_children_are_clipped_to_the_viewport() {
             "dark={dark}: some lines clipped"
         );
         assert!(runs[6].1, "dark={dark}: the label after stays visible");
+
+        // Culled, the lines that can be seen are painted as before.
+        let culled = paint();
+        let inside = |runs: &[(f32, bool)]| -> Vec<f32> {
+            runs.iter()
+                .filter(|(_, inside)| *inside)
+                .map(|(y, _)| *y)
+                .collect()
+        };
+        assert_eq!(inside(&culled), inside(&runs), "dark={dark}");
+        assert!(culled.len() < runs.len(), "dark={dark}: lines culled");
     }
 }
