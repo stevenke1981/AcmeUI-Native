@@ -296,6 +296,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] Gallery spacing grid shows real-width bars (ROADMAP 232);
   - [x] radio_cards and checkbox_cards titles are Subtle, selected when chosen (ROADMAP 233);
   - [x] tabs and color_picker send typed selections (ROADMAP 234);
+  - [x] frame cost follows what changed: damage redraw, kept text measurements, layout reuse (ROADMAP 235);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

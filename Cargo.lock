@@ -176,6 +176,7 @@ dependencies = [
  "acmeui-widgets",
  "png",
  "rqrr",
+ "unicode-segmentation",
 ]
 
 [[package]]

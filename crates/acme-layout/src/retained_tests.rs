@@ -233,34 +233,103 @@ fn edit(generator: &mut Gen, root: &mut LayoutNode) -> &'static str {
     }
 }
 
+/// A measuring environment other than the host fonts: the Gallery's bundled
+/// Noto Sans when the repository has it, else no font at all (every text shapes
+/// to an empty layout).
+fn other_fonts() -> FontSystem {
+    let noto = std::fs::read(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../apps/acme-gallery/tests/fonts/NotoSans-Regular.ttf"
+    ));
+    FontSystem::with_fonts(noto.ok())
+}
+
+/// The inputs of one layout call besides the tree.
+struct Call {
+    viewport: (f32, f32),
+    with_text: bool,
+    scale: f32,
+    /// Which of the two font systems measures.
+    fonts: usize,
+}
+
+/// Change one thing between two calls. Returns a short label for failure
+/// messages.
+fn change(
+    generator: &mut Gen,
+    root: &mut LayoutNode,
+    call: &mut Call,
+    fonts: &mut [FontSystem; 2],
+) -> &'static str {
+    match generator.rng.below(16) {
+        0 => {
+            call.fonts = 1 - call.fonts;
+            "font system"
+        }
+        1 => {
+            let family = generator
+                .rng
+                .pick(&[None, Some("serif"), Some("monospace")]);
+            fonts[call.fonts].set_default_family(family);
+            "default family"
+        }
+        2 => {
+            call.with_text = !call.with_text;
+            "compute/compute_with_text"
+        }
+        3 => {
+            call.viewport = generator.rng.pick(&[
+                (400.0, 300.0),
+                (233.5, 900.0),
+                (1024.0, 90.0),
+                (120.0, 640.0),
+            ]);
+            "viewport"
+        }
+        4 => {
+            call.scale = generator.rng.pick(&[1.0, 1.25, 2.0]);
+            "scale"
+        }
+        5 | 6 => "nothing",
+        _ => edit(generator, root),
+    }
+}
+
 #[test]
 fn retained_engine_matches_a_new_engine_every_call() {
-    let mut fonts = FontSystem::new();
-    for seed in 1..=12u64 {
+    let mut fonts = [FontSystem::new(), other_fonts()];
+    for seed in 1..=24u64 {
         let mut generator = Gen {
             rng: Rng(0x9e37_79b9_7f4a_7c15 ^ seed),
             next_id: 0,
         };
         let mut root = generator.node(4);
         let mut engine = LayoutEngine::new();
-        for step in 0..60 {
-            let what = if step == 0 {
-                "first"
-            } else {
-                edit(&mut generator, &mut root)
-            };
-            let viewport = generator
-                .rng
-                .pick(&[(400.0, 300.0), (400.0, 300.0), (233.5, 900.0)]);
-            let with_text = generator.rng.chance(70);
-            let scale = generator.rng.pick(&[1.0, 1.0, 2.0]);
-            if generator.rng.chance(5) {
-                fonts.set_default_family(generator.rng.pick(&[None, Some("serif")]));
+        let mut call = Call {
+            viewport: (400.0, 300.0),
+            with_text: true,
+            scale: 1.0,
+            fonts: 0,
+        };
+        for step in 0..100 {
+            let mut what = "first";
+            if step > 0 {
+                what = change(&mut generator, &mut root, &mut call, &mut fonts);
+                if generator.rng.chance(20) {
+                    change(&mut generator, &mut root, &mut call, &mut fonts);
+                }
             }
+            let Call {
+                viewport,
+                with_text,
+                scale,
+                fonts: index,
+            } = call;
+            let measuring = &mut fonts[index];
             let (retained, fresh) = if with_text {
                 (
-                    engine.compute_with_text(&root, viewport, &mut fonts, scale),
-                    LayoutEngine::new().compute_with_text(&root, viewport, &mut fonts, scale),
+                    engine.compute_with_text(&root, viewport, measuring, scale),
+                    LayoutEngine::new().compute_with_text(&root, viewport, measuring, scale),
                 )
             } else {
                 (
@@ -274,8 +343,8 @@ fn retained_engine_matches_a_new_engine_every_call() {
             );
             assert!(
                 retained == fresh,
-                "seed {seed}, step {step} ({what}, text {with_text}, scale {scale}, {viewport:?}):\n\
-                 retained {retained:?}\nfresh {fresh:?}"
+                "seed {seed}, step {step} ({what}, text {with_text}, fonts {index}, \
+                 scale {scale}, {viewport:?}):\nretained {retained:?}\nfresh {fresh:?}"
             );
             assert_eq!(
                 engine.retained.node_count(),
@@ -366,5 +435,206 @@ fn showing_a_hidden_node_relayouts_its_ancestors() {
             .compute(&tree(hidden), (100.0, 100.0))
             .expect("layout");
         assert_eq!(retained, fresh, "hidden {hidden}");
+    }
+}
+
+/// Taffy stops dirty propagation at an empty cache, and the nodes below a
+/// hidden node have one, so a subtree moved down there is not laid out again.
+/// It must still report no size.
+#[test]
+fn a_subtree_moved_into_a_hidden_node_has_no_size() {
+    let sized = LayoutNode::leaf(
+        NodeId::new(5),
+        LayoutStyle {
+            width: Length::px(30.0),
+            height: Length::px(20.0),
+            ..LayoutStyle::default()
+        },
+    );
+    let tree = |moved: bool| {
+        let (mut below_hidden, mut visible) = (vec![], vec![sized.clone()]);
+        if moved {
+            std::mem::swap(&mut below_hidden, &mut visible);
+        }
+        let inner = LayoutNode::container(NodeId::new(3), LayoutStyle::column(), below_hidden);
+        let mut hidden = LayoutNode::container(NodeId::new(2), LayoutStyle::column(), vec![inner]);
+        hidden.style.max_width = HIDDEN_MAX_WIDTH;
+        LayoutNode::container(
+            NodeId::new(1),
+            LayoutStyle::column(),
+            vec![
+                hidden,
+                LayoutNode::container(NodeId::new(4), LayoutStyle::column(), visible),
+            ],
+        )
+    };
+    let mut engine = LayoutEngine::new();
+    for moved in [false, true, false, true] {
+        let retained = engine
+            .compute(&tree(moved), (100.0, 100.0))
+            .expect("layout");
+        let fresh = LayoutEngine::new()
+            .compute(&tree(moved), (100.0, 100.0))
+            .expect("layout");
+        assert_eq!(retained, fresh, "moved {moved}");
+    }
+}
+
+/// ROADMAP 235: unchanged text keeps its measured size.
+#[test]
+fn unchanged_text_leaves_are_not_measured_again() {
+    let column = |texts: &[&str]| {
+        let labels = texts.iter().zip(2..).map(|(text, id)| {
+            LayoutNode::text_leaf(
+                NodeId::new(id),
+                LayoutStyle::default(),
+                TextMeasureSpec {
+                    text: (*text).into(),
+                    font_size: 14.0,
+                    line_height: 20.0,
+                    wrap: TextWrapMode::Word,
+                    max_lines: None,
+                },
+            )
+        });
+        LayoutNode::container(
+            NodeId::new(1),
+            LayoutStyle {
+                width: Length::px(200.0),
+                ..LayoutStyle::column()
+            },
+            labels.collect(),
+        )
+    };
+    let mut texts = ["alpha", "bravo", "delta", "gamma"];
+    let mut fonts = FontSystem::new();
+    let mut engine = LayoutEngine::new();
+    // Shaping requests made by one call of `compute_with_text`.
+    fn calls(
+        engine: &mut LayoutEngine,
+        fonts: &mut FontSystem,
+        root: &LayoutNode,
+        scale: f32,
+    ) -> u64 {
+        let before = fonts.shape_calls();
+        engine
+            .compute_with_text(root, (400.0, 300.0), fonts, scale)
+            .expect("layout");
+        fonts.shape_calls() - before
+    }
+
+    // What one label costs when it has to be measured.
+    let one = calls(
+        &mut LayoutEngine::new(),
+        &mut fonts,
+        &column(&texts[..1]),
+        1.0,
+    );
+    assert!(one >= 1);
+    let all = 4 * one;
+    let root = column(&texts);
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), all);
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), 0, "unchanged");
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 2.0), 0, "scale");
+
+    texts[2] = "omega";
+    let root = column(&texts);
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), one, "one label");
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), 0);
+
+    // Another default family, once.
+    fonts.set_default_family(Some("serif"));
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), all, "family");
+    fonts.set_default_family(Some("serif"));
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), 0, "same family");
+
+    // Another font system, and back.
+    let mut other = other_fonts();
+    assert_eq!(calls(&mut engine, &mut other, &root, 1.0), all, "other");
+    assert_eq!(calls(&mut engine, &mut other, &root, 1.0), 0);
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), all, "back");
+
+    engine.compute(&root, (400.0, 300.0)).expect("layout");
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), all, "compute");
+
+    // Calls that fail leave nothing stale behind.
+    assert!(matches!(
+        engine.compute_with_text(&root, (-1.0, 300.0), &mut fonts, 1.0),
+        Err(LayoutError::InvalidViewport)
+    ));
+    assert_eq!(
+        calls(&mut engine, &mut fonts, &root, 1.0),
+        0,
+        "viewport error"
+    );
+    assert!(
+        engine
+            .compute_with_text(&column(&["a"]), (400.0, 300.0), &mut fonts, 1.0)
+            .is_ok()
+    );
+    let mut duplicate = root.clone();
+    duplicate.children[1].id = NodeId::new(2);
+    assert!(matches!(
+        engine.compute_with_text(&duplicate, (400.0, 300.0), &mut fonts, 1.0),
+        Err(LayoutError::DuplicateId(_))
+    ));
+    assert_eq!(calls(&mut engine, &mut fonts, &root, 1.0), all, "reset");
+}
+
+/// Taffy's cache key leaves out the parent's size, so a text subtree kept
+/// across a change elsewhere can differ from a new layout. Reduced from a
+/// random run: only the empty column's alignment changes.
+#[test]
+fn a_change_elsewhere_lays_kept_text_out_as_a_new_engine_does() {
+    let node = |id, style, children| LayoutNode::container(NodeId::new(id), style, children);
+    let tree = |align_items| {
+        let text = LayoutNode::text_leaf(
+            NodeId::new(5),
+            LayoutStyle {
+                width: Length::px(80.0),
+                flex_grow: 1.0,
+                ..LayoutStyle::default()
+            },
+            TextMeasureSpec {
+                text: "x".into(),
+                font_size: 12.0,
+                line_height: 0.0,
+                wrap: TextWrapMode::Word,
+                max_lines: Some(1),
+            },
+        );
+        let squashed = LayoutStyle {
+            height: Length::px(0.0),
+            min_width: Length::px(44.0),
+            flex_grow: 1.0,
+            ..LayoutStyle::row()
+        };
+        let sibling = LayoutStyle {
+            align_items,
+            ..LayoutStyle::column()
+        };
+        let inner = node(
+            3,
+            LayoutStyle::column(),
+            vec![node(4, squashed, vec![text]), node(6, sibling, vec![])],
+        );
+        let narrow = LayoutStyle {
+            width: Length::px(44.0),
+            align_items: AlignItems::Start,
+            ..LayoutStyle::column()
+        };
+        node(1, LayoutStyle::row(), vec![node(2, narrow, vec![inner])])
+    };
+    let mut fonts = other_fonts();
+    let mut engine = LayoutEngine::new();
+    for align_items in [AlignItems::Stretch, AlignItems::Start, AlignItems::Stretch] {
+        let root = tree(align_items);
+        let retained = engine
+            .compute_with_text(&root, (1024.0, 90.0), &mut fonts, 1.0)
+            .expect("layout");
+        let fresh = LayoutEngine::new()
+            .compute_with_text(&root, (1024.0, 90.0), &mut fonts, 1.0)
+            .expect("layout");
+        assert_eq!(retained, fresh, "{align_items:?}");
     }
 }

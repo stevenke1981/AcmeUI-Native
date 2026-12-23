@@ -720,7 +720,7 @@ enum WindowRenderer {
     #[cfg(feature = "cpu-renderer")]
     Failed,
     #[cfg(feature = "cpu-renderer")]
-    Cpu(CpuWindowRenderer),
+    Cpu(Box<CpuWindowRenderer>),
 }
 
 impl WindowRenderer {
@@ -832,7 +832,8 @@ fn create_cpu_renderer(
     height: u32,
     scale: f32,
 ) -> Result<WindowRenderer, String> {
-    CpuWindowRenderer::new(window, width, height, scale).map(WindowRenderer::Cpu)
+    CpuWindowRenderer::new(window, width, height, scale)
+        .map(|renderer| WindowRenderer::Cpu(Box::new(renderer)))
 }
 
 #[cfg(not(feature = "cpu-renderer"))]
@@ -3118,7 +3119,7 @@ fn switch_to_cpu_after_device_loss(
     let old = std::mem::replace(&mut state.renderer, WindowRenderer::Failed);
     drop(old);
     let cpu = CpuWindowRenderer::new(state.window.clone(), width, height, scale)?;
-    state.renderer = WindowRenderer::Cpu(cpu);
+    state.renderer = WindowRenderer::Cpu(Box::new(cpu));
     state.renderer_dims = (width, height);
     state.renderer_scale = scale;
     Ok(())

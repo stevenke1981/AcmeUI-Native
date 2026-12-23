@@ -47,6 +47,8 @@ fn crewdesk_like_frame_cost() {
         let n = 20;
         let start = Instant::now();
         for _ in 0..n {
+            // An unchanged scene draws nothing; `resize` forces the full redraw.
+            r.resize(w, h, scale).unwrap();
             r.render_scene(&scene).unwrap();
         }
         let ms = start.elapsed().as_secs_f64() * 1000.0 / f64::from(n);

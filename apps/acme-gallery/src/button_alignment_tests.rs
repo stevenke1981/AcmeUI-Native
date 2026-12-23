@@ -41,7 +41,8 @@ fn paint(
         &theme,
         1.0,
         0.0,
-        [0.0, 0.0, 600.0, 4000.0],
+        // Taller than any page: ROADMAP 235 leaves off-screen text unpainted.
+        [0.0, 0.0, 600.0, 20_000.0],
         &mut index,
         None,
         None,

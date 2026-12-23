@@ -1,0 +1,30 @@
+running 1 test
+page             event    nodes   cmds  glyphs |    build   layout      hit    paint    frame |   raster    total
+Design System    repeat     293    257    1601 |      257     2270       14      761     2978 |     4410     6965
+Design System    scroll     293    257    1601 |      208     2242       14      704     2989 |     4452     7054
+Design System    hover      293    257    1601 |      180     1918       14      637     2229 |     3878     6372
+Foundations      repeat     638    626    2723 |     1462     6852       70     1646     8777 |     4994    13653
+Foundations      scroll     638    626    2723 |     1420     6283       59     1517     8351 |     4741    13126
+Foundations      hover      638    626    2723 |     1272     6254       74     1573     8276 |     5071    13463
+Inputs           repeat     432    502    1877 |      367     4029       43      889     5063 |     3653     8690
+Inputs           scroll     432    502    1877 |      381     4167       43      876     5104 |     3703     8717
+Inputs           hover      432    502    1877 |      378     4158       43      883     5145 |     3766     9001
+Layout           repeat     416    484    2167 |      386     3927       38     1072     5095 |     4455     9530
+Layout           scroll     416    492    2167 |      383     4171       39     1041     5343 |     4980    10248
+Layout           hover      416    484    2167 |      376     3938       29     1055     4926 |     4516     9565
+Overlay          repeat     235    260    1542 |      244     2360       17      735     2940 |    40437    43517
+Overlay          scroll     235    265    1542 |      235     2174       17      705     2784 |    40242    43277
+Overlay          hover      235    260    1542 |      273     2485       21      768     3139 |    39576    42923
+Data             repeat     137     99     524 |      106     1362        8      274     1491 |     4301     5822
+Data             scroll     137    109     524 |      112     1424        8      286     1532 |     4666     6288
+Data             hover      137     99     524 |      110     1472        8      292     1558 |     4433     6030
+Charts           repeat     191    262     635 |      191     1910       12      384     2132 |     4330     6424
+Charts           scroll     191    281     635 |      178     1876       11      385     2102 |     4646     6830
+Charts           hover      191    262     635 |      169     1750       10      349     1978 |     4133     6077
+Mobile           repeat     426    542    2835 |      311     3536       19     1280     4661 |    11793    16632
+Mobile           scroll     426    570    2835 |      286     3163       19     1129     4483 |    11213    15465
+Mobile           hover      426    542    2835 |      319     3256       18     1054     4378 |    10505    14535
+test frame_profile_tests::frame_profile ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 313 filtered out; finished in 22.35s
+

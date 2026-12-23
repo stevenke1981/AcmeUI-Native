@@ -159,6 +159,94 @@ pub(crate) fn quad_coverage(bounds: Bounds, radius: f32, cx: f32, cy: f32) -> f3
     clipped_quad_coverage(bounds, radius, None, cx, cy)
 }
 
+/// Largest radius whose corner square is kept, and how many squares are.
+const SQUARE_RADIUS: f32 = 64.0;
+const SQUARES: usize = 16;
+
+/// `radius`, when [`corner_coverage`] gives the bytes [`clipped_quad_coverage`]
+/// gives for this rectangle, at every pixel wholly inside `clip`.
+///
+/// That takes a rectangle and clip on whole pixels and a radius in steps of
+/// 1/256, all small enough for the arithmetic to be exact: the four corners are
+/// then mirror images, the same wherever the rectangle is.
+pub(crate) fn square_radius(bounds: Bounds, radius: f32, clip: Option<Bounds>) -> Option<f32> {
+    let edges = |b: Bounds| [b.left, b.top, b.right, b.bottom];
+    let side = radius.ceil();
+    (radius > 0.0
+        && radius <= SQUARE_RADIUS
+        && (radius * 256.0).fract() == 0.0
+        && edges(bounds)
+            .iter()
+            .all(|v| v.fract() == 0.0 && v.abs() <= 32_768.0)
+        // Opposite corners share no pixel.
+        && bounds.right - bounds.left >= 2.0 * side
+        && bounds.bottom - bounds.top >= 2.0 * side
+        && clip.is_none_or(|c| edges(c).iter().all(|v| v.fract() == 0.0)))
+    .then_some(radius)
+}
+
+/// Coverage of the top-left corner square, `ceil(radius)` pixels a side, by
+/// radius. It is what every corner of an accepted rectangle looks like.
+#[derive(Default)]
+pub(crate) struct CornerSquares(Vec<(u32, Vec<f32>)>);
+
+impl CornerSquares {
+    /// The squares for radii accepted by [`square_radius`].
+    pub(crate) fn get(&mut self, radii: [Option<f32>; 2]) -> [Option<&[f32]>; 2] {
+        if self.0.len() + radii.len() > SQUARES {
+            self.0.clear();
+        }
+        for radius in radii.into_iter().flatten() {
+            if self.0.iter().all(|(bits, _)| *bits != radius.to_bits()) {
+                let side = radius.ceil() as usize;
+                let edge = (2 * side) as f32;
+                let bounds = Bounds {
+                    left: 0.0,
+                    top: 0.0,
+                    right: edge,
+                    bottom: edge,
+                };
+                let square = (0..side * side)
+                    .map(|i| {
+                        let (x, y) = ((i % side) as f32, (i / side) as f32);
+                        quad_coverage(bounds, radius, x + 0.5, y + 0.5)
+                    })
+                    .collect();
+                self.0.push((radius.to_bits(), square));
+            }
+        }
+        radii.map(|radius| {
+            let bits = radius?.to_bits();
+            let square = self.0.iter().find(|(b, _)| *b == bits)?;
+            Some(square.1.as_slice())
+        })
+    }
+}
+
+/// Coverage of pixel `(x, y)` from the corner square of an accepted rectangle.
+pub(crate) fn corner_coverage(
+    bounds: Bounds,
+    radius: f32,
+    square: &[f32],
+    x: usize,
+    y: usize,
+) -> f32 {
+    // Whole pixels between this one and the nearer side.
+    let inward = |at: usize, low: f32, high: f32| (at as f32 - low).min(high - 1.0 - at as f32);
+    let dx = inward(x, bounds.left, bounds.right);
+    let dy = inward(y, bounds.top, bounds.bottom);
+    if dx < 0.0 || dy < 0.0 {
+        return 0.0;
+    }
+    let side = radius.ceil() as usize;
+    let (dx, dy) = (dx as usize, dy as usize);
+    if dx < side && dy < side {
+        square[dy * side + dx]
+    } else {
+        1.0
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

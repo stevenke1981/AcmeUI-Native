@@ -5,6 +5,7 @@ mod atlas;
 mod shape_cache;
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use cosmic_text::{
     Attrs, Buffer, CacheKey, Family, FontSystem as CosmicFontSystem, Metrics, Shaping,
@@ -148,14 +149,35 @@ pub struct FallbackDiagnostics {
     pub used_multiple_fonts: bool,
 }
 
+/// Most glyph keys remembered as having no bitmap. A key holds font, glyph,
+/// size and subpixel position, so the spaces of an application stay far below
+/// this; past it the memory is dropped and filled again.
+const MAX_BLANK_GLYPHS: usize = 4096;
+
+/// The next unused [`FontSystem::measurement_id`].
+static NEXT_MEASUREMENT_ID: AtomicU64 = AtomicU64::new(0);
+
+fn new_measurement_id() -> u64 {
+    // Only uniqueness matters; the id orders nothing.
+    NEXT_MEASUREMENT_ID.fetch_add(1, Ordering::Relaxed)
+}
+
 /// Owns the system font database and rasterizer. Third-party types remain private.
 pub struct FontSystem {
     inner: CosmicFontSystem,
     rasterizer: SwashCache,
     diagnostics: FallbackDiagnostics,
     default_family: Option<String>,
+    measurement_id: u64,
     shape_calls: u64,
     shape_cache: ShapeCache,
+    /// Glyphs without a bitmap (spaces and the like), so that
+    /// [`prepare`](Self::prepare) does not rasterize them again. It is a fact
+    /// about the fonts, not about an atlas, and outlives any atlas.
+    blank_glyphs: HashSet<CacheKey>,
+    /// Glyphs rasterized by `prepare`.
+    #[cfg(test)]
+    rasterizations: u64,
 }
 
 /// Where a shaping result lives: in the cache, or owned when too large to keep.
@@ -182,8 +204,12 @@ impl FontSystem {
                 ..FallbackDiagnostics::default()
             },
             default_family: None,
+            measurement_id: new_measurement_id(),
             shape_calls: 0,
             shape_cache: ShapeCache::default(),
+            blank_glyphs: HashSet::new(),
+            #[cfg(test)]
+            rasterizations: 0,
         }
     }
 
@@ -219,8 +245,12 @@ impl FontSystem {
                 ..FallbackDiagnostics::default()
             },
             default_family: None,
+            measurement_id: new_measurement_id(),
             shape_calls: 0,
             shape_cache: ShapeCache::default(),
+            blank_glyphs: HashSet::new(),
+            #[cfg(test)]
+            rasterizations: 0,
         }
     }
 
@@ -229,7 +259,8 @@ impl FontSystem {
     /// still applies when the selected family lacks a face or glyph.
     ///
     /// Pass `None`, a blank name, or `sans-serif` to restore system defaults.
-    /// Recompute cached layout and shaped text when changing this setting.
+    /// Recompute cached layout and shaped text when changing this setting;
+    /// [`measurement_id`](Self::measurement_id) changes with it.
     pub fn set_default_family(&mut self, family: Option<&str>) {
         let family = family
             .map(str::trim)
@@ -239,12 +270,26 @@ impl FontSystem {
             // Cached layouts were shaped with the old family.
             self.shape_cache.clear();
             self.default_family = family;
+            self.measurement_id = new_measurement_id();
         }
     }
 
     /// The configured default family, if the system default was overridden.
     pub fn default_family(&self) -> Option<&str> {
         self.default_family.as_deref()
+    }
+
+    /// An opaque identity of what text is measured with: this instance's fonts
+    /// and default family. Compare it for equality only.
+    ///
+    /// No two `FontSystem`s in a process share a value, and
+    /// [`set_default_family`](Self::set_default_family) takes a new one when it
+    /// changes the family. While it stays the same, the same text, style and
+    /// constraints measure to the same size, so a caller can keep measured
+    /// sizes. The scale passed to [`shape`](Self::shape) is not part of it: it
+    /// changes rasterized pixels, not logical sizes.
+    pub fn measurement_id(&self) -> u64 {
+        self.measurement_id
     }
 
     pub fn diagnostics(&self) -> &FallbackDiagnostics {
@@ -469,43 +514,38 @@ impl FontSystem {
     }
 
     /// Rasterize and place all glyphs not already present in `atlas`.
+    ///
+    /// A glyph with no bitmap, such as a space, is remembered and not
+    /// rasterized again. A glyph the atlas has no room for is tried again on
+    /// the next call.
     pub fn prepare(&mut self, layout: &TextLayout, atlas: &mut GlyphAtlas) -> PreparedText {
         self.diagnostics.missing_glyphs = 0;
         self.diagnostics.atlas_full_glyphs = 0;
         let mut glyphs = Vec::with_capacity(layout.raster_glyphs.len());
         let mut uploads = Vec::new();
+        // Glyphs the atlas refused in this call. It evicts nothing later in the
+        // call, so another occurrence is not rasterized to be refused again.
+        // Allocates only when the atlas is full.
+        let mut refused = HashSet::new();
         for glyph in &layout.raster_glyphs {
-            let entry = if let Some(entry) = atlas.lookup(&glyph.cache_key) {
-                Some(entry)
-            } else {
-                let image = self
-                    .rasterizer
-                    .get_image_uncached(&mut self.inner, glyph.cache_key);
-                match image {
-                    Some(image) if image.placement.width > 0 && image.placement.height > 0 => {
-                        let format = match image.content {
-                            SwashContent::Color => AtlasFormat::Rgba8,
-                            SwashContent::Mask | SwashContent::SubpixelMask => AtlasFormat::Alpha8,
-                        };
-                        atlas.insert(
-                            glyph.cache_key,
-                            RasterizedGlyph {
-                                width: image.placement.width,
-                                height: image.placement.height,
-                                left: image.placement.left,
-                                top: image.placement.top,
-                                format,
-                                pixels: image.data,
-                            },
-                            &mut uploads,
-                        )
+            let key = glyph.cache_key;
+            let mut entry = atlas.lookup(&key);
+            if entry.is_none() {
+                if self.blank_glyphs.contains(&key) {
+                    self.diagnostics.missing_glyphs += 1;
+                } else if refused.contains(&key) {
+                    self.diagnostics.atlas_full_glyphs += 1;
+                } else if let Some(bitmap) = self.rasterize(key) {
+                    entry = atlas.insert(key, bitmap, &mut uploads);
+                    if entry.is_none() {
+                        self.diagnostics.atlas_full_glyphs += 1;
+                        refused.insert(key);
                     }
-                    _ => {
-                        self.diagnostics.missing_glyphs += 1;
-                        None
-                    }
+                } else {
+                    self.remember_blank(key);
+                    self.diagnostics.missing_glyphs += 1;
                 }
-            };
+            }
             if let Some(entry) = entry {
                 glyphs.push(PreparedGlyph {
                     atlas_id: entry.id,
@@ -518,15 +558,6 @@ impl FontSystem {
                     atlas_page: entry.page,
                     format: entry.format,
                 });
-            } else if self
-                .rasterizer
-                .get_image(&mut self.inner, glyph.cache_key)
-                .as_ref()
-                .is_some_and(|image| image.placement.width > 0 && image.placement.height > 0)
-            {
-                // Only a glyph with a bitmap can be refused for lack of atlas
-                // space; whitespace has none.
-                self.diagnostics.atlas_full_glyphs += 1;
             }
         }
         PreparedText {
@@ -534,6 +565,37 @@ impl FontSystem {
             glyphs,
             uploads,
         }
+    }
+
+    /// Rasterize one glyph; `None` when it has no bitmap. Nothing is cached
+    /// here: the atlas keeps bitmaps and `blank_glyphs` their absence.
+    fn rasterize(&mut self, key: CacheKey) -> Option<RasterizedGlyph> {
+        #[cfg(test)]
+        {
+            self.rasterizations += 1;
+        }
+        let image = self.rasterizer.get_image_uncached(&mut self.inner, key)?;
+        if image.placement.width == 0 || image.placement.height == 0 {
+            return None;
+        }
+        Some(RasterizedGlyph {
+            width: image.placement.width,
+            height: image.placement.height,
+            left: image.placement.left,
+            top: image.placement.top,
+            format: match image.content {
+                SwashContent::Color => AtlasFormat::Rgba8,
+                SwashContent::Mask | SwashContent::SubpixelMask => AtlasFormat::Alpha8,
+            },
+            pixels: image.data,
+        })
+    }
+
+    fn remember_blank(&mut self, key: CacheKey) {
+        if self.blank_glyphs.len() >= MAX_BLANK_GLYPHS {
+            self.blank_glyphs.clear();
+        }
+        self.blank_glyphs.insert(key);
     }
 }
 
@@ -1344,6 +1406,234 @@ mod tests {
             "a nearly empty atlas must not be evicted by a request made before clear()"
         );
         assert_eq!(atlas.len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod measurement_id_tests {
+    use super::*;
+
+    #[test]
+    fn follows_the_font_system_and_its_default_family() {
+        let mut fonts = FontSystem::with_fonts([]);
+        let other = FontSystem::with_fonts([]);
+        assert_ne!(fonts.measurement_id(), other.measurement_id());
+        assert_ne!(FontSystem::new().measurement_id(), fonts.measurement_id());
+
+        // Measuring, drawing and setting the family it already has keep it.
+        let first = fonts.measurement_id();
+        let layout = fonts.shape(
+            "a b",
+            &TextStyle::default(),
+            TextConstraints::default(),
+            2.0,
+        );
+        fonts.measure("a b", &TextStyle::default(), TextConstraints::default());
+        fonts.prepare(&layout, &mut GlyphAtlas::new(64, 64));
+        for same in [None, Some(" "), Some("sans-serif")] {
+            fonts.set_default_family(same);
+            assert_eq!(fonts.measurement_id(), first, "{same:?}");
+        }
+
+        fonts.set_default_family(Some("serif"));
+        let serif = fonts.measurement_id();
+        assert_ne!(serif, first);
+        fonts.set_default_family(Some(" serif "));
+        assert_eq!(fonts.measurement_id(), serif);
+        // Back to the system default: still not a value used before.
+        fonts.set_default_family(None);
+        assert_ne!(fonts.measurement_id(), serif);
+        assert_ne!(fonts.measurement_id(), first);
+        assert_ne!(fonts.measurement_id(), other.measurement_id());
+    }
+}
+
+/// ROADMAP 235: `prepare` remembers glyphs without a bitmap.
+#[cfg(test)]
+mod blank_glyph_tests {
+    use super::*;
+
+    /// The Gallery's bundled Noto Sans when the repository has it, so that the
+    /// glyphs are the same everywhere; otherwise the host fonts.
+    fn fonts() -> FontSystem {
+        let noto = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/acme-gallery/tests/fonts/NotoSans-Regular.ttf"
+        ));
+        let fonts = FontSystem::with_fonts(noto.ok());
+        if fonts.diagnostics().system_faces > 0 {
+            fonts
+        } else {
+            FontSystem::new()
+        }
+    }
+
+    fn shape(fonts: &mut FontSystem, text: &str, font_size: f32) -> TextLayout {
+        let style = TextStyle {
+            font_size,
+            ..TextStyle::default()
+        };
+        fonts.shape(text, &style, TextConstraints::default(), 1.0)
+    }
+
+    fn distinct_keys(layout: &TextLayout) -> u64 {
+        let keys: HashSet<_> = layout.raster_glyphs.iter().map(|g| g.cache_key).collect();
+        keys.len() as u64
+    }
+
+    /// `(missing_glyphs, atlas_full_glyphs)` of the last `prepare`.
+    fn counts(fonts: &FontSystem) -> (usize, usize) {
+        let diagnostics = fonts.diagnostics();
+        (diagnostics.missing_glyphs, diagnostics.atlas_full_glyphs)
+    }
+
+    #[test]
+    fn a_repeated_prepare_rasterizes_nothing() {
+        let mut fonts = fonts();
+        let layout = shape(&mut fonts, "a b  c d a b", 16.0);
+        let mut atlas = GlyphAtlas::new(512, 512);
+        let first = fonts.prepare(&layout, &mut atlas);
+        if first.glyphs.is_empty() {
+            eprintln!("SKIP: no usable font");
+            return;
+        }
+        let spaces = layout.glyphs.len() - first.glyphs.len();
+        assert!(spaces >= 6, "{spaces}");
+        assert_eq!(counts(&fonts), (spaces, 0));
+        // Each distinct glyph once, spaces included.
+        assert_eq!(fonts.rasterizations, distinct_keys(&layout));
+
+        let before = fonts.rasterizations;
+        let second = fonts.prepare(&layout, &mut atlas);
+        assert_eq!(fonts.rasterizations, before);
+        assert_eq!(counts(&fonts), (spaces, 0));
+        assert_eq!(second.glyphs, first.glyphs);
+        assert!(second.uploads.is_empty());
+
+        // The memory is about the fonts: a cleared or another atlas needs the
+        // bitmaps again, but not the spaces.
+        let blank = distinct_keys(&layout) - atlas.len() as u64;
+        atlas.clear();
+        for atlas in [&mut atlas, &mut GlyphAtlas::new(512, 512)] {
+            let before = fonts.rasterizations;
+            let again = fonts.prepare(&layout, atlas);
+            assert_eq!(fonts.rasterizations - before, atlas.len() as u64);
+            assert_eq!(
+                fonts.rasterizations - before,
+                distinct_keys(&layout) - blank
+            );
+            assert_eq!(counts(&fonts), (spaces, 0));
+            assert_eq!(again.glyphs.len(), first.glyphs.len());
+        }
+    }
+
+    #[test]
+    fn a_refused_glyph_is_rasterized_once_per_call_and_tried_again() {
+        let mut fonts = fonts();
+        // Two equal lines, so every cache key occurs twice.
+        let layout = shape(&mut fonts, "a b a\na b a", 16.0);
+        if fonts
+            .prepare(&layout, &mut GlyphAtlas::new(64, 64))
+            .glyphs
+            .is_empty()
+        {
+            eprintln!("SKIP: no usable font");
+            return;
+        }
+        // No glyph fits a page of one texel. The spaces have no bitmap, so they
+        // are missing, not refused.
+        let mut tiny = GlyphAtlas::new(1, 1);
+        let refusable = distinct_keys(&layout) - fonts.blank_glyphs.len() as u64;
+        assert!((1..6).contains(&refusable), "{refusable}");
+        for _ in 0..3 {
+            let before = fonts.rasterizations;
+            let prepared = fonts.prepare(&layout, &mut tiny);
+            assert!(prepared.glyphs.is_empty());
+            assert_eq!(counts(&fonts), (4, 6));
+            assert_eq!(fonts.rasterizations - before, refusable);
+        }
+
+        // Room appears at the frame boundary after an overflow.
+        let a = shape(&mut fonts, "W", 40.0);
+        let b = shape(&mut fonts, "M", 40.0);
+        let mut atlas = GlyphAtlas::new(48, 48);
+        assert_eq!(fonts.prepare(&a, &mut atlas).glyphs.len(), 1);
+        assert!(fonts.prepare(&b, &mut atlas).glyphs.is_empty());
+        assert_eq!(counts(&fonts), (0, 1));
+        atlas.begin_frame();
+        assert_eq!(fonts.prepare(&b, &mut atlas).glyphs.len(), 1);
+        assert_eq!(counts(&fonts), (0, 0));
+    }
+
+    /// The same glyph can have no bitmap at one size and one at another.
+    #[test]
+    fn blank_at_one_size_is_not_blank_at_another() {
+        let mut fonts = fonts();
+        let tiny = shape(&mut fonts, "A", 0.01);
+        let normal = shape(&mut fonts, "A", 16.0);
+        let mut atlas = GlyphAtlas::new(64, 64);
+        if !fonts.prepare(&tiny, &mut atlas).glyphs.is_empty() || counts(&fonts).0 != 1 {
+            eprintln!("SKIP: no font whose glyphs vanish at 0.01 px");
+            return;
+        }
+        assert_eq!(fonts.prepare(&normal, &mut atlas).glyphs.len(), 1);
+        assert_eq!(counts(&fonts), (0, 0));
+    }
+
+    /// Against a font system that forgets before every call, which is the
+    /// behaviour before the memory: same glyphs, uploads and diagnostics.
+    #[test]
+    fn remembering_changes_nothing_but_the_work() {
+        let (mut remembering, mut forgetting) = (fonts(), fonts());
+        let texts = ["a b", "  ", "Ab cD ef gH", "iiii iiii", "W W W W", "xyz"];
+        let sizes = [0.01, 11.0, 16.0, 29.0];
+        for (width, height, max_pages) in [(1, 1, 1), (40, 40, 1), (64, 48, 2), (512, 512, 4)] {
+            let config = GlyphAtlasConfig {
+                page_width: width,
+                page_height: height,
+                max_pages,
+            };
+            let mut kept = GlyphAtlas::with_config(config);
+            let mut forgot = GlyphAtlas::with_config(config);
+            // A fixed, uneven walk over the texts and sizes.
+            for step in 0..400_usize {
+                let text = texts[(step * 7 + step / 5) % texts.len()];
+                let size = sizes[(step * 3 + step / 11) % sizes.len()];
+                if step % 3 == 0 {
+                    kept.begin_frame();
+                    forgot.begin_frame();
+                }
+                if step % 97 == 96 {
+                    kept.clear();
+                    forgot.clear();
+                }
+                let layout = shape(&mut remembering, text, size);
+                let got = remembering.prepare(&layout, &mut kept);
+                forgetting.blank_glyphs.clear();
+                let layout = shape(&mut forgetting, text, size);
+                let expected = forgetting.prepare(&layout, &mut forgot);
+                assert_eq!(got, expected, "step {step}: {text:?} at {size}");
+                assert_eq!(counts(&remembering), counts(&forgetting), "step {step}");
+            }
+        }
+        assert!(remembering.rasterizations <= forgetting.rasterizations);
+    }
+
+    #[test]
+    fn the_memory_of_blank_glyphs_is_bounded() {
+        let mut fonts = FontSystem::with_fonts([]);
+        for size in 0..MAX_BLANK_GLYPHS + 10 {
+            let (key, ..) = CacheKey::new(
+                Default::default(),
+                1,
+                size as f32,
+                (0.0, 0.0),
+                cosmic_text::CacheKeyFlags::empty(),
+            );
+            fonts.remember_blank(key);
+            assert!(fonts.blank_glyphs.contains(&key));
+            assert!(fonts.blank_glyphs.len() <= MAX_BLANK_GLYPHS);
+        }
     }
 }
 

@@ -37,6 +37,7 @@ pub mod metric_card;
 pub mod notice;
 pub mod progress;
 pub mod progress_ring;
+mod qr_cache;
 pub mod qr_code;
 mod qr_encode;
 pub mod quote;

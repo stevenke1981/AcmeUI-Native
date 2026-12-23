@@ -9,6 +9,10 @@
 //! a 40x40 quad in one layer, a full-frame quad in one layer, and the 40x40
 //! quad inside three nested layers. Their allocation bytes show what each
 //! `BeginLayer` costs next to the area the layer actually covers.
+//!
+//! These cases reset the renderer before every sample, so they measure a full
+//! redraw. `2000_quads_unchanged` and `2000_quads_one_quad_changed` do not:
+//! they measure the redraw of only what changed (ROADMAP 235).
 
 use acmeui_core::{Color, DrawCommand, LayerParams, QuadPrimitive, Rect, Scene};
 use acmeui_render_cpu::CpuRenderer;
@@ -36,7 +40,49 @@ pub fn run(config: RunConfig) -> Result<Vec<CaseResult>> {
     ] {
         cases.push(layer_case(config, name, layers, full)?);
     }
+    cases.push(repeat_case(config, "unchanged", false)?);
+    cases.push(repeat_case(config, "one_quad_changed", true)?);
     Ok(cases)
+}
+
+/// The 2000-quad scene again, as is or with its last quad alternating between
+/// two colours: what a frame costs when little or nothing changed (ROADMAP 235).
+fn repeat_case(config: RunConfig, name: &str, change: bool) -> Result<CaseResult> {
+    let (width, height) = FRAMEBUFFER;
+    let first = build_scene(1.0);
+    let mut second = Scene::with_clear(first.clear_color());
+    for (index, command) in first.commands().iter().enumerate() {
+        let mut command = command.clone();
+        if let DrawCommand::Quad(quad) = &mut command
+            && change
+            && index + 1 == QUAD_COUNT
+        {
+            quad.color = Color::rgba(1.0, 1.0, 1.0, 1.0);
+        }
+        second.push(command);
+    }
+    let mut renderer = CpuRenderer::new(width, height, 1.0)?;
+    renderer.render_scene(&first)?;
+    renderer.render_scene(&second)?;
+    let checksum = fnv1a64(renderer.pixels());
+    let mut frame = 0usize;
+    let samples = measure(config, || {
+        frame += 1;
+        renderer.render_scene(if frame % 2 == 0 { &second } else { &first })?;
+        Ok(())
+    })?;
+    CaseResult::from_samples(
+        format!("render_cpu/{QUAD_COUNT}_quads_{name}"),
+        &samples,
+        vec![
+            ("quads", MetaValue::Count(QUAD_COUNT as u64)),
+            ("framebuffer", MetaValue::Text(format!("{width}x{height}"))),
+            (
+                "checksum_fnv1a64",
+                MetaValue::Text(format!("{checksum:016x}")),
+            ),
+        ],
+    )
 }
 
 /// A clear colour and one quad wrapped in `layers` nested half-opaque layers.
@@ -71,6 +117,8 @@ fn layer_case(config: RunConfig, name: &str, layers: usize, full: bool) -> Resul
     renderer.render_scene(&scene)?;
     let checksum = fnv1a64(renderer.pixels());
     let samples = measure(config, || {
+        // Forget the shown frame: an unchanged scene is not drawn again.
+        renderer.resize(width, height, 1.0)?;
         renderer.render_scene(&scene)?;
         Ok(())
     })?;
@@ -101,6 +149,8 @@ fn render_case(config: RunConfig, scale: f32) -> Result<CaseResult> {
     renderer.render_scene(&scene)?;
     let checksum = fnv1a64(renderer.pixels());
     let samples = measure(config, || {
+        // Forget the shown frame: an unchanged scene is not drawn again.
+        renderer.resize(width, height, scale)?;
         renderer.render_scene(&scene)?;
         Ok(())
     })?;

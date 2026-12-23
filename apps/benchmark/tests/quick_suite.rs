@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 /// Benchmark names the quick suite must emit. Keep in sync with `src/cases`.
-const EXPECTED_NAMES: [&str; 23] = [
+const EXPECTED_NAMES: [&str; 25] = [
     "layout/100_nodes",
     "layout/500_nodes",
     "layout/1000_nodes",
@@ -31,6 +31,8 @@ const EXPECTED_NAMES: [&str; 23] = [
     "render_cpu/layer_small_40x40",
     "render_cpu/layer_full_frame",
     "render_cpu/layer_nested_3_small_40x40",
+    "render_cpu/2000_quads_unchanged",
+    "render_cpu/2000_quads_one_quad_changed",
 ];
 
 const QUICK_SAMPLES: f64 = 9.0;
@@ -167,14 +169,15 @@ fn check_case(bench: &Json) {
         "{name}: meta must be an object"
     );
     if name.contains("_labels") {
-        // At least one measurement per label in layout; painting adds one more each.
+        // Layout remembers the sizes of unchanged labels (ROADMAP 235), so only
+        // painting shapes: once per label.
         let calls = number_field(meta, "shape_calls_per_frame");
-        let floor = if name.contains("then_paint") {
-            100.0
-        } else {
+        let expected = if name.contains("then_paint") {
             50.0
+        } else {
+            0.0
         };
-        assert!(calls >= floor, "{name}: {calls} shape calls");
+        assert_eq!(calls, expected, "{name}: shape calls");
         // Unchanged labels: every call of a later frame reuses the shape cache.
         let hits = number_field(meta, "shape_cache_hits_per_frame");
         assert_eq!(hits, calls, "{name}: {hits} of {calls} calls hit the cache");

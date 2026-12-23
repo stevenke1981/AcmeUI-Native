@@ -1,7 +1,7 @@
 //! Integrate the union of horizontal triangle spans. Eight vertical samples
 //! per clipped pixel row retain fractional horizontal coverage; shared edges
 //! and overlapping joins are merged before the source color is blended.
-use super::{Bounds, blend, pack};
+use super::{Bounds, Pass, blend, pack};
 use acmeui_core::{Color, Logical, Point};
 
 struct Triangle {
@@ -18,7 +18,10 @@ impl Triangle {
         for ((x0, y0), (x1, y1)) in [(a, b), (b, c), (c, a)] {
             // Half-open edges count a vertex exactly once.
             if (y0 <= y && y < y1) || (y1 <= y && y < y0) {
-                let x = x0 + (y - y0) / (y1 - y0) * (x1 - x0);
+                // With a far vertex this sum cancels and can leave the edge,
+                // and with it the rectangle taken as damaged. Vertices are
+                // finite, so the bounds are ordered.
+                let x = (x0 + (y - y0) / (y1 - y0) * (x1 - x0)).clamp(x0.min(x1), x0.max(x1));
                 left = left.min(x);
                 right = right.max(x);
             }
@@ -29,13 +32,17 @@ impl Triangle {
 
 pub(super) fn draw(
     target: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
+    pass: Pass,
     clip: Option<Bounds>,
     triangles: &[[Point<Logical>; 3]],
     color: Color,
 ) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     let viewport = Bounds {
         left: 0.,
         top: 0.,
@@ -68,14 +75,16 @@ pub(super) fn draw(
         .collect();
     sorted.sort_unstable_by(|a, b| a.top.total_cmp(&b.top));
     let Some(first) = sorted.first() else { return };
-    let start = (first.top.max(f64::from(bounds.top))).floor() as usize;
+    // The scissor only limits the rows and columns visited; span ends and
+    // coverage are computed as without it.
+    let start = ((first.top.max(f64::from(bounds.top))).floor() as usize).max(scissor.top);
     let bottom = sorted
         .iter()
         .map(|t| t.bottom)
         .fold(first.bottom, f64::max)
         .min(f64::from(bounds.bottom))
         .ceil() as usize;
-    let bottom = bottom.min(height as usize);
+    let bottom = bottom.min(height as usize).min(scissor.bottom);
     let mut waiting = sorted.iter().peekable();
     let mut active: Vec<&Triangle> = Vec::new();
     let mut spans = Vec::new();
@@ -114,7 +123,8 @@ pub(super) fn draw(
                     right = right.max(b);
                     remaining = tail;
                 }
-                let range = left.floor() as usize..right.ceil() as usize;
+                let range = (left.floor() as usize).max(scissor.left)
+                    ..(right.ceil() as usize).min(scissor.right);
                 touched.start = touched.start.min(range.start);
                 touched.end = touched.end.max(range.end);
                 for x in range {

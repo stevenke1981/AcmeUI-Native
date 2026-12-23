@@ -8,10 +8,18 @@ use acmeui_core::{
 };
 
 mod coverage;
+mod frame_diff;
+mod kernel;
 mod layer;
 mod mesh;
-use coverage::{clipped_quad_coverage, quad_coverage};
-use layer::{Layer, LayerPool, command_damage};
+use coverage::{
+    CornerSquares, clipped_quad_coverage, corner_coverage, quad_coverage, square_radius,
+};
+use frame_diff::FrameDiff;
+use kernel::{SpanFill, crossing_clip, mask_pixels, present};
+#[cfg(test)]
+use layer::command_damage;
+use layer::{Damage, Layer, LayerPool};
 
 const PAGE_EDGE: usize = ATLAS_PAGE_EDGE as usize;
 const PAGE_COUNT: usize = ATLAS_MAX_PAGES as usize;
@@ -68,9 +76,15 @@ impl Bounds {
             bottom: self.bottom.min(other.bottom),
         }
     }
-    fn contains(self, x: f32, y: f32) -> bool {
-        x >= self.left && x < self.right && y >= self.top && y < self.bottom
-    }
+}
+
+/// The frame being drawn and the part of it this pass may write.
+#[derive(Clone, Copy)]
+struct Pass {
+    width: u32,
+    height: u32,
+    scale: f32,
+    scissor: Damage,
 }
 
 fn channel(v: f32) -> u32 {
@@ -79,6 +93,12 @@ fn channel(v: f32) -> u32 {
 fn pack(c: Color) -> u32 {
     (channel(c.a) << 24) | (channel(c.r) << 16) | (channel(c.g) << 8) | channel(c.b)
 }
+/// `value.round() as u32` for every `f32`, without the `roundf` call that
+/// baseline x86-64 makes: it cost most of each `blend`. The addend is the
+/// largest `f32` below one half.
+fn round_u32(value: f32) -> u32 {
+    (value + 0.499_999_97) as u32
+}
 fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     let opacity = opacity.clamp(0.0, 1.0);
     if opacity <= 0.0 {
@@ -86,6 +106,19 @@ fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     }
     if opacity == 1.0 && (src >> 24) == 255 {
         return src;
+    }
+    // Full opacity on an opaque pixel, as most text and image pixels are, gives
+    // the same result in integers. `x` over 255 to the nearest is `x + 127` over
+    // 255 rounded down, and `(v + 1 + (v >> 8)) >> 8` is that division for every
+    // `v` reached here. Red and blue share a word.
+    if opacity == 1.0 && dst >= 0xff00_0000 {
+        let a = src >> 24;
+        let inv = 255 - a;
+        let rb = (src & 0x00ff_00ff) * a + (dst & 0x00ff_00ff) * inv + 0x007f_007f;
+        let g = ((src >> 8) & 0xff) * a + ((dst >> 8) & 0xff) * inv + 127;
+        let rb = ((rb + 0x0001_0001 + ((rb >> 8) & 0x00ff_00ff)) >> 8) & 0x00ff_00ff;
+        let g = (g + 1 + (g >> 8)) >> 8;
+        return 0xff00_0000 | rb | (g << 8);
     }
     let sa = ((src >> 24) & 255) as f32 * opacity;
     if sa <= 0.0 {
@@ -99,55 +132,9 @@ fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     let c = |shift: u32| {
         let s = ((src >> shift) & 255u32) as f32;
         let d = ((dst >> shift) & 255u32) as f32;
-        ((s * sa + d * da * (1.0 - sa / 255.0)) / out_a).round() as u32
+        round_u32((s * sa + d * da * (1.0 - sa / 255.0)) / out_a)
     };
-    ((out_a.round() as u32) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
-}
-
-fn for_pixels(
-    width: u32,
-    height: u32,
-    bounds: Bounds,
-    clip: Option<Bounds>,
-    mut paint: impl FnMut(usize, f32, f32, f32),
-) {
-    // Minimized surfaces and malformed geometry must not enter the raster loops.
-    if width == 0 || height == 0 {
-        return;
-    }
-    if ![bounds.left, bounds.top, bounds.right, bounds.bottom]
-        .iter()
-        .all(|value| value.is_finite())
-    {
-        return;
-    }
-    let visible = clip.map_or(bounds, |region| bounds.intersect(region));
-    // Keep candidate pixel ranges for image/glyph masks and exact quad
-    // (sharp or rounded) geometry intersections.
-    let left = visible.left.floor().max(0.0).min(width as f32) as u32;
-    let top = visible.top.floor().max(0.0).min(height as f32) as u32;
-    let right = visible.right.ceil().max(0.0).min(width as f32) as u32;
-    let bottom = visible.bottom.ceil().max(0.0).min(height as f32) as u32;
-    if left >= right || top >= bottom {
-        return;
-    }
-    for y in top..bottom {
-        for x in left..right {
-            let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
-            // Nested clips are already intersected. Image/glyph draws multiply
-            // this mask; sharp and rounded quads use exact geometry intersections.
-            let clip_coverage = clip.map_or(1.0, |c| quad_coverage(c, 0.0, px, py));
-            if clip_coverage <= 0.0 {
-                continue;
-            }
-            paint(
-                y as usize * width as usize + x as usize,
-                px,
-                py,
-                clip_coverage,
-            );
-        }
-    }
+    (round_u32(out_a) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
 }
 
 fn row_interior_span(
@@ -208,14 +195,153 @@ fn row_interior_span(
     Some((x0, x1))
 }
 
+/// Columns of one pixel row that need no coverage computation: those in `full`
+/// have coverage exactly 1, those outside `reach` have none. Both are
+/// `[from, to)`.
+#[derive(Clone, Copy, Default)]
+struct ShapeRow {
+    full: (usize, usize),
+    reach: (usize, usize),
+}
+
+/// How far the arcs of a row stay clear of the pixels taken as fully covered or
+/// as empty, in pixels. Far above the rounding error of the coverage integral.
+const ARC_MARGIN: f64 = 1.0e-3;
+/// Largest coordinate and radius for which [`shape_row`] follows the arcs;
+/// larger shapes only get the straight parts.
+const ARC_LIMIT: f32 = 1.0e6;
+
+/// Classify row `y` of a rounded rectangle within the columns `[left, right)`.
+/// `radius` is already clamped to half the shorter side.
+fn shape_row(
+    bounds: Bounds,
+    radius: f32,
+    clip: Option<Bounds>,
+    y: usize,
+    (left, right): (usize, usize),
+) -> ShapeRow {
+    let (y_lo, y_hi) = (y as f32, (y + 1) as f32);
+    if y_hi <= bounds.top || y_lo >= bounds.bottom {
+        return ShapeRow::default();
+    }
+    let column = |x: f64| (x.max(0.0) as usize).clamp(left, right);
+    let mut full = row_interior_span(bounds, radius, clip, y, right)
+        .map(|(from, to)| (from.max(left), to.max(left)));
+    let mut reach = (left, right);
+    let follows_arcs = radius > 0.0
+        && [bounds.left, bounds.top, bounds.right, bounds.bottom, radius]
+            .iter()
+            .all(|value| value.abs() <= ARC_LIMIT);
+    if follows_arcs {
+        let r = f64::from(radius);
+        let (x0, x1) = (f64::from(bounds.left), f64::from(bounds.right));
+        let upper = f64::from(bounds.top) + r;
+        let lower = f64::from(bounds.bottom) - r;
+        // How far the arcs are inset from the sides, `dy` past their centres.
+        let inset = |dy: f64| r - (r * r - dy * dy).max(0.0).sqrt();
+        let (y_lo_f, y_hi_f) = (f64::from(y_lo), f64::from(y_hi));
+        // A row that meets the straight sides reaches them exactly.
+        let dy = (upper - y_hi_f).max(y_lo_f - lower).max(0.0);
+        let near = if dy > 0.0 {
+            (inset(dy) - ARC_MARGIN).max(0.0)
+        } else {
+            0.0
+        };
+        reach = (column((x0 + near).floor()), column((x1 - near).ceil()));
+        let whole_row = y_lo >= bounds.top
+            && y_hi <= bounds.bottom
+            && clip.is_none_or(|c| y_lo >= c.top && y_hi <= c.bottom);
+        if whole_row {
+            let dy = (upper - y_lo_f).max(y_hi_f - lower).max(0.0);
+            let far = if dy > 0.0 {
+                (inset(dy) + ARC_MARGIN).min(r)
+            } else {
+                0.0
+            };
+            let (mut from, mut to) = ((x0 + far).ceil(), (x1 - far).floor());
+            if let Some(c) = clip {
+                from = from.max(f64::from(c.left).ceil());
+                to = to.min(f64::from(c.right).floor());
+            }
+            let (from, to) = (column(from), column(to));
+            if from < to {
+                // The straight span is kept whole: it is what coverage 1 means
+                // at its ends.
+                full = Some(full.map_or((from, to), |(a, b)| (a.min(from), b.max(to))));
+            }
+        }
+    }
+    let full = full
+        .filter(|(from, to)| from < to)
+        .unwrap_or((reach.0, reach.0));
+    ShapeRow { full, reach }
+}
+
+/// A rounded rectangle and, when [`square_radius`] accepts it, the coverage of
+/// its corners.
+#[derive(Clone, Copy)]
+struct Shape<'a> {
+    bounds: Bounds,
+    radius: f32,
+    square: Option<&'a [f32]>,
+}
+
+impl Shape<'_> {
+    fn coverage(self, clip: Option<Bounds>, x: usize, y: usize) -> f32 {
+        match self.square {
+            Some(square) => corner_coverage(self.bounds, self.radius, square, x, y),
+            None => {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                clipped_quad_coverage(self.bounds, self.radius, clip, px, py)
+            }
+        }
+    }
+}
+
+/// A quad's shapes and colours, for the pixels whose coverage must be computed.
+struct QuadEdge<'a> {
+    rect: Shape<'a>,
+    /// The fill shape inside the border, and whether there is one.
+    inner: Shape<'a>,
+    bordered: bool,
+    clip: Option<Bounds>,
+    fill: u32,
+    stroke: u32,
+}
+
+impl QuadEdge<'_> {
+    /// Draw columns `[from, to)` of row `y` into `row`, one pixel at a time.
+    fn draw(&self, row: &mut [u32], y: usize, from: usize, to: usize) {
+        // Spans can leave nothing between them, even `from > to`.
+        for (x, pixel) in (from..to).zip(row.iter_mut().skip(from)) {
+            let coverage = self.rect.coverage(self.clip, x, y);
+            if coverage <= 0.0 {
+                continue;
+            }
+            if self.bordered {
+                let inside = self.inner.coverage(self.clip, x, y);
+                *pixel = blend(*pixel, self.fill, inside);
+                *pixel = blend(*pixel, self.stroke, (coverage - inside).max(0.0));
+            } else {
+                *pixel = blend(*pixel, self.fill, coverage);
+            }
+        }
+    }
+}
+
 fn draw_quad(
     pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
+    pass: Pass,
     clip: Option<Bounds>,
     quad: &QuadPrimitive,
+    squares: &mut CornerSquares,
 ) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     if width == 0 || height == 0 {
         return;
     }
@@ -250,10 +376,12 @@ fn draw_quad(
     let stroke = pack(quad.border_color);
 
     let visible = clip.map_or(rect, |region| rect.intersect(region));
-    let left = visible.left.floor().max(0.0).min(width as f32) as usize;
-    let top = visible.top.floor().max(0.0).min(height as f32) as usize;
-    let right = visible.right.ceil().max(0.0).min(width as f32) as usize;
-    let bottom = visible.bottom.ceil().max(0.0).min(height as f32) as usize;
+    // The scissor only limits which pixels are visited; unlike a clip it takes
+    // no part in their coverage.
+    let left = (visible.left.floor().max(0.0).min(width as f32) as usize).max(scissor.left);
+    let top = (visible.top.floor().max(0.0).min(height as f32) as usize).max(scissor.top);
+    let right = (visible.right.ceil().max(0.0).min(width as f32) as usize).min(scissor.right);
+    let bottom = (visible.bottom.ceil().max(0.0).min(height as f32) as usize).min(scissor.bottom);
     if left >= right || top >= bottom {
         return;
     }
@@ -273,123 +401,139 @@ fn draw_quad(
     };
 
     let width_usize = width as usize;
+    let area = (right - left) * (bottom - top);
+    let mut fill_span = SpanFill::new(fill, area);
+    let mut stroke_span = SpanFill::new(stroke, area);
+    let [rect_square, inner_square] = squares.get([
+        square_radius(rect, rect_r, clip),
+        inner_interior.and_then(|(bounds, radius)| square_radius(bounds, radius, clip)),
+    ]);
+    let edge = QuadEdge {
+        rect: Shape {
+            bounds: rect,
+            radius: rect_r,
+            square: rect_square,
+        },
+        // A degenerate inner shape covers nothing; its own radius is as good.
+        inner: Shape {
+            bounds: inner,
+            radius: inner_interior.map_or(inner_radius, |(_, radius)| radius),
+            square: inner_square,
+        },
+        bordered: border > 0.0,
+        clip,
+        fill,
+        stroke,
+    };
+    let columns = (left, right);
+
+    // The rows that meet only straight sides, of both shapes and of the clip.
+    // They all have the same spans, so those are found once.
+    let straight = {
+        let (mut from, mut to) = (rect.top + rect_r, rect.bottom - rect_r);
+        if let Some((bounds, radius)) = inner_interior {
+            from = from.max(bounds.top + radius);
+            to = to.min(bounds.bottom - radius);
+        }
+        if let Some(c) = clip {
+            from = from.max(c.top);
+            to = to.min(c.bottom);
+        }
+        from.ceil().max(0.0) as usize..to.floor().max(0.0) as usize
+    };
+    let mut straight_row = None;
+
+    // What row `y` paints without computing coverage, and how far it reaches.
+    let classify = |y: usize| {
+        let outer = shape_row(rect, rect_r, clip, y, columns);
+        // Spans in column order: border, fill, border. Each is `(from, to)`.
+        let mut spans = [(0, 0); 3];
+        if border > 0.0 {
+            let inside = inner_interior.map_or_else(ShapeRow::default, |(bounds, radius)| {
+                shape_row(bounds, radius, clip, y, columns)
+            });
+            if inside.reach.0 >= inside.reach.1 {
+                // No fill in this row: all that is covered is border.
+                spans[0] = outer.full;
+            } else {
+                spans[0] = (outer.full.0, inside.reach.0.min(outer.full.1));
+                spans[1] = inside.full;
+                spans[2] = (inside.reach.1.max(outer.full.0), outer.full.1);
+            }
+        } else {
+            spans[1] = outer.full;
+        }
+        (outer.reach, spans)
+    };
 
     for y in top..bottom {
-        let py = y as f32 + 0.5;
-        let y_lo = y as f32;
-        let y_hi = (y + 1) as f32;
-        let row_start = y * width_usize;
-
-        let (x0, x1, span_color) = if border > 0.0 {
-            if y_hi <= inner.top || y_lo >= inner.bottom {
-                // Entire row is outside inner; rect's interior is 100% stroke.
-                if let Some((sx0, sx1)) = row_interior_span(rect, rect_r, clip, y, width_usize) {
-                    let cx0 = sx0.clamp(left, right);
-                    let cx1 = sx1.clamp(cx0, right);
-                    (cx0, cx1, stroke)
-                } else {
-                    (left, left, fill)
-                }
-            } else if let Some((inner_bounds, inner_r)) = inner_interior {
-                if let Some((ix0, ix1)) =
-                    row_interior_span(inner_bounds, inner_r, clip, y, width_usize)
-                {
-                    let cx0 = ix0.clamp(left, right);
-                    let cx1 = ix1.clamp(cx0, right);
-                    (cx0, cx1, fill)
-                } else {
-                    (left, left, fill)
-                }
-            } else {
-                (left, left, fill)
-            }
-        } else if let Some((rx0, rx1)) = row_interior_span(rect, rect_r, clip, y, width_usize) {
-            let cx0 = rx0.clamp(left, right);
-            let cx1 = rx1.clamp(cx0, right);
-            (cx0, cx1, fill)
+        let (reach, spans) = if straight.contains(&y) {
+            *straight_row.get_or_insert_with(|| classify(y))
         } else {
-            (left, left, fill)
+            classify(y)
         };
-
-        // Edge pixels before interior span.
-        for x in left..x0 {
-            let px = x as f32 + 0.5;
-            let coverage = clipped_quad_coverage(rect, radius, clip, px, py);
-            if coverage <= 0.0 {
+        let row = &mut pixels[y * width_usize..][..width_usize];
+        let mut done = reach.0;
+        for (index, (from, to)) in spans.into_iter().enumerate() {
+            if from >= to {
                 continue;
             }
-            let idx = row_start + x;
-            if border > 0.0 {
-                let inside = clipped_quad_coverage(inner, inner_radius, clip, px, py);
-                pixels[idx] = blend(pixels[idx], fill, inside);
-                pixels[idx] = blend(pixels[idx], stroke, (coverage - inside).max(0.0));
+            edge.draw(row, y, done, from);
+            let span = if index == 1 {
+                &mut fill_span
             } else {
-                pixels[idx] = blend(pixels[idx], fill, coverage);
-            }
+                &mut stroke_span
+            };
+            span.paint(&mut row[from..to]);
+            done = to;
         }
-
-        // Fast interior span.
-        if x0 < x1 {
-            let span_alpha = (span_color >> 24) & 255;
-            if span_alpha == 255 {
-                pixels[row_start + x0..row_start + x1].fill(span_color);
-            } else if span_alpha > 0 {
-                for x in x0..x1 {
-                    let idx = row_start + x;
-                    pixels[idx] = blend(pixels[idx], span_color, 1.0);
-                }
-            }
-        }
-
-        // Edge pixels after interior span.
-        for x in x1..right {
-            let px = x as f32 + 0.5;
-            let coverage = clipped_quad_coverage(rect, radius, clip, px, py);
-            if coverage <= 0.0 {
-                continue;
-            }
-            let idx = row_start + x;
-            if border > 0.0 {
-                let inside = clipped_quad_coverage(inner, inner_radius, clip, px, py);
-                pixels[idx] = blend(pixels[idx], fill, inside);
-                pixels[idx] = blend(pixels[idx], stroke, (coverage - inside).max(0.0));
-            } else {
-                pixels[idx] = blend(pixels[idx], fill, coverage);
-            }
-        }
+        edge.draw(row, y, done, reach.1);
     }
 }
 
-fn draw_image(
-    pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
-    clip: Option<Bounds>,
-    image: &ImagePrimitive,
-) {
+fn draw_image(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, image: &ImagePrimitive) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     let dest = Bounds::from_rect(image.fitted_rect(), scale);
     let dw = dest.right - dest.left;
     let dh = dest.bottom - dest.top;
     if dw <= 0.0 || dh <= 0.0 {
         return;
     }
+    let Some(span) =
+        mask_pixels(width, height, dest, clip).and_then(|span| span.intersect(scissor))
+    else {
+        return;
+    };
+    let edge_clip = crossing_clip(clip, span);
     let sw = image.image.width() as usize;
     let sh = image.image.height() as usize;
     let source = image.image.pixels();
-    for_pixels(width, height, dest, clip, |idx, x, y, clip_coverage| {
-        if !dest.contains(x, y) {
-            return;
+    for y in span.top..span.bottom {
+        let py = y as f32 + 0.5;
+        let sy = (((py - dest.top) / dh * sh as f32) as usize).min(sh - 1);
+        let texels = &source[sy * sw * 4..][..sw * 4];
+        let row = y * width as usize;
+        let target = &mut pixels[row + span.left..row + span.right];
+        for (x, dst) in (span.left..).zip(target) {
+            let px = x as f32 + 0.5;
+            let sx = (((px - dest.left) / dw * sw as f32) as usize).min(sw - 1);
+            let texel = &texels[sx * 4..sx * 4 + 4];
+            if texel[3] == 0 {
+                continue;
+            }
+            let coverage = edge_clip.map_or(1.0, |c| quad_coverage(c, 0.0, px, py));
+            let src = (u32::from(texel[3]) << 24)
+                | (u32::from(texel[0]) << 16)
+                | (u32::from(texel[1]) << 8)
+                | u32::from(texel[2]);
+            *dst = blend(*dst, src, coverage);
         }
-        let sx = (((x - dest.left) / dw * sw as f32) as usize).min(sw - 1);
-        let sy = (((y - dest.top) / dh * sh as f32) as usize).min(sh - 1);
-        let at = (sy * sw + sx) * 4;
-        let src = ((source[at + 3] as u32) << 24)
-            | ((source[at] as u32) << 16)
-            | ((source[at + 1] as u32) << 8)
-            | source[at + 2] as u32;
-        pixels[idx] = blend(pixels[idx], src, clip_coverage);
-    });
+    }
 }
 
 fn bytes_per_pixel(format: GlyphFormat) -> usize {
@@ -457,47 +601,35 @@ impl GlyphAtlases {
             atlas[start..start + w * bpp].copy_from_slice(&u.pixels[src..src + w * bpp]);
         }
     }
-    /// Returns the packed texel, or 0 when the coordinate or page is outside the store
-    /// or the page has never been uploaded.
-    fn sample(&self, format: GlyphFormat, page: u32, x: usize, y: usize) -> u32 {
-        if x >= PAGE_EDGE || y >= PAGE_EDGE {
-            return 0;
-        }
+    /// The texels of a page, or `None` when the page is out of range or has never
+    /// been uploaded.
+    fn page(&self, format: GlyphFormat, page: u32) -> Option<&[u8]> {
         let slots = match format {
             GlyphFormat::Alpha8 => &self.alpha,
             GlyphFormat::Rgba8 => &self.rgba,
         };
-        let Some(atlas) = usize::try_from(page)
+        usize::try_from(page)
             .ok()
             .and_then(|p| slots.get(p))
-            .and_then(Option::as_ref)
-        else {
-            return 0;
-        };
-        let offset = y * PAGE_EDGE + x;
-        match format {
-            GlyphFormat::Alpha8 => (u32::from(atlas[offset]) << 24) | 0x00ff_ffff,
-            GlyphFormat::Rgba8 => {
-                let i = offset * 4;
-                (u32::from(atlas[i + 3]) << 24)
-                    | (u32::from(atlas[i]) << 16)
-                    | (u32::from(atlas[i + 1]) << 8)
-                    | u32::from(atlas[i + 2])
-            }
-        }
+            .and_then(Option::as_deref)
     }
 }
 
 fn draw_text(
     pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
+    pass: Pass,
     clip: Option<Bounds>,
     text: &TextPrimitive,
     atlases: &GlyphAtlases,
 ) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     let tint = pack(text.color);
+    let tint_alpha = tint >> 24 & 255;
     for glyph in &text.glyphs {
         // Glyph dimensions and glyph.x/y are physical pixels, just as in wgpu.
         let rect = Bounds {
@@ -506,33 +638,62 @@ fn draw_text(
             right: glyph.x + text.origin.x.get() * scale + glyph.width,
             bottom: glyph.y + text.origin.y.get() * scale + glyph.height,
         };
-        for_pixels(width, height, rect, clip, |idx, x, y, clip_coverage| {
-            if !rect.contains(x, y) {
-                return;
-            }
+        let Some(span) =
+            mask_pixels(width, height, rect, clip).and_then(|span| span.intersect(scissor))
+        else {
+            continue;
+        };
+        // A missing page reads as transparent texels, which draw nothing.
+        let Some(atlas) = atlases.page(glyph.format, glyph.atlas_page) else {
+            continue;
+        };
+        let edge_clip = crossing_clip(clip, span);
+        let bpp = bytes_per_pixel(glyph.format);
+        for y in span.top..span.bottom {
+            let py = y as f32 + 0.5;
             // Float-to-integer casts saturate. A far-offscreen glyph can therefore
             // yield usize::MAX; adding an atlas origin must not panic or wrap.
-            let Some(gx) = (glyph.atlas_x as usize).checked_add((x - rect.left) as usize) else {
-                return;
+            let Some(gy) = (glyph.atlas_y as usize)
+                .checked_add((py - rect.top) as usize)
+                .filter(|gy| *gy < PAGE_EDGE)
+            else {
+                continue;
             };
-            let Some(gy) = (glyph.atlas_y as usize).checked_add((y - rect.top) as usize) else {
-                return;
-            };
-            let mask = atlases.sample(glyph.format, glyph.atlas_page, gx, gy);
-            let src = match glyph.format {
-                GlyphFormat::Alpha8 => {
-                    ((mask >> 24) * (tint >> 24 & 255) / 255) << 24 | (tint & 0x00ff_ffff)
-                }
-                GlyphFormat::Rgba8 => {
-                    let alpha = ((mask >> 24) * (tint >> 24 & 255) / 255) << 24;
-                    let r = ((mask >> 16 & 255) * (tint >> 16 & 255) / 255) << 16;
-                    let g = ((mask >> 8 & 255) * (tint >> 8 & 255) / 255) << 8;
-                    let b = (mask & 255) * (tint & 255) / 255;
-                    alpha | r | g | b
-                }
-            };
-            pixels[idx] = blend(pixels[idx], src, clip_coverage);
-        });
+            let texels = &atlas[gy * PAGE_EDGE * bpp..][..PAGE_EDGE * bpp];
+            let row = y * width as usize;
+            let target = &mut pixels[row + span.left..row + span.right];
+            for (x, dst) in (span.left..).zip(target) {
+                let px = x as f32 + 0.5;
+                let Some(gx) = (glyph.atlas_x as usize)
+                    .checked_add((px - rect.left) as usize)
+                    .filter(|gx| *gx < PAGE_EDGE)
+                else {
+                    continue;
+                };
+                let src = match glyph.format {
+                    GlyphFormat::Alpha8 => {
+                        let mask = u32::from(texels[gx]);
+                        if mask == 0 {
+                            continue;
+                        }
+                        (mask * tint_alpha / 255) << 24 | (tint & 0x00ff_ffff)
+                    }
+                    GlyphFormat::Rgba8 => {
+                        let texel = &texels[gx * 4..gx * 4 + 4];
+                        if texel[3] == 0 {
+                            continue;
+                        }
+                        let alpha = (u32::from(texel[3]) * tint_alpha / 255) << 24;
+                        let r = (u32::from(texel[0]) * (tint >> 16 & 255) / 255) << 16;
+                        let g = (u32::from(texel[1]) * (tint >> 8 & 255) / 255) << 8;
+                        let b = u32::from(texel[2]) * (tint & 255) / 255;
+                        alpha | r | g | b
+                    }
+                };
+                let coverage = edge_clip.map_or(1.0, |c| quad_coverage(c, 0.0, px, py));
+                *dst = blend(*dst, src, coverage);
+            }
+        }
     }
 }
 
@@ -548,9 +709,19 @@ pub struct CpuRenderer {
     layer_pool: LayerPool,
     /// Open layers of the frame being drawn; kept to reuse its capacity.
     layer_stack: Vec<Layer>,
+    /// Coverage of rounded corners, by radius.
+    corners: CornerSquares,
+    /// What the framebuffer shows, to redraw only what changes.
+    diff: FrameDiff,
     /// Test oracle: composite and clear whole layers, as before damage tracking.
     #[cfg(test)]
     full_layer_damage: bool,
+    /// Test oracle: redraw every frame in full.
+    #[cfg(test)]
+    force_full: bool,
+    /// Pixels the last successful render redrew.
+    #[cfg(test)]
+    redrawn_pixels: usize,
 }
 impl CpuRenderer {
     pub fn new(width: u32, height: u32, scale_factor: f32) -> Result<Self, CpuRenderError> {
@@ -563,8 +734,14 @@ impl CpuRenderer {
             atlases: GlyphAtlases::new(),
             layer_pool: LayerPool::default(),
             layer_stack: Vec::new(),
+            corners: CornerSquares::default(),
+            diff: FrameDiff::default(),
             #[cfg(test)]
             full_layer_damage: false,
+            #[cfg(test)]
+            force_full: false,
+            #[cfg(test)]
+            redrawn_pixels: 0,
         };
         renderer.resize(width, height, scale_factor)?;
         Ok(renderer)
@@ -590,6 +767,7 @@ impl CpuRenderer {
         self.scale_factor = scale_factor;
         self.framebuffer.resize(len, 0);
         self.output.resize(len, 0);
+        self.diff.invalidate();
         Ok(())
     }
     pub fn dimensions(&self) -> (u32, u32) {
@@ -641,27 +819,72 @@ impl CpuRenderer {
         })
     }
     /// Render a complete scene, preserving the last frame and glyph atlases on rejection.
+    ///
+    /// Only the parts that differ from the previous frame are redrawn, with the
+    /// same pixels a full redraw would give. An unchanged scene costs no pixel
+    /// work. The renderer keeps a reference to one pixel buffer for each image
+    /// in the shown frame: the scene's, or an equal one from an earlier frame.
     pub fn render_scene(&mut self, scene: &Scene) -> Result<(), CpuRenderError> {
-        self.validate_scene(scene)?;
-        self.framebuffer.fill(pack(scene.clear_color()));
+        if let Err(error) = self.validate_scene(scene) {
+            self.diff.invalidate();
+            return Err(error);
+        }
+        #[cfg(test)]
+        if self.force_full {
+            self.diff.invalidate();
+        }
+        let damage = self
+            .diff
+            .plan(scene, self.scale_factor, self.width, self.height);
+        for &scissor in damage.as_slice() {
+            self.redraw(scene, scissor);
+        }
+        // A frame that drew nothing says nothing about how deep layers nest.
+        if !damage.as_slice().is_empty() {
+            self.layer_pool.end_frame();
+        }
+        self.diff.commit();
+        #[cfg(test)]
+        {
+            self.redrawn_pixels = damage.area();
+        }
+        Ok(())
+    }
+
+    /// Reset `scissor` to the clear colour, replay the commands that reach into
+    /// it, and refresh the output there.
+    fn redraw(&mut self, scene: &Scene, scissor: Damage) {
+        let (width, height, scale) = (self.width, self.height, self.scale_factor);
+        let clear = pack(scene.clear_color());
+        for row in scissor.rows(width) {
+            self.framebuffer[row].fill(clear);
+        }
+        let pass = Pass {
+            width,
+            height,
+            scale,
+            scissor,
+        };
         let mut layers = std::mem::take(&mut self.layer_stack);
-        let mut clips: Vec<Bounds> = Vec::new();
-        for cmd in scene.commands() {
-            let clip = clips.last().copied();
+        for (cmd, record) in scene.commands().iter().zip(self.diff.records()) {
             if let Some(layer) = layers.last_mut()
-                && let Some(damage) =
-                    command_damage(cmd, self.scale_factor, clip, self.width, self.height)
+                && let Some(damage) = record.bounds
             {
                 layer.mark(damage);
             }
+            // A scene with uploads is redrawn in one full pass, so they are
+            // applied once each, in painter order.
+            if let DrawCommand::Text(text) = cmd {
+                for upload in &text.uploads {
+                    self.atlases.upload(upload);
+                }
+            }
+            let visible = record
+                .bounds
+                .is_some_and(|bounds| bounds.intersect(scissor).is_some());
+            let clip = record.clip;
             match cmd {
-                DrawCommand::PushClip(r) => {
-                    let next = Bounds::from_rect(*r, self.scale_factor);
-                    clips.push(clip.map_or(next, |existing| existing.intersect(next)));
-                }
-                DrawCommand::PopClip => {
-                    clips.pop().expect("scene preflight validated clip balance");
-                }
+                DrawCommand::PushClip(_) | DrawCommand::PopClip => {}
                 DrawCommand::BeginLayer(params) => {
                     let pixels = self
                         .layer_pool
@@ -674,7 +897,7 @@ impl CpuRenderer {
                     };
                     #[cfg(test)]
                     if self.full_layer_damage {
-                        layer.mark(layer::Damage::full(self.width, self.height));
+                        layer.mark(Damage::full(width, height));
                     }
                     layers.push(layer);
                 }
@@ -682,92 +905,65 @@ impl CpuRenderer {
                     let mut layer = layers
                         .pop()
                         .expect("scene preflight validated layer balance");
+                    // Only the scissored part was drawn; the parent still has to
+                    // learn the whole extent.
+                    let extent = layer.damage;
+                    layer.damage = extent.and_then(|damage| damage.intersect(scissor));
                     match layers.last_mut() {
                         Some(parent) => {
-                            if let Some(damage) =
-                                layer.composite_into(&mut parent.pixels, self.width)
-                            {
-                                parent.mark(damage);
+                            layer.composite_into(&mut parent.pixels, width);
+                            if let Some(extent) = extent {
+                                parent.mark(extent);
                             }
                         }
                         None => {
-                            layer.composite_into(&mut self.framebuffer, self.width);
+                            layer.composite_into(&mut self.framebuffer, width);
                         }
                     }
                     self.layer_pool.give(layer.pixels);
                 }
-                DrawCommand::Mesh { triangles, color } => {
+                DrawCommand::Mesh { triangles, color } if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    mesh::draw(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        triangles,
-                        *color,
-                    );
+                    mesh::draw(target, pass, clip, triangles, *color);
                 }
-                DrawCommand::Quad(q) => {
+                DrawCommand::Quad(q) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_quad(target, self.width, self.height, self.scale_factor, clip, q);
+                    draw_quad(target, pass, clip, q, &mut self.corners);
                 }
-                DrawCommand::Image(image) => {
+                DrawCommand::Image(image) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_image(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        image,
-                    );
+                    draw_image(target, pass, clip, image);
                 }
-                DrawCommand::Text(text) => {
-                    for upload in &text.uploads {
-                        self.atlases.upload(upload);
-                    }
+                DrawCommand::Text(text) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_text(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        text,
-                        &self.atlases,
-                    );
+                    draw_text(target, pass, clip, text, &self.atlases);
                 }
+                DrawCommand::Mesh { .. }
+                | DrawCommand::Quad(_)
+                | DrawCommand::Image(_)
+                | DrawCommand::Text(_) => {}
             }
         }
-        self.layer_pool.end_frame();
         self.layer_stack = layers;
-        // Software display surfaces are opaque; composite any remaining scene alpha over black.
-        for (dst, pixel) in self.output.iter_mut().zip(self.framebuffer.iter()) {
-            let a = (pixel >> 24) & 255;
-            if a == 255 {
-                *dst = pixel & 0x00ff_ffff;
-            } else if a == 0 {
-                *dst = 0;
-            } else {
-                let r = (pixel >> 16) & 255;
-                let g = (pixel >> 8) & 255;
-                let b = pixel & 255;
-                *dst = ((r * a / 255) << 16) | ((g * a / 255) << 8) | (b * a / 255);
-            }
+        // Software display surfaces are opaque.
+        for row in scissor.rows(width) {
+            present(&mut self.output[row.clone()], &self.framebuffer[row]);
         }
-        Ok(())
     }
 }
 
+#[cfg(test)]
+mod frame_diff_tests;
+#[cfg(test)]
+mod kernel_tests;
 #[cfg(test)]
 mod layer_tests;
 

@@ -12,6 +12,16 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 235
+
+- **CPU renderer:** a frame redraws only the rectangle that changed since the last one, and a full redraw is faster. Pixels are unchanged. Real Gallery pages, layout and paint included: hover 21 to 149 times faster, scrolling 5 to 21, an unchanged frame 9 to 66.
+- **Layout and text:** an unchanged tree is neither measured nor laid out again, and an edit measures only new or changed text. A new `FontSystem::measurement_id` identifies what text is measured with. Glyphs without a bitmap are not rasterized again.
+- **Retained tree:** reconciling unchanged siblings builds no maps (1,359 → 1 allocation for 1,011 widgets).
+- **`qr_code`:** encoded symbols are cached, at most 32 and 256 KiB per thread. A value stays in memory until newer ones replace it.
+- **Gallery:** off-screen content is not painted, and hover and page scrolling reuse the last layout.
+- **Fixes:** a mesh with huge coordinates no longer paints outside its layer's area.
+- **Migration:** MIGRATION M57.
+
 ### ROADMAP 234
 
 - **`tabs` `on_select`:** a new `on_select(fn(usize) -> M)`; each tab button sends `select(index)`. Before, tabs sent nothing. Unset, they behave as before.
