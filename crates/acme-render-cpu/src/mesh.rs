@@ -18,7 +18,10 @@ impl Triangle {
         for ((x0, y0), (x1, y1)) in [(a, b), (b, c), (c, a)] {
             // Half-open edges count a vertex exactly once.
             if (y0 <= y && y < y1) || (y1 <= y && y < y0) {
-                let x = x0 + (y - y0) / (y1 - y0) * (x1 - x0);
+                // With a far vertex this sum cancels and can leave the edge,
+                // and with it the rectangle taken as damaged. Vertices are
+                // finite, so the bounds are ordered.
+                let x = (x0 + (y - y0) / (y1 - y0) * (x1 - x0)).clamp(x0.min(x1), x0.max(x1));
                 left = left.min(x);
                 right = right.max(x);
             }

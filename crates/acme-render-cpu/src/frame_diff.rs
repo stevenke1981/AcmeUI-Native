@@ -89,9 +89,9 @@ pub(super) struct Record {
 #[derive(Default)]
 struct Snapshot {
     records: Vec<Record>,
-    /// The images drawn. While their pixel buffers are alive no other buffer
-    /// can take the address that is part of a fingerprint, and the buffers are
-    /// immutable, so an equal address means equal pixels.
+    /// The images drawn, in command order. While their pixel buffers are alive
+    /// no other buffer can take the address that is part of a fingerprint, and
+    /// the buffers are immutable, so an equal address means equal pixels.
     images: Vec<Rgba8Image>,
     clear: u32,
 }
@@ -134,6 +134,7 @@ impl FrameDiff {
         self.clips.clear();
         for command in scene.commands() {
             let clip = self.clips.last().copied();
+            let mut buffer = std::ptr::null();
             match command {
                 DrawCommand::PushClip(rect) => {
                     let next = Bounds::from_rect(*rect, scale);
@@ -144,14 +145,26 @@ impl FrameDiff {
                     self.clips.pop();
                 }
                 DrawCommand::Text(text) => uploads |= !text.uploads.is_empty(),
-                DrawCommand::Image(image) => snapshot.images.push(image.image.clone()),
+                DrawCommand::Image(image) => {
+                    // An app may build equal pixels anew every frame. The
+                    // buffer the shown frame already holds for them stands in,
+                    // so their address, and the fingerprint, stay the same.
+                    let shown = &self.previous.images;
+                    let known = shown
+                        .get(snapshot.images.len())
+                        .filter(|old| same_pixels(old, &image.image))
+                        .or_else(|| shown.iter().find(|old| same_pixels(old, &image.image)))
+                        .unwrap_or(&image.image);
+                    buffer = known.pixels().as_ptr();
+                    snapshot.images.push(known.clone());
+                }
                 // `blend` turns a NaN opacity into writes over the layer's
                 // whole bounding box, which no single command covers.
                 DrawCommand::BeginLayer(params) => full |= params.opacity.is_nan(),
                 DrawCommand::EndLayer | DrawCommand::Quad(_) | DrawCommand::Mesh { .. } => {}
             }
             snapshot.records.push(Record {
-                fingerprint: fingerprint(command, clip),
+                fingerprint: fingerprint(command, clip, buffer),
                 bounds: command_damage(command, scale, clip, width, height),
                 clip,
                 layer: matches!(command, DrawCommand::BeginLayer(_) | DrawCommand::EndLayer),
@@ -219,6 +232,16 @@ fn diff(old: &[Record], new: &[Record]) -> Option<DamageList> {
         }
     }
     Some(damage)
+}
+
+/// Whether two images draw alike. The buffers are compared only when all else
+/// matches, and byte by byte only when they are not one.
+fn same_pixels(a: &Rgba8Image, b: &Rgba8Image) -> bool {
+    a.key() == b.key()
+        && a.revision() == b.revision()
+        && a.width() == b.width()
+        && a.height() == b.height()
+        && (std::ptr::eq(a.pixels(), b.pixels()) || a.pixels() == b.pixels())
 }
 
 /// Whether an upload replaces atlas texels that an earlier draw of the same
@@ -296,8 +319,9 @@ impl Fingerprint {
 
 /// Everything that decides what `command` paints under `clip`. Scale, frame
 /// size, clear colour and atlas contents are watched by [`FrameDiff::plan`].
+/// `buffer` is the address an image's pixels are known by, null otherwise.
 /// The patterns name every field so that a new one cannot be missed.
-fn fingerprint(command: &DrawCommand, clip: Option<Bounds>) -> u64 {
+fn fingerprint(command: &DrawCommand, clip: Option<Bounds>, buffer: *const u8) -> u64 {
     let mut hash = Fingerprint::default();
     match command {
         DrawCommand::Quad(quad) => {
@@ -361,7 +385,7 @@ fn fingerprint(command: &DrawCommand, clip: Option<Bounds>) -> u64 {
             hash.word(image.revision());
             hash.pair(image.width(), image.height());
             // The same key and revision may still carry other pixels.
-            hash.word(image.pixels().as_ptr() as usize as u64);
+            hash.word(buffer as usize as u64);
             hash.word(image.pixels().len() as u64);
         }
         // Layer compositing and the clip commands do not depend on the clip.

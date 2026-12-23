@@ -38,7 +38,8 @@ impl Damage {
         if !edges.iter().all(|edge| edge.is_finite()) {
             return Some(Self::full(width, height));
         }
-        let clamp = |value: f32, limit: u32| value.max(0.0).min(limit as f32) as usize;
+        // Clamped as integers: `limit as f32` rounds up past 2^24.
+        let clamp = |value: f32, limit: u32| (value.max(0.0) as usize).min(limit as usize);
         let damage = Self {
             left: clamp(visible.left.floor() - 1.0, width),
             top: clamp(visible.top.floor() - 1.0, height),

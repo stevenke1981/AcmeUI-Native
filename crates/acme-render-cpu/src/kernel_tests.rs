@@ -55,6 +55,84 @@ impl Rng {
     }
 }
 
+/// `blend` as first written, with `f32::round`. The kernels and the faster
+/// rounding must give these bytes.
+fn reference_blend(dst: u32, src: u32, opacity: f32) -> u32 {
+    let opacity = opacity.clamp(0.0, 1.0);
+    if opacity <= 0.0 {
+        return dst;
+    }
+    if opacity == 1.0 && (src >> 24) == 255 {
+        return src;
+    }
+    let sa = ((src >> 24) & 255) as f32 * opacity;
+    if sa <= 0.0 {
+        return dst;
+    }
+    let da = ((dst >> 24) & 255) as f32;
+    let out_a = sa + da * (1.0 - sa / 255.0);
+    if out_a <= 0.0 {
+        return 0;
+    }
+    let c = |shift: u32| {
+        let s = ((src >> shift) & 255u32) as f32;
+        let d = ((dst >> shift) & 255u32) as f32;
+        ((s * sa + d * da * (1.0 - sa / 255.0)) / out_a).round() as u32
+    };
+    ((out_a.round() as u32) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
+}
+
+#[test]
+fn round_u32_equals_round() {
+    let check = |bits: u32| {
+        let value = f32::from_bits(bits);
+        assert_eq!(round_u32(value), value.round() as u32, "{value:?}");
+    };
+    // Every neighbour of every integer and every half `blend` can produce.
+    for half in 0..=512u32 {
+        let bits = (half as f32 * 0.5).to_bits();
+        for offset in 0..=4 {
+            check(bits.wrapping_add(offset));
+            check(bits.wrapping_sub(offset));
+        }
+    }
+    // A sparse walk over every sign and exponent, NaN and infinity included.
+    (0..=u32::MAX).step_by(1009).for_each(check);
+}
+
+#[test]
+fn blend_on_opaque_pixels_equals_the_reference_for_every_input() {
+    // Each channel goes through every alpha, source and destination value.
+    for a in 0..=255_u32 {
+        for s in 0..=255_u32 {
+            for d in 0..=255_u32 {
+                let src = a << 24 | s << 16 | (s ^ 0x55) << 8 | (255 - s);
+                let dst = 0xff00_0000 | d << 16 | (255 - d) << 8 | (d ^ 0xaa);
+                assert_eq!(
+                    blend(dst, src, 1.0),
+                    reference_blend(dst, src, 1.0),
+                    "{src:08x} on {dst:08x}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn blend_equals_the_reference_on_random_input() {
+    let mut rng = Rng(0x1234_2222_3333_4441);
+    let fixed = [1.0, 0.0, 0.5, 1.0 / 255.0, 0.999_999, 2.0, -1.0, f32::NAN];
+    for round in 0..400_000 {
+        let opacity = fixed.get(round % 16).copied().unwrap_or_else(|| rng.unit());
+        let (dst, src) = (rng.pixel(), rng.pixel());
+        assert_eq!(
+            blend(dst, src, opacity),
+            reference_blend(dst, src, opacity),
+            "{dst:08x} {src:08x} {opacity}"
+        );
+    }
+}
+
 /// Opaque destinations that walk every value of every channel independently.
 fn every_opaque_value() -> impl Iterator<Item = u32> {
     (0..256u32).map(|v| 0xff00_0000 | v << 16 | (255 - v) << 8 | (v * 7 % 256))
@@ -423,4 +501,165 @@ fn image_rows_equal_the_per_pixel_loop() {
             image.fit
         );
     }
+}
+
+// ----- Quads against a loop that computes the coverage of every pixel. -----
+
+fn reference_quad(pixels: &mut [u32], scale: f32, clip: Option<Bounds>, quad: &QuadPrimitive) {
+    let rect = Bounds::from_rect(quad.rect, scale);
+    let radius = quad.radius.max(0.0) * scale;
+    let border = quad.border_width.max(0.0) * scale;
+    let inner = Bounds {
+        left: rect.left + border,
+        top: rect.top + border,
+        right: rect.right - border,
+        bottom: rect.bottom - border,
+    };
+    let (fill, stroke) = (pack(quad.color), pack(quad.border_color));
+    for y in 0..HEIGHT {
+        for x in 0..WIDTH {
+            let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+            let coverage = clipped_quad_coverage(rect, radius, clip, px, py);
+            if coverage <= 0.0 {
+                continue;
+            }
+            let pixel = &mut pixels[(y * WIDTH + x) as usize];
+            if border > 0.0 {
+                let inside = clipped_quad_coverage(inner, (radius - border).max(0.0), clip, px, py);
+                *pixel = blend(*pixel, fill, inside);
+                *pixel = blend(*pixel, stroke, (coverage - inside).max(0.0));
+            } else {
+                *pixel = blend(*pixel, fill, coverage);
+            }
+        }
+    }
+}
+
+/// Mostly geometry that UI code produces (whole, half and quarter pixels, so
+/// that arcs pass through pixel corners), sometimes anything.
+fn length(rng: &mut Rng, extent: f32) -> f32 {
+    let value = rng.unit() * extent;
+    match rng.below(5) {
+        0 => value.floor(),
+        1 => value.floor() + 0.5,
+        2 => (value * 4.0).floor() / 4.0,
+        _ => value,
+    }
+}
+
+fn random_quad(rng: &mut Rng) -> QuadPrimitive {
+    let size = [6.0, 24.0, 60.0][rng.below(3) as usize];
+    let left = length(rng, 60.0) - 12.0;
+    let top = length(rng, 44.0) - 12.0;
+    let width = length(rng, size);
+    // Often a pill or a circle.
+    let height = if rng.below(4) == 0 {
+        width
+    } else {
+        length(rng, size)
+    };
+    let radius = match rng.below(6) {
+        0 => 0.0,
+        1 => width.min(height) * 0.5,
+        2 => 1000.0,
+        3 => [5.0, 10.0, 13.0, 25.0][rng.below(4) as usize],
+        _ => length(rng, 30.0),
+    };
+    let border_width = match rng.below(6) {
+        0..=2 => 0.0,
+        3 => 1.0,
+        4 => length(rng, 8.0),
+        _ => 100.0,
+    };
+    let color = |rng: &mut Rng| {
+        let alpha = [1.0, 1.0, 0.5, 0.01, 0.0][rng.below(5) as usize];
+        Color::rgba(rng.unit(), rng.unit(), rng.unit(), alpha)
+    };
+    QuadPrimitive {
+        rect: Rect::new(left, top, width, height),
+        color: color(rng),
+        radius,
+        border_width,
+        border_color: color(rng),
+    }
+}
+
+/// The same quad on whole pixels, the case served from corner squares.
+fn on_whole_pixels(mut quad: QuadPrimitive) -> QuadPrimitive {
+    let rect = quad.rect;
+    quad.rect = Rect::new(
+        rect.origin.x.get().floor(),
+        rect.origin.y.get().floor(),
+        rect.size.width.get().floor(),
+        rect.size.height.get().floor(),
+    );
+    quad.radius = (quad.radius * 4.0).floor() / 4.0;
+    quad.border_width = quad.border_width.floor();
+    quad
+}
+
+#[test]
+fn quad_spans_match_coverage_on_every_pixel() {
+    let mut rng = Rng(0xaaaa_2222_3333_4441);
+    // Kept across rounds, as a renderer keeps them across quads.
+    let mut squares = CornerSquares::default();
+    let mut from_squares = 0;
+    for round in 0..20_000 {
+        let scale = [1.0, 1.0, 1.25, 1.5, 2.0][rng.below(5) as usize];
+        let whole = rng.below(2) == 0;
+        let mut quad = random_quad(&mut rng);
+        if whole {
+            quad = on_whole_pixels(quad);
+        }
+        let mut clip = match rng.below(4) {
+            0 => Some(Bounds::from_rect(quad.rect, scale)),
+            1 => Some(Bounds {
+                left: rng.coord(WIDTH as f32),
+                top: rng.coord(HEIGHT as f32),
+                right: rng.coord(WIDTH as f32) + 20.0,
+                bottom: rng.coord(HEIGHT as f32) + 20.0,
+            }),
+            _ => None,
+        };
+        if let Some(c) = &mut clip
+            && whole
+            && rng.below(4) != 0
+        {
+            (c.left, c.top) = (c.left.floor(), c.top.floor());
+            (c.right, c.bottom) = (c.right.floor(), c.bottom.floor());
+        }
+        let bounds = Bounds::from_rect(quad.rect, scale);
+        let half = (bounds.right - bounds.left).min(bounds.bottom - bounds.top) * 0.5;
+        let radius = (quad.radius.max(0.0) * scale).min(half);
+        from_squares += usize::from(square_radius(bounds, radius, clip).is_some());
+        // Runs of opaque, transparent and translucent pixels.
+        let start = rng.row((WIDTH * HEIGHT) as usize);
+        let mut want = start.clone();
+        reference_quad(&mut want, scale, clip, &quad);
+        let mut got = start.clone();
+        draw_quad(&mut got, whole_frame(scale), clip, &quad, &mut squares);
+        for (index, (&got, &want)) in got.iter().zip(&want).enumerate() {
+            // The colour of a fully transparent pixel shows nowhere.
+            assert!(
+                got == want || (got >> 24 == 0 && want >> 24 == 0),
+                "round {round} pixel ({}, {}): {got:08x} != {want:08x}, scale {scale} {quad:?}",
+                index as u32 % WIDTH,
+                index as u32 / WIDTH,
+            );
+        }
+    }
+    assert!(from_squares > 2_000, "{from_squares}");
+}
+
+#[test]
+fn mask_pixels_stay_inside_a_frame_wider_than_f32_can_count() {
+    let width = 16_777_219;
+    let everything = Bounds {
+        left: 0.0,
+        top: 0.0,
+        right: 1.0e9,
+        bottom: 1.0e9,
+    };
+    let span = kernel::mask_pixels(width, 1, everything, None).expect("pixels");
+    assert_eq!((span.right, span.bottom), (width as usize, 1));
 }
