@@ -162,7 +162,7 @@ impl Layer {
     }
 
     /// Blend the damaged rectangle into `target`, then clear it so the buffer
-    /// is fully transparent again. Returns the damage for the parent layer.
+    /// is fully transparent again. Returns that rectangle.
     pub(super) fn composite_into(&mut self, target: &mut [u32], width: u32) -> Option<Damage> {
         let damage = self.damage.take()?;
         let mut compositor = Compositor::new(self.opacity);
