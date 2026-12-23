@@ -466,6 +466,8 @@ struct Gallery {
     atlas: GlyphAtlas,
     layout: LayoutEngine,
     retained: RetainedLayoutState,
+    /// The last frame's layout and what has changed since (ROADMAP 235).
+    reuse: frame::FrameReuse,
     #[cfg(test)]
     last_frame_layout: Option<(LayoutNode, acmeui_layout::LayoutSnapshot)>,
 }
@@ -596,6 +598,7 @@ impl Gallery {
             atlas: GlyphAtlas::default(),
             layout: LayoutEngine::new(),
             retained: RetainedLayoutState::new(),
+            reuse: Default::default(),
             #[cfg(test)]
             last_frame_layout: None,
         }
@@ -2286,6 +2289,7 @@ impl Gallery {
     }
 
     fn dispatch_message(&mut self, message: GalleryMessage) -> bool {
+        self.reuse.invalidate();
         match message {
             GalleryMessage::ToggleTheme => {
                 self.dark = !self.dark;
@@ -2889,10 +2893,30 @@ fn combobox_option_message(value: String) -> GalleryMessage {
 }
 
 impl Gallery {
+    /// [`Application::background_tick`] at `now`.
+    fn background_tick_at(&mut self, now: std::time::Instant) -> bool {
+        self.reuse.invalidate();
+        let notification_changed = self.notification.expire(now);
+        let snackbar_changed = self.snackbar.expire(now);
+        let held = self.notification_hold(now);
+        let desktop_changed = self.expire_desktop_notification(now) || held;
+        let spinner_changed = self.spinner.tick(now);
+        if notification_changed || snackbar_changed || desktop_changed {
+            // Removing a card changes hit indices while a pointer may be held.
+            self.reset_hover_press();
+            true
+        } else {
+            spinner_changed
+        }
+    }
+
     /// Route one platform event: the notification hover pause sees every
     /// pointer move, then the page demos and the shell.
     fn route_event(&mut self, event: PlatformEvent) -> bool {
         let now = std::time::Instant::now();
+        // A swipe drag in progress can also end in a plain branch: a scroll
+        // cancels it.
+        let dragging = self.swipe.pointer.is_some();
         let paused = match &event {
             PlatformEvent::PointerMoved { x, y, .. } => {
                 self.notification_hover(Some((*x, *y)), now)
@@ -2903,7 +2927,9 @@ impl Gallery {
             // A key or press may have released assistive-technology focus.
             _ => self.notification_hold(now),
         };
-        self.route_page_event(event) || paused
+        let changed = self.route_page_event(event);
+        self.reuse.record(paused || dragging);
+        changed || paused
     }
 
     /// Route one platform event to the page demos and the shell.
@@ -2982,6 +3008,7 @@ impl Gallery {
                 let next = self.hit();
                 let changed = next != self.hovered;
                 self.hovered = next;
+                self.reuse.plain = Some(changed);
                 changed
             }
             PlatformEvent::PointerButton {
@@ -3024,6 +3051,7 @@ impl Gallery {
             PlatformEvent::Scroll { delta_y, .. } => {
                 self.scroll = (self.scroll - delta_y).clamp(0.0, self.max_scroll);
                 self.sync_hit_layer();
+                self.reuse.plain = Some(true);
                 true
             }
             PlatformEvent::Resized { .. } => true,
@@ -3046,6 +3074,7 @@ impl Application for Gallery {
         _window: WindowId,
         request: accesskit::ActionRequest,
     ) -> bool {
+        self.reuse.invalidate();
         let changed = self.accessibility_request(&request);
         // Focus moving into or out of the notification pauses or resumes it.
         let held = self.notification_hold(std::time::Instant::now());
@@ -3063,6 +3092,9 @@ impl Application for Gallery {
 
     fn event(&mut self, event: PlatformEvent) -> bool {
         let released = self.accessibility.release_on_input(&event);
+        if released {
+            self.reuse.invalidate();
+        }
         self.route_event(event) || released
     }
 
@@ -3088,24 +3120,19 @@ impl Application for Gallery {
     }
 
     fn background_tick(&mut self) -> bool {
-        let now = std::time::Instant::now();
-        let notification_changed = self.notification.expire(now);
-        let snackbar_changed = self.snackbar.expire(now);
-        let held = self.notification_hold(now);
-        let desktop_changed = self.expire_desktop_notification(now) || held;
-        let spinner_changed = self.spinner.tick(now);
-        if notification_changed || snackbar_changed || desktop_changed {
-            // Removing a card changes hit indices while a pointer may be held.
-            self.reset_hover_press();
-            true
-        } else {
-            spinner_changed
-        }
+        self.background_tick_at(std::time::Instant::now())
     }
 
     fn frame(&mut self, context: FrameContext) -> acmeui_core::Scene {
         let theme = self.current_theme();
-        let layout = self.build_frame_layout(&context, &theme);
+        let inputs = self.frame_inputs(&context);
+        let layout = match self.reuse.take(&inputs) {
+            Some(layout) => {
+                self.update_spinner_visibility(&layout, context.logical_height);
+                layout
+            }
+            None => self.build_frame_layout(&context, &theme),
+        };
         self.collect_frame_hit_regions(&layout);
         self.update_frame_scroll(&layout);
         self.update_frame_accessibility(&layout);
@@ -3123,6 +3150,7 @@ impl Application for Gallery {
         let mut scene = painter.finish_checked().expect("valid gallery scene");
         self.paint_scene_overlays(&mut scene, &layout, &context, &theme);
         self.sync_hit_layer();
+        self.reuse.keep(inputs, layout);
         scene
     }
 }
@@ -5030,6 +5058,8 @@ mod copy_button_tests;
 mod culling_tests;
 #[cfg(test)]
 mod frame_profile_tests;
+#[cfg(test)]
+mod frame_reuse_tests;
 #[cfg(test)]
 mod screenshot_golden_tests;
 
