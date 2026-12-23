@@ -9,9 +9,12 @@
 //! the code stays dark-on-light (the polarity scanners expect) in every theme,
 //! inside the four-module quiet zone the standard requires.
 //!
+//! A widget tree is rebuilt every frame, so the encoded symbols are kept in a
+//! small bounded cache keyed by the value and the level (ROADMAP 235).
+//!
 //! The API shape aligns with the Ant Design QRCode component.
 
-use super::qr_encode::{QrMatrix, encode};
+use super::qr_cache::symbol;
 use crate::WidgetNode;
 use acmeui_core::{Rect, WidgetKey};
 use acmeui_widgets::painter_bridge::theme_color;
@@ -75,39 +78,19 @@ impl<M: Clone + 'static> QRCodeBuilder<M> {
     }
 }
 
-/// Dark runs of each row, as `(row, first column, length)`.
-fn dark_runs(matrix: &QrMatrix) -> Vec<(usize, usize, usize)> {
-    let mut runs = Vec::new();
-    for row in 0..matrix.size {
-        let mut column = 0;
-        while column < matrix.size {
-            if matrix.dark(row, column) {
-                let start = column;
-                while column < matrix.size && matrix.dark(row, column) {
-                    column += 1;
-                }
-                runs.push((row, start, column - start));
-            } else {
-                column += 1;
-            }
-        }
-    }
-    runs
-}
-
 impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
     fn from(b: QRCodeBuilder<M>) -> Self {
         let size = b.size.max(21.0);
-        let matrix = encode(b.value.as_bytes(), b.error_correction);
-        let accessible = match matrix {
+        let symbol = symbol(b.value.as_bytes(), b.error_correction);
+        let accessible = match symbol {
             Some(_) => format!("QR code: {}", b.value),
             None => format!(
                 "QR code unavailable: the value is too long for error correction level {:?}",
                 b.error_correction
             ),
         };
-        let runs = matrix.as_ref().map(dark_runs).unwrap_or_default();
-        let modules = matrix.as_ref().map_or(21, |m| m.size);
+        let modules = symbol.as_ref().map_or(21, |s| s.modules);
+        let runs = symbol.map(|s| s.runs);
         let canvas_node = canvas::<M>()
             .key(format!("{}_canvas", b.id.as_str()).as_str())
             .size(size, size)
@@ -138,12 +121,12 @@ impl<M: Clone + 'static> From<QRCodeBuilder<M>> for WidgetNode<M> {
                 let origin_y =
                     (rect.origin.y.get() + (rect.size.height.get() - inner) * 0.5).round();
                 let fg = theme_color(dark);
-                for &(row, column, len) in &runs {
+                for &(row, column, len) in runs.as_deref().unwrap_or_default() {
                     painter.fill_rect(
                         Rect::new(
-                            origin_x + column as f32 * cell,
-                            origin_y + row as f32 * cell,
-                            cell * len as f32,
+                            origin_x + f32::from(column) * cell,
+                            origin_y + f32::from(row) * cell,
+                            cell * f32::from(len),
                             cell,
                         ),
                         fg,
@@ -281,6 +264,48 @@ mod tests {
     fn a_long_value_still_scans_at_a_larger_size() {
         let value = "https://acme-ui.native/docs/components/qr-code?".repeat(8);
         assert_eq!(scan(&value, 480.0, &Theme::dark()), value);
+    }
+
+    /// ROADMAP 235: rebuilding the tree every frame encodes each value once,
+    /// and the rebuilt widget paints the same modules.
+    #[test]
+    fn repeated_builds_encode_once() {
+        use super::super::qr_cache::test_support::encodes;
+        let paint = |node: WidgetNode<Msg>| {
+            let WidgetNode::Canvas(c) = &node.children()[0] else {
+                panic!("expected Canvas")
+            };
+            let mut painter = Painter::new();
+            paint_canvas_with_theme(
+                c,
+                Rect::new(0.0, 0.0, 128.0, 128.0),
+                &Theme::light(),
+                &mut painter,
+            );
+            (c.accessible_label.clone(), painter.finish())
+        };
+        let build = || paint(qr_code("https://acme-ui.native/frames").into());
+        let start = encodes();
+        let first = build();
+        for _ in 0..10 {
+            let again = build();
+            assert_eq!(again.0, first.0);
+            assert_eq!(again.1.commands(), first.1.commands());
+        }
+        assert_eq!(encodes() - start, 1);
+        // The size is not part of the key; the level is.
+        let _: WidgetNode<Msg> = qr_code("https://acme-ui.native/frames").size(512.0).into();
+        assert_eq!(encodes() - start, 1);
+        let _: WidgetNode<Msg> = qr_code("https://acme-ui.native/frames")
+            .error_correction(QrErrorCorrection::H)
+            .into();
+        assert_eq!(encodes() - start, 2);
+        // "Does not fit" is remembered too.
+        let too_long = "x".repeat(2_500);
+        for _ in 0..3 {
+            let _: WidgetNode<Msg> = qr_code(too_long.as_str()).into();
+        }
+        assert_eq!(encodes() - start, 3);
     }
 
     #[test]
