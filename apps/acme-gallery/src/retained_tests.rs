@@ -118,10 +118,19 @@ fn assert_same_geometry(
 }
 
 fn compute(gallery: &mut Gallery, root: &mut LayoutNode, scale: f32) -> LayoutSnapshot {
-    apply_gallery_styles(root, VIEWPORT.0, VIEWPORT.1);
+    compute_at(gallery, root, VIEWPORT.1, scale)
+}
+
+fn compute_at(
+    gallery: &mut Gallery,
+    root: &mut LayoutNode,
+    height: f32,
+    scale: f32,
+) -> LayoutSnapshot {
+    apply_gallery_styles(root, VIEWPORT.0, height);
     gallery
         .layout
-        .compute_with_text(root, VIEWPORT, &mut gallery.fonts, scale)
+        .compute_with_text(root, (VIEWPORT.0, height), &mut gallery.fonts, scale)
         .expect("finite test viewport")
 }
 
@@ -361,8 +370,16 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
     for category in 0..CATEGORIES.len() {
         gallery.selected_category = category;
         gallery.dark = category % 2 != 0;
+        // A viewport that shows the whole page but the 20 px scrolled past,
+        // so that every button is drawn: ROADMAP 235 leaves off-screen ones
+        // unpainted.
+        gallery.frame(frame_context(1.25));
+        let height = VIEWPORT.1 + (gallery.max_scroll - 20.0).max(0.0);
         gallery.scroll = 20.0;
-        let scene = gallery.frame(frame_context(1.25));
+        let scene = gallery.frame(FrameContext {
+            logical_height: height,
+            ..frame_context(1.25)
+        });
         assert!(!scene.commands().is_empty());
         let (actual_root, actual_snapshot) = gallery
             .last_frame_layout
@@ -380,7 +397,7 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
                 &description.to_layout_with_context(NodeId::new(1), &context(&gallery, 1.25))
             )
         );
-        let snapshot = compute(&mut gallery, &mut root, 1.25);
+        let snapshot = compute_at(&mut gallery, &mut root, height, 1.25);
         assert_eq!(actual_root, root, "frame did not use the retained layout");
         assert_eq!(
             actual_snapshot, snapshot,

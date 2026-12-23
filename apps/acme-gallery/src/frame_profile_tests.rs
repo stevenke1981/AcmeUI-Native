@@ -3,7 +3,9 @@
 //! `acme-benchmark` measures subsystems on synthetic trees. This profile runs
 //! the whole path an event takes in the Gallery, page by page: widget tree,
 //! layout, paint into a `Scene`, then the CPU rasterizer. It prints medians and
-//! asserts nothing about time, so it is ignored by default:
+//! asserts nothing about time, so it is ignored by default. `repeat` rebuilds
+//! the layout; `scroll` and `hover` send real events, so their `frame` reuses it
+//! (the `build`, `layout` and `hit` columns still time those phases alone):
 //!
 //! ```text
 //! cargo test --release --locked -p acme-ui-gallery frame_profile -- --ignored --nocapture
@@ -71,9 +73,29 @@ fn frame_profile() {
             for step in 0..WARMUP + SAMPLES {
                 match event {
                     "scroll" => {
-                        gallery.scroll = (step % 8) as f32 * 40.0;
+                        let delta_y = gallery.scroll - (step % 8) as f32 * 40.0;
+                        gallery.event(PlatformEvent::Scroll {
+                            window: WindowId(1),
+                            delta_x: 0.0,
+                            delta_y,
+                            lines: false,
+                            x: 600.0,
+                            y: 300.0,
+                            shift: false,
+                            ctrl: false,
+                            alt: false,
+                            meta: false,
+                        });
                     }
-                    "hover" => gallery.hovered = Some(step % 2),
+                    "hover" => {
+                        // The first two sidebar buttons, turn about.
+                        let [x, y, w, h] = gallery.button_info[step % 2].rect;
+                        gallery.event(PlatformEvent::PointerMoved {
+                            window: WindowId(1),
+                            x: x + w / 2.0,
+                            y: y + h / 2.0,
+                        });
+                    }
                     _ => {}
                 }
                 let theme = gallery.current_theme();
@@ -128,6 +150,12 @@ fn frame_profile() {
                     .map_or(0, |(_, snapshot)| snapshot.len());
                 counts = (nodes, scene.commands().len(), glyphs);
             }
+            let reused = if event == "repeat" {
+                0
+            } else {
+                (WARMUP + SAMPLES) as u32
+            };
+            assert_eq!(gallery.reuse.reused, reused, "{}: {event}", page.name);
             let m: Vec<f64> = times.iter_mut().map(|t| median(t)).collect();
             println!(
                 "{:<16} {:<7} {:>6} {:>6} {:>7} | {:>8.0} {:>8.0} {:>8.0} {:>8.0} {:>8.0} | {:>8.0} {:>8.0}",
