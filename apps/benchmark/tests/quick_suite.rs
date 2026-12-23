@@ -169,14 +169,15 @@ fn check_case(bench: &Json) {
         "{name}: meta must be an object"
     );
     if name.contains("_labels") {
-        // At least one measurement per label in layout; painting adds one more each.
+        // Layout remembers the sizes of unchanged labels (ROADMAP 235), so only
+        // painting shapes: once per label.
         let calls = number_field(meta, "shape_calls_per_frame");
-        let floor = if name.contains("then_paint") {
-            100.0
-        } else {
+        let expected = if name.contains("then_paint") {
             50.0
+        } else {
+            0.0
         };
-        assert!(calls >= floor, "{name}: {calls} shape calls");
+        assert_eq!(calls, expected, "{name}: shape calls");
         // Unchanged labels: every call of a later frame reuses the shape cache.
         let hits = number_field(meta, "shape_cache_hits_per_frame");
         assert_eq!(hits, calls, "{name}: {hits} of {calls} calls hit the cache");

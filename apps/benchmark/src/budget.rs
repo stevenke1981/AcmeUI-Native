@@ -47,20 +47,18 @@ pub const BUDGETS: &[(&str, Budget)] = &[
         baseline(2_289, 1_078_096),
     ),
     ("layout_frame/keyed_reorder_500_nodes", baseline(3, 26_536)),
-    // Bytes vary between 131,612 and 158,508 per call; the maximum is used.
+    // ROADMAP 235: unchanged sibling lists need no maps (was 773 / 158,508 B).
     (
         "reconcile/100_keys_5_rounds_fresh_tree",
-        baseline(773, 158_508),
+        baseline(191, 71_876),
     ),
     (
         "retained/widget_to_views_1011_widgets",
         baseline(1_023, 78_828),
     ),
-    (
-        "retained/reconcile_steady_1011_widgets",
-        baseline(1_359, 253_432),
-    ),
-    ("retained/bind_1011_widgets", baseline(21, 77_804)),
+    // ROADMAP 235: was 1,359 allocations.
+    ("retained/reconcile_steady_1011_widgets", baseline(1, 8_088)),
+    ("retained/bind_1011_widgets", baseline(1, 34_832)),
     (
         "retained/to_layout_with_binding_1011_widgets",
         baseline(1_011, 196_820),
@@ -72,10 +70,10 @@ pub const BUDGETS: &[(&str, Budget)] = &[
     ("widget_tree/build_50_rows", baseline(356, 167_828)),
     ("text/shape_prepare_4_strings", HOST_FONTS),
     ("text/atlas_pressure_multipage", HOST_FONTS),
-    // ROADMAP 086 shape cache (was 100,680 allocations, 33.8 MB), then 087.
-    ("text/layout_50_labels", baseline(607, 1_007_896)),
-    // ROADMAP 086 shape cache (was 125,831 allocations, 42.2 MB), then 087.
-    ("text/layout_then_paint_50_labels", baseline(758, 1_259_126)),
+    // ROADMAP 235: unchanged labels keep their measured size (was 607 / 1.0 MB).
+    ("text/layout_50_labels", baseline(1, 1_616)),
+    // ROADMAP 235: only painting shapes (was 758 / 1.26 MB).
+    ("text/layout_then_paint_50_labels", baseline(152, 252_846)),
     ("render_cpu/2000_quads_scale_1.0", baseline(0, 0)),
     ("render_cpu/2000_quads_scale_2.0", baseline(0, 0)),
     // ROADMAP 084: pooled layer buffers; a steady layer frame allocates nothing.
