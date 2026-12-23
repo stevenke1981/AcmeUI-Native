@@ -32,28 +32,15 @@ pub(super) struct FrameInputs {
     theme_pack: String,
 }
 
-/// What happened since the last frame.
-#[derive(Clone, Copy, Default, PartialEq)]
-enum Pending {
-    /// No event: a host may have changed anything.
-    #[default]
-    Unknown,
-    /// Only plain hover and page-scroll changes.
-    PaintOnly,
-    /// Something that can change the widget tree or its layout.
-    Layout,
-}
-
 /// Hover and page scroll change neither the widget tree nor its layout, so a
-/// frame after only those reuses the last one's. Reuse is opt-in: without
-/// such an event, or with anything else, the frame rebuilds.
+/// frame after only those reuses the last one's through the SDK's
+/// [`acmeui_widgets::FrameReuse`]. This adds the routing of Gallery events.
 #[derive(Default)]
 pub(super) struct FrameReuse {
-    pending: Pending,
+    layouts: acmeui_widgets::FrameReuse<FrameInputs, FrameLayout>,
     /// Set by the plain hover (`true` when it changed) and page-scroll
     /// branches while one event is routed.
     pub(super) plain: Option<bool>,
-    last: Option<(FrameInputs, FrameLayout)>,
     /// Test oracle: always rebuild.
     #[cfg(test)]
     pub(super) disabled: bool,
@@ -65,7 +52,7 @@ pub(super) struct FrameReuse {
 impl FrameReuse {
     /// Something other than a plain hover or page scroll happened.
     pub(super) fn invalidate(&mut self) {
-        self.pending = Pending::Layout;
+        self.layouts.invalidate();
     }
 
     /// Record a routed event. `other` says it also did something besides what
@@ -74,11 +61,7 @@ impl FrameReuse {
         match self.plain.take() {
             // A move that changes nothing says nothing either way.
             Some(false) if !other => {}
-            Some(true) if !other => {
-                if self.pending != Pending::Layout {
-                    self.pending = Pending::PaintOnly;
-                }
-            }
+            Some(true) if !other => self.layouts.paint_only(),
             _ => self.invalidate(),
         }
     }
@@ -86,21 +69,19 @@ impl FrameReuse {
     /// The last frame's layout, when only hover and scroll changed since it
     /// was built from the same inputs.
     pub(super) fn take(&mut self, inputs: &FrameInputs) -> Option<FrameLayout> {
-        let pending = std::mem::take(&mut self.pending);
-        let (built_from, layout) = self.last.take()?;
-        let reuse = pending == Pending::PaintOnly && built_from == *inputs;
+        let layout = self.layouts.take(inputs);
         #[cfg(test)]
-        let reuse = reuse && !self.disabled;
+        let layout = layout.filter(|_| !self.disabled);
         #[cfg(test)]
         {
-            self.reused += u32::from(reuse);
+            self.reused += u32::from(layout.is_some());
         }
-        reuse.then_some(layout)
+        layout
     }
 
     /// Keep this frame's layout for the next one.
     pub(super) fn keep(&mut self, inputs: FrameInputs, layout: FrameLayout) {
-        self.last = Some((inputs, layout));
+        self.layouts.keep(inputs, layout);
     }
 }
 

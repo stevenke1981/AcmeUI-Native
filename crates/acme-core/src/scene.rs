@@ -225,13 +225,13 @@ pub struct TextPrimitive {
 /// A single positioned glyph reference into an atlas.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct GlyphDraw {
-    /// Logical x position.
+    /// Left edge in physical pixels from the scaled text origin.
     pub x: f32,
-    /// Logical y position.
+    /// Top edge in physical pixels from the scaled text origin.
     pub y: f32,
-    /// Logical width.
+    /// Width in physical pixels.
     pub width: f32,
-    /// Logical height.
+    /// Height in physical pixels.
     pub height: f32,
     /// Atlas x offset in pixels.
     pub atlas_x: u32,

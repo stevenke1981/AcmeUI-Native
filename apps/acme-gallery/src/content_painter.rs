@@ -9,7 +9,6 @@
 //! which may overflow them, and hit indices advance either way.
 
 use super::*;
-use unicode_segmentation::UnicodeSegmentation;
 
 /// Anti-aliasing and pixel snapping may colour pixels just outside a shape.
 const EDGE_MARGIN: f32 = 2.0;
@@ -268,17 +267,6 @@ fn paint_row_background(
     }
 }
 
-/// The most characters in one grapheme cluster of `text`, at least 1.
-fn longest_cluster(text: &str) -> f32 {
-    if text.is_ascii() {
-        return 1.0;
-    }
-    text.graphemes(true)
-        .map(|cluster| cluster.chars().count())
-        .max()
-        .unwrap_or(1) as f32
-}
-
 fn paint_label(
     painter: &mut Painter<'_>,
     cx: &mut ContentPaint<'_>,
@@ -320,9 +308,8 @@ fn paint_label(
                 .unwrap_or(fs * theme.typography.line_height),
             ..TextStyle::default()
         };
-        // Glyphs and decorations may leave their line box by under one em,
-        // and each combining mark stacked on a glyph by another.
-        let margin = fs.max(style.line_height) * longest_cluster(display_text) + EDGE_MARGIN;
+        // Decorations stay within the ink's reach too.
+        let margin = style.ink_margin(display_text);
         // Text runs right and down from the label's origin, possibly past a
         // smaller layout rect, so before shaping only a start beyond the
         // bottom or right edge rules it out.

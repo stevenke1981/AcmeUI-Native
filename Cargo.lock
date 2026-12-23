@@ -176,7 +176,6 @@ dependencies = [
  "acmeui-widgets",
  "png",
  "rqrr",
- "unicode-segmentation",
 ]
 
 [[package]]
@@ -276,6 +275,7 @@ name = "acmeui-text"
 version = "0.3.0"
 dependencies = [
  "cosmic-text",
+ "unicode-segmentation",
 ]
 
 [[package]]

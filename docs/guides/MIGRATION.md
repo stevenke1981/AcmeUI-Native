@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M58 | Hosts can reuse a layout for hover and scroll frames and skip text that is out of sight (ROADMAP 236). | `acmeui-widgets`, `acmeui-core`, `acmeui-text` | Additive | Nothing required. Adopt `FrameReuse`, `Painter::is_visible_within` and `TextStyle::ink_margin` for cheaper frames. |
 | M57 | An unchanged layout no longer shapes text, so it does not refresh `FontSystem` diagnostics or `shape_calls` (ROADMAP 235). | `acmeui-layout`, `acmeui-text` | Behaviour | Read diagnostics after `shape` or `prepare`, not after `compute_with_text`. |
 | M56 | `tabs` and `color_picker` gain `on_select`; `ColorPickerBuilder` has a new public field (ROADMAP 234). | `acmeui-ui` | Breaking for struct literals, additive | Add `on_select: None` to `ColorPickerBuilder` literals; call `on_select` to receive selections. |
 | M55 | `Word` wrap breaks over-long words, and ten labels use it instead of `Character` (ROADMAP 229). | `acmeui-layout`, `acmeui-widgets`, `acmeui-ui` | Behaviour | Expect `LabelWrap::Word` on those labels, and a word wider than the line to wrap instead of overflowing. |
@@ -1037,3 +1038,22 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **Diagnostics:** `FontSystem::shape_calls`, `shape_cache_hits`, and the `used_multiple_fonts` and `distinct_fonts_used` diagnostics therefore do not change in a call that shapes nothing. Read them after your own `shape` or `prepare`.
 - **`FontSystem::measurement_id`:** new. Compare it for equality to keep your own measured sizes.
 - **Unchanged:** layout results and pixels.
+
+### M58. Cheaper hover and scroll frames (additive; ROADMAP 236)
+
+- **`acmeui_widgets::FrameReuse<K, L>`:** keep the widget tree, `LayoutNode` and `LayoutSnapshot` of a frame. Call `paint_only` for an event that the widget tree does not read, and `invalidate` for every other event, tick, asynchronous result, accessibility action and font change; an unreported change can paint the old layout. Use one per window. `take` then returns the last layout or `None`, which means build it; `keep` stores it.
+- **`Painter::is_visible_within(rect, margin)` with `TextStyle::ink_margin(text)`:** ask before shaping text inside a clip. The rect must cover the whole text, so enlarge it when lines may overflow their layout rect.
+- **Glyph atlas:** text that is skipped is not prepared, so its glyphs age. They are rasterized again if the atlas needed their room.
+
+```rust
+let style = TextStyle::default();
+painter.with_clip(viewport, |painter| {
+    painter.with_offset(0.0, -scroll, |painter| {
+        for (text, rect) in &lines {
+            if painter.is_visible_within(*rect, style.ink_margin(text)) {
+                // shape, prepare and paint `text`
+            }
+        }
+    });
+});
+```

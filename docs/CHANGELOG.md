@@ -12,6 +12,13 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 236
+
+- **`FrameReuse`:** new in `acmeui-widgets`. A host that reports hover and scroll with `paint_only` can paint the next frame from the last layout, as the Gallery does.
+- **`Painter::is_visible_within` and `TextStyle::ink_margin`:** new. Together they tell a host that text is out of sight before it shapes the text.
+- **`GlyphDraw`:** its documentation now says that `x`, `y`, `width` and `height` are physical pixels, as both renderers read them. It said logical.
+- **Migration:** MIGRATION M58, ADR 0009.
+
 ### ROADMAP 235
 
 - **CPU renderer:** a frame redraws only the rectangle that changed since the last one, and a full redraw is faster. Pixels are unchanged. Real Gallery pages, layout and paint included: hover 21 to 149 times faster, scrolling 5 to 21, an unchanged frame 9 to 66.
