@@ -9,15 +9,15 @@
 
 use acmeui_core::{DrawCommand, Logical, Point};
 
-use super::{Bounds, blend};
+use super::{Bounds, kernel::Compositor};
 
 /// A pixel rectangle `[left, right) x [top, bottom)` inside the framebuffer.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Damage {
-    left: usize,
-    top: usize,
-    right: usize,
-    bottom: usize,
+    pub(super) left: usize,
+    pub(super) top: usize,
+    pub(super) right: usize,
+    pub(super) bottom: usize,
 }
 
 impl Damage {
@@ -144,11 +144,10 @@ impl Layer {
     /// is fully transparent again. Returns the damage for the parent layer.
     pub(super) fn composite_into(&mut self, target: &mut [u32], width: u32) -> Option<Damage> {
         let damage = self.damage.take()?;
+        let mut compositor = Compositor::new(self.opacity);
         for row in damage.rows(width) {
             let source = &mut self.pixels[row.clone()];
-            for (dst, src) in target[row].iter_mut().zip(source.iter()) {
-                *dst = blend(*dst, *src, self.opacity);
-            }
+            compositor.row(&mut target[row], source);
             source.fill(0);
         }
         Some(damage)
