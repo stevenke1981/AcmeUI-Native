@@ -247,6 +247,7 @@ are the only automatic gate.
 
 | Version | Date | Change |
 |---------|------|--------|
+| 8 | 2026-12-23 | ROADMAP 235: `render_cpu/2000_quads_unchanged` and `render_cpu/2000_quads_one_quad_changed` time an incremental redraw; the other `render_cpu` cases still redraw in full. `text/layout_50_labels` makes no shape calls, and five budgets were lowered. |
 | 7 | 2026-12-14 | `LayoutEngine` retains its Taffy tree (ROADMAP 087): `layout/*_nodes` now use a new engine per call to keep measuring a full build; `layout_frame/*` show the retained cost (no-op 4,149 → 1 allocation). Budgets lowered. |
 | 6 | 2026-12-14 | `meta.shape_cache_hits_per_frame` for the label cases; their budgets were lowered after the `acmeui-text` shape cache (ROADMAP 086): `text/layout_50_labels` 100,680 → 680 allocations per call. |
 | 5 | 2026-12-14 | `--check-budgets`: per-case allocation budgets (baseline + 10 %, zero stays zero) gate CI in the CPU evidence workflow and the `quick_suite` test (ROADMAP 085, checklist B6). Timings stay ungated. |

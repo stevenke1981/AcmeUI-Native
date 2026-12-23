@@ -1,0 +1,26 @@
+Median of 5 interleaved runs each; microseconds; each run is a median of 41 frames.
+page            event   |           frame |          raster |           total | ratio
+Design System   repeat  |   2357 ->   553 |   3608 ->    11 |   6086 ->   564 | 10.8x
+Design System   scroll  |   2726 ->   137 |   4351 ->   759 |   7220 ->   888 | 8.1x
+Design System   hover   |   2703 ->   119 |   4126 ->    29 |   6758 ->   148 | 45.7x
+Foundations     repeat  |   6608 ->  1146 |   3842 ->    14 |  11056 ->  1160 | 9.5x
+Foundations     scroll  |   6373 ->   516 |   3860 ->  1092 |  10416 ->  1614 | 6.5x
+Foundations     hover   |   7166 ->   340 |   4037 ->    41 |  11394 ->   381 | 29.9x
+Inputs          repeat  |   3273 ->   664 |   2594 ->    11 |   5865 ->   674 | 8.7x
+Inputs          scroll  |   4190 ->   199 |   3099 ->   574 |   7160 ->   773 | 9.3x
+Inputs          hover   |   3278 ->   161 |   2676 ->    49 |   6036 ->   210 | 28.7x
+Layout          repeat  |   3323 ->   704 |   3228 ->    19 |   6628 ->   723 | 9.2x
+Layout          scroll  |   3563 ->   256 |   3656 ->   982 |   7218 ->  1256 | 5.7x
+Layout          hover   |   3622 ->   215 |   3240 ->    62 |   6897 ->   279 | 24.7x
+Overlay         repeat  |   1919 ->   430 |  27066 ->    12 |  29033 ->   442 | 65.7x
+Overlay         scroll  |   1856 ->   168 |  25353 ->  1164 |  27216 ->  1317 | 20.7x
+Overlay         hover   |   1903 ->   148 |  27243 ->    49 |  29121 ->   196 | 148.6x
+Data            repeat  |   1201 ->   232 |   3143 ->    11 |   4494 ->   242 | 18.6x
+Data            scroll  |   1043 ->   122 |   3271 ->   476 |   4409 ->   596 | 7.4x
+Data            hover   |   1294 ->   104 |   3734 ->    44 |   5039 ->   148 | 34.0x
+Charts          repeat  |   1640 ->   312 |   3458 ->    11 |   4973 ->   322 | 15.4x
+Charts          scroll  |   1435 ->   112 |   3270 ->   814 |   4891 ->   927 | 5.3x
+Charts          hover   |   1432 ->   127 |   2850 ->    65 |   4262 ->   198 | 21.5x
+Mobile          repeat  |   4496 ->   723 |  10932 ->    16 |  15294 ->   739 | 20.7x
+Mobile          scroll  |   5234 ->   422 |  11721 ->  1949 |  16188 ->  2392 | 6.8x
+Mobile          hover   |   4479 ->   242 |  10312 ->    56 |  15834 ->   299 | 53.0x

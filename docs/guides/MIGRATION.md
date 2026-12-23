@@ -58,6 +58,7 @@ Verification status labels:
 | M24 | Scrim and status foreground colour tokens (ROADMAP 128). | `acmeui-theme`, `acmeui-style` | Breaking for struct literals and exhaustive matches | Add the new `ColorTokens` fields; add arms for the new `ColorToken` variants. |
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
+| M57 | An unchanged layout no longer shapes text, so it does not refresh `FontSystem` diagnostics or `shape_calls` (ROADMAP 235). | `acmeui-layout`, `acmeui-text` | Behaviour | Read diagnostics after `shape` or `prepare`, not after `compute_with_text`. |
 | M56 | `tabs` and `color_picker` gain `on_select`; `ColorPickerBuilder` has a new public field (ROADMAP 234). | `acmeui-ui` | Breaking for struct literals, additive | Add `on_select: None` to `ColorPickerBuilder` literals; call `on_select` to receive selections. |
 | M55 | `Word` wrap breaks over-long words, and ten labels use it instead of `Character` (ROADMAP 229). | `acmeui-layout`, `acmeui-widgets`, `acmeui-ui` | Behaviour | Expect `LabelWrap::Word` on those labels, and a word wider than the line to wrap instead of overflowing. |
 | M54 | A `color_picker`'s cards hold a Row of a colour chip and a name (ROADMAP 220). | `acmeui-ui` | Tree walks, text | Read the name from the Row's second child; expect a swatch name instead of the raw hex, and "No color" instead of "None". |
@@ -1029,3 +1030,10 @@ let tray: WidgetNode<()> = status_tray("tray")
 - **`ColorPickerBuilder::on_select`:** a new `pub on_select: Option<fn(&str) -> M>`. A `ColorPickerBuilder { .. }` literal needs `on_select: None`.
 - **Tree:** with `on_select` set, each open-picker swatch `Card` sits inside a `Column` keyed `{id}-s{index}-select` that carries the message; without it, the tree is unchanged.
 - **Unchanged:** `on_change` is still stored and still not sent.
+
+### M57. Unchanged text is not measured again (behaviour; ROADMAP 235)
+
+- **`LayoutEngine::compute_with_text`:** a text leaf is shaped when it is new, its spec changed, it needs a wrap width it does not remember, or the font system has another `measurement_id`. Before, every leaf was shaped on every call.
+- **Diagnostics:** `FontSystem::shape_calls`, `shape_cache_hits`, and the `used_multiple_fonts` and `distinct_fonts_used` diagnostics therefore do not change in a call that shapes nothing. Read them after your own `shape` or `prepare`.
+- **`FontSystem::measurement_id`:** new. Compare it for equality to keep your own measured sizes.
+- **Unchanged:** layout results and pixels.

@@ -1,0 +1,10 @@
+First frame of a new Gallery and renderer; microseconds; median of 3 interleaved runs of 9 frames.
+page            |            frame |           raster
+Design System   |  12489 ->  10234 |   3661 ->   1708
+Foundations     |  25423 ->  21601 |   4665 ->   1846
+Inputs          |  15988 ->  18348 |   2757 ->   1488
+Layout          |  19254 ->  19989 |   3569 ->   1999
+Overlay         |  12900 ->  11195 |  31935 ->   2968
+Data            |   4379 ->   4909 |   3141 ->   1585
+Charts          |   6709 ->   5750 |   3432 ->   1685
+Mobile          |  30755 ->  24160 |  12376 ->   2717
