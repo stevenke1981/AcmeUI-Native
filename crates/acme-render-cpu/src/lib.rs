@@ -180,6 +180,121 @@ fn row_interior_span(
     Some((x0, x1))
 }
 
+/// Columns of one pixel row that need no coverage computation: those in `full`
+/// have coverage exactly 1, those outside `reach` have none. Both are
+/// `[from, to)`.
+#[derive(Clone, Copy, Default)]
+struct ShapeRow {
+    full: (usize, usize),
+    reach: (usize, usize),
+}
+
+/// How far the arcs of a row stay clear of the pixels taken as fully covered or
+/// as empty, in pixels. Far above the rounding error of the coverage integral.
+const ARC_MARGIN: f64 = 1.0e-3;
+/// Largest coordinate and radius for which [`shape_row`] follows the arcs;
+/// larger shapes only get the straight parts.
+const ARC_LIMIT: f32 = 1.0e6;
+
+/// Classify row `y` of a rounded rectangle within the columns `[left, right)`.
+/// `radius` is already clamped to half the shorter side.
+fn shape_row(
+    bounds: Bounds,
+    radius: f32,
+    clip: Option<Bounds>,
+    y: usize,
+    (left, right): (usize, usize),
+) -> ShapeRow {
+    let (y_lo, y_hi) = (y as f32, (y + 1) as f32);
+    if y_hi <= bounds.top || y_lo >= bounds.bottom {
+        return ShapeRow::default();
+    }
+    let column = |x: f64| (x.max(0.0) as usize).clamp(left, right);
+    let mut full = row_interior_span(bounds, radius, clip, y, right)
+        .map(|(from, to)| (from.max(left), to.max(left)));
+    let mut reach = (left, right);
+    let follows_arcs = radius > 0.0
+        && [bounds.left, bounds.top, bounds.right, bounds.bottom, radius]
+            .iter()
+            .all(|value| value.abs() <= ARC_LIMIT);
+    if follows_arcs {
+        let r = f64::from(radius);
+        let (x0, x1) = (f64::from(bounds.left), f64::from(bounds.right));
+        let upper = f64::from(bounds.top) + r;
+        let lower = f64::from(bounds.bottom) - r;
+        // How far the arcs are inset from the sides, `dy` past their centres.
+        let inset = |dy: f64| r - (r * r - dy * dy).max(0.0).sqrt();
+        let (y_lo_f, y_hi_f) = (f64::from(y_lo), f64::from(y_hi));
+        let near = inset((upper - y_hi_f).max(y_lo_f - lower).max(0.0));
+        reach = (
+            column((x0 + near - ARC_MARGIN).floor()),
+            column((x1 - near + ARC_MARGIN).ceil()),
+        );
+        let whole_row = y_lo >= bounds.top
+            && y_hi <= bounds.bottom
+            && clip.is_none_or(|c| y_lo >= c.top && y_hi <= c.bottom);
+        if whole_row {
+            let dy = (upper - y_lo_f).max(y_hi_f - lower).max(0.0);
+            let far = if dy > 0.0 {
+                (inset(dy) + ARC_MARGIN).min(r)
+            } else {
+                0.0
+            };
+            let (mut from, mut to) = ((x0 + far).ceil(), (x1 - far).floor());
+            if let Some(c) = clip {
+                from = from.max(f64::from(c.left).ceil());
+                to = to.min(f64::from(c.right).floor());
+            }
+            let (from, to) = (column(from), column(to));
+            if from < to {
+                // The straight span is kept whole: it is what coverage 1 means
+                // at its ends.
+                full = Some(full.map_or((from, to), |(a, b)| (a.min(from), b.max(to))));
+            }
+        }
+    }
+    let full = full
+        .filter(|(from, to)| from < to)
+        .unwrap_or((reach.0, reach.0));
+    ShapeRow { full, reach }
+}
+
+/// A quad's shapes and colours, for the pixels whose coverage must be computed.
+struct QuadEdge {
+    rect: Bounds,
+    radius: f32,
+    /// The fill shape inside the border, and whether there is one.
+    inner: Bounds,
+    inner_radius: f32,
+    bordered: bool,
+    clip: Option<Bounds>,
+    fill: u32,
+    stroke: u32,
+}
+
+impl QuadEdge {
+    /// Draw columns `[from, to)` of row `y` into `row`, one pixel at a time.
+    fn draw(&self, row: &mut [u32], y: usize, from: usize, to: usize) {
+        let py = y as f32 + 0.5;
+        // Spans can leave nothing between them, even `from > to`.
+        for (x, pixel) in (from..to).zip(row.iter_mut().skip(from)) {
+            let px = x as f32 + 0.5;
+            let coverage = clipped_quad_coverage(self.rect, self.radius, self.clip, px, py);
+            if coverage <= 0.0 {
+                continue;
+            }
+            if self.bordered {
+                let inside =
+                    clipped_quad_coverage(self.inner, self.inner_radius, self.clip, px, py);
+                *pixel = blend(*pixel, self.fill, inside);
+                *pixel = blend(*pixel, self.stroke, (coverage - inside).max(0.0));
+            } else {
+                *pixel = blend(*pixel, self.fill, coverage);
+            }
+        }
+    }
+}
+
 fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPrimitive) {
     let Pass {
         width,
@@ -249,87 +364,55 @@ fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPr
     let area = (right - left) * (bottom - top);
     let mut fill_span = SpanFill::new(fill, area);
     let mut stroke_span = SpanFill::new(stroke, area);
+    let edge = QuadEdge {
+        rect,
+        radius,
+        inner,
+        inner_radius,
+        bordered: border > 0.0,
+        clip,
+        fill,
+        stroke,
+    };
+    let columns = (left, right);
 
     for y in top..bottom {
-        let py = y as f32 + 0.5;
-        let y_lo = y as f32;
-        let y_hi = (y + 1) as f32;
-        let row_start = y * width_usize;
-
-        let (x0, x1, span_is_stroke) = if border > 0.0 {
-            if y_hi <= inner.top || y_lo >= inner.bottom {
-                // Entire row is outside inner; rect's interior is 100% stroke.
-                if let Some((sx0, sx1)) = row_interior_span(rect, rect_r, clip, y, width_usize) {
-                    let cx0 = sx0.clamp(left, right);
-                    let cx1 = sx1.clamp(cx0, right);
-                    (cx0, cx1, true)
-                } else {
-                    (left, left, false)
-                }
-            } else if let Some((inner_bounds, inner_r)) = inner_interior {
-                if let Some((ix0, ix1)) =
-                    row_interior_span(inner_bounds, inner_r, clip, y, width_usize)
-                {
-                    let cx0 = ix0.clamp(left, right);
-                    let cx1 = ix1.clamp(cx0, right);
-                    (cx0, cx1, false)
-                } else {
-                    (left, left, false)
-                }
+        let outer = shape_row(rect, rect_r, clip, y, columns);
+        // Spans painted without computing coverage, in column order: border,
+        // fill, border. Each is `(from, to)`.
+        let mut spans = [(0, 0); 3];
+        if border > 0.0 {
+            let inside = inner_interior.map_or_else(ShapeRow::default, |(bounds, radius)| {
+                shape_row(bounds, radius, clip, y, columns)
+            });
+            if inside.reach.0 >= inside.reach.1 {
+                // No fill in this row: all that is covered is border.
+                spans[0] = outer.full;
             } else {
-                (left, left, false)
+                spans[0] = (outer.full.0, inside.reach.0.min(outer.full.1));
+                spans[1] = inside.full;
+                spans[2] = (inside.reach.1.max(outer.full.0), outer.full.1);
             }
-        } else if let Some((rx0, rx1)) = row_interior_span(rect, rect_r, clip, y, width_usize) {
-            let cx0 = rx0.clamp(left, right);
-            let cx1 = rx1.clamp(cx0, right);
-            (cx0, cx1, false)
         } else {
-            (left, left, false)
-        };
-
-        // Edge pixels before interior span.
-        for x in left..x0 {
-            let px = x as f32 + 0.5;
-            let coverage = clipped_quad_coverage(rect, radius, clip, px, py);
-            if coverage <= 0.0 {
-                continue;
-            }
-            let idx = row_start + x;
-            if border > 0.0 {
-                let inside = clipped_quad_coverage(inner, inner_radius, clip, px, py);
-                pixels[idx] = blend(pixels[idx], fill, inside);
-                pixels[idx] = blend(pixels[idx], stroke, (coverage - inside).max(0.0));
-            } else {
-                pixels[idx] = blend(pixels[idx], fill, coverage);
-            }
+            spans[1] = outer.full;
         }
 
-        // Fast interior span.
-        if x0 < x1 {
-            let span = if span_is_stroke {
-                &mut stroke_span
-            } else {
+        let row = &mut pixels[y * width_usize..][..width_usize];
+        let mut done = outer.reach.0;
+        for (index, (from, to)) in spans.into_iter().enumerate() {
+            if from >= to {
+                continue;
+            }
+            edge.draw(row, y, done, from);
+            let span = if index == 1 {
                 &mut fill_span
-            };
-            span.paint(&mut pixels[row_start + x0..row_start + x1]);
-        }
-
-        // Edge pixels after interior span.
-        for x in x1..right {
-            let px = x as f32 + 0.5;
-            let coverage = clipped_quad_coverage(rect, radius, clip, px, py);
-            if coverage <= 0.0 {
-                continue;
-            }
-            let idx = row_start + x;
-            if border > 0.0 {
-                let inside = clipped_quad_coverage(inner, inner_radius, clip, px, py);
-                pixels[idx] = blend(pixels[idx], fill, inside);
-                pixels[idx] = blend(pixels[idx], stroke, (coverage - inside).max(0.0));
             } else {
-                pixels[idx] = blend(pixels[idx], fill, coverage);
-            }
+                &mut stroke_span
+            };
+            span.paint(&mut row[from..to]);
+            done = to;
         }
+        edge.draw(row, y, done, outer.reach.1);
     }
 }
 
