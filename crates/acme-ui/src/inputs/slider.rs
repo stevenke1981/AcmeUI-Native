@@ -17,6 +17,8 @@ pub struct SliderBuilder<M> {
     pub show_value: bool,
     pub size: crate::ControlSize,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(f32) -> M>,
 }
 
 /// Create a new Slider builder.
@@ -32,6 +34,7 @@ pub fn slider<M: Clone + 'static>(id: impl Into<WidgetKey>) -> SliderBuilder<M> 
         show_value: false,
         size: crate::ControlSize::Md,
         on_change: None,
+        on_value: None,
     }
 }
 
@@ -75,6 +78,14 @@ impl<M: Clone + 'static> SliderBuilder<M> {
     /// Set the message dispatched when the value changes.
     pub fn on_change(mut self, msg: M) -> Self {
         self.on_change = Some(msg);
+        self
+    }
+
+    /// Send `f(value)` when the track is pressed and while the thumb is
+    /// dragged, with the value there rounded to `step` (ROADMAP 237). It takes
+    /// the place of `on_change`, and may repeat a value.
+    pub fn on_value(mut self, f: fn(f32) -> M) -> Self {
+        self.on_value = Some(f);
         self
     }
 }
@@ -160,7 +171,15 @@ impl<M: Clone + 'static> From<SliderBuilder<M>> for WidgetNode<M> {
         );
 
         // ── 5. Wire on_change to the track ─────────────────────────────
-        if let Some(msg) = b.on_change {
+        if let Some(f) = b.on_value {
+            // An empty range is widened to draw it, but has one value.
+            let top = if b.min == b.max { min } else { max };
+            track = track.on_pointer(move |p| {
+                let mut value = min + (max - min) * track_ratio(p.position[0], p.size[0]);
+                normalize_slider(&mut { min }, &mut { max }, &mut value, &mut { step });
+                f(value.min(top))
+            });
+        } else if let Some(msg) = b.on_change {
             track = track.on_click(msg);
         }
 
@@ -183,6 +202,17 @@ pub(crate) const TRACK_AREA: f32 = 20.0;
 /// Radius of a slider thumb; the track is inset by it at both ends so the
 /// thumbs stay inside the canvas.
 pub(crate) const THUMB_RADIUS: f32 = 8.0;
+
+/// Where along the track, 0 to 1, a pointer `x` pixels into a canvas `width`
+/// wide is. The inverse of where [`track_canvas`] draws a thumb.
+pub(crate) fn track_ratio(x: f32, width: f32) -> f32 {
+    let span = width - 2.0 * THUMB_RADIUS;
+    if span > 0.0 {
+        ((x - THUMB_RADIUS) / span).clamp(0.0, 1.0)
+    } else {
+        0.0
+    }
+}
 
 /// A full-width canvas drawing a slider track (ROADMAP 162): the track in
 /// the Border token, `fill` (start and end ratios) in Primary, and a

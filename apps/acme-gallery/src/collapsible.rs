@@ -7,6 +7,9 @@ pub(super) fn row_action(widget: &WidgetNode<GalleryMessage>) -> Option<GalleryM
     if let Some(message) = interaction_messages::swatch_action(widget) {
         return Some(message);
     }
+    if let Some(message) = value_inputs::part_action(widget) {
+        return Some(message);
+    }
     action_examples::row_action(widget).or_else(|| {
         if let WidgetNode::Row(row) = widget {
             row.message

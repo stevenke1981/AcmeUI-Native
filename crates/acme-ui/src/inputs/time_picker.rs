@@ -5,6 +5,7 @@
 //! current value Card, and a down-chevron button. When closed, collapses to a single Card showing
 //! "HH:MM".
 
+use super::value::{Part, clickable, closed, send};
 use crate::*;
 
 /// Builder for a TimePicker component.
@@ -14,6 +15,10 @@ pub struct TimePickerBuilder<M> {
     pub minute: u32,
     pub open: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(u32, u32) -> M>,
+    /// See [`Self::on_toggle`].
+    pub on_toggle: Option<M>,
 }
 
 /// Create a new TimePicker builder. Defaults to 00:00, closed.
@@ -24,6 +29,8 @@ pub fn time_picker<M: Clone + 'static>(id: impl Into<WidgetKey>) -> TimePickerBu
         minute: 0,
         open: false,
         on_change: None,
+        on_value: None,
+        on_toggle: None,
     }
 }
 
@@ -51,6 +58,21 @@ impl<M: Clone + 'static> TimePickerBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(hour, minute)` when a stepper is clicked, with the new time
+    /// (ROADMAP 237). Hours wrap at 24 and minutes at 60, without changing the
+    /// hour. It takes the place of `on_change`.
+    pub fn on_value(mut self, f: fn(u32, u32) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Send `msg` when the closed picker, or a value of the open one, is
+    /// clicked, to open or close it (ROADMAP 237). The host owns `open`.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.on_toggle = Some(msg);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
@@ -60,56 +82,74 @@ impl<M: Clone + 'static> From<TimePickerBuilder<M>> for WidgetNode<M> {
         // Closed: single Card showing "HH:MM".
         if !b.open {
             let display = format!("{:02}:{:02}", b.hour, b.minute);
-            return card::<M>()
-                .key(b.id)
+            let field = card::<M>()
                 .variant(CardVariant::Outlined)
                 .padding(8.0)
-                .child(label::<M>(display))
-                .build();
+                .child(label::<M>(display));
+            return closed(field, b.id, b.on_toggle);
         }
 
         // Open: hour spinner, ":", minute spinner. ROADMAP 151: the
         // steppers draw ChevronUp / ChevronDown icons, not "▲" / "▼"
         // glyphs.
+        // ROADMAP 237: the steppers send the new time; they sent nothing.
+        let (hour, minute) = (b.hour % 24, b.minute % 60);
+        let message = |h: u32, m: u32| {
+            b.on_value
+                .map(|f| f(h % 24, m % 60))
+                .or(b.on_change.clone())
+        };
         let hour_spinner = column::<M>()
             .gap(2.0)
-            .child(
+            .child(send(
                 button::<M>(format!("{id_str}-hour-up").as_str(), "")
                     .leading_icon(acmeui_widgets::IconName::ChevronUp)
                     .with_accessible_name("Increase hour"),
-            )
-            .child(
+                message(hour + 1, minute),
+            ))
+            .child(clickable(
                 card::<M>()
                     .padding(4.0)
                     .variant(CardVariant::Outlined)
-                    .child(label::<M>(format!("{:02}", b.hour))),
-            )
-            .child(
+                    .child(label::<M>(format!("{hour:02}")))
+                    .build(),
+                format!("{id_str}-hour"),
+                Part::Opens(true),
+                b.on_toggle.clone(),
+            ))
+            .child(send(
                 button::<M>(format!("{id_str}-hour-down").as_str(), "")
                     .leading_icon(acmeui_widgets::IconName::ChevronDown)
                     .with_accessible_name("Decrease hour"),
-            );
+                message(hour + 23, minute),
+            ));
 
         let colon = column::<M>().child(label::<M>(":"));
 
         let minute_spinner = column::<M>()
             .gap(2.0)
-            .child(
+            .child(send(
                 button::<M>(format!("{id_str}-min-up").as_str(), "")
                     .leading_icon(acmeui_widgets::IconName::ChevronUp)
                     .with_accessible_name("Increase minute"),
-            )
-            .child(
+                message(hour, minute + 1),
+            ))
+            .child(clickable(
                 card::<M>()
                     .padding(4.0)
                     .variant(CardVariant::Outlined)
-                    .child(label::<M>(format!("{:02}", b.minute))),
-            )
-            .child(
+                    .child(label::<M>(format!("{minute:02}")))
+                    .build(),
+                format!("{id_str}-min"),
+                Part::Opens(true),
+                b.on_toggle.clone(),
+            ))
+            .child(send(
                 button::<M>(format!("{id_str}-min-down").as_str(), "")
                     .leading_icon(acmeui_widgets::IconName::ChevronDown)
                     .with_accessible_name("Decrease minute"),
-            );
+                message(hour, minute + 59),
+            ));
 
         // ROADMAP 151: centred, so the ":" sits level with the values.
         crate::style::Styled::items_center(row::<M>().key(b.id).gap(8.0))

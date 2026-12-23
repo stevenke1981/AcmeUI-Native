@@ -18,6 +18,8 @@ pub struct TagInputBuilder<M> {
     pub max_tags: usize,
     pub on_add: Option<M>,
     pub on_remove: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&[String]) -> M>,
 }
 
 /// Create a new [`TagInputBuilder`].
@@ -29,6 +31,7 @@ pub fn tag_input<M: Clone + 'static>(id: impl Into<WidgetKey>) -> TagInputBuilde
         max_tags: 0,
         on_add: None,
         on_remove: None,
+        on_value: None,
     }
 }
 
@@ -62,6 +65,14 @@ impl<M: Clone + 'static> TagInputBuilder<M> {
         self.on_remove = Some(message);
         self
     }
+
+    /// Send `f(tags)` when a tag's close button is clicked, with the tags that
+    /// are left (ROADMAP 237). It takes the place of `on_remove`. The host owns
+    /// the typed text, so it adds tags itself.
+    pub fn on_value(mut self, f: fn(&[String]) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<TagInputBuilder<M>> for WidgetNode<M> {
@@ -88,10 +99,12 @@ impl<M: Clone + 'static> From<TagInputBuilder<M>> for WidgetNode<M> {
                     .size(ButtonSize::XS)
                     .leading_icon(acmeui_widgets::IconName::Close)
                     .with_accessible_name(format!("Remove {tag_text}"));
-                let close_btn: WidgetNode<M> = match b.on_remove {
-                    Some(ref msg) => close.on_click(msg.clone()),
-                    None => close.into(),
-                };
+                let message = b.on_value.map(|f| {
+                    let mut left = b.tags.clone();
+                    left.remove(i);
+                    f(&left)
+                });
+                let close_btn = super::value::send(close, message.or(b.on_remove.clone()));
 
                 let chip = card::<M>().variant(CardVariant::Muted).padding(4.0).child(
                     row::<M>()

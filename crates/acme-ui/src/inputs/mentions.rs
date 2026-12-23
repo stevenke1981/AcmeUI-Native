@@ -7,6 +7,8 @@ use crate::inputs::select::SelectOption;
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable};
+
 /// The input's minimum width (ROADMAP 222).
 const INPUT_MIN_WIDTH: f32 = 120.0;
 
@@ -18,6 +20,8 @@ pub struct MentionsBuilder<M> {
     pub options: Vec<SelectOption>,
     pub open: bool,
     pub on_select: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&str) -> M>,
 }
 
 /// Create a new Mentions builder.
@@ -29,6 +33,7 @@ pub fn mentions<M: Clone + 'static>(id: impl Into<WidgetKey>) -> MentionsBuilder
         options: vec![],
         open: false,
         on_select: None,
+        on_value: None,
     }
 }
 
@@ -62,6 +67,14 @@ impl<M: Clone + 'static> MentionsBuilder<M> {
         self.on_select = Some(msg);
         self
     }
+
+    /// Send `f(value)` when an option is clicked, with that option's value
+    /// (ROADMAP 237). It takes the place of `on_select`. The host owns the
+    /// typed text.
+    pub fn on_value(mut self, f: fn(&str) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<MentionsBuilder<M>> for WidgetNode<M> {
@@ -87,8 +100,14 @@ impl<M: Clone + 'static> From<MentionsBuilder<M>> for WidgetNode<M> {
         // Dropdown list when open
         if b.open {
             let mut dropdown = card::<M>().variant(CardVariant::Outlined);
-            for opt in &b.options {
-                dropdown = dropdown.child(label::<M>(&opt.label));
+            for (i, opt) in b.options.iter().enumerate() {
+                let message = b.on_value.map(|f| f(&opt.value)).or(b.on_select.clone());
+                dropdown = dropdown.child(clickable(
+                    label::<M>(&opt.label),
+                    format!("{}-o{i}", b.id.as_str()),
+                    Part::Plain,
+                    message,
+                ));
             }
 
             column::<M>()

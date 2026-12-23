@@ -298,10 +298,12 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] tabs and color_picker send typed selections (ROADMAP 234);
   - [x] frame cost follows what changed: damage redraw, kept text measurements, layout reuse (ROADMAP 235);
   - [x] SDK hosts can reuse layouts and skip out-of-sight text: `FrameReuse`, `is_visible_within`, `ink_margin` (ROADMAP 236);
+  - [x] 13 inputs send their new value, and the IME candidate window follows a painted caret (ROADMAP 237);
+  - [ ] sliders have no keyboard or assistive-technology control (ROADMAP 237);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;
-  - `on_change` in `autocomplete`, `multi_select`, `pin_input`, `time_picker`, `transfer`, `tree_select`, `cascader` and `color_picker`;
+  - `on_change` in `pin_input` and `color_picker` (the others: done in ROADMAP 237);
   - `date_picker` (`on_select_date`);
   - `bottom_nav` items;
   - `bottom_sheet` (`open`, `on_close`);

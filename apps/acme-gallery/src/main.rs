@@ -65,6 +65,7 @@ mod calendar_range;
 mod collapsible;
 mod copy_button_demo;
 mod interaction_messages;
+mod value_inputs;
 use copy_button_demo::{ClipboardWriter, SystemClipboard};
 mod content_painter;
 mod context_menu;
@@ -243,6 +244,8 @@ enum GalleryMessage {
     TabSelect(usize),
     /// ROADMAP 234: a colour swatch, by its index in the demo's swatches.
     ColorSelect(u8),
+    /// ROADMAP 237: the inputs that send their value.
+    Value(value_inputs::ValueMessage),
     TagsRestore,
     CopySample,
     CollapsibleDisable,
@@ -430,6 +433,11 @@ struct Gallery {
     tags_removed: [bool; 3],
     tab_selected: usize,
     picked_color: Option<u8>,
+    values: value_inputs::ValueInputs,
+    sliders: Vec<(
+        NodeId,
+        acmeui_widgets::hit_bridge::PointerRegion<GalleryMessage>,
+    )>,
     clipboard: Box<dyn ClipboardWriter + Send>,
     copy_state: acmeui_ui::foundations::CopyState,
     copy_error: Option<String>,
@@ -561,6 +569,8 @@ impl Gallery {
             tags_removed: [false; 3],
             tab_selected: 0,
             picked_color: None,
+            values: value_inputs::ValueInputs::default(),
+            sliders: Vec::new(),
             clipboard: Box::new(SystemClipboard::default()),
             copy_state: acmeui_ui::foundations::CopyState::Idle,
             copy_error: None,
@@ -1091,6 +1101,10 @@ impl Gallery {
                         .build(),
                 ),
             )
+            .child(self.page_section(
+                "Inputs that send their value · 送出新值",
+                self.value_input_examples(),
+            ))
             .child(self.page_section(
                 "Catalog — input components (static previews)",
                 inputs_catalog::inputs_catalog(),
@@ -2399,6 +2413,7 @@ impl Gallery {
                 self.picked_color = Some(index);
                 true
             }
+            GalleryMessage::Value(message) => self.values.apply(message),
             GalleryMessage::TagsRestore => {
                 if self.tags_removed == [false; 3] {
                     return false;
@@ -2934,6 +2949,10 @@ impl Gallery {
 
     /// Route one platform event to the page demos and the shell.
     fn route_page_event(&mut self, event: PlatformEvent) -> bool {
+        if matches!(event, PlatformEvent::FocusChanged { gained: false, .. }) {
+            // The release of a drag may go to another window.
+            self.click_detector.cancel();
+        }
         let overlay_pointer = match &event {
             PlatformEvent::PointerMoved { x, y, .. }
             | PlatformEvent::PointerButton { x, y, .. } => self.snackbar.covers(*x, *y),
@@ -3002,9 +3021,12 @@ impl Gallery {
             PlatformEvent::PointerMoved { x, y, .. } => {
                 self.cursor = (x, y);
                 self.sync_hit_layer();
-                let _ = self
+                let outcomes = self
                     .click_detector
                     .on_pointer_move(&self.hit_layer, Point::new(x, y));
+                if let Some(changed) = self.slider_outcomes(&outcomes) {
+                    return changed;
+                }
                 let next = self.hit();
                 let changed = next != self.hovered;
                 self.hovered = next;
@@ -3025,6 +3047,7 @@ impl Gallery {
                     self.event_seq as f64 * 0.25,
                 );
                 if pressed {
+                    self.slider_outcomes(&outcomes);
                     self.pressed = self.hit();
                     true
                 } else {
@@ -3742,12 +3765,12 @@ fn collect_hit_regions_with_nodes(
             }
         }
         WidgetNode::Canvas(c) => {
-            if let Some(msg) = c.activate() {
+            if let Some(message) = value_inputs::canvas_action(c) {
                 if let Some(rect) = snapshot.get(layout.id) {
                     if rect.width > 0.0 && rect.height > 0.0 {
                         result.push(HitRegion {
                             rect: [rect.x, rect.y, rect.width, rect.height],
-                            message: *msg,
+                            message,
                             scrolled,
                         });
                         if let Some(nodes) = nodes.as_deref_mut() {
@@ -5051,6 +5074,9 @@ mod collapsible_tests;
 
 #[cfg(test)]
 mod interaction_messages_tests;
+
+#[cfg(test)]
+mod value_inputs_tests;
 
 #[cfg(test)]
 mod copy_button_tests;

@@ -229,6 +229,8 @@ impl Gallery {
             &mut button_info,
             Some(&mut hit_nodes),
         );
+        self.sliders.clear();
+        value_inputs::collect_sliders(description, root, snapshot, &mut self.sliders);
         self.button_info = button_info;
         self.hit_nodes = hit_nodes;
     }

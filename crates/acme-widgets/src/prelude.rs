@@ -1,5 +1,7 @@
 //! Common widget types brought into scope for convenience.
-pub use crate::canvas::{Canvas, CanvasBuilder, CanvasPaintFn, canvas};
+pub use crate::canvas::{
+    Canvas, CanvasBuilder, CanvasPaintFn, CanvasPointer, CanvasPointerFn, canvas,
+};
 pub use crate::data::{
     CellMerge, DataGrid, DataGridColumn, DataGridRow, SortDirection, Table, TableColumn, TableRow,
     TableSelectionMode, TableState, Tree, TreeNode, VariableHeightCache, VirtualList, VisibleNode,

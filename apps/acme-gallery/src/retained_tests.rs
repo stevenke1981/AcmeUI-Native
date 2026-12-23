@@ -455,6 +455,30 @@ fn real_frames_keep_hits_and_drawn_buttons_on_the_retained_geometry() {
                 }
                 continue;
             }
+            if matches!(expected.message, GalleryMessage::Value(_)) {
+                // ROADMAP 237: a transparent column around what it activates.
+                let inside = |px: f32, py: f32| {
+                    (x..=x + width).contains(&px) && (y..=y + height).contains(&py)
+                };
+                assert!(
+                    scene.commands().iter().any(|command| match command {
+                        acmeui_core::DrawCommand::Quad(quad) => {
+                            inside(quad.rect.origin.x.get(), quad.rect.origin.y.get())
+                        }
+                        acmeui_core::DrawCommand::Text(text) => {
+                            inside(text.origin.x.get(), text.origin.y.get())
+                        }
+                        acmeui_core::DrawCommand::Mesh { triangles, .. } => triangles
+                            .iter()
+                            .flatten()
+                            .any(|p| inside(p.x.get(), p.y.get())),
+                        _ => false,
+                    }),
+                    "nothing painted in {:?}",
+                    expected.message
+                );
+                continue;
+            }
             assert!(
                 scene.commands().iter().any(|command| matches!(command,
                     acmeui_core::DrawCommand::Quad(quad) if quad.rect == rect

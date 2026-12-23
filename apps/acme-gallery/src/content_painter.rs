@@ -576,7 +576,7 @@ fn paint_canvas(
         && rect.width > 0.0
         && rect.height > 0.0
     {
-        if c.activate().is_some() {
+        if value_inputs::canvas_action(c).is_some() {
             *btn_idx += 1;
         }
         if !visible.shows(

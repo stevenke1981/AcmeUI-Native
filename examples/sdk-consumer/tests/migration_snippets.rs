@@ -566,3 +566,49 @@ fn m58_text_out_of_sight_is_not_shaped() {
     // Lines 20 to 24 fill the viewport; the margin adds two on each side.
     assert_eq!(shown, (18..=26).collect::<Vec<_>>());
 }
+
+/// M59: a select and a slider send their new value through a hit registry.
+#[test]
+fn m59_inputs_send_their_new_value() {
+    use acmeui_core::{ClickDetector, NodeId, Point, Rect};
+    use acmeui_ui::inputs::{SelectOption, select, slider};
+    use acmeui_widgets::column;
+    use acmeui_widgets::hit_bridge::build_hit_layer;
+
+    #[derive(Clone, Debug, PartialEq)]
+    enum Msg {
+        CityToggle,
+        City(String),
+        Volume(f32),
+    }
+    let city = select("city")
+        .option(SelectOption::new("Taipei", "tpe"))
+        .open(true)
+        .on_toggle(Msg::CityToggle)
+        .on_value(|value| Msg::City(value.to_owned()));
+    let volume = slider("volume").value(20.0).on_value(Msg::Volume);
+    let page = column::<Msg>()
+        .size(200.0, 300.0)
+        .child(WidgetNode::from(volume))
+        .child(WidgetNode::from(city))
+        .build();
+    let layout = page.to_layout(NodeId::new(1));
+    let snapshot = acmeui_layout::LayoutEngine::new()
+        .compute(&layout, (200.0, 300.0))
+        .unwrap();
+    let hits = build_hit_layer(&page, &layout, &snapshot, Rect::new(0.0, 0.0, 200.0, 300.0));
+
+    // Drag the slider from its middle to beyond its end.
+    let mut detector = ClickDetector::new();
+    let track = hits.pointers.values().next().unwrap().bounds;
+    let y = track.origin.y.get() + track.size.height.get() / 2.0;
+    let middle = track.origin.x.get() + track.size.width.get() / 2.0;
+    let press = hits.handle_pointer_button(&mut detector, 0, true, Point::new(middle, y), 0.0);
+    assert_eq!(press.messages, [Msg::Volume(50.0)]);
+    let drag = hits.handle_pointer_move(&mut detector, Point::new(900.0, y));
+    assert_eq!(drag.messages, [Msg::Volume(100.0)]);
+
+    let sent: Vec<&Msg> = hits.messages.values().collect();
+    assert!(sent.contains(&&Msg::CityToggle));
+    assert!(sent.contains(&&Msg::City("tpe".to_owned())));
+}

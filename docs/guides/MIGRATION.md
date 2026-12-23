@@ -59,6 +59,7 @@ Verification status labels:
 | M25 | Default builders follow the current theme; `WatermarkBuilder::color` is a `ColorToken` (ROADMAP 129). | `acmeui-ui`, `acmeui-style` | Breaking, behaviour | Use the `_with_theme` builders to fix colours. |
 | M26 | `TextInputState::move_cursor_to_offset` counts characters, not bytes (0.3.0, ROADMAP 135). | `acmeui-textinput` | Breaking, behaviour | Pass a character count. |
 | M58 | Hosts can reuse a layout for hover and scroll frames and skip text that is out of sight (ROADMAP 236). | `acmeui-widgets`, `acmeui-core`, `acmeui-text` | Additive | Nothing required. Adopt `FrameReuse`, `Painter::is_visible_within` and `TextStyle::ink_margin` for cheaper frames. |
+| M59 | Inputs send their new value, stored messages are now sent, and a canvas can follow the pointer (ROADMAP 237). | `acmeui-ui`, `acmeui-widgets`, `acmeui-core`, `acmeui-platform` | Behaviour; breaking for struct literals | Check the `on_change` and `on_select` messages you set on the inputs listed in M59: they now arrive. Add the new fields to struct literals. |
 | M57 | An unchanged layout no longer shapes text, so it does not refresh `FontSystem` diagnostics or `shape_calls` (ROADMAP 235). | `acmeui-layout`, `acmeui-text` | Behaviour | Read diagnostics after `shape` or `prepare`, not after `compute_with_text`. |
 | M56 | `tabs` and `color_picker` gain `on_select`; `ColorPickerBuilder` has a new public field (ROADMAP 234). | `acmeui-ui` | Breaking for struct literals, additive | Add `on_select: None` to `ColorPickerBuilder` literals; call `on_select` to receive selections. |
 | M55 | `Word` wrap breaks over-long words, and ten labels use it instead of `Character` (ROADMAP 229). | `acmeui-layout`, `acmeui-widgets`, `acmeui-ui` | Behaviour | Expect `LabelWrap::Word` on those labels, and a word wider than the line to wrap instead of overflowing. |
@@ -1056,4 +1057,45 @@ painter.with_clip(viewport, |painter| {
         }
     });
 });
+```
+
+### M59. Inputs send their new value (behaviour, breaking for struct literals; ROADMAP 237)
+
+- **`on_value(f)`:** new. `f` is a `fn` that turns the value after the interaction into your message. It takes the place of the fixed message below. The host stays the owner of the value.
+
+| Input | `on_value` receives | Fixed message it replaces |
+|---|---|---|
+| `select`, `autocomplete`, `mentions` | `&str`, the option's value | `on_select` |
+| `tree_select` | `&str`, the node's value | `on_change` |
+| `cascader` | `&[String]`, the path to the option | `on_change` |
+| `multi_select` | `&[String]`, the whole new selection | `on_change` |
+| `transfer` | `&TransferState`, both lists and their selections | `on_change` |
+| `tag_input` | `&[String]`, the tags that are left after a removal | `on_remove` |
+| `number_input`, `slider`, `rating` | `f64`, `f32`, `u32` | `on_change` |
+| `range_slider`, `time_picker` | `f64, f64` (low, high); `u32, u32` (hour, minute) | `on_change` |
+
+- **Behaviour:** these inputs send the fixed message when `on_value` is not set. Most of them stored it and never sent it, so a message you set earlier may now arrive. `autocomplete.on_change` now reaches the text input inside it. `color_picker.on_change` is still not sent.
+- **`on_toggle(message)`:** new on `select`, `multi_select`, `tree_select`, `cascader` and `time_picker`. It is sent when the closed input, or the header of the open one, is clicked. Change `open` in your update.
+- **Tree:** a part that sends a message sits in a `Column` with that message. Without any message the tree is unchanged, except that an open `time_picker` shows an hour above 23 or a minute above 59 wrapped, as its steppers count.
+- **`multi_select`:** with a message, the icon on a chip removes that chip.
+- **`Canvas::on_pointer(f)`:** new. `f` receives a `CanvasPointer` for a press and each move of its drag. The callback of the press serves the whole drag. `HitRegistry::handle_pointer_button` and `handle_pointer_move` send the messages and now need `M: 'static`. Hosts with their own routing call `acmeui_widgets::hit_bridge::pointer_messages`; `dispatch_pointer_*` do not send them.
+- **`ClickDetector::hold` and `held`:** new. They keep the callback of the press. Call `ClickDetector::cancel` when the window loses the focus, because the release may not arrive.
+- **Struct literals:** the builders above have the new public fields `on_value` and `on_toggle`, `Canvas` has `on_pointer`, and `HitRegistry` has `pointers`. Use the builder functions, or add `None` or an empty map.
+- **IME area:** the runtime also reads `Application::ime_cursor_area` after each frame of the focused window. While composing, `None` keeps the area of the last frame; it used the mouse position.
+- **Known limit:** a slider with `on_value` has no keyboard or assistive-technology control. Offer a `number_input` beside it where that matters.
+
+```rust
+#[derive(Clone)]
+enum Msg {
+    CityToggle,
+    City(String),
+    Volume(f32),
+}
+
+let city = select("city")
+    .option(SelectOption::new("Taipei", "tpe"))
+    .open(state.city_open)
+    .on_toggle(Msg::CityToggle)
+    .on_value(|value| Msg::City(value.to_owned()));
+let volume = slider("volume").value(state.volume).on_value(Msg::Volume);
 ```
