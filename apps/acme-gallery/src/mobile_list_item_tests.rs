@@ -82,11 +82,15 @@ fn keyboard_scrolled_page_text_retains_the_viewport_clip_in_the_actual_scene() {
         false,
     );
     key(&mut gallery, acmeui_platform::PlatformKey::ArrowDown, false);
-    let scene = gallery.frame(FrameContext {
-        window: WindowId(1),
-        logical_width: 1100.0,
-        logical_height: 1100.0,
-        scale_factor: 1.0,
+    // ROADMAP 235 leaves off-screen text unpainted; paint it to check the
+    // clip it would be drawn under.
+    let scene = crate::content_painter::without_culling(|| {
+        gallery.frame(FrameContext {
+            window: WindowId(1),
+            logical_width: 1100.0,
+            logical_height: 1100.0,
+            scale_factor: 1.0,
+        })
     });
     let (layout, snapshot) = gallery.last_frame_layout.as_ref().unwrap();
     let r = snapshot

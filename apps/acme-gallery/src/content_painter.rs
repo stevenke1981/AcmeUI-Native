@@ -3,8 +3,37 @@
 //! [`render_content_painter`] walks the widget and layout trees together and
 //! paints each node. Every widget kind has its own function here; the shared
 //! per-walk state travels in [`ContentPaint`].
+//!
+//! ROADMAP 235: a leaf whose paint lies wholly outside the visible clip is
+//! not shaped, prepared or emitted. Containers still walk their children,
+//! which may overflow them, and hit indices advance either way.
 
 use super::*;
+
+/// Anti-aliasing and pixel snapping may colour pixels just outside a shape.
+const EDGE_MARGIN: f32 = 2.0;
+
+/// A canvas's paint callback is clipped to the page viewport only, so it may
+/// draw outside its rect. No Gallery canvas comes near this far.
+pub(super) const CANVAS_MARGIN: f32 = 64.0;
+
+#[cfg(test)]
+thread_local! {
+    static PAINT_EVERYTHING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Run `f` with off-screen culling off, as the oracle for the culled paint.
+#[cfg(test)]
+pub(super) fn without_culling<R>(f: impl FnOnce() -> R) -> R {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            PAINT_EVERYTHING.set(self.0);
+        }
+    }
+    let _restore = Restore(PAINT_EVERYTHING.replace(true));
+    f()
+}
 
 /// State shared by one content walk.
 struct ContentPaint<'a> {
@@ -13,6 +42,8 @@ struct ContentPaint<'a> {
     scale: f32,
     scroll_y: f32,
     clip: [f32; 4],
+    /// `clip` narrowed by the enclosing scroll views.
+    visible: Visible,
     /// Index of the next hit region; advanced in hit-region order.
     btn_idx: &'a mut usize,
     hovered: Option<usize>,
@@ -43,6 +74,7 @@ pub(super) fn render_content_painter(
         scale,
         scroll_y,
         clip,
+        visible: Visible(clip),
         btn_idx,
         hovered,
         pressed,
@@ -50,6 +82,28 @@ pub(super) fn render_content_painter(
         atlas,
     };
     paint_content(painter, &mut cx, widget, layout);
+}
+
+/// The window rectangle, in logical pixels, that page paint can reach.
+#[derive(Clone, Copy)]
+struct Visible([f32; 4]);
+
+impl Visible {
+    /// Whether paint reaching `margin` beyond `rect` (window coordinates,
+    /// scroll applied) could be seen.
+    fn shows(self, [x, y, w, h]: [f32; 4], margin: f32) -> bool {
+        #[cfg(test)]
+        if PAINT_EVERYTHING.get() {
+            return true;
+        }
+        let [vx, vy, vw, vh] = self.0;
+        vw > 0.0
+            && vh > 0.0
+            && x - margin < vx + vw
+            && x + w + margin > vx
+            && y - margin < vy + vh
+            && y + h + margin > vy
+    }
 }
 
 fn paint_content(
@@ -85,10 +139,13 @@ fn paint_content(
             };
             // The painter intersects nested clips, so the children's own
             // clips stay inside the viewport.
-            painter.with_clip(
-                Rect::new(rect.x, rect.y - cx.scroll_y, rect.width, rect.height),
-                |painter| paint_children(painter, cx, widget, layout),
-            );
+            let view = [rect.x, rect.y - cx.scroll_y, rect.width, rect.height];
+            let outer = cx.visible;
+            cx.visible = Visible(intersect_clip(view, outer.0));
+            painter.with_clip(Rect::new(view[0], view[1], view[2], view[3]), |painter| {
+                paint_children(painter, cx, widget, layout)
+            });
+            cx.visible = outer;
         }
         // ROADMAP 204: a table paints its headers and each row's cells on
         // their column layouts. Its flat cell list did not line up with the
@@ -165,7 +222,7 @@ fn paint_row_background(
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scroll_y) = (cx.snapshot, cx.theme, cx.scroll_y);
-    let (hovered, pressed) = (cx.hovered, cx.pressed);
+    let (hovered, pressed, visible) = (cx.hovered, cx.pressed, cx.visible);
     let btn_idx = &mut *cx.btn_idx;
     let colors = theme.colors;
     let row_index = collapsible::row_action(widget).and_then(|_| {
@@ -179,6 +236,10 @@ fn paint_row_background(
     if let WidgetNode::Row(container) | WidgetNode::Stack(container) = widget {
         if let (Some(background), Some(rect)) =
             (container.style.background, snapshot.get(layout.id))
+            && visible.shows(
+                [rect.x, rect.y - scroll_y, rect.width, rect.height],
+                EDGE_MARGIN,
+            )
         {
             let fill = match row_index {
                 Some(index) if pressed == Some(index) => {
@@ -214,6 +275,7 @@ fn paint_label(
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =
         (cx.snapshot, cx.theme, cx.scale, cx.scroll_y, cx.clip);
+    let visible = cx.visible;
     let (fonts, atlas) = (&mut *cx.fonts, &mut *cx.atlas);
     if l.font_size.is_some_and(|fs| fs <= 0.0) {
         return;
@@ -246,6 +308,19 @@ fn paint_label(
                 .unwrap_or(fs * theme.typography.line_height),
             ..TextStyle::default()
         };
+        // Glyphs and decorations may leave their line box by under one em.
+        let margin = fs.max(style.line_height) + EDGE_MARGIN;
+        // Text runs right and down from the label's origin, possibly past a
+        // smaller layout rect, so before shaping only a start beyond the
+        // bottom or right edge rules it out.
+        if !visible.shows([rect.x, y_text, f32::INFINITY, f32::INFINITY], margin) {
+            return;
+        }
+        // Aligned and truncated text is clipped to the rect.
+        let clipped = alignment.is_some() || truncated;
+        if clipped && !visible.shows([rect.x, y_text, rect.width, rect.height], EDGE_MARGIN) {
+            return;
+        }
         let available = (rect.width - (text_x - rect.x)).max(0.0);
         let shaped = if truncated {
             fonts.shape_with_ellipsis(display_text, &style, available, scale)
@@ -265,6 +340,17 @@ fn paint_label(
             available,
             shaped.width,
         );
+        // Unclipped text may be wider or taller than the rect; right-to-left
+        // lines sit at the far side of `available`.
+        let extent = [
+            text_x,
+            y_text,
+            shaped.width.max(available),
+            shaped.height.max(rect.height),
+        ];
+        if !clipped && !visible.shows(extent, margin) {
+            return;
+        }
         // ROADMAP 130: underline and strikethrough, one line per visual
         // line, in the text colour.
         let lines: Vec<[f32; 4]> = shaped
@@ -289,7 +375,7 @@ fn paint_label(
             theme_color(text_color),
             prepared,
         );
-        if alignment.is_some() || truncated {
+        if clipped {
             let [x, y, w, h] = intersect_clip([rect.x, y_text, rect.width, rect.height], clip);
             painter.with_clip(Rect::new(x, y, w, h), |painter| {
                 paint_lines(painter);
@@ -310,12 +396,15 @@ fn paint_button(
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =
         (cx.snapshot, cx.theme, cx.scale, cx.scroll_y, cx.clip);
-    let (hovered, pressed) = (cx.hovered, cx.pressed);
+    let (hovered, pressed, visible) = (cx.hovered, cx.pressed, cx.visible);
     let btn_idx = &mut *cx.btn_idx;
     let (fonts, atlas) = (&mut *cx.fonts, &mut *cx.atlas);
     if let Some(rect) = snapshot.get(layout.id) {
         let y = rect.y - scroll_y;
         let st = button_state_for_render(btn, btn_idx, hovered, pressed);
+        if !visible.shows([rect.x, y, rect.width, rect.height], EDGE_MARGIN) {
+            return;
+        }
         let resolved = btn.resolve_style(theme, st);
         painter.rect(
             Rect::new(rect.x, y, rect.width, rect.height),
@@ -377,6 +466,9 @@ fn paint_separator(painter: &mut Painter<'_>, cx: &mut ContentPaint<'_>, layout:
     let (snapshot, scroll_y, colors) = (cx.snapshot, cx.scroll_y, cx.theme.colors);
     if let Some(rect) = snapshot.get(layout.id) {
         let y = rect.y - scroll_y;
+        if !cx.visible.shows([rect.x, y, rect.width, 1.0], EDGE_MARGIN) {
+            return;
+        }
         painter.fill_rect(
             Rect::new(rect.x, y, rect.width, 1.0),
             theme_color(colors.border),
@@ -394,6 +486,20 @@ fn paint_card_surface(
     let colors = theme.colors;
     if let Some(rect) = snapshot.get(layout.id) {
         let y = rect.y - scroll_y;
+        // The elevated shadow is offset and spread beyond the card.
+        let reach = if c.variant == CardVariant::Elevated {
+            let shadow = theme.shadows.sm;
+            (shadow.spread + shadow.blur * 0.5).max(0.0)
+                + shadow.offset_x.abs().max(shadow.offset_y.abs())
+        } else {
+            0.0
+        };
+        if !cx
+            .visible
+            .shows([rect.x, y, rect.width, rect.height], reach + EDGE_MARGIN)
+        {
+            return;
+        }
         // A theme token (`Styled::bg`) follows the active theme, then a fixed colour.
         let (bg, border) = if let Some(custom_bg) = c
             .style
@@ -443,6 +549,10 @@ fn paint_dialog_panel(painter: &mut Painter<'_>, cx: &mut ContentPaint<'_>, layo
     if let Some(rect) = snapshot.get(layout.id)
         && rect.width > 0.0
         && rect.height > 0.0
+        && cx.visible.shows(
+            [rect.x, rect.y - scroll_y, rect.width, rect.height],
+            EDGE_MARGIN,
+        )
     {
         painter.rect(
             Rect::new(rect.x, rect.y - scroll_y, rect.width, rect.height),
@@ -460,6 +570,7 @@ fn paint_canvas(
     layout: &LayoutNode,
 ) {
     let (snapshot, theme, scroll_y, clip) = (cx.snapshot, cx.theme, cx.scroll_y, cx.clip);
+    let visible = cx.visible;
     let btn_idx = &mut *cx.btn_idx;
     if let Some(rect) = snapshot.get(layout.id)
         && rect.width > 0.0
@@ -467,6 +578,12 @@ fn paint_canvas(
     {
         if c.activate().is_some() {
             *btn_idx += 1;
+        }
+        if !visible.shows(
+            [rect.x, rect.y - scroll_y, rect.width, rect.height],
+            CANVAS_MARGIN,
+        ) {
+            return;
         }
         let canvas_rect = Rect::new(rect.x, rect.y - scroll_y, rect.width, rect.height);
         let clip_rect = Rect::new(clip[0], clip[1], clip[2], clip[3]);
@@ -485,6 +602,7 @@ fn paint_text_input(
 ) {
     let (snapshot, theme, scale, scroll_y, clip) =
         (cx.snapshot, cx.theme, cx.scale, cx.scroll_y, cx.clip);
+    let visible = cx.visible;
     let (fonts, atlas) = (&mut *cx.fonts, &mut *cx.atlas);
     let colors = theme.colors;
     if ti.key.as_str() == "gallery_search__input" {
@@ -492,6 +610,9 @@ fn paint_text_input(
     }
     if let Some(rect) = snapshot.get(layout.id) {
         let y = rect.y - scroll_y;
+        if !visible.shows([rect.x, y, rect.width, rect.height], EDGE_MARGIN) {
+            return;
+        }
         painter.rect(
             Rect::new(rect.x, y, rect.width, rect.height),
             RectStyle::solid(theme_color(colors.surface))

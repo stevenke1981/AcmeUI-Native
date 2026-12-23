@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use std::process::{Command, Output};
 
 /// Benchmark names the quick suite must emit. Keep in sync with `src/cases`.
-const EXPECTED_NAMES: [&str; 23] = [
+const EXPECTED_NAMES: [&str; 25] = [
     "layout/100_nodes",
     "layout/500_nodes",
     "layout/1000_nodes",
@@ -31,6 +31,8 @@ const EXPECTED_NAMES: [&str; 23] = [
     "render_cpu/layer_small_40x40",
     "render_cpu/layer_full_frame",
     "render_cpu/layer_nested_3_small_40x40",
+    "render_cpu/2000_quads_unchanged",
+    "render_cpu/2000_quads_one_quad_changed",
 ];
 
 const QUICK_SAMPLES: f64 = 9.0;

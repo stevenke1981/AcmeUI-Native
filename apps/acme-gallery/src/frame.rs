@@ -3,6 +3,9 @@
 //! `Application::frame` in `main.rs` only orchestrates these named steps; the
 //! order of side effects (layout, hit regions, painting, hit layer) is part of
 //! the behaviour and must stay as listed there.
+//!
+//! ROADMAP 235: after only hover and page-scroll changes, a frame reuses the
+//! last [`FrameLayout`] (see [`FrameReuse`]) and runs the later phases on it.
 
 use super::*;
 
@@ -17,8 +20,91 @@ pub(super) struct FrameLayout {
     retained_ids: bool,
 }
 
+/// What a frame's layout was built from, besides the gallery state that only
+/// an event or a tick changes.
+#[derive(PartialEq)]
+pub(super) struct FrameInputs {
+    window: WindowId,
+    size: [f32; 2],
+    scale: f32,
+    category: usize,
+    dark: bool,
+    theme_pack: String,
+}
+
+/// What happened since the last frame.
+#[derive(Clone, Copy, Default, PartialEq)]
+enum Pending {
+    /// No event: a host may have changed anything.
+    #[default]
+    Unknown,
+    /// Only plain hover and page-scroll changes.
+    PaintOnly,
+    /// Something that can change the widget tree or its layout.
+    Layout,
+}
+
+/// Hover and page scroll change neither the widget tree nor its layout, so a
+/// frame after only those reuses the last one's. Reuse is opt-in: without
+/// such an event, or with anything else, the frame rebuilds.
+#[derive(Default)]
+pub(super) struct FrameReuse {
+    pending: Pending,
+    /// Set by the plain hover (`true` when it changed) and page-scroll
+    /// branches while one event is routed.
+    pub(super) plain: Option<bool>,
+    last: Option<(FrameInputs, FrameLayout)>,
+    /// Test oracle: always rebuild.
+    #[cfg(test)]
+    pub(super) disabled: bool,
+    /// Frames that reused a layout.
+    #[cfg(test)]
+    pub(super) reused: u32,
+}
+
+impl FrameReuse {
+    /// Something other than a plain hover or page scroll happened.
+    pub(super) fn invalidate(&mut self) {
+        self.pending = Pending::Layout;
+    }
+
+    /// Record a routed event. `other` says it also did something besides what
+    /// its plain branch did.
+    pub(super) fn record(&mut self, other: bool) {
+        match self.plain.take() {
+            // A move that changes nothing says nothing either way.
+            Some(false) if !other => {}
+            Some(true) if !other => {
+                if self.pending != Pending::Layout {
+                    self.pending = Pending::PaintOnly;
+                }
+            }
+            _ => self.invalidate(),
+        }
+    }
+
+    /// The last frame's layout, when only hover and scroll changed since it
+    /// was built from the same inputs.
+    pub(super) fn take(&mut self, inputs: &FrameInputs) -> Option<FrameLayout> {
+        let pending = std::mem::take(&mut self.pending);
+        let (built_from, layout) = self.last.take()?;
+        let reuse = pending == Pending::PaintOnly && built_from == *inputs;
+        #[cfg(test)]
+        let reuse = reuse && !self.disabled;
+        #[cfg(test)]
+        {
+            self.reused += u32::from(reuse);
+        }
+        reuse.then_some(layout)
+    }
+
+    /// Keep this frame's layout for the next one.
+    pub(super) fn keep(&mut self, inputs: FrameInputs, layout: FrameLayout) {
+        self.last = Some((inputs, layout));
+    }
+}
+
 impl Gallery {
-    /// Build the widget description, reconcile retained IDs and compute layout.
     pub(super) fn update_frame_tour_spotlight(&mut self, layout: &FrameLayout) {
         self.update_tour_spotlight(&layout.description, &layout.root, &layout.snapshot);
     }
@@ -27,6 +113,30 @@ impl Gallery {
         self.update_notification_rect(&layout.description, &layout.root, &layout.snapshot);
     }
 
+    pub(super) fn frame_inputs(&self, context: &FrameContext) -> FrameInputs {
+        FrameInputs {
+            window: context.window,
+            size: [context.logical_width, context.logical_height],
+            scale: context.scale_factor,
+            category: self.selected_category,
+            dark: self.dark,
+            theme_pack: self.theme_pack.clone(),
+        }
+    }
+
+    /// Spinners animate only while in view, so this follows the scroll.
+    pub(super) fn update_spinner_visibility(&mut self, layout: &FrameLayout, height: f32) {
+        self.spinner.visible = self.selected_category == 7
+            && spinner_motion::visible(
+                &layout.description,
+                &layout.root,
+                &layout.snapshot,
+                self.scroll,
+                height,
+            );
+    }
+
+    /// Build the widget description, reconcile retained IDs and compute layout.
     pub(super) fn build_frame_layout(
         &mut self,
         context: &FrameContext,
@@ -65,9 +175,6 @@ impl Gallery {
             )
             .expect("finite gallery viewport");
 
-        self.spinner.visible = self.selected_category == 7
-            && spinner_motion::visible(&description, &root, &snapshot, self.scroll, height);
-
         #[cfg(test)]
         {
             self.last_frame_layout = Some((root.clone(), snapshot.clone()));
@@ -76,14 +183,16 @@ impl Gallery {
         // 7. Extract IDs
         let ids = extract_gallery_ids(&root);
 
-        FrameLayout {
+        let layout = FrameLayout {
             description,
             root,
             snapshot,
             ids,
             layout_context,
             retained_ids,
-        }
+        };
+        self.update_spinner_visibility(&layout, height);
+        layout
     }
 
     /// Export this frame's accessibility tree with the layout's IDs. Skipped

@@ -4,10 +4,12 @@
 //! Retained binding shares its stable identities with layout and accessibility;
 //! focus eligibility includes containers carrying activation messages.
 
+use std::fmt::Write as _;
+
 use acmeui_core::ViewNode;
 use acmeui_core::WidgetKey;
 
-use crate::WidgetNode;
+use crate::{TreeNode, WidgetNode};
 
 /// Auto-key prefix used for widgets that do not have an explicit user-supplied
 /// key (e.g. `Label`, `Separator`).
@@ -31,13 +33,20 @@ const AUTO_KEY_PREFIX: &str = "__auto";
 /// Phase 1 diagnostics.
 pub fn widget_to_views<M>(roots: &[WidgetNode<M>]) -> Vec<ViewNode> {
     let mut views = Vec::with_capacity(roots.len());
+    // Auto keys are assembled here, so each costs only its own allocation.
+    let mut scratch = String::new();
     for (i, w) in roots.iter().enumerate() {
-        views.push(widget_to_view(w, "", i));
+        views.push(widget_to_view(w, "", i, &mut scratch));
     }
     views
 }
 
-fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) -> ViewNode {
+fn widget_to_view<M>(
+    widget: &WidgetNode<M>,
+    parent_path: &str,
+    index: usize,
+    scratch: &mut String,
+) -> ViewNode {
     match widget {
         // ── Containers ──────────────────────────────────────────────────────
         WidgetNode::Row(v) | WidgetNode::Column(v) | WidgetNode::Stack(v) => {
@@ -46,20 +55,37 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
                 WidgetNode::Column(_) => "column",
                 _ => "stack",
             };
-            let mut view = container_view(v.key.as_ref(), kind, &v.children, parent_path, index);
+            let mut view = container_view(
+                v.key.as_ref(),
+                kind,
+                &v.children,
+                parent_path,
+                index,
+                scratch,
+            );
             view.focusable = v.activation_message().is_some();
             view
         }
-        WidgetNode::Card(v) => {
-            container_view(v.key.as_ref(), "card", &v.children, parent_path, index)
-        }
-        WidgetNode::ScrollView(v) => {
-            container_view(Some(&v.key), "scroll_view", &v.children, parent_path, index)
-        }
+        WidgetNode::Card(v) => container_view(
+            v.key.as_ref(),
+            "card",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
+        WidgetNode::ScrollView(v) => container_view(
+            Some(&v.key),
+            "scroll_view",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
 
         // ── Labels (no explicit key) ────────────────────────────────────────
         WidgetNode::Label(_l) => ViewNode {
-            key: auto_key(parent_path, index, "label"),
+            key: auto_key(scratch, parent_path, index, "label"),
             kind: "label".into(),
             children: vec![],
             focusable: false,
@@ -80,7 +106,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
 
         // ── Separator (no explicit key) ─────────────────────────────────────
         WidgetNode::Separator(_) => ViewNode {
-            key: auto_key(parent_path, index, "separator"),
+            key: auto_key(scratch, parent_path, index, "separator"),
             kind: "separator".into(),
             children: vec![],
             focusable: false,
@@ -99,7 +125,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
         // ── Overlays ────────────────────────────────────────────────────────
         WidgetNode::Tooltip(v) => {
             // Tooltip has a single child; treat transparently but keep in tree.
-            let child = widget_to_view(&v.child, v.key.as_str(), 0);
+            let child = widget_to_view(&v.child, v.key.as_str(), 0, scratch);
             ViewNode {
                 key: v.key.clone(),
                 kind: "tooltip".into(),
@@ -114,7 +140,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
                 .children
                 .iter()
                 .enumerate()
-                .map(|(i, c)| widget_to_view(c, v.key.as_str(), i))
+                .map(|(i, c)| widget_to_view(c, v.key.as_str(), i, scratch))
                 .collect();
             ViewNode {
                 key: v.key.clone(),
@@ -134,7 +160,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
             disabled: false,
         },
         WidgetNode::Dialog(v) => {
-            let content = widget_to_view(&v.content, v.key.as_str(), 0);
+            let content = widget_to_view(&v.content, v.key.as_str(), 0, scratch);
             ViewNode {
                 key: v.key.clone(),
                 kind: "dialog".into(),
@@ -154,6 +180,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
                 &v.children,
                 parent_path,
                 index,
+                scratch,
             )
         }
         WidgetNode::Tree(v) => {
@@ -165,7 +192,7 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
                 .enumerate()
                 .map(|(i, tn)| {
                     // Each visible tree node's content widget.
-                    let mut vn = widget_to_view(&tn.content, v.key.as_str(), i);
+                    let mut vn = widget_to_view(&tn.content, v.key.as_str(), i, scratch);
                     vn.kind = "tree_node".into();
                     vn
                 })
@@ -180,30 +207,62 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
         }
         WidgetNode::Table(v) => {
             // all_cells is a flat list of all cell widgets.
-            container_view(Some(&v.key), "table", &v.all_cells, parent_path, index)
+            container_view(
+                Some(&v.key),
+                "table",
+                &v.all_cells,
+                parent_path,
+                index,
+                scratch,
+            )
         }
-        WidgetNode::DataGrid(v) => {
-            container_view(Some(&v.key), "data_grid", &v.all_cells, parent_path, index)
-        }
+        WidgetNode::DataGrid(v) => container_view(
+            Some(&v.key),
+            "data_grid",
+            &v.all_cells,
+            parent_path,
+            index,
+            scratch,
+        ),
 
         // ── Navigation widgets ──────────────────────────────────────────────
-        WidgetNode::NavRail(v) => {
-            container_view(Some(&v.key), "nav_rail", &v.children, parent_path, index)
-        }
-        WidgetNode::Sidebar(v) => {
-            container_view(Some(&v.key), "sidebar", &v.children, parent_path, index)
-        }
-        WidgetNode::TabBar(v) => {
-            container_view(Some(&v.key), "tab_bar", &v.children, parent_path, index)
-        }
-        WidgetNode::Breadcrumb(v) => {
-            container_view(Some(&v.key), "breadcrumb", &v.children, parent_path, index)
-        }
+        WidgetNode::NavRail(v) => container_view(
+            Some(&v.key),
+            "nav_rail",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
+        WidgetNode::Sidebar(v) => container_view(
+            Some(&v.key),
+            "sidebar",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
+        WidgetNode::TabBar(v) => container_view(
+            Some(&v.key),
+            "tab_bar",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
+        WidgetNode::Breadcrumb(v) => container_view(
+            Some(&v.key),
+            "breadcrumb",
+            &v.children,
+            parent_path,
+            index,
+            scratch,
+        ),
         WidgetNode::Canvas(v) => ViewNode {
             key: v
                 .id
                 .clone()
-                .unwrap_or_else(|| auto_key(parent_path, index, "canvas")),
+                .unwrap_or_else(|| auto_key(scratch, parent_path, index, "canvas")),
             kind: "canvas".into(),
             children: vec![],
             focusable: v.on_click.is_some(),
@@ -216,32 +275,59 @@ fn widget_to_view<M>(widget: &WidgetNode<M>, parent_path: &str, index: usize) ->
 /// children, in the same order. [`crate::retained_binding`] walks the widget
 /// tree with this function so its node pairing matches the retained tree by
 /// construction; a unit test keeps the two traversals in sync.
-pub(crate) fn view_child_widgets<M>(widget: &WidgetNode<M>) -> Vec<&WidgetNode<M>> {
-    match widget {
-        WidgetNode::Row(v) => v.children.iter().collect(),
-        WidgetNode::Column(v) => v.children.iter().collect(),
-        WidgetNode::Stack(v) => v.children.iter().collect(),
-        WidgetNode::Card(v) => v.children.iter().collect(),
-        WidgetNode::ScrollView(v) => v.children.iter().collect(),
-        WidgetNode::VirtualList(v) => v.children.iter().collect(),
-        WidgetNode::NavRail(v) => v.children.iter().collect(),
-        WidgetNode::Sidebar(v) => v.children.iter().collect(),
-        WidgetNode::TabBar(v) => v.children.iter().collect(),
-        WidgetNode::Breadcrumb(v) => v.children.iter().collect(),
-        WidgetNode::Table(v) => v.all_cells.iter().collect(),
-        WidgetNode::DataGrid(v) => v.all_cells.iter().collect(),
-        WidgetNode::Tree(v) => v.children.iter().map(|node| &node.content).collect(),
-        WidgetNode::Tooltip(v) => vec![v.child.as_ref()],
-        WidgetNode::Popover(v) => v.children.iter().collect(),
-        WidgetNode::Dialog(v) => vec![v.content.as_ref()],
+pub(crate) fn view_child_widgets<M>(widget: &WidgetNode<M>) -> ViewChildren<'_, M> {
+    let widgets: &[WidgetNode<M>] = match widget {
+        WidgetNode::Row(v) => &v.children,
+        WidgetNode::Column(v) => &v.children,
+        WidgetNode::Stack(v) => &v.children,
+        WidgetNode::Card(v) => &v.children,
+        WidgetNode::ScrollView(v) => &v.children,
+        WidgetNode::VirtualList(v) => &v.children,
+        WidgetNode::NavRail(v) => &v.children,
+        WidgetNode::Sidebar(v) => &v.children,
+        WidgetNode::TabBar(v) => &v.children,
+        WidgetNode::Breadcrumb(v) => &v.children,
+        WidgetNode::Table(v) => &v.all_cells,
+        WidgetNode::DataGrid(v) => &v.all_cells,
+        WidgetNode::Tree(v) => return ViewChildren::TreeNodes(v.children.iter()),
+        WidgetNode::Tooltip(v) => std::slice::from_ref(v.child.as_ref()),
+        WidgetNode::Popover(v) => &v.children,
+        WidgetNode::Dialog(v) => std::slice::from_ref(v.content.as_ref()),
         WidgetNode::Label(_)
         | WidgetNode::Button(_)
         | WidgetNode::Separator(_)
         | WidgetNode::TextInput(_)
         | WidgetNode::Menu(_)
-        | WidgetNode::Canvas(_) => Vec::new(),
+        | WidgetNode::Canvas(_) => &[],
+    };
+    ViewChildren::Widgets(widgets.iter())
+}
+
+/// Borrowed iterator returned by [`view_child_widgets`]; it allocates nothing.
+pub(crate) enum ViewChildren<'a, M> {
+    Widgets(std::slice::Iter<'a, WidgetNode<M>>),
+    TreeNodes(std::slice::Iter<'a, TreeNode<M>>),
+}
+
+impl<'a, M> Iterator for ViewChildren<'a, M> {
+    type Item = &'a WidgetNode<M>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        match self {
+            Self::Widgets(widgets) => widgets.next(),
+            Self::TreeNodes(nodes) => nodes.next().map(|node| &node.content),
+        }
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        match self {
+            Self::Widgets(widgets) => widgets.size_hint(),
+            Self::TreeNodes(nodes) => nodes.size_hint(),
+        }
     }
 }
+
+impl<M> ExactSizeIterator for ViewChildren<'_, M> {}
 
 /// Helper: build a `ViewNode` for a container-style widget.
 fn container_view<M>(
@@ -250,15 +336,16 @@ fn container_view<M>(
     children: &[WidgetNode<M>],
     parent_path: &str,
     index: usize,
+    scratch: &mut String,
 ) -> ViewNode {
     let actual_key = match key {
         Some(k) => k.clone(),
-        None => auto_key(parent_path, index, kind),
+        None => auto_key(scratch, parent_path, index, kind),
     };
     let child_views: Vec<ViewNode> = children
         .iter()
         .enumerate()
-        .map(|(i, c)| widget_to_view(c, actual_key.as_str(), i))
+        .map(|(i, c)| widget_to_view(c, actual_key.as_str(), i, scratch))
         .collect();
     ViewNode {
         key: actual_key,
@@ -269,13 +356,21 @@ fn container_view<M>(
     }
 }
 
-/// Generate an auto-key for widgets without an explicit key.
-fn auto_key(parent_path: &str, index: usize, kind: &str) -> WidgetKey {
-    if parent_path.is_empty() {
-        WidgetKey::new(format!("{AUTO_KEY_PREFIX}:{index}:{kind}"))
-    } else {
-        WidgetKey::new(format!("{AUTO_KEY_PREFIX}:{parent_path}:{index}:{kind}"))
+/// Generate an auto-key for widgets without an explicit key:
+/// `__auto[:{parent_path}]:{index}:{kind}`, assembled in `scratch`.
+fn auto_key(scratch: &mut String, parent_path: &str, index: usize, kind: &str) -> WidgetKey {
+    scratch.clear();
+    scratch.push_str(AUTO_KEY_PREFIX);
+    if !parent_path.is_empty() {
+        scratch.push(':');
+        scratch.push_str(parent_path);
     }
+    scratch.push(':');
+    // Writing to a `String` cannot fail.
+    let _ = write!(scratch, "{index}");
+    scratch.push(':');
+    scratch.push_str(kind);
+    WidgetKey::new(scratch.as_str())
 }
 
 #[cfg(test)]
@@ -369,6 +464,38 @@ mod tests {
         assert_ne!(
             views[0].children[0].key.as_str(),
             views[0].children[1].key.as_str()
+        );
+    }
+
+    /// The synthetic keys are part of the retained identity: their text must
+    /// not depend on how it is assembled.
+    #[test]
+    fn auto_keys_are_spelled_exactly() {
+        let mut scratch = String::from("left over from the previous key");
+        for parent in ["", "root", "__auto:0:column", "a:b", "\u{7e41}\u{9ad4}"] {
+            for index in [0, 7, 10, 1_234_567, usize::MAX] {
+                let expected = if parent.is_empty() {
+                    format!("__auto:{index}:label")
+                } else {
+                    format!("__auto:{parent}:{index}:label")
+                };
+                let key = auto_key(&mut scratch, parent, index, "label");
+                assert_eq!(key.as_str(), expected);
+            }
+        }
+        let tree = column::<()>()
+            .child(label("A"))
+            .child(row::<()>().child(separator::<()>()).build())
+            .build();
+        let views = widget_to_views(&[label::<()>("first"), tree]);
+        assert_eq!(views[0].key.as_str(), "__auto:0:label");
+        assert_eq!(views[1].key.as_str(), "__auto:1:column");
+        let children = &views[1].children;
+        assert_eq!(children[0].key.as_str(), "__auto:__auto:1:column:0:label");
+        assert_eq!(children[1].key.as_str(), "__auto:__auto:1:column:1:row");
+        assert_eq!(
+            children[1].children[0].key.as_str(),
+            "__auto:__auto:__auto:1:column:1:row:0:separator"
         );
     }
 

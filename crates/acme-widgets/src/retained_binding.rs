@@ -14,6 +14,7 @@
 //! layout) have no binding and receive IDs from [`SyntheticIds`].
 
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 use std::marker::PhantomData;
 
 use acmeui_core::{NodeId, RetainedTree};
@@ -25,10 +26,32 @@ use crate::view_bridge::view_child_widgets;
 /// upward and must stay below this value; synthetic IDs never collide with them.
 pub const SYNTHETIC_ID_BASE: u64 = 1 << 48;
 
+/// Hasher for the address-keyed map. Widget addresses come from this process,
+/// so one multiplication replaces SipHash.
+#[derive(Default)]
+struct AddressHasher(u64);
+
+impl Hasher for AddressHasher {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    fn write(&mut self, bytes: &[u8]) {
+        for &byte in bytes {
+            self.write_usize(usize::from(byte));
+        }
+    }
+
+    fn write_usize(&mut self, value: usize) {
+        let mixed = (self.0 ^ value as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        self.0 = mixed ^ (mixed >> 32);
+    }
+}
+
 /// Stable retained IDs for the widgets of one borrowed description.
 #[derive(Debug)]
 pub struct RetainedBinding<'a> {
-    ids: HashMap<usize, NodeId>,
+    ids: HashMap<usize, NodeId, BuildHasherDefault<AddressHasher>>,
     mismatches: usize,
     _description: PhantomData<&'a ()>,
 }
@@ -68,8 +91,10 @@ pub fn bind_retained<'a, M>(
     roots: &'a [WidgetNode<M>],
     tree: &RetainedTree,
 ) -> RetainedBinding<'a> {
+    // Sized once, so the map never rehashes while binding.
+    let widgets = roots.iter().map(count_widgets).sum();
     let mut binding = RetainedBinding {
-        ids: HashMap::new(),
+        ids: HashMap::with_capacity_and_hasher(widgets, BuildHasherDefault::default()),
         mismatches: 0,
         _description: PhantomData,
     };
@@ -81,6 +106,10 @@ pub fn bind_retained<'a, M>(
         bind_node(widget, id, tree, &mut binding);
     }
     binding
+}
+
+fn count_widgets<M>(widget: &WidgetNode<M>) -> usize {
+    1 + view_child_widgets(widget).map(count_widgets).sum::<usize>()
 }
 
 fn bind_node<M>(
@@ -102,7 +131,7 @@ fn bind_node<M>(
     if children.len() != node.children.len() {
         binding.mismatches += 1;
     }
-    for (child, &child_id) in children.into_iter().zip(&node.children) {
+    for (child, &child_id) in children.zip(&node.children) {
         bind_node(child, child_id, tree, binding);
     }
 }
@@ -247,7 +276,7 @@ mod tests {
         fn check(widget: &WidgetNode<()>, view: &acmeui_core::ViewNode) {
             let children = view_child_widgets(widget);
             assert_eq!(children.len(), view.children.len(), "kind {}", view.kind);
-            for (c, v) in children.into_iter().zip(&view.children) {
+            for (c, v) in children.zip(&view.children) {
                 check(c, v);
             }
         }

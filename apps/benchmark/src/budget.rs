@@ -82,6 +82,9 @@ pub const BUDGETS: &[(&str, Budget)] = &[
     ("render_cpu/layer_small_40x40", baseline(0, 0)),
     ("render_cpu/layer_full_frame", baseline(0, 0)),
     ("render_cpu/layer_nested_3_small_40x40", baseline(0, 0)),
+    // ROADMAP 235: comparing with the previous frame allocates nothing.
+    ("render_cpu/2000_quads_unchanged", baseline(0, 0)),
+    ("render_cpu/2000_quads_one_quad_changed", baseline(0, 0)),
 ];
 
 /// Largest value allowed for a baseline: `baseline + TOLERANCE_PERCENT`, rounded up.

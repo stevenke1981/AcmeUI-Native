@@ -127,11 +127,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ] {
         let scene = scene(path, clip);
         let mut cpu = CpuRenderer::new(256, 192, 1.25)?;
+        // An unchanged scene draws nothing; `resize` forces the full redraw.
         for _ in 0..10 {
+            cpu.resize(256, 192, 1.25)?;
             cpu.render_scene(black_box(&scene))?;
         }
         let mut samples = Vec::new();
         for _ in 0..51 {
+            cpu.resize(256, 192, 1.25)?;
             let start = Instant::now();
             cpu.render_scene(black_box(&scene))?;
             samples.push(start.elapsed().as_nanos() as u64);
