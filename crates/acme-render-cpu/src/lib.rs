@@ -91,6 +91,12 @@ fn channel(v: f32) -> u32 {
 fn pack(c: Color) -> u32 {
     (channel(c.a) << 24) | (channel(c.r) << 16) | (channel(c.g) << 8) | channel(c.b)
 }
+/// `value.round() as u32` for every `f32`, without the `roundf` call that
+/// baseline x86-64 makes: it cost most of each `blend`. The addend is the
+/// largest `f32` below one half.
+fn round_u32(value: f32) -> u32 {
+    (value + 0.499_999_97) as u32
+}
 fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     let opacity = opacity.clamp(0.0, 1.0);
     if opacity <= 0.0 {
@@ -111,9 +117,9 @@ fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     let c = |shift: u32| {
         let s = ((src >> shift) & 255u32) as f32;
         let d = ((dst >> shift) & 255u32) as f32;
-        ((s * sa + d * da * (1.0 - sa / 255.0)) / out_a).round() as u32
+        round_u32((s * sa + d * da * (1.0 - sa / 255.0)) / out_a)
     };
-    ((out_a.round() as u32) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
+    (round_u32(out_a) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
 }
 
 fn row_interior_span(

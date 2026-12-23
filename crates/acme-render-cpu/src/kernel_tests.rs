@@ -55,6 +55,66 @@ impl Rng {
     }
 }
 
+/// `blend` as first written, with `f32::round`. The kernels and the faster
+/// rounding must give these bytes.
+fn reference_blend(dst: u32, src: u32, opacity: f32) -> u32 {
+    let opacity = opacity.clamp(0.0, 1.0);
+    if opacity <= 0.0 {
+        return dst;
+    }
+    if opacity == 1.0 && (src >> 24) == 255 {
+        return src;
+    }
+    let sa = ((src >> 24) & 255) as f32 * opacity;
+    if sa <= 0.0 {
+        return dst;
+    }
+    let da = ((dst >> 24) & 255) as f32;
+    let out_a = sa + da * (1.0 - sa / 255.0);
+    if out_a <= 0.0 {
+        return 0;
+    }
+    let c = |shift: u32| {
+        let s = ((src >> shift) & 255u32) as f32;
+        let d = ((dst >> shift) & 255u32) as f32;
+        ((s * sa + d * da * (1.0 - sa / 255.0)) / out_a).round() as u32
+    };
+    ((out_a.round() as u32) << 24) | (c(16) << 16) | (c(8) << 8) | c(0)
+}
+
+#[test]
+fn round_u32_equals_round() {
+    let check = |bits: u32| {
+        let value = f32::from_bits(bits);
+        assert_eq!(round_u32(value), value.round() as u32, "{value:?}");
+    };
+    // Every neighbour of every integer and every half `blend` can produce.
+    for half in 0..=512u32 {
+        let bits = (half as f32 * 0.5).to_bits();
+        for offset in 0..=4 {
+            check(bits.wrapping_add(offset));
+            check(bits.wrapping_sub(offset));
+        }
+    }
+    // A sparse walk over every sign and exponent, NaN and infinity included.
+    (0..=u32::MAX).step_by(1009).for_each(check);
+}
+
+#[test]
+fn blend_equals_the_reference_on_random_input() {
+    let mut rng = Rng(0x1234_2222_3333_4441);
+    let fixed = [1.0, 0.0, 0.5, 1.0 / 255.0, 0.999_999, 2.0, -1.0, f32::NAN];
+    for round in 0..400_000 {
+        let opacity = fixed.get(round % 16).copied().unwrap_or_else(|| rng.unit());
+        let (dst, src) = (rng.pixel(), rng.pixel());
+        assert_eq!(
+            blend(dst, src, opacity),
+            reference_blend(dst, src, opacity),
+            "{dst:08x} {src:08x} {opacity}"
+        );
+    }
+}
+
 /// Opaque destinations that walk every value of every channel independently.
 fn every_opaque_value() -> impl Iterator<Item = u32> {
     (0..256u32).map(|v| 0xff00_0000 | v << 16 | (255 - v) << 8 | (v * 7 % 256))
