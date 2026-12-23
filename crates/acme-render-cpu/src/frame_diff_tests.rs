@@ -582,6 +582,43 @@ fn resize_and_rejected_scenes_force_a_full_redraw() {
 }
 
 #[test]
+fn equal_pixels_in_new_buffers_redraw_nothing() {
+    // Side by side, under one key and revision, each built anew for every scene.
+    let scene = |levels: &[u8]| {
+        let mut scene = Scene::new();
+        for (at, &level) in levels.iter().enumerate() {
+            let pixels = [level, 0, 0, 255].repeat(16);
+            scene.push(DrawCommand::Image(ImagePrimitive {
+                image: Rgba8Image::new(ImageKey::new(1), 0, 4, 4, pixels).expect("image"),
+                rect: Rect::new(at as f32 * 8.0, 0.0, 4.0, 4.0),
+                fit: ImageFit::Fill,
+            }));
+        }
+        scene
+    };
+    let mut cpu = CpuRenderer::new(64, 8, 1.0).expect("renderer");
+    let draw = |cpu: &mut CpuRenderer, levels: &[u8]| {
+        cpu.render_scene(&scene(levels)).expect("renders");
+        let mut fresh = CpuRenderer::new(64, 8, 1.0).expect("renderer");
+        fresh.render_scene(&scene(levels)).expect("renders");
+        assert_eq!(cpu.pixels(), fresh.pixels(), "{levels:?}");
+        cpu.redrawn_pixels
+    };
+    assert_eq!(draw(&mut cpu, &[10, 20]), 64 * 8);
+    for _ in 0..3 {
+        assert_eq!(draw(&mut cpu, &[10, 20]), 0);
+    }
+    // Both pixel sets are known, but not at these places.
+    assert!(draw(&mut cpu, &[20, 10]) > 0);
+    // One image changes: only its place, one pixel wider on every side.
+    assert_eq!(draw(&mut cpu, &[20, 30]), 6 * 5);
+    // One leaves and returns, so images are no longer found by their position.
+    assert!(draw(&mut cpu, &[30]) > 0);
+    assert!(draw(&mut cpu, &[20, 30]) > 0);
+    assert_eq!(draw(&mut cpu, &[20, 30]), 0);
+}
+
+#[test]
 fn new_pixels_under_the_same_key_and_revision_are_drawn() {
     let mut cpu = CpuRenderer::new(8, 8, 1.0).expect("renderer");
     // Each scene is dropped before the next image is allocated, so without the

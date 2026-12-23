@@ -744,8 +744,8 @@ impl CpuRenderer {
     ///
     /// Only the parts that differ from the previous frame are redrawn, with the
     /// same pixels a full redraw would give. An unchanged scene costs no pixel
-    /// work. The renderer keeps a reference to the pixel buffers of the images
-    /// in the shown frame until the next one.
+    /// work. The renderer keeps a reference to one pixel buffer for each image
+    /// in the shown frame: the scene's, or an equal one from an earlier frame.
     pub fn render_scene(&mut self, scene: &Scene) -> Result<(), CpuRenderError> {
         if let Err(error) = self.validate_scene(scene) {
             self.diff.invalidate();
