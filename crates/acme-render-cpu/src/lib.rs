@@ -12,7 +12,9 @@ mod frame_diff;
 mod kernel;
 mod layer;
 mod mesh;
-use coverage::{clipped_quad_coverage, quad_coverage};
+use coverage::{
+    CornerSquares, clipped_quad_coverage, corner_coverage, quad_coverage, square_radius,
+};
 use frame_diff::FrameDiff;
 use kernel::{SpanFill, crossing_clip, mask_pixels, present};
 #[cfg(test)]
@@ -262,33 +264,49 @@ fn shape_row(
     ShapeRow { full, reach }
 }
 
-/// A quad's shapes and colours, for the pixels whose coverage must be computed.
-struct QuadEdge {
-    rect: Bounds,
+/// A rounded rectangle and, when [`square_radius`] accepts it, the coverage of
+/// its corners.
+#[derive(Clone, Copy)]
+struct Shape<'a> {
+    bounds: Bounds,
     radius: f32,
+    square: Option<&'a [f32]>,
+}
+
+impl Shape<'_> {
+    fn coverage(self, clip: Option<Bounds>, x: usize, y: usize) -> f32 {
+        match self.square {
+            Some(square) => corner_coverage(self.bounds, self.radius, square, x, y),
+            None => {
+                let (px, py) = (x as f32 + 0.5, y as f32 + 0.5);
+                clipped_quad_coverage(self.bounds, self.radius, clip, px, py)
+            }
+        }
+    }
+}
+
+/// A quad's shapes and colours, for the pixels whose coverage must be computed.
+struct QuadEdge<'a> {
+    rect: Shape<'a>,
     /// The fill shape inside the border, and whether there is one.
-    inner: Bounds,
-    inner_radius: f32,
+    inner: Shape<'a>,
     bordered: bool,
     clip: Option<Bounds>,
     fill: u32,
     stroke: u32,
 }
 
-impl QuadEdge {
+impl QuadEdge<'_> {
     /// Draw columns `[from, to)` of row `y` into `row`, one pixel at a time.
     fn draw(&self, row: &mut [u32], y: usize, from: usize, to: usize) {
-        let py = y as f32 + 0.5;
         // Spans can leave nothing between them, even `from > to`.
         for (x, pixel) in (from..to).zip(row.iter_mut().skip(from)) {
-            let px = x as f32 + 0.5;
-            let coverage = clipped_quad_coverage(self.rect, self.radius, self.clip, px, py);
+            let coverage = self.rect.coverage(self.clip, x, y);
             if coverage <= 0.0 {
                 continue;
             }
             if self.bordered {
-                let inside =
-                    clipped_quad_coverage(self.inner, self.inner_radius, self.clip, px, py);
+                let inside = self.inner.coverage(self.clip, x, y);
                 *pixel = blend(*pixel, self.fill, inside);
                 *pixel = blend(*pixel, self.stroke, (coverage - inside).max(0.0));
             } else {
@@ -298,7 +316,13 @@ impl QuadEdge {
     }
 }
 
-fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPrimitive) {
+fn draw_quad(
+    pixels: &mut [u32],
+    pass: Pass,
+    clip: Option<Bounds>,
+    quad: &QuadPrimitive,
+    squares: &mut CornerSquares,
+) {
     let Pass {
         width,
         height,
@@ -367,11 +391,22 @@ fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPr
     let area = (right - left) * (bottom - top);
     let mut fill_span = SpanFill::new(fill, area);
     let mut stroke_span = SpanFill::new(stroke, area);
+    let [rect_square, inner_square] = squares.get([
+        square_radius(rect, rect_r, clip),
+        inner_interior.and_then(|(bounds, radius)| square_radius(bounds, radius, clip)),
+    ]);
     let edge = QuadEdge {
-        rect,
-        radius,
-        inner,
-        inner_radius,
+        rect: Shape {
+            bounds: rect,
+            radius: rect_r,
+            square: rect_square,
+        },
+        // A degenerate inner shape covers nothing; its own radius is as good.
+        inner: Shape {
+            bounds: inner,
+            radius: inner_interior.map_or(inner_radius, |(_, radius)| radius),
+            square: inner_square,
+        },
         bordered: border > 0.0,
         clip,
         fill,
@@ -379,10 +414,26 @@ fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPr
     };
     let columns = (left, right);
 
-    for y in top..bottom {
+    // The rows that meet only straight sides, of both shapes and of the clip.
+    // They all have the same spans, so those are found once.
+    let straight = {
+        let (mut from, mut to) = (rect.top + rect_r, rect.bottom - rect_r);
+        if let Some((bounds, radius)) = inner_interior {
+            from = from.max(bounds.top + radius);
+            to = to.min(bounds.bottom - radius);
+        }
+        if let Some(c) = clip {
+            from = from.max(c.top);
+            to = to.min(c.bottom);
+        }
+        from.ceil().max(0.0) as usize..to.floor().max(0.0) as usize
+    };
+    let mut straight_row = None;
+
+    // What row `y` paints without computing coverage, and how far it reaches.
+    let classify = |y: usize| {
         let outer = shape_row(rect, rect_r, clip, y, columns);
-        // Spans painted without computing coverage, in column order: border,
-        // fill, border. Each is `(from, to)`.
+        // Spans in column order: border, fill, border. Each is `(from, to)`.
         let mut spans = [(0, 0); 3];
         if border > 0.0 {
             let inside = inner_interior.map_or_else(ShapeRow::default, |(bounds, radius)| {
@@ -399,9 +450,17 @@ fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPr
         } else {
             spans[1] = outer.full;
         }
+        (outer.reach, spans)
+    };
 
+    for y in top..bottom {
+        let (reach, spans) = if straight.contains(&y) {
+            *straight_row.get_or_insert_with(|| classify(y))
+        } else {
+            classify(y)
+        };
         let row = &mut pixels[y * width_usize..][..width_usize];
-        let mut done = outer.reach.0;
+        let mut done = reach.0;
         for (index, (from, to)) in spans.into_iter().enumerate() {
             if from >= to {
                 continue;
@@ -415,7 +474,7 @@ fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPr
             span.paint(&mut row[from..to]);
             done = to;
         }
-        edge.draw(row, y, done, outer.reach.1);
+        edge.draw(row, y, done, reach.1);
     }
 }
 
@@ -637,6 +696,8 @@ pub struct CpuRenderer {
     layer_pool: LayerPool,
     /// Open layers of the frame being drawn; kept to reuse its capacity.
     layer_stack: Vec<Layer>,
+    /// Coverage of rounded corners, by radius.
+    corners: CornerSquares,
     /// What the framebuffer shows, to redraw only what changes.
     diff: FrameDiff,
     /// Test oracle: composite and clear whole layers, as before damage tracking.
@@ -660,6 +721,7 @@ impl CpuRenderer {
             atlases: GlyphAtlases::new(),
             layer_pool: LayerPool::default(),
             layer_stack: Vec::new(),
+            corners: CornerSquares::default(),
             diff: FrameDiff::default(),
             #[cfg(test)]
             full_layer_damage: false,
@@ -857,7 +919,7 @@ impl CpuRenderer {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_quad(target, pass, clip, q);
+                    draw_quad(target, pass, clip, q, &mut self.corners);
                 }
                 DrawCommand::Image(image) if visible => {
                     let target = layers

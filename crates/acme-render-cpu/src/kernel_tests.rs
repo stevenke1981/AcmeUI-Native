@@ -566,13 +566,34 @@ fn random_quad(rng: &mut Rng) -> QuadPrimitive {
     }
 }
 
+/// The same quad on whole pixels, the case served from corner squares.
+fn on_whole_pixels(mut quad: QuadPrimitive) -> QuadPrimitive {
+    let rect = quad.rect;
+    quad.rect = Rect::new(
+        rect.origin.x.get().floor(),
+        rect.origin.y.get().floor(),
+        rect.size.width.get().floor(),
+        rect.size.height.get().floor(),
+    );
+    quad.radius = (quad.radius * 4.0).floor() / 4.0;
+    quad.border_width = quad.border_width.floor();
+    quad
+}
+
 #[test]
 fn quad_spans_match_coverage_on_every_pixel() {
     let mut rng = Rng(0xaaaa_2222_3333_4441);
+    // Kept across rounds, as a renderer keeps them across quads.
+    let mut squares = CornerSquares::default();
+    let mut from_squares = 0;
     for round in 0..20_000 {
         let scale = [1.0, 1.0, 1.25, 1.5, 2.0][rng.below(5) as usize];
-        let quad = random_quad(&mut rng);
-        let clip = match rng.below(4) {
+        let whole = rng.below(2) == 0;
+        let mut quad = random_quad(&mut rng);
+        if whole {
+            quad = on_whole_pixels(quad);
+        }
+        let mut clip = match rng.below(4) {
             0 => Some(Bounds::from_rect(quad.rect, scale)),
             1 => Some(Bounds {
                 left: rng.coord(WIDTH as f32),
@@ -582,12 +603,23 @@ fn quad_spans_match_coverage_on_every_pixel() {
             }),
             _ => None,
         };
+        if let Some(c) = &mut clip
+            && whole
+            && rng.below(4) != 0
+        {
+            (c.left, c.top) = (c.left.floor(), c.top.floor());
+            (c.right, c.bottom) = (c.right.floor(), c.bottom.floor());
+        }
+        let bounds = Bounds::from_rect(quad.rect, scale);
+        let half = (bounds.right - bounds.left).min(bounds.bottom - bounds.top) * 0.5;
+        let radius = (quad.radius.max(0.0) * scale).min(half);
+        from_squares += usize::from(square_radius(bounds, radius, clip).is_some());
         // Runs of opaque, transparent and translucent pixels.
         let start = rng.row((WIDTH * HEIGHT) as usize);
         let mut want = start.clone();
         reference_quad(&mut want, scale, clip, &quad);
         let mut got = start.clone();
-        draw_quad(&mut got, whole_frame(scale), clip, &quad);
+        draw_quad(&mut got, whole_frame(scale), clip, &quad, &mut squares);
         for (index, (&got, &want)) in got.iter().zip(&want).enumerate() {
             // The colour of a fully transparent pixel shows nowhere.
             assert!(
@@ -598,6 +630,7 @@ fn quad_spans_match_coverage_on_every_pixel() {
             );
         }
     }
+    assert!(from_squares > 2_000, "{from_squares}");
 }
 
 #[test]
