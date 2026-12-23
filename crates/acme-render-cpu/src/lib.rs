@@ -225,11 +225,14 @@ fn shape_row(
         // How far the arcs are inset from the sides, `dy` past their centres.
         let inset = |dy: f64| r - (r * r - dy * dy).max(0.0).sqrt();
         let (y_lo_f, y_hi_f) = (f64::from(y_lo), f64::from(y_hi));
-        let near = inset((upper - y_hi_f).max(y_lo_f - lower).max(0.0));
-        reach = (
-            column((x0 + near - ARC_MARGIN).floor()),
-            column((x1 - near + ARC_MARGIN).ceil()),
-        );
+        // A row that meets the straight sides reaches them exactly.
+        let dy = (upper - y_hi_f).max(y_lo_f - lower).max(0.0);
+        let near = if dy > 0.0 {
+            (inset(dy) - ARC_MARGIN).max(0.0)
+        } else {
+            0.0
+        };
+        reach = (column((x0 + near).floor()), column((x1 - near).ceil()));
         let whole_row = y_lo >= bounds.top
             && y_hi <= bounds.bottom
             && clip.is_none_or(|c| y_lo >= c.top && y_hi <= c.bottom);
