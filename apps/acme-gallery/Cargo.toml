@@ -17,6 +17,7 @@ acmeui-render-wgpu.workspace = true
 acmeui-platform.workspace = true
 acmeui-accessibility.workspace = true
 accesskit.workspace = true
+unicode-segmentation.workspace = true
 
 [dev-dependencies]
 acmeui-render-cpu.workspace = true

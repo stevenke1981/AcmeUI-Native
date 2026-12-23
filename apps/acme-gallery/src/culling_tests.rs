@@ -424,6 +424,9 @@ fn paint_beyond_a_layout_rect_is_not_culled() {
                 })
                 .build(),
         )
+        // Marks stacked many times higher, and lower, than the line box.
+        .child(label(format!("a{}", "\u{0301}".repeat(30))))
+        .child(label(format!("a{}", "\u{0323}".repeat(30))))
         .child(button("overflow_button", "Button").on_click(GalleryMessage::DpiInfo))
         .child(separator())
         .child(acmeui_widgets::text_input("overflow_input").w(Length::px(100.0)))
