@@ -116,6 +116,13 @@ caret geometry, preedit commit/cancel, Escape cancels composition) and
 human can confirm the real candidate window, Bopomofo composition flow and
 glyph quality at 100/125/150/200 % Windows scaling.
 
+Desktop automation on 2026-12-23 (ROADMAP 237) sent real key and mouse events
+to the Gallery with Microsoft Bopomofo at 150 %. It found the candidate window
+at the mouse, which is fixed, and then saw composition, placement, selection,
+commit, Backspace, Escape and mixed input behave as described below. See the
+[report](../team/roadmap-237/REPORT.md). It is not a human sign-off, and the
+other scales, a password field and a second window were not tried.
+
 ### Prerequisites
 
 - Windows 10/11 with **Microsoft 注音** (or equivalent Traditional Chinese

@@ -6,6 +6,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::send;
+
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -17,6 +19,18 @@ fn display_value(v: f64) -> String {
         format!("{v:.0}")
     } else {
         format!("{v:.2}")
+    }
+}
+
+/// Drop binary rounding noise nine digits below `step`, so that 0.1 + 0.2
+/// gives 0.3. Values too large to hold such digits stay as they are.
+fn tidy(v: f64, step: f64) -> f64 {
+    let scale = 10f64.powf(9.0 - step.log10().floor()).max(1.0);
+    let scaled = v * scale;
+    if scale.is_finite() && scaled.abs() < 9e15 {
+        scaled.round() / scale
+    } else {
+        v
     }
 }
 
@@ -34,6 +48,8 @@ pub struct NumberInputBuilder<M> {
     pub disabled: bool,
     pub size: crate::ControlSize,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(f64) -> M>,
 }
 
 /// Create a new NumberInput builder.
@@ -49,6 +65,7 @@ pub fn number_input<M: Clone + 'static>(id: impl Into<WidgetKey>) -> NumberInput
         disabled: false,
         size: crate::ControlSize::Md,
         on_change: None,
+        on_value: None,
     }
 }
 
@@ -94,6 +111,14 @@ impl<M: Clone + 'static> NumberInputBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(value)` when a stepper is clicked, with the value one `step`
+    /// away, within `min` and `max` (ROADMAP 237). It takes the place of
+    /// `on_change`.
+    pub fn on_value(mut self, f: fn(f64) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
@@ -126,25 +151,38 @@ impl<M: Clone + 'static> From<NumberInputBuilder<M>> for WidgetNode<M> {
             .min_w(crate::Length::px(32.0))
             .build();
 
+        // ROADMAP 237: the steppers send the next value; they sent nothing.
+        let step = if b.step.is_finite() && b.step > 0.0 {
+            b.step
+        } else {
+            1.0
+        };
+        let message = |next: f64| {
+            let next = tidy(next, step).clamp(min, max);
+            b.on_value.map(|f| f(next)).or(b.on_change.clone())
+        };
+
         row::<M>()
             .key(b.id)
             .gap(4.0)
             .items_center()
             .child(value_label)
-            .child(
+            .child(send(
                 button::<M>(dec_key.as_str(), "")
                     .leading_icon(IconName::Minus)
                     .with_accessible_name("Decrease")
                     .size(button_size)
                     .disabled(b.disabled || value <= min),
-            )
-            .child(
+                message(value - step),
+            ))
+            .child(send(
                 button::<M>(inc_key.as_str(), "")
                     .leading_icon(IconName::Plus)
                     .with_accessible_name("Increase")
                     .size(button_size)
                     .disabled(b.disabled || value >= max),
-            )
+                message(value + step),
+            ))
             .build()
     }
 }

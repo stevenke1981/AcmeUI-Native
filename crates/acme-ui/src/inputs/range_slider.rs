@@ -19,6 +19,8 @@ pub struct RangeSliderBuilder<M> {
     pub size: crate::ControlSize,
     pub show_labels: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(f64, f64) -> M>,
 }
 
 /// Create a new RangeSlider builder.
@@ -36,6 +38,7 @@ pub fn range_slider<M: Clone + 'static>(id: impl Into<WidgetKey>) -> RangeSlider
         size: crate::ControlSize::Md,
         show_labels: false,
         on_change: None,
+        on_value: None,
     }
 }
 
@@ -93,6 +96,16 @@ impl<M: Clone + 'static> RangeSliderBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(low, high)` when the track is pressed and while a thumb is
+    /// dragged (ROADMAP 237). The thumb nearest the press moves, rounded to
+    /// `step`, up to the other one, and stays the one that moves until the
+    /// button is released. It takes the place of `on_change`, and may
+    /// repeat a value.
+    pub fn on_value(mut self, f: fn(f64, f64) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<RangeSliderBuilder<M>> for WidgetNode<M> {
@@ -101,7 +114,7 @@ impl<M: Clone + 'static> From<RangeSliderBuilder<M>> for WidgetNode<M> {
         // placed by `min` and `max`. It was built from cards holding empty
         // labels, which drew nothing, and min, max and disabled were unused.
         let (mut min, mut max) = (b.min, b.max);
-        if !(min.is_finite() && max.is_finite()) {
+        if !(max - min).is_finite() {
             (min, max) = (0.0, 100.0);
         }
         if min > max {
@@ -137,7 +150,34 @@ impl<M: Clone + 'static> From<RangeSliderBuilder<M>> for WidgetNode<M> {
             b.disabled,
             format!("Range — {low} to {high} ({min} to {max})"),
         );
-        if let Some(msg) = b.on_change.filter(|_| !b.disabled) {
+        if let Some(f) = b.on_value.filter(|_| !b.disabled) {
+            let step = if b.step.is_finite() && b.step > 0.0 {
+                b.step
+            } else {
+                1.0
+            };
+            track = track.on_pointer(move |p| {
+                let at = |x: f32| {
+                    let ratio = crate::inputs::slider::track_ratio(x, p.size[0]);
+                    min + (max - min) * f64::from(ratio)
+                };
+                // `low` and `high` are those of the press during its whole
+                // drag, so the press alone decides which thumb moves. Two
+                // thumbs in one place part towards the pointer.
+                let (now, start) = (at(p.position[0]), at(p.start[0]));
+                let moves_high = if low == high {
+                    now > low
+                } else {
+                    (start - high).abs() < (start - low).abs()
+                };
+                let snapped = (((now - min) / step).round() * step + min).clamp(min, max);
+                if moves_high {
+                    f(low, snapped.max(low))
+                } else {
+                    f(snapped.min(high), high)
+                }
+            });
+        } else if let Some(msg) = b.on_change.filter(|_| !b.disabled) {
             track = track.on_click(msg);
         }
         let track = track.build();

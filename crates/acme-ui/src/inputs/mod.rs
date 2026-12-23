@@ -41,6 +41,9 @@ pub mod toggle_button;
 pub mod toggle_group;
 pub mod transfer;
 pub mod tree_select;
+mod value;
+#[cfg(test)]
+mod value_tests;
 
 pub use autocomplete::*;
 pub use button_group::*;

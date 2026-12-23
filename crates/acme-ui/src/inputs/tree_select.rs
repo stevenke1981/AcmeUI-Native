@@ -6,6 +6,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable, closed};
+
 /// A node in the tree select hierarchy.
 #[derive(Clone, Debug)]
 pub struct TreeSelectNode {
@@ -22,6 +24,10 @@ pub struct TreeSelectBuilder<M> {
     pub selected_value: Option<String>,
     pub open: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&str) -> M>,
+    /// See [`Self::on_toggle`].
+    pub on_toggle: Option<M>,
 }
 
 /// Create a new TreeSelect builder.
@@ -33,6 +39,8 @@ pub fn tree_select<M: Clone + 'static>(id: impl Into<WidgetKey>) -> TreeSelectBu
         selected_value: None,
         open: false,
         on_change: None,
+        on_value: None,
+        on_toggle: None,
     }
 }
 
@@ -89,6 +97,20 @@ impl<M: Clone + 'static> TreeSelectBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(value)` when a node is clicked, with that node's value
+    /// (ROADMAP 237). It takes the place of `on_change`.
+    pub fn on_value(mut self, f: fn(&str) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Send `msg` when the selection is clicked, to open or close it
+    /// (ROADMAP 237). The host owns `open`.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.on_toggle = Some(msg);
+        self
+    }
 }
 
 /// Recursively render tree nodes into widget children with indentation.
@@ -97,6 +119,7 @@ fn render_tree_nodes<M: Clone + 'static>(
     selected: &Option<String>,
     id_prefix: &str,
     depth: usize,
+    message: &dyn Fn(&str) -> Option<M>,
 ) -> Vec<WidgetNode<M>> {
     let mut result = Vec::new();
     for (i, node) in nodes.iter().enumerate() {
@@ -120,7 +143,12 @@ fn render_tree_nodes<M: Clone + 'static>(
                 CardVariant::Plain
             })
             .child(label::<M>(node.label.clone()));
-        row_builder = row_builder.child(node_card);
+        row_builder = row_builder.child(clickable(
+            node_card.build(),
+            format!("{node_key}-select"),
+            Part::Option(is_selected),
+            message(&node.value),
+        ));
         result.push(row_builder.build());
 
         // Render children recursively
@@ -130,6 +158,7 @@ fn render_tree_nodes<M: Clone + 'static>(
                 selected,
                 &format!("{id_prefix}-n{i}"),
                 depth + 1,
+                message,
             ));
         }
     }
@@ -169,20 +198,27 @@ impl<M: Clone + 'static> From<TreeSelectBuilder<M>> for WidgetNode<M> {
 
         // Closed: show selected or placeholder in a Card.
         if !b.open {
-            return card::<M>()
-                .key(b.id)
+            let field = card::<M>()
                 .variant(CardVariant::Outlined)
                 .padding(8.0)
-                .child(selected_label())
-                .build();
+                .child(selected_label());
+            return closed(field, b.id, b.on_toggle);
         }
 
         // Open: current selection label + dropdown tree
         let mut tree_items = vec![];
-        tree_items.push(selected_label());
+        tree_items.push(clickable(
+            selected_label(),
+            format!("{}-toggle", b.id.as_str()),
+            Part::Opens(true),
+            b.on_toggle.clone(),
+        ));
 
         let mut dropdown = card::<M>().variant(CardVariant::Outlined);
-        let rendered = render_tree_nodes::<M>(&b.options, &b.selected_value, b.id.as_str(), 0);
+        let rendered =
+            render_tree_nodes::<M>(&b.options, &b.selected_value, b.id.as_str(), 0, &|value| {
+                b.on_value.map(|f| f(value)).or(b.on_change.clone())
+            });
         for r in rendered {
             dropdown = dropdown.child(r);
         }

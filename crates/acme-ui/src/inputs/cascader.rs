@@ -6,6 +6,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable, closed};
+
 /// An option in the cascader hierarchy.
 #[derive(Clone, Debug)]
 pub struct CascaderOption {
@@ -22,6 +24,10 @@ pub struct CascaderBuilder<M> {
     pub selected_path: Vec<String>,
     pub open: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&[String]) -> M>,
+    /// See [`Self::on_toggle`].
+    pub on_toggle: Option<M>,
 }
 
 /// Create a new Cascader builder.
@@ -33,6 +39,8 @@ pub fn cascader<M: Clone + 'static>(id: impl Into<WidgetKey>) -> CascaderBuilder
         selected_path: vec![],
         open: false,
         on_change: None,
+        on_value: None,
+        on_toggle: None,
     }
 }
 
@@ -89,6 +97,21 @@ impl<M: Clone + 'static> CascaderBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(path)` when an option is clicked, with the values from the first
+    /// level down to that option (ROADMAP 237). It takes the place of
+    /// `on_change`.
+    pub fn on_value(mut self, f: fn(&[String]) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Send `msg` when the selection is clicked, to open or close it
+    /// (ROADMAP 237). The host owns `open`.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.on_toggle = Some(msg);
+        self
+    }
 }
 
 /// Find the label(s) for a selected path, returning "label1 / label2 / ...".
@@ -116,6 +139,7 @@ fn render_level<M: Clone + 'static>(
     selected: Option<&str>,
     id_prefix: &str,
     level: usize,
+    message: &dyn Fn(usize, &str) -> Option<M>,
 ) -> WidgetNode<M> {
     let mut col = column::<M>().gap(2.0);
     for (i, opt) in options.iter().enumerate() {
@@ -130,7 +154,12 @@ fn render_level<M: Clone + 'static>(
                 CardVariant::Plain
             })
             .child(label::<M>(opt.label.clone()));
-        col = col.child(opt_card);
+        col = col.child(clickable(
+            opt_card.build(),
+            format!("{opt_key}-select"),
+            Part::Option(is_selected),
+            message(level, &opt.value),
+        ));
     }
     col.build()
 }
@@ -140,6 +169,7 @@ fn build_cascade_columns<M: Clone + 'static>(
     options: &[CascaderOption],
     path: &[String],
     id_prefix: &str,
+    message: &dyn Fn(usize, &str) -> Option<M>,
 ) -> Vec<WidgetNode<M>> {
     let mut columns = Vec::new();
     let mut current = options;
@@ -147,7 +177,13 @@ fn build_cascade_columns<M: Clone + 'static>(
 
     // Always render the first level
     let selected_first = path.first().map(|s| s.as_str());
-    columns.push(render_level::<M>(current, selected_first, id_prefix, depth));
+    columns.push(render_level::<M>(
+        current,
+        selected_first,
+        id_prefix,
+        depth,
+        message,
+    ));
 
     // For each selected path entry, render the next level if there are children
     for p in path {
@@ -160,6 +196,7 @@ fn build_cascade_columns<M: Clone + 'static>(
                     next_selected,
                     id_prefix,
                     depth,
+                    message,
                 ));
                 current = &found.children;
             } else {
@@ -182,12 +219,11 @@ impl<M: Clone + 'static> From<CascaderBuilder<M>> for WidgetNode<M> {
             } else {
                 format_selected_path(&b.options, &b.selected_path)
             };
-            return card::<M>()
-                .key(b.id)
+            let field = card::<M>()
                 .variant(CardVariant::Outlined)
                 .padding(8.0)
-                .child(label::<M>(display))
-                .build();
+                .child(label::<M>(display));
+            return closed(field, b.id, b.on_toggle);
         }
 
         // Open: top label + Row of level Columns
@@ -197,8 +233,20 @@ impl<M: Clone + 'static> From<CascaderBuilder<M>> for WidgetNode<M> {
             format_selected_path(&b.options, &b.selected_path)
         };
 
-        let header = label::<M>(display);
-        let cascade = build_cascade_columns::<M>(&b.options, &b.selected_path, b.id.as_str());
+        let header = clickable(
+            label::<M>(display),
+            format!("{}-toggle", b.id.as_str()),
+            Part::Opens(true),
+            b.on_toggle.clone(),
+        );
+        // The path to an option: the selection above its level, then itself.
+        let message = |level: usize, value: &str| {
+            let above = b.selected_path.iter().take(level).cloned();
+            let path: Vec<String> = above.chain([value.to_owned()]).collect();
+            b.on_value.map(|f| f(&path)).or(b.on_change.clone())
+        };
+        let cascade =
+            build_cascade_columns::<M>(&b.options, &b.selected_path, b.id.as_str(), &message);
 
         let mut level_row = row::<M>().gap(8.0);
         for col in cascade {

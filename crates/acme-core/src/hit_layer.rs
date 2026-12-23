@@ -1,6 +1,8 @@
 //! Spatial hit-testing layer, Z-ordering, scroll clipping, and click/drag detection.
 
 use crate::{HitTestEntry, HitTestPath, Local, Logical, NodeId, Point, Rect};
+use std::any::Any;
+use std::sync::Arc;
 
 /// Semantic Z-layer buckets for hit-testing priority.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -776,6 +778,7 @@ pub struct ClickDetector {
     cursor: CursorHint,
     pressed: Option<ActivePress>,
     last_click: Option<LastClick>,
+    held: Option<Arc<dyn Any + Send + Sync>>,
 }
 
 impl ClickDetector {
@@ -790,6 +793,18 @@ impl ClickDetector {
             config,
             ..Self::default()
         }
+    }
+
+    /// What [`Self::hold`] stored for the current press.
+    pub fn held(&self) -> Option<&Arc<dyn Any + Send + Sync>> {
+        self.held.as_ref()
+    }
+
+    /// Keep `value` until it is replaced or the press is cancelled. Event
+    /// routing uses it to treat a whole drag by what was pressed, also when
+    /// its regions are rebuilt meanwhile (ROADMAP 237).
+    pub fn hold(&mut self, value: Option<Arc<dyn Any + Send + Sync>>) {
+        self.held = value;
     }
 
     /// Currently hovered node, if any.
@@ -968,6 +983,7 @@ impl ClickDetector {
     /// Cancel any active press/drag gesture and reset click streak tracking.
     pub fn cancel(&mut self) -> Vec<PointerOutcome> {
         self.last_click = None;
+        self.held = None;
         if let Some(active) = self.pressed.take() {
             vec![PointerOutcome::Cancelled {
                 id: active.id,

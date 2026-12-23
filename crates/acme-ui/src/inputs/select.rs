@@ -7,6 +7,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable};
+
 /// A single selectable option.
 #[derive(Clone, Debug)]
 pub struct SelectOption {
@@ -33,6 +35,10 @@ pub struct SelectBuilder<M> {
     pub open: bool,
     pub disabled: bool,
     pub on_select: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&str) -> M>,
+    /// See [`Self::on_toggle`].
+    pub on_toggle: Option<M>,
 }
 
 /// Create a new Select builder.
@@ -45,6 +51,8 @@ pub fn select<M: Clone + 'static>(id: impl Into<WidgetKey>) -> SelectBuilder<M> 
         open: false,
         disabled: false,
         on_select: None,
+        on_value: None,
+        on_toggle: None,
     }
 }
 
@@ -82,6 +90,20 @@ impl<M: Clone + 'static> SelectBuilder<M> {
     /// Set the message dispatched when an option is selected.
     pub fn on_select(mut self, msg: M) -> Self {
         self.on_select = Some(msg);
+        self
+    }
+
+    /// Send `f(value)` when an option is clicked, with that option's value
+    /// (ROADMAP 237). It takes the place of `on_select`.
+    pub fn on_value(mut self, f: fn(&str) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Send `msg` when the trigger is clicked, to open or close it
+    /// (ROADMAP 237). The host owns `open`.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.on_toggle = Some(msg);
         self
     }
 }
@@ -128,6 +150,14 @@ impl<M: Clone + 'static> From<SelectBuilder<M>> for WidgetNode<M> {
                     .child(crate::foundations::icon::icon::<M>(caret).build()),
             );
 
+        let id = b.id.as_str().to_owned();
+        let toggle = b.on_toggle.filter(|_| !b.disabled);
+        let trigger = clickable(
+            trigger.build(),
+            format!("{id}-toggle"),
+            Part::Opens(open),
+            toggle,
+        );
         let mut select = column::<M>().key(b.id).gap(2.0).child(trigger);
         if open {
             // Each option has a check mark slot; the selected one shows the
@@ -139,16 +169,19 @@ impl<M: Clone + 'static> From<SelectBuilder<M>> for WidgetNode<M> {
                 if let WidgetNode::Label(ref mut l) = text {
                     l.decorative = true;
                 }
-                list = list.child(
-                    row::<M>()
-                        .gap(8.0)
-                        .items_center()
-                        .padding(4.0)
-                        .access_name(&opt.label)
-                        .access_selected(selected)
-                        .child(crate::foundations::icon::selection_mark::<M>(selected))
-                        .child(text),
-                );
+                let message = b.on_value.map(|f| f(&opt.value)).or(b.on_select.clone());
+                let option = row::<M>()
+                    .gap(8.0)
+                    .items_center()
+                    .padding(4.0)
+                    .access_name(&opt.label)
+                    .access_selected(selected)
+                    .child(crate::foundations::icon::selection_mark::<M>(selected))
+                    .child(text);
+                list = list.child(match message {
+                    Some(message) => option.key(format!("{id}-o{i}")).on_click(message),
+                    None => option,
+                });
             }
             select = select.child(list);
         }

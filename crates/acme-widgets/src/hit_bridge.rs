@@ -2,6 +2,7 @@
 //! [`acmeui_core::HitTestLayer`], and [`acmeui_core::ClickDetector`].
 
 use crate::WidgetNode;
+use crate::canvas::{CanvasPointer, CanvasPointerFn};
 use crate::painter_bridge::{
     OVERLAY_SYNTHETIC_BASE, default_layout_context, layout_detached_subtree, node_logical_rect,
     resolve_dialog_geometry, resolve_menu_geometry, resolve_popover_overlay,
@@ -14,6 +15,7 @@ use acmeui_core::{
 };
 use acmeui_layout::{LayoutNode, LayoutSnapshot, WidgetLayoutContext};
 use std::collections::HashMap;
+use std::sync::Arc;
 
 /// Outcome of routing pointer events against a [`HitTestLayer`] and message table.
 #[derive(Clone, Debug, PartialEq)]
@@ -30,11 +32,105 @@ pub struct DispatchedPointerEvents<M> {
     pub cursor: CursorHint,
 }
 
+/// A canvas with a pointer callback and where it is on screen.
+pub struct PointerRegion<M> {
+    /// The whole canvas in viewport coordinates, before any clip.
+    pub bounds: Rect<Logical>,
+    pub callback: Arc<CanvasPointerFn<M>>,
+}
+
+impl<M> Clone for PointerRegion<M> {
+    fn clone(&self) -> Self {
+        Self {
+            bounds: self.bounds,
+            callback: Arc::clone(&self.callback),
+        }
+    }
+}
+
+impl<M> std::fmt::Debug for PointerRegion<M> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("PointerRegion")
+            .field("bounds", &self.bounds)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The callback and the place of a press, held by the detector for its drag.
+struct Grab<M> {
+    callback: Arc<CanvasPointerFn<M>>,
+    start: Point<Logical>,
+}
+
+/// The messages of canvas pointer callbacks for primary-button presses and
+/// drags in `outcomes`, which come from `detector`; `region` finds the canvas
+/// of a node. A drag uses the callback of its press and the current bounds.
+pub fn pointer_messages<M: 'static>(
+    detector: &mut ClickDetector,
+    outcomes: &[PointerOutcome],
+    region: impl Fn(NodeId) -> Option<PointerRegion<M>>,
+) -> Vec<M> {
+    let xy = |p: Point<Logical>| [p.x.get(), p.y.get()];
+    outcomes
+        .iter()
+        .filter_map(|outcome| {
+            let (id, at) = match *outcome {
+                PointerOutcome::Pressed {
+                    id, button, point, ..
+                } => {
+                    let pressed = region(id).filter(|_| button == 0);
+                    detector.hold(pressed.map(|r| {
+                        Arc::new(Grab {
+                            callback: r.callback,
+                            start: point,
+                        }) as _
+                    }));
+                    (id, point)
+                }
+                PointerOutcome::DragStart {
+                    id, current_point, ..
+                }
+                | PointerOutcome::DragMove {
+                    id, current_point, ..
+                } => (id, current_point),
+                PointerOutcome::Released { .. } | PointerOutcome::Cancelled { .. } => {
+                    detector.hold(None);
+                    return None;
+                }
+                _ => return None,
+            };
+            let grab = detector.held()?.downcast_ref::<Grab<M>>()?;
+            let bounds = region(id)?.bounds;
+            let origin = xy(bounds.origin);
+            let local = |p: Point<Logical>| [xy(p)[0] - origin[0], xy(p)[1] - origin[1]];
+            Some((grab.callback)(CanvasPointer {
+                position: local(at),
+                start: local(grab.start),
+                size: [bounds.size.width.get(), bounds.size.height.get()],
+            }))
+        })
+        .collect()
+}
+
+/// What the collected regions send.
+struct Bindings<M> {
+    clicks: HashMap<NodeId, M>,
+    pointers: HashMap<NodeId, PointerRegion<M>>,
+}
+
+impl<M> Bindings<M> {
+    fn insert(&mut self, id: NodeId, message: M) {
+        self.clicks.insert(id, message);
+    }
+}
+
 /// Built hit-test layer paired with clickable `NodeId -> M` message resolution.
 #[derive(Clone, Debug)]
 pub struct HitRegistry<M> {
     pub layer: HitTestLayer,
     pub messages: HashMap<NodeId, M>,
+    /// Canvases with an enabled pointer callback (ROADMAP 237).
+    pub pointers: HashMap<NodeId, PointerRegion<M>>,
 }
 
 impl<M> Default for HitRegistry<M> {
@@ -42,6 +138,7 @@ impl<M> Default for HitRegistry<M> {
         Self {
             layer: HitTestLayer::new(),
             messages: HashMap::new(),
+            pointers: HashMap::new(),
         }
     }
 }
@@ -62,8 +159,12 @@ impl<M: Clone> HitRegistry<M> {
         &self,
         detector: &mut ClickDetector,
         point: Point<Logical>,
-    ) -> DispatchedPointerEvents<M> {
-        dispatch_pointer_move(detector, &self.layer, &self.messages, point)
+    ) -> DispatchedPointerEvents<M>
+    where
+        M: 'static,
+    {
+        let events = dispatch_pointer_move(detector, &self.layer, &self.messages, point);
+        self.with_pointer_messages(detector, events)
     }
 
     /// Forward a pointer button transition through `detector` and resolve emitted messages.
@@ -74,8 +175,11 @@ impl<M: Clone> HitRegistry<M> {
         pressed: bool,
         point: Point<Logical>,
         time_secs: f64,
-    ) -> DispatchedPointerEvents<M> {
-        dispatch_pointer_button(
+    ) -> DispatchedPointerEvents<M>
+    where
+        M: 'static,
+    {
+        let events = dispatch_pointer_button(
             detector,
             &self.layer,
             &self.messages,
@@ -83,7 +187,22 @@ impl<M: Clone> HitRegistry<M> {
             pressed,
             point,
             time_secs,
-        )
+        );
+        self.with_pointer_messages(detector, events)
+    }
+
+    fn with_pointer_messages(
+        &self,
+        detector: &mut ClickDetector,
+        mut events: DispatchedPointerEvents<M>,
+    ) -> DispatchedPointerEvents<M>
+    where
+        M: 'static,
+    {
+        let region = |id| self.pointers.get(&id).cloned();
+        let sent = pointer_messages(detector, &events.outcomes, region);
+        events.messages.extend(sent);
+        events
     }
 }
 
@@ -148,7 +267,10 @@ pub fn build_hit_layer_with_context_and_scroll<M: Clone>(
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
 ) -> HitRegistry<M> {
     let mut layer = HitTestLayer::new();
-    let mut messages = HashMap::new();
+    let mut messages = Bindings {
+        clicks: HashMap::new(),
+        pointers: HashMap::new(),
+    };
     let mut next_synthetic = OVERLAY_SYNTHETIC_BASE;
     collect_hit_regions(
         widget,
@@ -162,7 +284,11 @@ pub fn build_hit_layer_with_context_and_scroll<M: Clone>(
         &mut messages,
         &mut next_synthetic,
     );
-    HitRegistry { layer, messages }
+    HitRegistry {
+        layer,
+        messages: messages.clicks,
+        pointers: messages.pointers,
+    }
 }
 
 /// Convenience builder deriving the [`LayoutNode`] sequentially from `root_id`.
@@ -205,7 +331,8 @@ pub fn dispatch_pointer_outcomes<M: Clone>(
     emitted
 }
 
-/// Process a pointer move with `detector`, `layer`, and `messages`.
+/// Process a pointer move with `detector`, `layer`, and `messages`. Canvas
+/// pointer callbacks need [`HitRegistry::handle_pointer_move`].
 pub fn dispatch_pointer_move<M: Clone>(
     detector: &mut ClickDetector,
     layer: &HitTestLayer,
@@ -223,7 +350,9 @@ pub fn dispatch_pointer_move<M: Clone>(
     }
 }
 
-/// Process a pointer button press/release with `detector`, `layer`, and `messages`.
+/// Process a pointer button press/release with `detector`, `layer`, and
+/// `messages`. Canvas pointer callbacks need
+/// [`HitRegistry::handle_pointer_button`].
 pub fn dispatch_pointer_button<M: Clone>(
     detector: &mut ClickDetector,
     layer: &HitTestLayer,
@@ -267,7 +396,7 @@ fn collect_dialog_hits<M: Clone>(
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
     active_z: i32,
     layer: &mut HitTestLayer,
-    messages: &mut HashMap<NodeId, M>,
+    messages: &mut Bindings<M>,
     next_synthetic: &mut u64,
 ) {
     if d.open {
@@ -340,7 +469,7 @@ fn collect_hit_regions<M: Clone>(
     scroll_offsets: &HashMap<NodeId, (f32, f32)>,
     active_z: i32,
     layer: &mut HitTestLayer,
-    messages: &mut HashMap<NodeId, M>,
+    messages: &mut Bindings<M>,
     next_synthetic: &mut u64,
 ) {
     match widget {
@@ -451,16 +580,16 @@ fn collect_hit_regions<M: Clone>(
         WidgetNode::Canvas(c) => {
             if let Some(rect) = node_logical_rect(snapshot, layout.id)
                 && has_area(rect)
-                && (c.on_click.is_some() || c.cursor.is_some())
+                && (c.is_interactive() || c.cursor.is_some())
             {
                 let default_cursor = if c.disabled {
                     CursorHint::NotAllowed
-                } else if c.on_click.is_some() {
+                } else if c.is_interactive() {
                     CursorHint::Pointer
                 } else {
                     CursorHint::Default
                 };
-                let behavior = if c.on_click.is_some() {
+                let behavior = if c.is_interactive() {
                     HitBehavior::Opaque
                 } else {
                     HitBehavior::Translucent
@@ -473,6 +602,19 @@ fn collect_hit_regions<M: Clone>(
                 );
                 if let Some(msg) = c.activate() {
                     messages.insert(layout.id, msg.clone());
+                }
+                if let Some(callback) = c.pointer() {
+                    let (dx, dy) = layer.current_offset();
+                    let bounds = Rect::new(
+                        rect.origin.x.get() + dx,
+                        rect.origin.y.get() + dy,
+                        rect.size.width.get(),
+                        rect.size.height.get(),
+                    );
+                    let callback = Arc::clone(callback);
+                    messages
+                        .pointers
+                        .insert(layout.id, PointerRegion { bounds, callback });
                 }
             }
         }
@@ -782,7 +924,7 @@ fn collect_table_grid_cell<M: Clone>(
     active_z: i32,
     ctx: &WidgetLayoutContext,
     layer: &mut HitTestLayer,
-    messages: &mut HashMap<NodeId, M>,
+    messages: &mut Bindings<M>,
     next_synthetic: &mut u64,
 ) {
     let Some((cell_rect, override_snap)) = resolved_cell_snapshot(
@@ -1832,5 +1974,72 @@ mod tests {
             .hit_test(hit_pt)
             .expect("scrolled custom-height third menu item is clickable inside viewport");
         assert_eq!(registry.message_for(hit.id), Some(&Msg::Front));
+    }
+
+    /// ROADMAP 237: a press and each drag move report where they are on the
+    /// canvas, scrolled and outside it too; other buttons report nothing.
+    #[test]
+    fn canvas_pointer_callbacks_follow_a_press_and_its_drag() {
+        type Seen = (&'static str, [f32; 2], [f32; 2], [f32; 2]);
+        let track = |name, disabled| {
+            crate::scroll_view::<Seen>("scroll")
+                .child(
+                    crate::column::<Seen>()
+                        .child(crate::canvas::canvas::<Seen>().size(200.0, 40.0))
+                        .child(
+                            crate::canvas::canvas::<Seen>()
+                                .size(200.0, 20.0)
+                                .disabled(disabled)
+                                .on_pointer(move |p| (name, p.position, p.start, p.size)),
+                        )
+                        .build(),
+                )
+                .build()
+        };
+        let registry = |name, disabled| {
+            let widget = track(name, disabled);
+            let layout = widget.to_layout(NodeId::new(1));
+            let snapshot = acmeui_layout::LayoutEngine::new()
+                .compute(&layout, (200.0, 50.0))
+                .unwrap();
+            let scroll = HashMap::from([(layout.id, (0.0, 10.0))]);
+            build_hit_layer_with_scroll(
+                &widget,
+                &layout,
+                &snapshot,
+                Rect::new(0.0, 0.0, 200.0, 50.0),
+                &scroll,
+            )
+        };
+        let hits = registry("pressed", false);
+        let mut detector = ClickDetector::new();
+        let size = [200.0, 20.0];
+        let at = Point::new;
+        // The track is at y 40, scrolled by 10.
+        let down = hits.handle_pointer_button(&mut detector, 0, true, at(50.0, 35.0), 0.0);
+        assert_eq!(down.messages, [("pressed", [50.0, 5.0], [50.0, 5.0], size)]);
+        let start = hits.handle_pointer_move(&mut detector, at(80.0, 35.0));
+        assert_eq!(
+            start.messages,
+            [("pressed", [80.0, 5.0], [50.0, 5.0], size)]
+        );
+        // A rebuilt canvas does not replace the callback of the press.
+        let hits = registry("rebuilt", false);
+        let outside = hits.handle_pointer_move(&mut detector, at(260.0, 5.0));
+        assert_eq!(
+            outside.messages,
+            [("pressed", [260.0, -25.0], [50.0, 5.0], size)]
+        );
+        let up = hits.handle_pointer_button(&mut detector, 0, false, at(260.0, 5.0), 0.1);
+        assert!(up.messages.is_empty());
+        let hover = hits.handle_pointer_move(&mut detector, at(60.0, 35.0));
+        assert!(hover.messages.is_empty());
+        let right = hits.handle_pointer_button(&mut detector, 1, true, at(50.0, 35.0), 0.2);
+        assert!(right.messages.is_empty());
+        let _ = hits.handle_pointer_button(&mut detector, 1, false, at(50.0, 35.0), 0.3);
+
+        let off = registry("off", true);
+        let down = off.handle_pointer_button(&mut detector, 0, true, at(50.0, 35.0), 0.4);
+        assert!(down.messages.is_empty(), "disabled");
     }
 }

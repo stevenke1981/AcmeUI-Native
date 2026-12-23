@@ -10,6 +10,9 @@ use std::sync::Arc;
 /// Callback signature used by [`Canvas`] to emit draw commands using a semantic [`Theme`].
 pub type CanvasPaintFn = dyn Fn(&mut Painter<'_>, Rect<Logical>, &Theme) + Send + Sync;
 
+/// Callback of [`CanvasBuilder::on_pointer`].
+pub type CanvasPointerFn<M> = dyn Fn(CanvasPointer) -> M + Send + Sync;
+
 fn noop_paint(_painter: &mut Painter<'_>, _rect: Rect<Logical>, _theme: &Theme) {}
 
 /// Immediate-mode custom-drawn leaf widget.
@@ -20,6 +23,9 @@ pub struct Canvas<M> {
     pub layout: LayoutStyle,
     pub paint: Arc<CanvasPaintFn>,
     pub on_click: Option<M>,
+    /// Builds a message from where the pointer is; see
+    /// [`CanvasBuilder::on_pointer`].
+    pub on_pointer: Option<Arc<CanvasPointerFn<M>>>,
     pub accessible_label: Option<String>,
     pub cursor: Option<CursorHint>,
     pub disabled: bool,
@@ -37,6 +43,7 @@ impl<M: Clone> Clone for Canvas<M> {
             layout: self.layout.clone(),
             paint: Arc::clone(&self.paint),
             on_click: self.on_click.clone(),
+            on_pointer: self.on_pointer.clone(),
             accessible_label: self.accessible_label.clone(),
             cursor: self.cursor,
             disabled: self.disabled,
@@ -54,6 +61,7 @@ impl<M: fmt::Debug> fmt::Debug for Canvas<M> {
             .field("layout", &self.layout)
             .field("paint", &"<fn>")
             .field("on_click", &self.on_click)
+            .field("on_pointer", &self.on_pointer.as_ref().map(|_| "<fn>"))
             .field("accessible_label", &self.accessible_label)
             .field("cursor", &self.cursor)
             .field("disabled", &self.disabled)
@@ -70,6 +78,11 @@ impl<M: PartialEq> PartialEq for Canvas<M> {
             && self.layout == other.layout
             && Arc::ptr_eq(&self.paint, &other.paint)
             && self.on_click == other.on_click
+            && match (&self.on_pointer, &other.on_pointer) {
+                (Some(a), Some(b)) => Arc::ptr_eq(a, b),
+                (None, None) => true,
+                _ => false,
+            }
             && self.accessible_label == other.accessible_label
             && self.cursor == other.cursor
             && self.disabled == other.disabled
@@ -90,6 +103,17 @@ impl<M> Canvas<M> {
         } else {
             self.on_click.as_ref()
         }
+    }
+
+    /// The pointer callback, if enabled.
+    pub fn pointer(&self) -> Option<&Arc<CanvasPointerFn<M>>> {
+        self.on_pointer.as_ref().filter(|_| !self.disabled)
+    }
+
+    /// Whether the canvas has a click message or a pointer callback, enabled
+    /// or not.
+    pub fn is_interactive(&self) -> bool {
+        self.on_click.is_some() || self.on_pointer.is_some()
     }
 
     /// Invoke the paint callback into `painter` for `rect` using `theme`.
@@ -113,6 +137,17 @@ impl<M> Canvas<M> {
         }
         style
     }
+}
+
+/// Where the pointer is on a [`Canvas`], in logical pixels from its top left
+/// corner. A drag may leave the canvas, so positions may lie outside `size`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct CanvasPointer {
+    pub position: [f32; 2],
+    /// Where the button was pressed; equal to `position` for the press itself.
+    pub start: [f32; 2],
+    /// Width and height of the canvas.
+    pub size: [f32; 2],
 }
 
 /// Builder for constructing a [`Canvas`] widget.
@@ -146,6 +181,7 @@ pub fn canvas<M>() -> CanvasBuilder<M> {
             layout: LayoutStyle::default(),
             paint: Arc::new(noop_paint),
             on_click: None,
+            on_pointer: None,
             accessible_label: None,
             cursor: None,
             disabled: false,
@@ -213,6 +249,26 @@ impl<M> CanvasBuilder<M> {
     /// Attach a click message emitted when the canvas is clicked while enabled.
     pub fn on_click(mut self, message: M) -> Self {
         self.canvas.on_click = Some(message);
+        self
+    }
+
+    /// Build a message from the pointer position when the primary button is
+    /// pressed on the canvas, and again on each move of the drag that follows,
+    /// also outside the canvas. A drag begins once the pointer has moved a few
+    /// pixels. Sliders use it (ROADMAP 237).
+    ///
+    /// The callback of the press serves its whole drag, so what it captured
+    /// stays as it was then, however often the canvas is rebuilt. An
+    /// `on_click` message is still sent on release.
+    ///
+    /// [`HitRegistry`](crate::hit_bridge::HitRegistry) sends the messages.
+    /// Hosts with their own routing call
+    /// [`pointer_messages`](crate::hit_bridge::pointer_messages).
+    pub fn on_pointer<F>(mut self, f: F) -> Self
+    where
+        F: Fn(CanvasPointer) -> M + Send + Sync + 'static,
+    {
+        self.canvas.on_pointer = Some(Arc::new(f));
         self
     }
 

@@ -16,6 +16,8 @@ pub struct RatingBuilder<M> {
     pub readonly: bool,
     pub show_value: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(u32) -> M>,
 }
 
 /// Create a new Rating builder.
@@ -28,6 +30,7 @@ pub fn rating<M: Clone + 'static>(id: impl Into<WidgetKey>) -> RatingBuilder<M> 
         readonly: false,
         show_value: false,
         on_change: None,
+        on_value: None,
     }
 }
 
@@ -67,6 +70,14 @@ impl<M: Clone + 'static> RatingBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(stars)` when a star is clicked, counting from 1 (ROADMAP 237).
+    /// Each star is then wrapped in a clickable column keyed `{id}-star{n}`. It
+    /// takes the place of `on_change`.
+    pub fn on_value(mut self, f: fn(u32) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -79,11 +90,13 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
         // drawn only, not read one glyph at a time.
         // ROADMAP 166: the value is clamped to `max`, the stars follow
         // `size`, and the row sends `on_change` unless `readonly`; size,
-        // readonly and on_change were never applied. `on_change` is still
-        // one message that cannot say which star: a public API decision.
+        // readonly and on_change were never applied. ROADMAP 237: `on_value`
+        // says which star.
         use crate::style::Styled;
         let value = b.value.min(b.max);
         let star_size = star_size(b.size);
+        let id = b.id.as_str().to_owned();
+        let on_value = b.on_value.filter(|_| !b.readonly);
         let mut r = row::<M>()
             .key(b.id)
             .gap(2.0)
@@ -103,6 +116,15 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
                     crate::style::ColorToken::MutedForeground,
                 )
             };
+            let star = match on_value {
+                Some(f) => column::<M>()
+                    .key(format!("{id}-star{}", i + 1))
+                    .access_name(format!("{} of {}", i + 1, b.max))
+                    .on_click(f(i + 1))
+                    .child(star)
+                    .build(),
+                None => star,
+            };
             r = r.child(star);
         }
 
@@ -110,7 +132,7 @@ impl<M: Clone + 'static> From<RatingBuilder<M>> for WidgetNode<M> {
             let value_text = format!("{}/{}", value, b.max);
             r = r.child(label::<M>(value_text));
         }
-        if let Some(msg) = b.on_change.filter(|_| !b.readonly) {
+        if let Some(msg) = b.on_change.filter(|_| !b.readonly && on_value.is_none()) {
             r = r.on_click(msg);
         }
 

@@ -7,6 +7,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable, toggled};
+
 /// A single multi-select option.
 #[derive(Clone, Debug)]
 pub struct MultiSelectOption {
@@ -34,6 +36,10 @@ pub struct MultiSelectBuilder<M> {
     pub open: bool,
     pub disabled: bool,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&[String]) -> M>,
+    /// See [`Self::on_toggle`].
+    pub on_toggle: Option<M>,
 }
 
 /// Create a new MultiSelect builder.
@@ -46,6 +52,8 @@ pub fn multi_select<M: Clone + 'static>(id: impl Into<WidgetKey>) -> MultiSelect
         open: false,
         disabled: false,
         on_change: None,
+        on_value: None,
+        on_toggle: None,
     }
 }
 
@@ -85,6 +93,21 @@ impl<M: Clone + 'static> MultiSelectBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(values)` when an option is clicked, with the new selection: the
+    /// option is removed if it was selected and added last if not (ROADMAP 237).
+    /// It takes the place of `on_change`.
+    pub fn on_value(mut self, f: fn(&[String]) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Send `msg` when the row of chips is clicked, to open or close it
+    /// (ROADMAP 237). The host owns `open`.
+    pub fn on_toggle(mut self, msg: M) -> Self {
+        self.on_toggle = Some(msg);
+        self
+    }
 }
 
 impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
@@ -101,46 +124,76 @@ impl<M: Clone + 'static> From<MultiSelectBuilder<M>> for WidgetNode<M> {
         let mut tag_row = row::<M>().gap(4.0).items_center();
 
         // Find selected options to build tags
-        let selected_labels: Vec<&str> = b
+        let chosen: Vec<_> = b
             .options
             .iter()
-            .filter(|opt| b.selected_values.contains(&opt.value))
-            .map(|opt| opt.label.as_str())
+            .enumerate()
+            .filter(|(_, opt)| b.selected_values.contains(&opt.value))
             .collect();
+        let id = b.id.as_str().to_owned();
+        let message = |value: &str| {
+            b.on_value
+                .map(|f| f(&toggled(&b.selected_values, value)))
+                .or(b.on_change.clone())
+                .filter(|_| !b.disabled)
+        };
 
-        if selected_labels.is_empty() {
+        if chosen.is_empty() {
             tag_row = tag_row.child(muted(&b.placeholder));
         } else {
-            for label_text in &selected_labels {
+            for (i, opt) in chosen {
                 let text = if b.disabled {
-                    muted(label_text)
+                    muted(&opt.label)
                 } else {
-                    label::<M>(*label_text)
+                    label::<M>(&opt.label)
+                };
+                let close = crate::foundations::icon::icon::<M>(crate::IconName::Close)
+                    .size(12.0)
+                    .build();
+                // ROADMAP 237: the icon removes its chip when it can send so.
+                let close = match message(&opt.value) {
+                    Some(message) => column::<M>()
+                        .key(format!("{id}-x{i}"))
+                        .access_name(format!("Remove {}", opt.label))
+                        .on_click(message)
+                        .child(close)
+                        .build(),
+                    None => close,
                 };
                 let chip = card::<M>().variant(CardVariant::Muted).padding(4.0).child(
                     row::<M>()
                         .gap(4.0)
                         .items_center()
                         .child(text)
-                        .child(
-                            crate::foundations::icon::icon::<M>(crate::IconName::Close)
-                                .size(12.0)
-                                .build(),
-                        )
+                        .child(close)
                         .build(),
                 );
                 tag_row = tag_row.child(chip.build());
             }
         }
 
+        let open = b.open && !b.disabled;
+        let toggle = b.on_toggle.clone().filter(|_| !b.disabled);
+        let tag_row = clickable(
+            tag_row.build(),
+            format!("{id}-toggle"),
+            Part::Opens(open),
+            toggle,
+        );
+
         // Build the dropdown with all options
-        if b.open && !b.disabled {
+        if open {
             let mut dropdown = card::<M>().variant(CardVariant::Outlined);
             // ROADMAP 137: a check icon marks the chosen options, not "✓ ".
-            for opt in &b.options {
-                dropdown = dropdown.child(crate::foundations::icon::marked_label::<M>(
-                    b.selected_values.contains(&opt.value),
-                    opt.label.clone(),
+            for (i, opt) in b.options.iter().enumerate() {
+                let is_chosen = b.selected_values.contains(&opt.value);
+                let option =
+                    crate::foundations::icon::marked_label::<M>(is_chosen, opt.label.clone());
+                dropdown = dropdown.child(clickable(
+                    option,
+                    format!("{id}-o{i}"),
+                    Part::Option(is_chosen),
+                    message(&opt.value),
                 ));
             }
 

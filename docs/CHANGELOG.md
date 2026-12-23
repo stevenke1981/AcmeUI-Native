@@ -12,6 +12,14 @@ Owner decision D5. The workspace and its 14 internal dependency versions are `0.
 - `DESIGN_SYSTEM_VERSION` stays `"0.2.0"`: it versions the design-system contract, not the crates.
 - MIGRATION gains M21 to M26 for the breaking changes of ROADMAP 125 to 129 and this one; each compiled snippet runs in `examples/sdk-consumer`.
 
+### ROADMAP 237
+
+- **Inputs send their new value:** `on_value` on `select`, `multi_select`, `tree_select`, `cascader`, `autocomplete`, `mentions`, `transfer`, `tag_input`, `number_input`, `rating`, `time_picker`, `slider` and `range_slider`. Sliders follow a press and its drag. `on_toggle` on the five that open says when to open or close them.
+- **Behaviour:** most of these inputs stored `on_change` or `on_select` and never sent it. They now send it when `on_value` is not set.
+- **`Canvas::on_pointer`:** new. A canvas can build messages from the pointer position; `HitRegistry` sends them, and `pointer_messages` serves hosts with their own routing.
+- **IME:** the candidate window follows a caret that the application measures while it paints. With Microsoft Bopomofo it opened at the mouse. The manual sign-off is still open.
+- **Migration:** MIGRATION M59.
+
 ### ROADMAP 236
 
 - **`FrameReuse`:** new in `acmeui-widgets`. A host that reports hover and scroll with `paint_only` can paint the next frame from the last layout, as the Gallery does.

@@ -479,12 +479,12 @@ pub trait Application: 'static {
     ///
     /// The runtime reads this after dispatching IME enable, preedit (including an
     /// empty preedit), commit, or native window focus gain to [`Application::event`].
-    /// Update caret geometry in that callback. If you normally measure it in
-    /// [`Application::frame`], refresh the layout or measure the caret during
-    /// event handling so this query sees the updated rectangle.
+    /// While the window has the focus it reads it again after every
+    /// [`Application::frame`] and passes a changed area on, so measuring the caret while painting is enough.
     ///
-    /// `None` uses the mouse position on IME enable or preedit and leaves the
-    /// candidate area unchanged on commit or native window focus gain.
+    /// `None` on IME enable or preedit keeps the area of the last frame, or
+    /// uses the mouse position if that had none. `None` leaves the candidate
+    /// area unchanged at any other time.
     fn ime_cursor_area(&self, _window: WindowId) -> Option<[f32; 4]> {
         None
     }
@@ -684,14 +684,50 @@ fn ime_platform_event(ime: Ime, window: WindowId) -> PlatformEvent {
     }
 }
 
+/// The IME candidate area of one window.
+#[derive(Clone, Copy, Debug, Default)]
+struct ImeArea {
+    /// The application's last answer, while it has one.
+    app: Option<[f32; 4]>,
+    /// The area and scale factor the last frame gave the window.
+    applied: Option<([f32; 4], f32)>,
+}
+
+impl ImeArea {
+    /// After a frame: the application's area, if the window does not have it.
+    ///
+    /// Many applications measure the caret while they paint. An event asks
+    /// before that, so without this the candidate window stayed where it was
+    /// (ROADMAP 237).
+    fn after_frame(
+        &mut self,
+        app: &mut dyn Application,
+        window: WindowId,
+        scale: f32,
+        apply_area: impl FnOnce([f32; 4]),
+    ) {
+        self.app = app.ime_cursor_area(window);
+        if let Some(rect) = self.app
+            && self.applied != Some((rect, scale))
+        {
+            self.applied = Some((rect, scale));
+            app.set_ime_cursor_area(window, rect);
+            apply_area(rect);
+        }
+    }
+}
+
 fn dispatch_ime_cursor_event(
     app: &mut dyn Application,
     win_id: WindowId,
     event: PlatformEvent,
     mouse: (f32, f32),
+    area: &mut ImeArea,
     apply_area: impl FnOnce([f32; 4]),
 ) -> bool {
     if matches!(event, PlatformEvent::FocusChanged { gained: false, .. }) {
+        // The system may share one area between windows; set it again later.
+        area.applied = None;
         return app.event(event);
     }
 
@@ -700,14 +736,16 @@ fn dispatch_ime_cursor_event(
         event,
         PlatformEvent::ImeEnabled(_) | PlatformEvent::ImePreedit { .. }
     )
-    .then(|| resolve_ime_cursor_area(None, mouse));
+    .then(|| resolve_ime_cursor_area(area.app, mouse));
     let dirty = app.event(event);
     let rect = if reset {
+        *area = ImeArea::default();
         Some([0.0; 4])
     } else {
         app.ime_cursor_area(win_id).or(mouse_fallback)
     };
     if let Some(rect) = rect {
+        area.applied = None;
         app.set_ime_cursor_area(win_id, rect);
         apply_area(rect);
     }
@@ -853,6 +891,7 @@ struct WindowState {
     renderer_dims: (u32, u32),
     renderer_scale: f32,
     cursor: (f32, f32),
+    ime_area: ImeArea,
     shift: bool,
     ctrl: bool,
     alt: bool,
@@ -1594,6 +1633,79 @@ mod tests {
         assert_eq!(resolved, [10.0, 20.0, 3.0, 24.0]);
     }
 
+    /// ROADMAP 237: an application that measures its caret while painting has
+    /// none while an event is handled. With a real Bopomofo IME the candidate
+    /// window then opened at the mouse.
+    #[test]
+    fn a_caret_measured_in_the_frame_places_the_candidate_window() {
+        #[derive(Default)]
+        struct PaintedCaret {
+            text: usize,
+            caret: Option<[f32; 4]>,
+        }
+        impl Application for PaintedCaret {
+            fn event(&mut self, event: PlatformEvent) -> bool {
+                if let PlatformEvent::ImePreedit { text, .. } = event {
+                    self.text = text.chars().count();
+                }
+                self.caret = None;
+                true
+            }
+            fn ime_cursor_area(&self, _: WindowId) -> Option<[f32; 4]> {
+                self.caret
+            }
+            fn frame(&mut self, _: FrameContext) -> Scene {
+                self.caret = Some([10.0 + 14.0 * self.text as f32, 20.0, 1.0, 24.0]);
+                Scene::new()
+            }
+        }
+        let window = WindowId(1);
+        let context = || FrameContext {
+            window,
+            logical_width: 100.0,
+            logical_height: 100.0,
+            scale_factor: 1.0,
+        };
+        let mut app = PaintedCaret::default();
+        let mut area = ImeArea::default();
+        let frame = |app: &mut PaintedCaret, area: &mut ImeArea, scale| {
+            app.frame(context());
+            let mut applied = None;
+            area.after_frame(app, window, scale, |rect| applied = Some(rect[0]));
+            applied
+        };
+        let compose = |app: &mut PaintedCaret, area: &mut ImeArea, text: &str| {
+            let event = PlatformEvent::ImePreedit {
+                window,
+                text: text.into(),
+                cursor: PreeditCursor::Hidden,
+            };
+            let mut applied = None;
+            dispatch_ime_cursor_event(app, window, event, (900.0, 800.0), area, |rect| {
+                applied = Some(rect[0]);
+            });
+            applied
+        };
+        assert_eq!(frame(&mut app, &mut area, 1.0), Some(10.0));
+        assert_eq!(frame(&mut app, &mut area, 1.0), None, "unchanged");
+        assert_eq!(frame(&mut app, &mut area, 1.5), Some(10.0), "another scale");
+        // The event keeps the caret of the last frame, not the mouse.
+        assert_eq!(compose(&mut app, &mut area, "ㄋㄧ"), Some(10.0));
+        assert_eq!(frame(&mut app, &mut area, 1.5), Some(38.0));
+        // Another window may have set the area meanwhile.
+        let blur = PlatformEvent::FocusChanged {
+            window,
+            gained: false,
+            node_id: 0,
+        };
+        dispatch_ime_cursor_event(&mut app, window, blur, (900.0, 800.0), &mut area, |_| {});
+        assert_eq!(frame(&mut app, &mut area, 1.5), Some(38.0));
+        // Once disabled nothing is remembered.
+        let off = PlatformEvent::ImeDisabled(window);
+        dispatch_ime_cursor_event(&mut app, window, off, (900.0, 800.0), &mut area, |_| {});
+        assert_eq!(compose(&mut app, &mut area, "ㄋ"), Some(900.0));
+    }
+
     #[test]
     fn winit_ime_dispatch_preserves_candidate_behavior_without_a_caret_hook() {
         #[derive(Default)]
@@ -1628,6 +1740,7 @@ mod tests {
                 window,
                 event,
                 mouse,
+                &mut ImeArea::default(),
                 |rect| {
                     window_areas.push(rect);
                 }
@@ -1739,10 +1852,16 @@ mod tests {
         let mut dispatch = |window, event, expected: Option<[f32; 4]>| {
             app.notified = None;
             let mut applied = None;
-            let dirty =
-                dispatch_ime_cursor_event(&mut app, window, event, (900.0, 800.0), |rect| {
+            let dirty = dispatch_ime_cursor_event(
+                &mut app,
+                window,
+                event,
+                (900.0, 800.0),
+                &mut ImeArea::default(),
+                |rect| {
                     applied = Some(rect);
-                });
+                },
+            );
             assert!(!dirty, "candidate placement does not depend on a redraw");
             assert_eq!(applied, expected);
             assert_eq!(app.notified, expected.map(|rect| (window, rect)));
@@ -2474,6 +2593,7 @@ fn create_window_state(
             renderer_dims: (size.width, size.height),
             renderer_scale: scale,
             cursor: (0.0, 0.0),
+            ime_area: ImeArea::default(),
             shift: false,
             ctrl: false,
             alt: false,
@@ -2924,6 +3044,13 @@ fn apply_window_request(window: &Window, request: WindowRequest) {
     }
 }
 
+fn apply_ime_area(window: &Window, rect: [f32; 4]) {
+    window.set_ime_cursor_area(
+        LogicalPosition::new(f64::from(rect[0]), f64::from(rect[1])),
+        LogicalSize::new(f64::from(rect[2]), f64::from(rect[3])),
+    );
+}
+
 fn handle_ime_cursor_event(
     app: &mut dyn Application,
     windows: &mut HashMap<WinitWindowId, WindowState>,
@@ -2932,12 +3059,15 @@ fn handle_ime_cursor_event(
 ) {
     if let Some(state) = windows.get_mut(&id) {
         let win_id = state.id;
-        let dirty = dispatch_ime_cursor_event(app, win_id, event(win_id), state.cursor, |rect| {
-            state.window.set_ime_cursor_area(
-                LogicalPosition::new(f64::from(rect[0]), f64::from(rect[1])),
-                LogicalSize::new(f64::from(rect[2]), f64::from(rect[3])),
-            );
-        });
+        let window = &state.window;
+        let dirty = dispatch_ime_cursor_event(
+            app,
+            win_id,
+            event(win_id),
+            state.cursor,
+            &mut state.ime_area,
+            |rect| apply_ime_area(window, rect),
+        );
         state.dirty |= dirty;
         if state.dirty {
             state.window.request_redraw();
@@ -3008,6 +3138,12 @@ fn handle_redraw(
         logical_height: size.height as f32 / scale,
         scale_factor: scale,
     });
+    // Another window may be composing while this one repaints.
+    let window = &state.window;
+    if window.has_focus() {
+        let area = &mut state.ime_area;
+        area.after_frame(app, win_id, scale, |rect| apply_ime_area(window, rect));
+    }
     let (action, cause) = state.renderer.render_scene(&scene);
     match action {
         SurfaceAction::Exit => {

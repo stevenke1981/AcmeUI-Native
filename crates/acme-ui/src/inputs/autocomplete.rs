@@ -6,6 +6,8 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable};
+
 /// A single autocomplete option.
 #[derive(Clone, Debug)]
 pub struct AutoCompleteOption {
@@ -33,6 +35,8 @@ pub struct AutoCompleteBuilder<M> {
     pub open: bool,
     pub disabled: bool,
     pub on_select: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&str) -> M>,
     pub on_change: Option<M>,
 }
 
@@ -46,6 +50,7 @@ pub fn autocomplete<M: Clone + 'static>(id: impl Into<WidgetKey>) -> AutoComplet
         open: false,
         disabled: false,
         on_select: None,
+        on_value: None,
         on_change: None,
     }
 }
@@ -87,7 +92,16 @@ impl<M: Clone + 'static> AutoCompleteBuilder<M> {
         self
     }
 
-    /// Set the message dispatched when the text changes.
+    /// Send `f(value)` when an option is clicked, with that option's value
+    /// (ROADMAP 237). It takes the place of `on_select`. The host owns the
+    /// typed text.
+    pub fn on_value(mut self, f: fn(&str) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
+
+    /// Set the `on_change` message of the text input inside. The host owns the
+    /// typed text; a click router sends the message when the field is clicked.
     pub fn on_change(mut self, msg: M) -> Self {
         self.on_change = Some(msg);
         self
@@ -103,12 +117,23 @@ impl<M: Clone + 'static> From<AutoCompleteBuilder<M>> for WidgetNode<M> {
             .value(b.value.as_str())
             .placeholder(b.placeholder.as_str())
             .disabled(b.disabled);
+        // ROADMAP 237: `on_change` was stored but never sent.
+        let input = match b.on_change.clone() {
+            Some(msg) => input.on_change(msg),
+            None => input.build(),
+        };
 
         // Build the dropdown card if open
         if b.open {
             let mut dropdown = card::<M>().variant(CardVariant::Outlined);
-            for opt in &b.options {
-                dropdown = dropdown.child(label::<M>(&opt.label));
+            for (i, opt) in b.options.iter().enumerate() {
+                let message = b.on_value.map(|f| f(&opt.value)).or(b.on_select.clone());
+                dropdown = dropdown.child(clickable(
+                    label::<M>(&opt.label),
+                    format!("{}-o{i}", b.id.as_str()),
+                    Part::Plain,
+                    message.filter(|_| !b.disabled),
+                ));
             }
 
             column::<M>()

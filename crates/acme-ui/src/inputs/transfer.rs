@@ -6,12 +6,44 @@
 use acmeui_core::WidgetKey;
 use acmeui_widgets::*;
 
+use super::value::{Part, clickable, send, toggled};
+
 /// An item in the transfer list.
 #[derive(Clone, Debug)]
 pub struct TransferItem {
     pub label: String,
     pub value: String,
     pub disabled: bool,
+}
+
+/// The values on each side of a transfer list, in order, and which of them
+/// are selected (ROADMAP 237).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct TransferState {
+    pub source: Vec<String>,
+    pub target: Vec<String>,
+    pub source_selected: Vec<String>,
+    pub target_selected: Vec<String>,
+}
+
+/// Move the selected, enabled `items` of one side to the end of the other.
+/// `None` when there are none.
+fn moved(
+    items: &[TransferItem],
+    selected: &[String],
+    other: &[TransferItem],
+) -> Option<(Vec<String>, Vec<String>)> {
+    let values = |items: &[TransferItem]| items.iter().map(|i| i.value.clone()).collect::<Vec<_>>();
+    let (moving, staying): (Vec<_>, Vec<_>) = items
+        .iter()
+        .cloned()
+        .partition(|item| !item.disabled && selected.contains(&item.value));
+    if moving.is_empty() {
+        return None;
+    }
+    let mut other = values(other);
+    other.extend(values(&moving));
+    Some((values(&staying), other))
 }
 
 /// Builder for a Transfer component.
@@ -22,6 +54,8 @@ pub struct TransferBuilder<M> {
     pub source_selected: Vec<String>,
     pub target_selected: Vec<String>,
     pub on_change: Option<M>,
+    /// See [`Self::on_value`].
+    pub on_value: Option<fn(&TransferState) -> M>,
 }
 
 /// Create a new Transfer builder.
@@ -33,6 +67,7 @@ pub fn transfer<M: Clone + 'static>(id: impl Into<WidgetKey>) -> TransferBuilder
         source_selected: vec![],
         target_selected: vec![],
         on_change: None,
+        on_value: None,
     }
 }
 
@@ -83,6 +118,15 @@ impl<M: Clone + 'static> TransferBuilder<M> {
         self.on_change = Some(msg);
         self
     }
+
+    /// Send `f(state)` with the new state when an item is clicked, which
+    /// selects or deselects it, and when a move button is clicked (ROADMAP 237).
+    /// Disabled items do neither. It takes the place of `on_change`, which only
+    /// the move buttons send.
+    pub fn on_value(mut self, f: fn(&TransferState) -> M) -> Self {
+        self.on_value = Some(f);
+        self
+    }
 }
 
 /// Render a list of items inside a Card.
@@ -91,11 +135,13 @@ fn render_item_list<M: Clone + 'static>(
     selected: &[String],
     header: &str,
     count: usize,
+    key: &str,
+    message: &dyn Fn(&TransferItem) -> Option<M>,
 ) -> WidgetNode<M> {
     let header = label::<M>(format!("{header} ({count})"));
     let mut list_col = column::<M>().gap(2.0).child(header);
 
-    for item in items {
+    for (i, item) in items.iter().enumerate() {
         let is_selected = selected.contains(&item.value);
         let item_card = card::<M>()
             .padding(6.0)
@@ -105,7 +151,12 @@ fn render_item_list<M: Clone + 'static>(
                 CardVariant::Plain
             })
             .child(label::<M>(item.label.clone()));
-        list_col = list_col.child(item_card);
+        list_col = list_col.child(clickable(
+            item_card.build(),
+            format!("{key}{i}"),
+            Part::Option(is_selected),
+            message(item).filter(|_| !item.disabled),
+        ));
     }
 
     let panel = card::<M>()
@@ -118,25 +169,80 @@ fn render_item_list<M: Clone + 'static>(
 
 impl<M: Clone + 'static> From<TransferBuilder<M>> for WidgetNode<M> {
     fn from(b: TransferBuilder<M>) -> Self {
-        let source_panel =
-            render_item_list::<M>(&b.source, &b.source_selected, "Source", b.source.len());
+        let id = b.id.as_str().to_owned();
+        let values = |items: &[TransferItem]| items.iter().map(|i| i.value.clone()).collect();
+        let state = TransferState {
+            source: values(&b.source),
+            target: values(&b.target),
+            source_selected: b.source_selected.clone(),
+            target_selected: b.target_selected.clone(),
+        };
+        let send_state = |change: &dyn Fn(&mut TransferState)| {
+            b.on_value.map(|f| {
+                let mut next = state.clone();
+                change(&mut next);
+                f(&next)
+            })
+        };
+        // ROADMAP 237: the move buttons sent nothing.
+        let to_target = moved(&b.source, &b.source_selected, &b.target).and_then(|(from, to)| {
+            send_state(&|next| {
+                (next.source, next.target) = (from.clone(), to.clone());
+                next.source_selected.retain(|v| from.contains(v));
+            })
+            .or(b.on_change.clone())
+        });
+        let to_source = moved(&b.target, &b.target_selected, &b.source).and_then(|(from, to)| {
+            send_state(&|next| {
+                (next.target, next.source) = (from.clone(), to.clone());
+                next.target_selected.retain(|v| from.contains(v));
+            })
+            .or(b.on_change.clone())
+        });
+
+        let source_panel = render_item_list::<M>(
+            &b.source,
+            &b.source_selected,
+            "Source",
+            b.source.len(),
+            &format!("{id}-s"),
+            &|item| {
+                send_state(&|next| {
+                    next.source_selected = toggled(&next.source_selected, &item.value);
+                })
+            },
+        );
 
         let middle = column::<M>()
             .gap(8.0)
             .child(
                 // ROADMAP 149: Chevron icons, not "▶" / "◀" glyphs.
-                button::<M>(format!("{}-to", b.id.as_str()).as_str(), "")
-                    .leading_icon(acmeui_widgets::IconName::ChevronRight)
-                    .with_accessible_name("Move to target"),
+                send(
+                    button::<M>(format!("{id}-to").as_str(), "")
+                        .leading_icon(acmeui_widgets::IconName::ChevronRight)
+                        .with_accessible_name("Move to target"),
+                    to_target,
+                ),
             )
-            .child(
-                button::<M>(format!("{}-from", b.id.as_str()).as_str(), "")
+            .child(send(
+                button::<M>(format!("{id}-from").as_str(), "")
                     .leading_icon(acmeui_widgets::IconName::ChevronLeft)
                     .with_accessible_name("Move to source"),
-            );
+                to_source,
+            ));
 
-        let target_panel =
-            render_item_list::<M>(&b.target, &b.target_selected, "Target", b.target.len());
+        let target_panel = render_item_list::<M>(
+            &b.target,
+            &b.target_selected,
+            "Target",
+            b.target.len(),
+            &format!("{id}-t"),
+            &|item| {
+                send_state(&|next| {
+                    next.target_selected = toggled(&next.target_selected, &item.value);
+                })
+            },
+        );
 
         row::<M>()
             .key(b.id)
