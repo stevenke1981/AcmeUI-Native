@@ -11,3 +11,4 @@ categories = ["text-processing"]
 
 [dependencies]
 cosmic-text.workspace = true
+unicode-segmentation.workspace = true

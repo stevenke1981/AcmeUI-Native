@@ -20,9 +20,9 @@ use acmeui_platform::{
 };
 use acmeui_text::{AtlasFormat, FontSystem, GlyphAtlas, TextConstraints, TextStyle};
 use acmeui_theme::{Theme, ThemeColor};
-use acmeui_ui::ButtonState;
 use acmeui_ui::painter_bridge::{layout_rect_to_logical, theme_color};
 use acmeui_ui::prelude::*;
+use acmeui_ui::{ButtonState, FrameReuse};
 
 const WINDOW_WIDTH: f64 = 640.0;
 const WINDOW_HEIGHT: f64 = 420.0;
@@ -36,11 +36,20 @@ enum ConsumerMessage {
     Continue,
 }
 
+/// What a frame's layout is built from besides the application state: the
+/// window size and the scale factor.
+type LayoutKey = [f32; 3];
+
+/// Everything painting needs from layout.
+type FrameLayout = (WidgetNode<ConsumerMessage>, LayoutNode, LayoutSnapshot);
+
 /// Application state: text system, glyph atlas, layout engine, theme, and hit state.
 pub struct ConsumerApp {
     fonts: FontSystem,
     atlas: GlyphAtlas,
     layout: LayoutEngine,
+    /// Hover only restyles the button, so those frames keep the last layout.
+    reuse: FrameReuse<LayoutKey, FrameLayout>,
     theme: Theme,
     hit_layer: HitTestLayer,
     click_detector: ClickDetector,
@@ -63,6 +72,7 @@ impl ConsumerApp {
             fonts: FontSystem::new(),
             atlas: GlyphAtlas::default(),
             layout: LayoutEngine::new(),
+            reuse: FrameReuse::new(),
             theme: Theme::light(),
             hit_layer: HitTestLayer::new(),
             click_detector: ClickDetector::new(),
@@ -83,15 +93,11 @@ impl ConsumerApp {
         }
     }
 
-    /// Builds one frame of the UI as a [`Scene`] without opening a window,
-    /// and populates [`HitTestLayer`] for pointer routing.
-    pub fn build_scene(
+    /// Builds the widget tree and lays it out.
+    fn build_layout(
         &mut self,
-        width: f32,
-        height: f32,
-        scale_factor: f32,
-    ) -> Result<Scene, Box<dyn std::error::Error>> {
-        self.atlas.begin_frame();
+        [width, height, scale_factor]: LayoutKey,
+    ) -> Result<FrameLayout, Box<dyn std::error::Error>> {
         let view = description(self.action_clicks);
         let context = WidgetLayoutContext {
             body_font_size: self.theme.typography.body,
@@ -104,6 +110,23 @@ impl ConsumerApp {
         let snapshot =
             self.layout
                 .compute_with_text(&root, (width, height), &mut self.fonts, scale_factor)?;
+        Ok((view, root, snapshot))
+    }
+
+    /// Builds one frame of the UI as a [`Scene`] without opening a window,
+    /// and populates [`HitTestLayer`] for pointer routing.
+    pub fn build_scene(
+        &mut self,
+        width: f32,
+        height: f32,
+        scale_factor: f32,
+    ) -> Result<Scene, Box<dyn std::error::Error>> {
+        self.atlas.begin_frame();
+        let key = [width, height, scale_factor];
+        let (view, root, snapshot) = match self.reuse.take(&key) {
+            Some(layout) => layout,
+            None => self.build_layout(key)?,
+        };
 
         self.hit_layer.clear();
         self.button_id = None;
@@ -124,6 +147,7 @@ impl ConsumerApp {
             button_id: &mut self.button_id,
         };
         renderer.paint(&view, &root);
+        self.reuse.keep(key, (view, root, snapshot));
 
         painter
             .finish_checked()
@@ -146,6 +170,13 @@ impl Application for ConsumerApp {
     }
 
     fn event(&mut self, event: PlatformEvent) -> bool {
+        match event {
+            // The widget tree does not read the pointer position.
+            PlatformEvent::PointerMoved { .. }
+            | PlatformEvent::PointerLeft { .. }
+            | PlatformEvent::CursorLeft { .. } => self.reuse.paint_only(),
+            _ => self.reuse.invalidate(),
+        }
         match event {
             PlatformEvent::PointerMoved { x, y, .. } => {
                 let point = Point::new(x, y);
@@ -471,6 +502,30 @@ mod tests {
     }
 
     #[test]
+    fn a_hover_frame_reuses_the_layout_and_equals_a_rebuilt_one() {
+        let (width, height) = (WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32);
+        let mut app = ConsumerApp::new();
+        app.build_scene(width, height, 1.0).expect("scene");
+        // The second frame has no atlas uploads, as the hovered one will not.
+        let before = app.build_scene(width, height, 1.0).expect("scene");
+        let id = app.button_id.expect("button");
+        let entries = app.hit_layer.to_flat_entries();
+        let button = entries.iter().find(|e| e.id == id).expect("entry").bounds;
+        assert!(app.event(PlatformEvent::PointerMoved {
+            window: WindowId(0),
+            x: button.origin.x.get() + 2.0,
+            y: button.origin.y.get() + 2.0,
+        }));
+        assert!(app.reuse.clone().take(&[width, height, 1.0]).is_some());
+        assert!(app.reuse.clone().take(&[width, height, 2.0]).is_none());
+        let reused = app.build_scene(width, height, 1.0).expect("scene");
+        assert_ne!(reused, before, "the button shows its hover");
+        app.reuse.invalidate();
+        let rebuilt = app.build_scene(width, height, 1.0).expect("scene");
+        assert_eq!(reused, rebuilt);
+    }
+
+    #[test]
     fn hit_layer_and_click_detector_route_button_clicks_and_drag_cancel() {
         let mut app = ConsumerApp::new();
         let _ = app
@@ -520,6 +575,13 @@ mod tests {
             alt: false,
         }));
         assert_eq!(app.action_clicks, 1);
+        assert!(
+            app.reuse
+                .clone()
+                .take(&[WINDOW_WIDTH as f32, WINDOW_HEIGHT as f32, 1.0])
+                .is_none(),
+            "the click count is in the tree, so a click rebuilds it"
+        );
 
         // Drag out cancels click activation.
         assert!(app.event(PlatformEvent::PointerButton {

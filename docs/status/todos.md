@@ -297,6 +297,7 @@ Source: [report](../team/roadmap-118/REPORT.md).
   - [x] radio_cards and checkbox_cards titles are Subtle, selected when chosen (ROADMAP 233);
   - [x] tabs and color_picker send typed selections (ROADMAP 234);
   - [x] frame cost follows what changed: damage redraw, kept text measurements, layout reuse (ROADMAP 235);
+  - [x] SDK hosts can reuse layouts and skip out-of-sight text: `FrameReuse`, `is_visible_within`, `ink_margin` (ROADMAP 236);
   - still flagged by the field scan: `checkbox_cards.columns`, `text_field.variant`, `form_message.size`, `switch.size`, `password_input.size`, `number_input.size`;
   - `rating` (`on_change`, `readonly`);
   - `on_input` in `search_input` and `textarea`;

@@ -10,6 +10,7 @@ pub mod canvas;
 pub mod data;
 pub mod dirty_tracker;
 pub mod foundations;
+pub mod frame_reuse;
 pub mod hit_bridge;
 pub mod inputs;
 pub mod navigation;
@@ -28,6 +29,7 @@ mod visual_state;
 
 pub use data::*;
 pub use foundations::*;
+pub use frame_reuse::FrameReuse;
 pub use inputs::*;
 pub use navigation::*;
 pub use overlay::*;

@@ -536,3 +536,33 @@ fn m26_move_cursor_to_offset_counts_characters() {
     field.move_cursor_to_offset(field.text[..byte_offset].chars().count());
     assert_eq!(field.cursor(), byte_offset);
 }
+
+/// M58: a scrolled list shapes only the lines that can show.
+#[test]
+fn m58_text_out_of_sight_is_not_shaped() {
+    use acmeui_core::{Logical, Painter, Rect};
+    use acmeui_text::TextStyle;
+
+    let viewport: Rect<Logical> = Rect::new(0.0, 0.0, 200.0, 100.0);
+    let lines: Vec<(String, Rect<Logical>)> = (0..100)
+        .map(|i| {
+            let rect = Rect::new(0.0, i as f32 * 20.0, 200.0, 20.0);
+            (format!("Line {i}"), rect)
+        })
+        .collect();
+    let style = TextStyle::default();
+    let scroll = 400.0;
+    let mut shown = Vec::new();
+    let mut painter = Painter::new();
+    painter.with_clip(viewport, |painter| {
+        painter.with_offset(0.0, -scroll, |painter| {
+            for (index, (text, rect)) in lines.iter().enumerate() {
+                if painter.is_visible_within(*rect, style.ink_margin(text)) {
+                    shown.push(index);
+                }
+            }
+        });
+    });
+    // Lines 20 to 24 fill the viewport; the margin adds two on each side.
+    assert_eq!(shown, (18..=26).collect::<Vec<_>>());
+}

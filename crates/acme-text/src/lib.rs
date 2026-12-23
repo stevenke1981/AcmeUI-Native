@@ -7,6 +7,8 @@ mod shape_cache;
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use unicode_segmentation::UnicodeSegmentation;
+
 use cosmic_text::{
     Attrs, Buffer, CacheKey, Family, FontSystem as CosmicFontSystem, Metrics, Shaping,
     Style as FontStyle, SwashCache, SwashContent, Weight, Wrap,
@@ -38,6 +40,31 @@ impl Default for TextStyle {
             bold: false,
             italic: false,
         }
+    }
+}
+
+impl TextStyle {
+    /// How far, in logical pixels, the ink of `text` may reach beyond the box
+    /// it is laid out in.
+    ///
+    /// Glyphs leave their line box by under one em, each combining mark
+    /// stacked on a glyph by another, and antialiasing by a pixel or two. It
+    /// is an estimate on the safe side for deciding that text is out of sight
+    /// before shaping it; see `Painter::is_visible_within` in `acmeui-core`.
+    pub fn ink_margin(&self, text: &str) -> f32 {
+        const EDGE: f32 = 2.0;
+        let stacked = if text.is_ascii() {
+            1
+        } else {
+            text.graphemes(true)
+                .map(|cluster| cluster.chars().count())
+                .max()
+                .unwrap_or(1)
+        };
+        // The sizes that `FontSystem::shape` falls back to.
+        let font_size = finite_positive(self.font_size, 16.0);
+        let line_height = finite_positive(self.line_height, font_size * 1.25);
+        font_size.max(line_height) * stacked as f32 + EDGE
     }
 }
 
@@ -1412,6 +1439,24 @@ mod tests {
 #[cfg(test)]
 mod measurement_id_tests {
     use super::*;
+
+    #[test]
+    fn ink_margin_grows_with_the_line_and_with_stacked_marks() {
+        let style = |font_size, line_height| TextStyle {
+            font_size,
+            line_height,
+            ..TextStyle::default()
+        };
+        assert_eq!(style(10.0, 15.0).ink_margin("abc"), 17.0);
+        assert_eq!(style(10.0, 4.0).ink_margin(""), 12.0);
+        assert_eq!(style(10.0, 15.0).ink_margin("注音"), 17.0);
+        let stacked = format!("xx a{} yy", "\u{0301}".repeat(9));
+        assert_eq!(style(10.0, 15.0).ink_margin(&stacked), 152.0);
+        // Invalid sizes are shaped at 16 px on 20 px lines.
+        for invalid in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+            assert_eq!(style(invalid, invalid).ink_margin("a"), 22.0);
+        }
+    }
 
     #[test]
     fn follows_the_font_system_and_its_default_family() {

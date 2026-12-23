@@ -262,6 +262,36 @@ impl<'a> Painter<'a> {
         self.is_translated_visible(translated)
     }
 
+    /// Return `true` if paint reaching up to `margin` beyond `rect` (in local
+    /// un-offset coordinates) could show inside the current clip.
+    ///
+    /// Ask before expensive work such as shaping text, whose ink may leave its
+    /// box; `rect` may be empty. `rect` must cover the whole text: when lines
+    /// may overflow the layout rect, pass a rect that is larger by as much, or
+    /// ask again with the shaped size. Infinite extents count as zero, so use a
+    /// large finite one for an unknown size. Without a clip everything counts
+    /// as visible.
+    pub fn is_visible_within(&self, rect: Rect<Logical>, margin: f32) -> bool {
+        // Large enough for any scene, small enough not to overflow.
+        const FAR: f32 = 1.0e30;
+        let Some(clip) = self.clip_stack.last() else {
+            return true;
+        };
+        let margin = if margin.is_nan() {
+            FAR
+        } else {
+            margin.clamp(0.0, FAR)
+        };
+        let r = self.offset_rect(rect);
+        let (x, y) = (r.origin.x.get(), r.origin.y.get());
+        let (cx, cy) = (clip.origin.x.get(), clip.origin.y.get());
+        has_positive_area(*clip)
+            && x - margin < cx + clip.size.width.get()
+            && x + r.size.width.get() + margin > cx
+            && y - margin < cy + clip.size.height.get()
+            && y + r.size.height.get() + margin > cy
+    }
+
     /// Begin a composited opacity layer (`opacity` clamped to `[0.0, 1.0]`).
     pub fn push_layer(&mut self, opacity: f32) {
         self.push_layer_params(LayerParams { opacity });
@@ -906,6 +936,39 @@ mod tests {
 
         let scene = p.finish_checked().unwrap();
         assert_eq!(scene.commands().len(), 2); // only PushClip + PopClip
+    }
+
+    #[test]
+    fn visibility_within_a_margin_follows_offsets_and_nested_clips() {
+        let mut painter = Painter::new();
+        let empty = Rect::new(5.0, 5.0, 0.0, 0.0);
+        assert!(painter.is_visible_within(empty, 0.0), "no clip");
+        painter.with_clip(Rect::new(0.0, 100.0, 50.0, 50.0), |p| {
+            let above = Rect::new(0.0, 80.0, 10.0, 10.0); // ends at 90
+            assert!(!p.is_visible_within(above, 0.0));
+            assert!(!p.is_visible_within(above, 10.0), "touching shows nothing");
+            assert!(p.is_visible_within(above, 10.5));
+            assert!(p.is_visible_within(above, f32::INFINITY));
+            assert!(p.is_visible_within(above, f32::NAN), "unknown reach");
+            assert!(!p.is_visible_within(above, -5.0));
+            for (x, y) in [(-10.0, 110.0), (50.0, 110.0), (10.0, 90.0), (10.0, 150.0)] {
+                let beside = Rect::new(x, y, 10.0, 10.0);
+                assert!(!p.is_visible_within(beside, 0.0), "{x}, {y}");
+                assert!(p.is_visible_within(beside, 0.5), "{x}, {y}");
+            }
+            // The box may be empty; its ink still shows.
+            assert!(p.is_visible_within(Rect::new(10.0, 99.0, 0.0, 0.0), 2.0));
+            p.with_offset(0.0, 30.0, |p| {
+                assert!(p.is_visible_within(above, 0.0), "scrolled into view");
+            });
+            p.with_clip(Rect::new(0.0, 140.0, 50.0, 50.0), |p| {
+                let top = Rect::new(0.0, 110.0, 10.0, 10.0);
+                assert!(!p.is_visible_within(top, 5.0), "outside the inner clip");
+            });
+            p.with_clip(Rect::new(500.0, 0.0, 5.0, 5.0), |p| {
+                assert!(!p.is_visible_within(above, f32::INFINITY), "empty clip");
+            });
+        });
     }
 
     #[test]
