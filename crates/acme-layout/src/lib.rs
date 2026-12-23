@@ -1,14 +1,16 @@
 //! Framework-owned facade over Taffy.
 #![forbid(unsafe_op_in_unsafe_fn)]
 
+mod id_hash;
 mod retained;
 
 use acmeui_core::NodeId;
 use acmeui_text::{FontSystem, TextConstraints, TextStyle, TextWrap};
-use retained::{Measure, RetainedTree};
-use std::collections::HashMap;
+use id_hash::IdMap;
+use retained::{Measure, RetainedTree, TextLeaf};
 use taffy::prelude::{
-    AvailableSpace, Dimension, Display, FlexDirection, Size, Style, TaffyTree, length, percent,
+    AvailableSpace, Dimension, Display, FlexDirection, Layout, Size, Style, TaffyTree, length,
+    percent,
 };
 use taffy::style::Overflow as TaffyOverflow;
 
@@ -55,7 +57,7 @@ pub struct WidgetLayoutContext {
 }
 
 /// The per-node context stored inside TaffyTree for intrinsic measurement.
-type NodeContext = Option<TextMeasureSpec>;
+type NodeContext = Option<Box<TextLeaf>>;
 
 fn map_wrap(mode: TextWrapMode) -> TextWrap {
     match mode {
@@ -320,15 +322,15 @@ pub struct ScrollMetrics {
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LayoutSnapshot {
-    rects: HashMap<NodeId, LayoutRect>,
-    scroll: HashMap<NodeId, ScrollMetrics>,
-    text_align: HashMap<NodeId, TextAlign>,
+    rects: IdMap<NodeId, LayoutRect>,
+    scroll: IdMap<NodeId, ScrollMetrics>,
+    text_align: IdMap<NodeId, TextAlign>,
 }
 impl LayoutSnapshot {
     /// An empty snapshot with room for `nodes` rectangles.
     fn with_capacity(nodes: usize) -> Self {
         Self {
-            rects: HashMap::with_capacity(nodes),
+            rects: IdMap::with_capacity_and_hasher(nodes, Default::default()),
             ..Self::default()
         }
     }
@@ -389,9 +391,11 @@ impl std::error::Error for LayoutError {}
 /// Computes [`LayoutSnapshot`]s from [`LayoutNode`] trees.
 ///
 /// The engine keeps its Taffy tree between calls and matches nodes by
-/// [`NodeId`]. Subtrees whose styles, text specs and children did not change
-/// keep their cached layout, so reuse one engine for every frame of a view.
-/// The snapshot is the same as a new engine would compute.
+/// [`NodeId`], so reuse one engine for every frame of a view. An unchanged tree
+/// is not laid out again. After a change, unchanged subtrees without text keep
+/// their cached layout and unchanged text keeps its measured sizes. The
+/// snapshot is what a new engine would compute, except that Taffy's cache can
+/// differ from that in rare combinations of sizes and size limits.
 #[derive(Default)]
 pub struct LayoutEngine {
     retained: RetainedTree,
@@ -412,18 +416,28 @@ impl LayoutEngine {
         {
             return Err(LayoutError::InvalidViewport);
         }
-        let root_node = self.retained.sync(root, Measure::None)?;
-        let tree = self.retained.tree_mut();
-        tree.compute_layout(
-            root_node,
-            Size {
-                width: AvailableSpace::Definite(viewport.0),
-                height: AvailableSpace::Definite(viewport.1),
-            },
-        )
-        .map_err(|e| LayoutError::Engine(e.to_string()))?;
+        let root_node = self.retained.sync(root, Measure::None, viewport)?;
+        if self.retained.needs_layout() {
+            let tree = self.retained.tree_mut();
+            tree.compute_layout(
+                root_node,
+                Size {
+                    width: AvailableSpace::Definite(viewport.0),
+                    height: AvailableSpace::Definite(viewport.1),
+                },
+            )
+            .map_err(|e| LayoutError::Engine(e.to_string()))?;
+            self.retained.finish_layout();
+        }
         let mut out = LayoutSnapshot::with_capacity(self.retained.len());
-        collect(self.retained.tree(), root, root_node, (0.0, 0.0), &mut out)?;
+        collect(
+            self.retained.tree(),
+            root,
+            root_node,
+            (0.0, 0.0),
+            false,
+            &mut out,
+        )?;
         Ok(out)
     }
 
@@ -436,6 +450,12 @@ impl LayoutEngine {
     /// Layout uses Taffy's pixel rounding for every font family. Unspecified
     /// text dimensions round up to whole logical pixels before layout so an
     /// intrinsically sized leaf can fit the shaped run.
+    ///
+    /// A leaf is shaped when it is new, its spec changed or it is asked for a
+    /// wrap width it does not remember, so an unchanged tree shapes nothing.
+    /// Every leaf is measured again when `fonts` has another
+    /// [`measurement_id`](FontSystem::measurement_id) than in the last call, or
+    /// the last call was [`compute`](Self::compute).
     pub fn compute_with_text(
         &mut self,
         root: &LayoutNode,
@@ -450,54 +470,70 @@ impl LayoutEngine {
         {
             return Err(LayoutError::InvalidViewport);
         }
-        let root_node = self.retained.sync(root, Measure::Text)?;
-        let tree = self.retained.tree_mut();
-
-        tree.compute_layout_with_measure(
-            root_node,
-            Size {
-                width: AvailableSpace::Definite(viewport.0),
-                height: AvailableSpace::Definite(viewport.1),
-            },
-            |known: Size<Option<f32>>,
-             available: Size<AvailableSpace>,
-             _node_id: taffy::NodeId,
-             ctx: Option<&mut NodeContext>,
-             _style: &Style| {
-                // Only provide intrinsic size for text-leaf nodes.
-                let Some(Some(spec)) = ctx else {
-                    return Size::ZERO;
-                };
-                // Derive the maximum width from available / known dimensions.
-                let max_width = match (spec.wrap, available.width) {
-                    // An unwrapped run's min-content width is its natural
-                    // shaped width, including when the row offers less space.
-                    (TextWrapMode::None, _) => None,
-                    (_, AvailableSpace::Definite(w)) => Some(w),
-                    _ => known.width,
-                };
-                let text_style = TextStyle {
-                    font_size: spec.font_size,
-                    line_height: spec.line_height,
-                    ..TextStyle::default()
-                };
-                let constraints = TextConstraints {
-                    max_width,
-                    wrap: map_wrap(spec.wrap),
-                };
-                let shaped = fonts.shape(&spec.text, &text_style, constraints, scale_factor);
+        let measure = Measure::Text(fonts.measurement_id());
+        let root_node = self.retained.sync(root, measure, viewport)?;
+        if self.retained.needs_layout() {
+            let tree = self.retained.tree_mut();
+            tree.compute_layout_with_measure(
+                root_node,
                 Size {
-                    width: known.width.unwrap_or(shaped.width.ceil()),
-                    height: known
-                        .height
-                        .unwrap_or_else(|| measured_text_height(&shaped, spec)),
-                }
-            },
-        )
-        .map_err(|e| LayoutError::Engine(e.to_string()))?;
+                    width: AvailableSpace::Definite(viewport.0),
+                    height: AvailableSpace::Definite(viewport.1),
+                },
+                |known: Size<Option<f32>>,
+                 available: Size<AvailableSpace>,
+                 _node_id: taffy::NodeId,
+                 ctx: Option<&mut NodeContext>,
+                 _style: &Style| {
+                    // Only provide intrinsic size for text-leaf nodes.
+                    let Some(Some(leaf)) = ctx else {
+                        return Size::ZERO;
+                    };
+                    let spec = &leaf.spec;
+                    // Derive the maximum width from available / known dimensions.
+                    let max_width = match (spec.wrap, available.width) {
+                        // An unwrapped run's min-content width is its natural
+                        // shaped width, including when the row offers less space.
+                        (TextWrapMode::None, _) => None,
+                        (_, AvailableSpace::Definite(w)) => Some(w),
+                        _ => known.width,
+                    };
+                    let measured = leaf.sizes.get_or_measure(max_width, || {
+                        let text_style = TextStyle {
+                            font_size: spec.font_size,
+                            line_height: spec.line_height,
+                            ..TextStyle::default()
+                        };
+                        let constraints = TextConstraints {
+                            max_width,
+                            wrap: map_wrap(spec.wrap),
+                        };
+                        let shaped =
+                            fonts.shape(&spec.text, &text_style, constraints, scale_factor);
+                        Size {
+                            width: shaped.width.ceil(),
+                            height: measured_text_height(&shaped, spec),
+                        }
+                    });
+                    Size {
+                        width: known.width.unwrap_or(measured.width),
+                        height: known.height.unwrap_or(measured.height),
+                    }
+                },
+            )
+            .map_err(|e| LayoutError::Engine(e.to_string()))?;
+            self.retained.finish_layout();
+        }
 
         let mut out = LayoutSnapshot::with_capacity(self.retained.len());
-        collect(self.retained.tree(), root, root_node, (0.0, 0.0), &mut out)?;
+        collect(
+            self.retained.tree(),
+            root,
+            root_node,
+            (0.0, 0.0),
+            false,
+            &mut out,
+        )?;
         Ok(out)
     }
 }
@@ -507,11 +543,19 @@ fn collect(
     node: &LayoutNode,
     tid: taffy::NodeId,
     parent: (f32, f32),
+    below_hidden: bool,
     out: &mut LayoutSnapshot,
 ) -> Result<(), LayoutError> {
-    let l = tree
-        .layout(tid)
-        .map_err(|e| LayoutError::Engine(e.to_string()))?;
+    // Everything below a hidden node has no size. Taffy zeroes it when it lays
+    // the hidden node out again, but stops dirty propagation before reaching
+    // that node, so a subtree moved down there keeps its old geometry.
+    let none = Layout::new();
+    let l = if below_hidden {
+        &none
+    } else {
+        tree.layout(tid)
+            .map_err(|e| LayoutError::Engine(e.to_string()))?
+    };
     let x = parent.0 + l.location.x;
     let y = parent.1 + l.location.y;
     out.rects.insert(
@@ -528,12 +572,16 @@ fn collect(
     }
     let mut max_x = 0.0f32;
     let mut max_y = 0.0f32;
+    let hides_children = below_hidden || node.style.max_width == HIDDEN_MAX_WIDTH;
     // Indexed reads: `TaffyTree::children` would copy the list for every node.
     for (index, child) in node.children.iter().enumerate() {
         let ctid = tree
             .child_at_index(tid, index)
             .map_err(|e| LayoutError::Engine(e.to_string()))?;
-        collect(tree, child, ctid, (x, y), out)?;
+        collect(tree, child, ctid, (x, y), hides_children, out)?;
+        if hides_children {
+            continue;
+        }
         let cl = tree
             .layout(ctid)
             .map_err(|e| LayoutError::Engine(e.to_string()))?;
