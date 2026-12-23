@@ -599,3 +599,16 @@ fn quad_spans_match_coverage_on_every_pixel() {
         }
     }
 }
+
+#[test]
+fn mask_pixels_stay_inside_a_frame_wider_than_f32_can_count() {
+    let width = 16_777_219;
+    let everything = Bounds {
+        left: 0.0,
+        top: 0.0,
+        right: 1.0e9,
+        bottom: 1.0e9,
+    };
+    let span = kernel::mask_pixels(width, 1, everything, None).expect("pixels");
+    assert_eq!((span.right, span.bottom), (width as usize, 1));
+}

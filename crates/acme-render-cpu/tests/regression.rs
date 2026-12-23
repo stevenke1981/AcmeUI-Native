@@ -392,3 +392,80 @@ fn accepted_uploads_keep_text_command_order_and_cached_replacements() {
         assert_eq!(cpu.pixels(), &[expected[2], 0, 0]);
     }
 }
+
+/// A white triangle with one vertex so far off that `x0 + t * (x1 - x0)` loses
+/// the near end of the edge to cancellation.
+fn far_triangle(far: f32) -> DrawCommand {
+    DrawCommand::Mesh {
+        triangles: vec![[
+            Point::new(far, -far),
+            Point::new(42.0, 23.0),
+            Point::new(48.0, 0.0),
+        ]],
+        color: Color::rgba(1.0, 1.0, 1.0, 1.0),
+    }
+}
+
+fn on_black(commands: impl IntoIterator<Item = DrawCommand>) -> Scene {
+    let mut scene = Scene::with_clear(Color::rgba(0.0, 0.0, 0.0, 1.0));
+    commands.into_iter().for_each(|command| scene.push(command));
+    scene
+}
+
+#[test]
+fn a_far_mesh_vertex_paints_only_inside_the_damaged_rectangle() {
+    for far in [1.0e19, 1.0e38] {
+        let scene = on_black([far_triangle(far)]);
+        let mut kept = CpuRenderer::new(48, 32, 1.0).unwrap();
+        kept.render_scene(&on_black([])).unwrap();
+        kept.render_scene(&scene).unwrap();
+        let mut fresh = CpuRenderer::new(48, 32, 1.0).unwrap();
+        fresh.render_scene(&scene).unwrap();
+        assert_eq!(kept.pixels(), fresh.pixels(), "far {far}");
+    }
+}
+
+#[test]
+fn a_far_mesh_vertex_leaves_nothing_behind_in_a_reused_layer() {
+    let layered = |command| {
+        on_black([
+            DrawCommand::BeginLayer(LayerParams { opacity: 1.0 }),
+            command,
+            DrawCommand::EndLayer,
+        ])
+    };
+    let nothing = DrawCommand::Quad(QuadPrimitive {
+        rect: Rect::new(0.0, 0.0, 48.0, 32.0),
+        color: Color::TRANSPARENT,
+        radius: 0.0,
+        border_width: 0.0,
+        border_color: Color::TRANSPARENT,
+    });
+    for far in [1.0e19, 1.0e38] {
+        let mut kept = CpuRenderer::new(48, 32, 1.0).unwrap();
+        kept.render_scene(&layered(far_triangle(far))).unwrap();
+        kept.render_scene(&layered(nothing.clone())).unwrap();
+        assert!(kept.pixels().iter().all(|&pixel| pixel == 0), "far {far}");
+    }
+}
+
+#[test]
+fn a_frame_wider_than_f32_can_count_redraws_within_its_bounds() {
+    // 16_777_219 becomes 16_777_220 as an `f32`.
+    let width = 16_777_219;
+    let mut scene = Scene::new();
+    scene.push(DrawCommand::Quad(QuadPrimitive {
+        rect: Rect::new(16_777_000.0, 0.0, 600.0, 1.0),
+        color: Color::rgba(1.0, 0.0, 0.0, 1.0),
+        radius: 0.0,
+        border_width: 0.0,
+        border_color: Color::TRANSPARENT,
+    }));
+    let mut kept = CpuRenderer::new(width, 1, 1.0).unwrap();
+    kept.render_scene(&Scene::new()).unwrap();
+    kept.render_scene(&scene).unwrap();
+    assert_eq!(kept.pixels()[16_777_100], 0x00ff_0000);
+    let mut fresh = CpuRenderer::new(width, 1, 1.0).unwrap();
+    fresh.render_scene(&scene).unwrap();
+    assert!(kept.pixels() == fresh.pixels());
+}

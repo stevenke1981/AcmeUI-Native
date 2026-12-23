@@ -169,8 +169,9 @@ pub(super) fn mask_pixels(
         return None;
     }
     let visible = clip.map_or(rect, |region| rect.intersect(region));
-    let low = |value: f32, limit: u32| value.floor().max(0.0).min(limit as f32) as usize;
-    let high = |value: f32, limit: u32| value.ceil().max(0.0).min(limit as f32) as usize;
+    // Clamped as integers: `limit as f32` rounds up past 2^24.
+    let low = |value: f32, limit: u32| (value.floor().max(0.0) as usize).min(limit as usize);
+    let high = |value: f32, limit: u32| (value.ceil().max(0.0) as usize).min(limit as usize);
     let mut span = Damage {
         left: low(visible.left, width),
         top: low(visible.top, height),
