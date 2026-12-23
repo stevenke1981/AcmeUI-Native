@@ -101,6 +101,24 @@ fn round_u32_equals_round() {
 }
 
 #[test]
+fn blend_on_opaque_pixels_equals_the_reference_for_every_input() {
+    // Each channel goes through every alpha, source and destination value.
+    for a in 0..=255_u32 {
+        for s in 0..=255_u32 {
+            for d in 0..=255_u32 {
+                let src = a << 24 | s << 16 | (s ^ 0x55) << 8 | (255 - s);
+                let dst = 0xff00_0000 | d << 16 | (255 - d) << 8 | (d ^ 0xaa);
+                assert_eq!(
+                    blend(dst, src, 1.0),
+                    reference_blend(dst, src, 1.0),
+                    "{src:08x} on {dst:08x}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn blend_equals_the_reference_on_random_input() {
     let mut rng = Rng(0x1234_2222_3333_4441);
     let fixed = [1.0, 0.0, 0.5, 1.0 / 255.0, 0.999_999, 2.0, -1.0, f32::NAN];

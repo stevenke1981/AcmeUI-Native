@@ -107,6 +107,19 @@ fn blend(dst: u32, src: u32, opacity: f32) -> u32 {
     if opacity == 1.0 && (src >> 24) == 255 {
         return src;
     }
+    // Full opacity on an opaque pixel, as most text and image pixels are, gives
+    // the same result in integers. `x` over 255 to the nearest is `x + 127` over
+    // 255 rounded down, and `(v + 1 + (v >> 8)) >> 8` is that division for every
+    // `v` reached here. Red and blue share a word.
+    if opacity == 1.0 && dst >= 0xff00_0000 {
+        let a = src >> 24;
+        let inv = 255 - a;
+        let rb = (src & 0x00ff_00ff) * a + (dst & 0x00ff_00ff) * inv + 0x007f_007f;
+        let g = ((src >> 8) & 0xff) * a + ((dst >> 8) & 0xff) * inv + 127;
+        let rb = ((rb + 0x0001_0001 + ((rb >> 8) & 0x00ff_00ff)) >> 8) & 0x00ff_00ff;
+        let g = (g + 1 + (g >> 8)) >> 8;
+        return 0xff00_0000 | rb | (g << 8);
+    }
     let sa = ((src >> 24) & 255) as f32 * opacity;
     if sa <= 0.0 {
         return dst;
