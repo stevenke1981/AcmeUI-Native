@@ -8,12 +8,16 @@ use acmeui_core::{
 };
 
 mod coverage;
+mod frame_diff;
 mod kernel;
 mod layer;
 mod mesh;
 use coverage::{clipped_quad_coverage, quad_coverage};
+use frame_diff::FrameDiff;
 use kernel::{SpanFill, crossing_clip, mask_pixels, present};
-use layer::{Layer, LayerPool, command_damage};
+#[cfg(test)]
+use layer::command_damage;
+use layer::{Damage, Layer, LayerPool};
 
 const PAGE_EDGE: usize = ATLAS_PAGE_EDGE as usize;
 const PAGE_COUNT: usize = ATLAS_MAX_PAGES as usize;
@@ -70,6 +74,15 @@ impl Bounds {
             bottom: self.bottom.min(other.bottom),
         }
     }
+}
+
+/// The frame being drawn and the part of it this pass may write.
+#[derive(Clone, Copy)]
+struct Pass {
+    width: u32,
+    height: u32,
+    scale: f32,
+    scissor: Damage,
 }
 
 fn channel(v: f32) -> u32 {
@@ -161,14 +174,13 @@ fn row_interior_span(
     Some((x0, x1))
 }
 
-fn draw_quad(
-    pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
-    clip: Option<Bounds>,
-    quad: &QuadPrimitive,
-) {
+fn draw_quad(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, quad: &QuadPrimitive) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     if width == 0 || height == 0 {
         return;
     }
@@ -203,10 +215,12 @@ fn draw_quad(
     let stroke = pack(quad.border_color);
 
     let visible = clip.map_or(rect, |region| rect.intersect(region));
-    let left = visible.left.floor().max(0.0).min(width as f32) as usize;
-    let top = visible.top.floor().max(0.0).min(height as f32) as usize;
-    let right = visible.right.ceil().max(0.0).min(width as f32) as usize;
-    let bottom = visible.bottom.ceil().max(0.0).min(height as f32) as usize;
+    // The scissor only limits which pixels are visited; unlike a clip it takes
+    // no part in their coverage.
+    let left = (visible.left.floor().max(0.0).min(width as f32) as usize).max(scissor.left);
+    let top = (visible.top.floor().max(0.0).min(height as f32) as usize).max(scissor.top);
+    let right = (visible.right.ceil().max(0.0).min(width as f32) as usize).min(scissor.right);
+    let bottom = (visible.bottom.ceil().max(0.0).min(height as f32) as usize).min(scissor.bottom);
     if left >= right || top >= bottom {
         return;
     }
@@ -313,21 +327,22 @@ fn draw_quad(
     }
 }
 
-fn draw_image(
-    pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
-    clip: Option<Bounds>,
-    image: &ImagePrimitive,
-) {
+fn draw_image(pixels: &mut [u32], pass: Pass, clip: Option<Bounds>, image: &ImagePrimitive) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     let dest = Bounds::from_rect(image.fitted_rect(), scale);
     let dw = dest.right - dest.left;
     let dh = dest.bottom - dest.top;
     if dw <= 0.0 || dh <= 0.0 {
         return;
     }
-    let Some(span) = mask_pixels(width, height, dest, clip) else {
+    let Some(span) =
+        mask_pixels(width, height, dest, clip).and_then(|span| span.intersect(scissor))
+    else {
         return;
     };
     let edge_clip = crossing_clip(clip, span);
@@ -438,13 +453,17 @@ impl GlyphAtlases {
 
 fn draw_text(
     pixels: &mut [u32],
-    width: u32,
-    height: u32,
-    scale: f32,
+    pass: Pass,
     clip: Option<Bounds>,
     text: &TextPrimitive,
     atlases: &GlyphAtlases,
 ) {
+    let Pass {
+        width,
+        height,
+        scale,
+        scissor,
+    } = pass;
     let tint = pack(text.color);
     let tint_alpha = tint >> 24 & 255;
     for glyph in &text.glyphs {
@@ -455,7 +474,9 @@ fn draw_text(
             right: glyph.x + text.origin.x.get() * scale + glyph.width,
             bottom: glyph.y + text.origin.y.get() * scale + glyph.height,
         };
-        let Some(span) = mask_pixels(width, height, rect, clip) else {
+        let Some(span) =
+            mask_pixels(width, height, rect, clip).and_then(|span| span.intersect(scissor))
+        else {
             continue;
         };
         // A missing page reads as transparent texels, which draw nothing.
@@ -524,9 +545,17 @@ pub struct CpuRenderer {
     layer_pool: LayerPool,
     /// Open layers of the frame being drawn; kept to reuse its capacity.
     layer_stack: Vec<Layer>,
+    /// What the framebuffer shows, to redraw only what changes.
+    diff: FrameDiff,
     /// Test oracle: composite and clear whole layers, as before damage tracking.
     #[cfg(test)]
     full_layer_damage: bool,
+    /// Test oracle: redraw every frame in full.
+    #[cfg(test)]
+    force_full: bool,
+    /// Pixels the last successful render redrew.
+    #[cfg(test)]
+    redrawn_pixels: usize,
 }
 impl CpuRenderer {
     pub fn new(width: u32, height: u32, scale_factor: f32) -> Result<Self, CpuRenderError> {
@@ -539,8 +568,13 @@ impl CpuRenderer {
             atlases: GlyphAtlases::new(),
             layer_pool: LayerPool::default(),
             layer_stack: Vec::new(),
+            diff: FrameDiff::default(),
             #[cfg(test)]
             full_layer_damage: false,
+            #[cfg(test)]
+            force_full: false,
+            #[cfg(test)]
+            redrawn_pixels: 0,
         };
         renderer.resize(width, height, scale_factor)?;
         Ok(renderer)
@@ -566,6 +600,7 @@ impl CpuRenderer {
         self.scale_factor = scale_factor;
         self.framebuffer.resize(len, 0);
         self.output.resize(len, 0);
+        self.diff.invalidate();
         Ok(())
     }
     pub fn dimensions(&self) -> (u32, u32) {
@@ -617,27 +652,72 @@ impl CpuRenderer {
         })
     }
     /// Render a complete scene, preserving the last frame and glyph atlases on rejection.
+    ///
+    /// Only the parts that differ from the previous frame are redrawn, with the
+    /// same pixels a full redraw would give. An unchanged scene costs no pixel
+    /// work. The renderer keeps a reference to the pixel buffers of the images
+    /// in the shown frame until the next one.
     pub fn render_scene(&mut self, scene: &Scene) -> Result<(), CpuRenderError> {
-        self.validate_scene(scene)?;
-        self.framebuffer.fill(pack(scene.clear_color()));
+        if let Err(error) = self.validate_scene(scene) {
+            self.diff.invalidate();
+            return Err(error);
+        }
+        #[cfg(test)]
+        if self.force_full {
+            self.diff.invalidate();
+        }
+        let damage = self
+            .diff
+            .plan(scene, self.scale_factor, self.width, self.height);
+        for &scissor in damage.as_slice() {
+            self.redraw(scene, scissor);
+        }
+        // A frame that drew nothing says nothing about how deep layers nest.
+        if !damage.as_slice().is_empty() {
+            self.layer_pool.end_frame();
+        }
+        self.diff.commit();
+        #[cfg(test)]
+        {
+            self.redrawn_pixels = damage.area();
+        }
+        Ok(())
+    }
+
+    /// Reset `scissor` to the clear colour, replay the commands that reach into
+    /// it, and refresh the output there.
+    fn redraw(&mut self, scene: &Scene, scissor: Damage) {
+        let (width, height, scale) = (self.width, self.height, self.scale_factor);
+        let clear = pack(scene.clear_color());
+        for row in scissor.rows(width) {
+            self.framebuffer[row].fill(clear);
+        }
+        let pass = Pass {
+            width,
+            height,
+            scale,
+            scissor,
+        };
         let mut layers = std::mem::take(&mut self.layer_stack);
-        let mut clips: Vec<Bounds> = Vec::new();
-        for cmd in scene.commands() {
-            let clip = clips.last().copied();
+        for (cmd, record) in scene.commands().iter().zip(self.diff.records()) {
             if let Some(layer) = layers.last_mut()
-                && let Some(damage) =
-                    command_damage(cmd, self.scale_factor, clip, self.width, self.height)
+                && let Some(damage) = record.bounds
             {
                 layer.mark(damage);
             }
+            // A scene with uploads is redrawn in one full pass, so they are
+            // applied once each, in painter order.
+            if let DrawCommand::Text(text) = cmd {
+                for upload in &text.uploads {
+                    self.atlases.upload(upload);
+                }
+            }
+            let visible = record
+                .bounds
+                .is_some_and(|bounds| bounds.intersect(scissor).is_some());
+            let clip = record.clip;
             match cmd {
-                DrawCommand::PushClip(r) => {
-                    let next = Bounds::from_rect(*r, self.scale_factor);
-                    clips.push(clip.map_or(next, |existing| existing.intersect(next)));
-                }
-                DrawCommand::PopClip => {
-                    clips.pop().expect("scene preflight validated clip balance");
-                }
+                DrawCommand::PushClip(_) | DrawCommand::PopClip => {}
                 DrawCommand::BeginLayer(params) => {
                     let pixels = self
                         .layer_pool
@@ -650,7 +730,7 @@ impl CpuRenderer {
                     };
                     #[cfg(test)]
                     if self.full_layer_damage {
-                        layer.mark(layer::Damage::full(self.width, self.height));
+                        layer.mark(Damage::full(width, height));
                     }
                     layers.push(layer);
                 }
@@ -658,87 +738,63 @@ impl CpuRenderer {
                     let mut layer = layers
                         .pop()
                         .expect("scene preflight validated layer balance");
+                    // Only the scissored part was drawn; the parent still has to
+                    // learn the whole extent.
+                    let extent = layer.damage;
+                    layer.damage = extent.and_then(|damage| damage.intersect(scissor));
                     match layers.last_mut() {
                         Some(parent) => {
-                            if let Some(damage) =
-                                layer.composite_into(&mut parent.pixels, self.width)
-                            {
-                                parent.mark(damage);
+                            layer.composite_into(&mut parent.pixels, width);
+                            if let Some(extent) = extent {
+                                parent.mark(extent);
                             }
                         }
                         None => {
-                            layer.composite_into(&mut self.framebuffer, self.width);
+                            layer.composite_into(&mut self.framebuffer, width);
                         }
                     }
                     self.layer_pool.give(layer.pixels);
                 }
-                DrawCommand::Mesh { triangles, color } => {
+                DrawCommand::Mesh { triangles, color } if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    mesh::draw(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        triangles,
-                        *color,
-                    );
+                    mesh::draw(target, pass, clip, triangles, *color);
                 }
-                DrawCommand::Quad(q) => {
+                DrawCommand::Quad(q) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_quad(target, self.width, self.height, self.scale_factor, clip, q);
+                    draw_quad(target, pass, clip, q);
                 }
-                DrawCommand::Image(image) => {
+                DrawCommand::Image(image) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_image(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        image,
-                    );
+                    draw_image(target, pass, clip, image);
                 }
-                DrawCommand::Text(text) => {
-                    for upload in &text.uploads {
-                        self.atlases.upload(upload);
-                    }
+                DrawCommand::Text(text) if visible => {
                     let target = layers
                         .last_mut()
                         .map_or(&mut self.framebuffer, |l| &mut l.pixels);
-                    draw_text(
-                        target,
-                        self.width,
-                        self.height,
-                        self.scale_factor,
-                        clip,
-                        text,
-                        &self.atlases,
-                    );
+                    draw_text(target, pass, clip, text, &self.atlases);
                 }
+                DrawCommand::Mesh { .. }
+                | DrawCommand::Quad(_)
+                | DrawCommand::Image(_)
+                | DrawCommand::Text(_) => {}
             }
         }
-        self.layer_pool.end_frame();
         self.layer_stack = layers;
         // Software display surfaces are opaque.
-        let width = (self.width as usize).max(1);
-        for (output, frame) in self
-            .output
-            .chunks_mut(width)
-            .zip(self.framebuffer.chunks(width))
-        {
-            present(output, frame);
+        for row in scissor.rows(width) {
+            present(&mut self.output[row.clone()], &self.framebuffer[row]);
         }
-        Ok(())
     }
 }
 
+#[cfg(test)]
+mod frame_diff_tests;
 #[cfg(test)]
 mod kernel_tests;
 #[cfg(test)]

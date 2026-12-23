@@ -12,7 +12,7 @@ use acmeui_core::{DrawCommand, Logical, Point};
 use super::{Bounds, kernel::Compositor};
 
 /// A pixel rectangle `[left, right) x [top, bottom)` inside the framebuffer.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(super) struct Damage {
     pub(super) left: usize,
     pub(super) top: usize,
@@ -48,7 +48,22 @@ impl Damage {
         (damage.left < damage.right && damage.top < damage.bottom).then_some(damage)
     }
 
-    fn union(self, other: Self) -> Self {
+    /// The shared pixels, or `None` when there are none.
+    pub(super) fn intersect(self, other: Self) -> Option<Self> {
+        let shared = Self {
+            left: self.left.max(other.left),
+            top: self.top.max(other.top),
+            right: self.right.min(other.right),
+            bottom: self.bottom.min(other.bottom),
+        };
+        (shared.left < shared.right && shared.top < shared.bottom).then_some(shared)
+    }
+
+    pub(super) fn area(self) -> usize {
+        (self.right - self.left) * (self.bottom - self.top)
+    }
+
+    pub(super) fn union(self, other: Self) -> Self {
         Self {
             left: self.left.min(other.left),
             top: self.top.min(other.top),
@@ -57,10 +72,16 @@ impl Damage {
         }
     }
 
-    /// Row-major index ranges covered by this rectangle.
-    fn rows(self, width: u32) -> impl Iterator<Item = std::ops::Range<usize>> {
+    /// Row-major index ranges covered by this rectangle. A rectangle without
+    /// columns has no rows: a minimized frame can be billions of rows high.
+    pub(super) fn rows(self, width: u32) -> impl Iterator<Item = std::ops::Range<usize>> {
         let width = width as usize;
-        (self.top..self.bottom).map(move |y| y * width + self.left..y * width + self.right)
+        let bottom = if self.left < self.right {
+            self.bottom
+        } else {
+            self.top
+        };
+        (self.top..bottom).map(move |y| y * width + self.left..y * width + self.right)
     }
 }
 

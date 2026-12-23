@@ -168,6 +168,15 @@ fn present_composites_over_black_on_both_paths() {
 const WIDTH: u32 = 53;
 const HEIGHT: u32 = 37;
 
+fn whole_frame(scale: f32) -> Pass {
+    Pass {
+        width: WIDTH,
+        height: HEIGHT,
+        scale,
+        scissor: Damage::full(WIDTH, HEIGHT),
+    }
+}
+
 fn contains(rect: Bounds, x: f32, y: f32) -> bool {
     x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom
 }
@@ -373,7 +382,7 @@ fn text_rows_equal_the_per_pixel_loop() {
         let clip = random_clip(&mut rng);
         let mut got = rng.row((WIDTH * HEIGHT) as usize);
         let mut want = got.clone();
-        draw_text(&mut got, WIDTH, HEIGHT, scale, clip, &text, &atlases);
+        draw_text(&mut got, whole_frame(scale), clip, &text, &atlases);
         reference_text(&mut want, scale, clip, &text, &atlases);
         assert!(got == want, "round {round}: {text:?}");
     }
@@ -405,7 +414,7 @@ fn image_rows_equal_the_per_pixel_loop() {
         let clip = random_clip(&mut rng);
         let mut got = rng.row((WIDTH * HEIGHT) as usize);
         let mut want = got.clone();
-        draw_image(&mut got, WIDTH, HEIGHT, scale, clip, &image);
+        draw_image(&mut got, whole_frame(scale), clip, &image);
         reference_image(&mut want, scale, clip, &image);
         assert!(
             got == want,
